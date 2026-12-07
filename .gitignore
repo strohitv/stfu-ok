@@ -34,4 +34,29 @@ build/
 
 
 # own
-original
+legacy-csharp/
+target/
+*.class
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.log
+logs/
+*.exe
+*.msi
+*.dmg
+*.deb
+*.rpm
+runtime/
+dist/
+.env
+secrets/
+CLAUDE.local.md
+.claude/settings.local.json
