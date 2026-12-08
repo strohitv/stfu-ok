@@ -40,7 +40,7 @@ in legacy-csharp/ as a read-only reference.
 - Naming: call the update feature "Updater" or "Automatic Update", never "auto-updater" (confusable with the AutoUploader).
 
 ## Fixed technical decisions
-- Kotlin (latest stable) and a current LTS JDK. Spring Boot in non-web mode.
+- Kotlin (latest stable) and JDK 25 (LTS). Spring Boot in non-web mode.
 - Hexagonal architecture. The core depends on no framework (no Spring, UI,
   JDBC, YouTube library, file watching, credential or console libraries).
   Ports use plain types only.
