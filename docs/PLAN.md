@@ -66,15 +66,15 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase B: Skeleton
 
-- [!] **B1 Repository and build skeleton**
+- [x] **B1 Repository and build skeleton**
   Depends: A9 and its questions answered | Read: spec/04, spec/13-packaging.md, analysis/09-architecture.md
-  - [ ] adapt the existing generated Spring Initializr skeleton (groupId ink.stroh, artifactId stfu-ok, root package ink.stroh.stfuok), do not regenerate it
-  - [ ] pom.xml: remove spring-boot-devtools and the empty license, developer and scm elements, then apply the module split from A9
-  - [ ] JDK 25 is decided (DECISIONS.md): set java.version to 25, verify that Spring Boot, Kotlin, JavaFX and the other planned libraries run on it, record the versions
-  - [ ] check the new JDK 25 warnings for restricted methods (native libraries such as the SQLite driver, native access) and list the --enable-native-access flags needed for development and for the packaged builds
-  - [ ] .gitattributes (LF for sources and shell scripts, CRLF for .bat, binary markers), README skeleton
-  - [ ] the generated contextLoads test counts as an integration test, not a unit test (see B4)
-  - [ ] LICENSE only if DECISIONS.md names one
+  - [x] adapt the existing generated Spring Initializr skeleton (groupId ink.stroh, artifactId stfu-ok, root package ink.stroh.stfuok), do not regenerate it
+  - [x] pom.xml: remove spring-boot-devtools and the empty license, developer and scm elements, then apply the module split from A9
+  - [x] JDK 25 is decided (DECISIONS.md): set java.version to 25, verify that Spring Boot, Kotlin, JavaFX and the other planned libraries run on it, record the versions
+  - [x] check the new JDK 25 warnings for restricted methods (native libraries such as the SQLite driver, native access) and list the --enable-native-access flags needed for development and for the packaged builds
+  - [x] .gitattributes (LF for sources and shell scripts, CRLF for .bat, binary markers), README skeleton
+  - [x] the generated contextLoads test counts as an integration test, not a unit test (see B4)
+  - [x] LICENSE only if DECISIONS.md names one (DEC Q5: none for now, no file)
 
 - [ ] **B2 Walking skeleton**
   Depends: B1 | Read: spec/04, spec/10-future-cli.md (rule 2), spec/14-tdd-method.md | Gate: test list
