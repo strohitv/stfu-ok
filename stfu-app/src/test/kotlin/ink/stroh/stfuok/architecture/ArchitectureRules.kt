@@ -3,12 +3,12 @@ package ink.stroh.stfuok.architecture
 import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaField
 import com.tngtech.archunit.core.domain.JavaFieldAccess
 import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.domain.JavaModifier
-import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
-import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.PackageMatcher
 import com.tngtech.archunit.lang.ArchCondition
 import com.tngtech.archunit.lang.ArchRule
@@ -18,6 +18,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
+import java.io.Console
 import java.nio.file.WatchEvent
 import java.nio.file.WatchKey
 import java.nio.file.WatchService
@@ -69,6 +70,27 @@ object ArchitectureRules {
             )
             .allowEmptyShould(true)
 
+    private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
+        "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
+    )
+
+    private fun implementAnOutboundPort(root: String): DescribedPredicate<JavaClass> {
+        val outboundPorts = PackageMatcher.of("$root.core.port.outbound..")
+        return DescribedPredicate.describe("implement an outbound port") { type ->
+            type.allRawInterfaces.any { outboundPorts.matches(it.packageName) }
+        }
+    }
+
+    /** Domain classes that no inbound port class refers to. */
+    private fun domainInternals(root: String): DescribedPredicate<JavaClass> {
+        val domain = PackageMatcher.of("$root.core.domain..")
+        val inboundPorts = PackageMatcher.of("$root.core.port.inbound..")
+        return DescribedPredicate.describe("are domain internals") { type ->
+            domain.matches(type.packageName) &&
+                type.directDependenciesToSelf.none { inboundPorts.matches(it.originClass.packageName) }
+        }
+    }
+
     /** Ports and the rest of the core use no JavaFX, Swing or AWT types (spec/09 rule 14). */
     fun noUiTypesInPortsAndCore(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root.core..")
@@ -89,7 +111,7 @@ object ArchitectureRules {
             .orShould().dependOnClassesThat(consoleTypes)
 
     private val consoleTypes: DescribedPredicate<JavaClass> =
-        belongToAnyOf(java.io.Console::class.java)
+        belongToAnyOf(Console::class.java)
             .or(JavaClass.Predicates.simpleName("ConsoleKt").and(resideInAnyPackage("kotlin.io")))
             .or(
                 resideInAnyPackage(
@@ -161,27 +183,6 @@ object ArchitectureRules {
             method.methodCallsFromSelf
                 .filter { it.target.name.startsWith("get") && secretName.containsMatchIn(it.target.name) }
                 .forEach { events.add(SimpleConditionEvent.violated(method, "${method.fullName} calls secret getter ${it.target.fullName} in ${it.sourceCodeLocation}")) }
-        }
-    }
-
-    private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
-        "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
-    )
-
-    private fun implementAnOutboundPort(root: String): DescribedPredicate<JavaClass> {
-        val outboundPorts = PackageMatcher.of("$root.core.port.outbound..")
-        return DescribedPredicate.describe("implement an outbound port") { type ->
-            type.allRawInterfaces.any { outboundPorts.matches(it.packageName) }
-        }
-    }
-
-    /** Domain classes that no inbound port class refers to. */
-    private fun domainInternals(root: String): DescribedPredicate<JavaClass> {
-        val domain = PackageMatcher.of("$root.core.domain..")
-        val inboundPorts = PackageMatcher.of("$root.core.port.inbound..")
-        return DescribedPredicate.describe("are domain internals") { type ->
-            domain.matches(type.packageName) &&
-                type.directDependenciesToSelf.none { inboundPorts.matches(it.originClass.packageName) }
         }
     }
 }
