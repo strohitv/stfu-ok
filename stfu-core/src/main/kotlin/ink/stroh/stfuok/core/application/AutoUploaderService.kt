@@ -141,6 +141,14 @@ class AutoUploaderService(
     /** How many files each directory's safety rescans found that no event reported (spec/07 Diagnostics). */
     fun missCounts(): Map<WatchPathId, Int> = misses.toMap()
 
+    /**
+     * The system woke up from sleep, when native watching may have missed events (spec/07, DEC Q31g). The JDK has no
+     * reliable signal; the adapter detects a jump of the wall clock between scheduler ticks and calls this.
+     */
+    fun systemResumed() {
+        watched.filter { modes[it.id] == DirectoryMode.NATIVE }.forEach { scan(it, watched, safetyRescan = true) }
+    }
+
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
         runNumber++

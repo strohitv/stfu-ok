@@ -228,6 +228,18 @@ class SafetyRescanTest {
         assertEquals(listOf<Any>(emptyMap<WatchPathId, DirectoryMode>(), 0), listOf(service.directoryModes(), scheduler.pendingTasks))
     }
 
+    @Test
+    fun aResumeFromSleepRescansEveryNativeDirectory() {
+        listOf("/a", "/b", "/share").forEach { fs.directory(it) }
+        source.refuse("/share", "network share")
+        service.start(run(directory(1, "/a"), directory(2, "/b"), directory(3, "/share")))
+        fs.listings.clear()
+
+        service.systemResumed()
+
+        assertEquals(listOf("/a", "/b"), fs.listings)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
