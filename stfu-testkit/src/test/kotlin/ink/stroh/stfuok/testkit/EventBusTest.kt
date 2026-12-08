@@ -37,4 +37,16 @@ class EventBusTest {
 
         assertEquals(listOf("watchPath:1#1", "watchPath:2#1", "watchPath:1#2"), received.map { "${it.entityId}#${it.sequence}" })
     }
+
+    @Test
+    fun aClosedSubscriptionReceivesNoFurtherEvents() {
+        val received = mutableListOf<Event>()
+        val subscription = bus.subscribe { received += it }
+        bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
+
+        subscription.close()
+        bus.publish(WATCH_PATH_ADDED, "watchPath:2", A.id)
+
+        assertEquals(listOf("watchPath:1"), received.map { it.entityId })
+    }
 }

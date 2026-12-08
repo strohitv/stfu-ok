@@ -28,7 +28,12 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
     @Synchronized
     override fun subscribe(subscriber: EventSubscriber): Subscription {
         subscribers += subscriber
-        return Subscription { }
+        return Subscription { unsubscribe(subscriber) }
+    }
+
+    @Synchronized
+    private fun unsubscribe(subscriber: EventSubscriber) {
+        subscribers -= subscriber
     }
 
     @Synchronized
