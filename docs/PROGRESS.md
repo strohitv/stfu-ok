@@ -1,13 +1,14 @@
 # Progress
-Last session: 2026-12-08, step A8 done (tag step-A8), merged into main.
-Output: docs/analysis/08-data-and-texts.md: all ./settings JSON files with
-content, write moments and secrets; a proposed portable, account-scoped
-relational schema (incl. upload_step and upload_resume tables, archive,
-caches, app_setting); an import proposal for the old JSON files; text
-findings and a key scheme. docs/analysis/08a-texts-inventory.md: 515
-generated text entries (409 needed in v1) with file:line and key proposals.
-Also corrected A4 3.2 (C2 shows a real countdown for retry/quota waits).
-Topics for A9 questions: default UI language (OS or German), how imported
-C# scripts are presented, which help links stay, release-notes format.
-No new SPEC-CHANGES. No code, no tests in A8.
-Next step: A9 (architecture proposal and open questions).
+Last session: 2026-12-08, step A9 done (tag step-A9), merged into main.
+Phase A (analysis) is complete. GATE: STOP, the owner acts before B1.
+Output: docs/analysis/09-architecture.md: .NET to JVM mapping, hexagonal
+packages and ports, Maven modules (B1 starts with stfu-core, stfu-testkit,
+stfu-app), data access proposal (JdbcClient + portable SQL), run modes,
+host-machine interactions, Updater and sandbox options, test strategy,
+risks, and draft test lists for B2 (watch-directory use case, run mode)
+and B3 (9 ArchUnit rules, 7 from the plan).
+docs/SPEC-CHANGES.md: SC16-SC19 open, plus a table of differences already
+decided by the spec. docs/QUESTIONS.md: Q2-Q20 open with options.
+Owner to do before B1: answer at least Q5 (license, B1 item) and ideally
+Q2, Q3, Q9-Q13 (they shape modules and dependencies); decide SC16-SC19.
+No code, no tests in A9. Next step: B1 (repository and build skeleton).
