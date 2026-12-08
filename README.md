@@ -284,8 +284,21 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   directory's account, Q29f), announcing each entry.
 - `AutoUploaderPort.markAllAsUploaded` archives every found video of one
   directory that is not queued (old W8, Q24f/Q29h).
-- The production context has no `FileSystemPort` and `PathRules` beans yet;
-  the file-system adapter brings them. Readiness and change events: C5b.
+- Readiness (spec/07, Q30): a file is queued once size and modification
+  time stayed the same for the stability period (`AutoUploaderSettings`,
+  default 5 s, at least 1 s) and it can be opened for writing; a file
+  already unchanged that long when found is ready at once. The duplicate
+  check runs again just before queueing. Files on the ignore list
+  (default `*.part;*.tmp;*.crdownload`) and hidden files are skipped.
+- Change events (`FileChange`: created, modified, deleted, moved) go to
+  `AutoUploaderService.fileChanged` during a run (`start`/`stop`). They
+  follow the scan rules, including hidden subdirectories only with "search
+  hidden". Each waiting file has one pending check (debouncing); delete
+  drops it, move follows it, changes after queueing cause nothing.
+- `SchedulerPort` (outbound) runs delayed checks; the testkit's
+  `ManualScheduler` runs them on the test clock.
+- The production context has no `FileSystemPort`, `PathRules` and
+  `SchedulerPort` beans yet; the adapters bring them.
 
 ## Run modes
 
