@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class WatchPathServiceTest {
 
@@ -33,5 +34,14 @@ class WatchPathServiceTest {
         service.add(AddWatchPath(accountA, "/videos/m", TemplateId(1)))
 
         assertEquals(listOf("/videos/z", "/videos/a", "/videos/m"), service.list(accountA).map { it.directory })
+    }
+
+    @Test
+    fun addReturnsTheStoredEntryWithItsId() {
+        val first = service.add(AddWatchPath(accountA, "/videos/first", TemplateId(1)))
+        val second = service.add(AddWatchPath(accountA, "/videos/second", TemplateId(1)))
+
+        assertNotEquals(first.id, second.id)
+        assertEquals(listOf(first, second), service.list(accountA))
     }
 }

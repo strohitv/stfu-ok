@@ -2,15 +2,18 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 /** In-memory fake of [WatchPathRepository]. */
 class InMemoryWatchPathRepository : WatchPathRepository {
     private val paths = mutableListOf<WatchPath>()
+    private var lastId = 0L
 
     override fun add(path: WatchPath): WatchPath {
-        paths += path
-        return path
+        val stored = path.copy(id = WatchPathId(++lastId))
+        paths += stored
+        return stored
     }
 
     override fun findByAccount(accountId: AccountId): List<WatchPath> = paths.filter { it.accountId == accountId }
