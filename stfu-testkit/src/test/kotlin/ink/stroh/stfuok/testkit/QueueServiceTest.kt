@@ -6,7 +6,10 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,5 +28,13 @@ class QueueServiceTest {
 
         assertEquals(TestAccounts.B.id, added.accountId)
         assertEquals(listOf(added), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun aVideoForAnUnknownTemplateIsNotEnqueued() {
+        val result = service.enqueue(caller, Enqueue("/videos/clip.mp4", TemplateId(9)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("9"))), result)
+        assertEquals(0, service.list(caller, QueueQuery()).orFail().total)
     }
 }
