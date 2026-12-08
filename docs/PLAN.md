@@ -73,7 +73,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] JDK 25 is decided (DECISIONS.md): set java.version to 25, verify that Spring Boot, Kotlin, JavaFX and the other planned libraries run on it, record the versions
   - [ ] check the new JDK 25 warnings for restricted methods (native libraries such as the SQLite driver, native access) and list the --enable-native-access flags needed for development and for the packaged builds
   - [ ] .gitattributes (LF for sources and shell scripts, CRLF for .bat, binary markers), README skeleton
-  - [ ] the generated contextLoads test counts as an integration test, not a unit test (see B4)
+  - [x] the generated contextLoads test counts as an integration test, not a unit test (see B4)
   - [ ] LICENSE only if DECISIONS.md names one
 
 - [ ] **B2 Walking skeleton**
