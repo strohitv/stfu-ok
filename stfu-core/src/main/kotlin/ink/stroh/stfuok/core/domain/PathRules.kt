@@ -1,0 +1,21 @@
+package ink.stroh.stfuok.core.domain
+
+/**
+ * How paths of the running OS compare (DEC Q26): whether case matters and
+ * which characters separate directories. The adapter injects the rule.
+ */
+data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
+
+    /** Whether [fileName] matches one of the ";"-separated [patterns] (DEC Q27, Q28e). */
+    fun matchesFilter(fileName: String, patterns: String): Boolean =
+        patterns.split(';').any { globToRegex(it).matches(fileName) }
+
+    private fun globToRegex(pattern: String): Regex =
+        Regex(pattern.split('*').joinToString(".*") { Regex.escape(it) })
+
+    companion object {
+        val WINDOWS = PathRules(caseSensitive = false, separators = setOf('\\', '/'))
+        val MACOS = PathRules(caseSensitive = false, separators = setOf('/'))
+        val LINUX = PathRules(caseSensitive = true, separators = setOf('/'))
+    }
+}
