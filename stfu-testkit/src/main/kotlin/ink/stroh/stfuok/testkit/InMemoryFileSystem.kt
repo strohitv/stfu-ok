@@ -35,5 +35,5 @@ class InMemoryFileSystem : FileSystemPort {
     override fun stat(path: String): FileEntry? = entries[path]
 
     override fun list(directory: String): DirectoryListing =
-        DirectoryListing.Listed(entries.values.filter { it.path.substringBeforeLast('/') == directory })
+        if (directory in unreadable) DirectoryListing.Unreadable("no permission (fake)") else DirectoryListing.Listed(entries.values.filter { it.path.substringBeforeLast('/') == directory })
 }

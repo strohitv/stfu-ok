@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Contract every [FileSystemPort] implementation must fulfil. A real
@@ -50,5 +51,12 @@ abstract class FileSystemPortContract {
             setOf("a.mp4 file visible", "sub directory visible", ".secret directory hidden"),
             listing.entries.map { "${it.name} ${if (it.isDirectory) "directory" else "file"} ${if (it.hidden) "hidden" else "visible"}" }.toSet(),
         )
+    }
+
+    @Test
+    fun aDirectoryThatCannotBeReadIsReportedAsUnreadable() {
+        val (fs, root) = createFileSystem(Tree(unreadableDirectories = listOf("locked")))
+
+        assertTrue(fs.list("$root/locked") is DirectoryListing.Unreadable)
     }
 }
