@@ -56,7 +56,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] analysis/08-data-and-texts.md: inventory of all JSON files with a proposed relational schema (accounts, templates, paths, jobs, archive, resume state, planned videos, notification settings, playlists, categories, languages, settings)
   - [x] inventory of all user-visible German texts (including mail texts) with a proposed key scheme
 
-- [ ] **A9 Architecture proposal and open questions**
+- [x] **A9 Architecture proposal and open questions**
   Depends: A1-A8 | Read: spec/04, 09, 10, 14, 16 and analysis/*
   Gate: stop
   - [x] analysis/09-architecture.md: .NET to JVM mapping (including a replacement for each NuGet package), package and Maven module split, run mode concept, how the StandardUploader fits, test strategy, risks
