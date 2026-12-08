@@ -13,5 +13,5 @@ class InMemoryWatchPathRepository : WatchPathRepository {
         return path
     }
 
-    override fun findByAccount(accountId: AccountId): List<WatchPath> = paths.toList()
+    override fun findByAccount(accountId: AccountId): List<WatchPath> = paths.filter { it.accountId == accountId }
 }
