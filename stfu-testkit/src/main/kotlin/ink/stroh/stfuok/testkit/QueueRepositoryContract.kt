@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import org.junit.jupiter.api.Test
@@ -46,6 +47,13 @@ abstract class QueueRepositoryContract {
 
         assertNull(repository.update(added.copy(state = JobState.CANCELED)))
         assertEquals(current, repository.find(added.id))
+    }
+
+    @Test
+    fun anUpdateOfAnUnknownEntryIsRejected() {
+        val repository = createRepository()
+
+        assertNull(repository.update(entry(accountA, "/videos/1.mp4").copy(id = QueueEntryId(99), version = 1)))
     }
 
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)

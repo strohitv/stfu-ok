@@ -19,7 +19,7 @@ class InMemoryQueueRepository : QueueRepository {
 
     override fun update(changed: QueueEntry): QueueEntry? {
         val index = entries.indexOfFirst { it.id == changed.id }
-        if (entries[index].version != changed.version) return null
+        if (index < 0 || entries[index].version != changed.version) return null
         val stored = changed.copy(version = changed.version + 1)
         entries[index] = stored
         return stored
