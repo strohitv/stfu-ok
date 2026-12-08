@@ -60,6 +60,16 @@ class QueueCommandTest {
         assertNotAllowed(QueueCommand.RETRY, JobState.entries - listOf(JobState.ERROR, JobState.CANCELED))
     }
 
+    @Test
+    fun skipMarksAnUnfinishedEntryToBeLeftOut() {
+        for (state in JobState.entries - JobState.SUCCESSFUL) {
+            val entry = entry(state)
+
+            assertEquals(entry.copy(skipped = true), entry.execute(QueueCommand.SKIP), "$state")
+        }
+        assertNotAllowed(QueueCommand.SKIP, listOf(JobState.SUCCESSFUL))
+    }
+
     private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
         for (state in states) {
             assertNull(entry(state).execute(command), "$command in $state")
