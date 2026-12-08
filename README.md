@@ -63,6 +63,36 @@ Also observed: `java.awt.Taskbar` is not supported on this Linux desktop
 5.13.0 arrive together through directory-watcher and java-keyring and must
 be aligned when those slices add them (dependency convergence, spec/05).
 
+## JDK 25 warnings and native access
+
+JDK 24+ warns about "restricted methods" (native code, JEP 472) and about
+`sun.misc.Unsafe` memory access (JEP 498). Observed in the B1 spike, run
+once with `--illegal-native-access=deny` to find every caller:
+
+| Caller | What it does | Needs |
+|---|---|---|
+| sqlite-jdbc | `System::load` of its native library | native access |
+| JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access |
+| JNA (directory-watcher on macOS, java-keyring) | native calls | native access, to confirm in steps E10 and E2 |
+| dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
+| Kotlin compiler (scripting host) | `sun.misc.Unsafe::invokeCleaner` | warning only; `--sun-misc-unsafe-memory-access=allow` silences it; will break when a future JDK denies it, track the Kotlin release notes |
+| Mockito (pulled in by spring-boot-starter-test) | dynamic agent loading | not needed: the project uses hand-written fakes; excluding Mockito is proposed for B4 |
+
+Flags:
+- Development, tests and `java -jar` (everything on the class path):
+  `--enable-native-access=ALL-UNNAMED`. With it, all spike checks passed
+  without restricted-method warnings. An executable JAR can carry the same
+  setting as the manifest attribute `Enable-Native-Access: ALL-UNNAMED`.
+- Packaged builds (jlink/jpackage): the same flag through the launcher's
+  Java options if the app stays on the class path; if JavaFX goes on the
+  module path, `--enable-native-access=javafx.graphics,ALL-UNNAMED`
+  (JavaFX itself warns "Unsupported JavaFX configuration" when loaded from
+  the class path). The class path versus module path choice is made in the
+  packaging steps (spec/13).
+- No flag is set in the build yet, because no module uses native code so
+  far; each slice that adds such a library adds the flag to the Surefire
+  and Failsafe `argLine` and to the run configuration.
+
 ## Modules
 
 | Module | Content |
