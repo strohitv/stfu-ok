@@ -18,6 +18,8 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.RequiresPermission
 import java.io.Console
 import java.nio.file.WatchEvent
 import java.nio.file.WatchKey
@@ -90,6 +92,25 @@ object ArchitectureRules {
                 type.directDependenciesToSelf.none { inboundPorts.matches(it.originClass.packageName) }
         }
     }
+
+    /**
+     * Every method of an inbound port (an interface named *Port in
+     * core.port.inbound) declares the permission it needs and takes the
+     * caller context, so PermissionEnforcement can check it (spec/09 rule 9).
+     */
+    fun inboundPortMethodsRequireAPermission(root: String): ArchRule =
+        methods().that().areDeclaredInClassesThat().resideInAPackage("$root.core.port.inbound..")
+            .and().areDeclaredInClassesThat().areInterfaces()
+            .and().areDeclaredInClassesThat().haveSimpleNameEndingWith("Port")
+            .and().areNotStatic()
+            .should().beAnnotatedWith(RequiresPermission::class.java)
+            .andShould(takeTheCallerContext)
+
+    private val takeTheCallerContext = ArchCondition.from<JavaMethod>(
+        DescribedPredicate.describe("take the caller context") { method ->
+            method.rawParameterTypes.any { it.isEquivalentTo(CallerContext::class.java) }
+        },
+    )
 
     /** Ports and the rest of the core use no JavaFX, Swing or AWT types (spec/09 rule 14). */
     fun noUiTypesInPortsAndCore(root: String): ArchRule =
