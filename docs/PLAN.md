@@ -56,13 +56,13 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] analysis/08-data-and-texts.md: inventory of all JSON files with a proposed relational schema (accounts, templates, paths, jobs, archive, resume state, planned videos, notification settings, playlists, categories, languages, settings)
   - [x] inventory of all user-visible German texts (including mail texts) with a proposed key scheme
 
-- [ ] **A9 Architecture proposal and open questions**
+- [x] **A9 Architecture proposal and open questions**
   Depends: A1-A8 | Read: spec/04, 09, 10, 14, 16 and analysis/*
   Gate: stop
-  - [ ] analysis/09-architecture.md: .NET to JVM mapping (including a replacement for each NuGet package), package and Maven module split, run mode concept, how the StandardUploader fits, test strategy, risks
-  - [ ] first draft test lists for B2 and B3
-  - [ ] docs/SPEC-CHANGES.md: every difference between the legacy source and docs/spec or ADD
-  - [ ] docs/QUESTIONS.md: remaining open questions (account versus channel, language default, license, CLI and remote-control questions, OAuth without browser, remote file browsing, StandardUploader packaging, safety-rescan misses, Updater release source, per-OS install approach and download verification)
+  - [x] analysis/09-architecture.md: .NET to JVM mapping (including a replacement for each NuGet package), package and Maven module split, run mode concept, how the StandardUploader fits, test strategy, risks
+  - [x] first draft test lists for B2 and B3
+  - [x] docs/SPEC-CHANGES.md: every difference between the legacy source and docs/spec or ADD
+  - [x] docs/QUESTIONS.md: remaining open questions (account versus channel, language default, license, CLI and remote-control questions, OAuth without browser, remote file browsing, StandardUploader packaging, safety-rescan misses, Updater release source, per-OS install approach and download verification)
 
 ## Phase B: Skeleton
 

@@ -134,3 +134,62 @@ docs/DECISIONS.md.
   text, escape all values, replace the "errors" hint with the error reason
   and the log folder. Owner decides whether the "found" rule should be
   AutoUploader-only instead. Desicion: proposal accepted.
+
+- [ ] SC16 (A9) Unconditional details update after every upload. The old
+  pipeline always runs a videos.update with the same snippet and status right
+  after the thumbnail step (STFU.Lib.Youtube/Upload/JobUploader.cs:60-64),
+  which costs quota on every upload; no comment explains why (A3 3.4, A4
+  1.2). SC4 kept the order and left this open. Options: (a) keep it (safe,
+  costs quota); (b) run the details step only when the job was edited after
+  the insert or when a field is known to be ignored by insert (to be
+  verified in the YouTube adapter tests); (c) drop it.
+- [ ] SC17 (A9) "Local data wins" on edits after the upload. The old app
+  overwrites snippet and status completely from local data without reading
+  the video first, so changes made in YouTube Studio meanwhile are lost
+  (A3 3.4). The design PDF claims the app reads videos before editing; the
+  code does not. Options: (a) keep "local data wins"; (b) read the video and
+  send only the fields the user changed in the app.
+- [ ] SC18 (A9) End-action conditions. The old app waits for the chosen
+  programs only when the AutoUploader runs, not for a queue-only run, and
+  runs the end action also after failed uploads
+  (docs/analysis/05-autouploader-old.md 3.1). Proposal: one rule for both
+  kinds of run: the end action runs when no job is waiting or running and
+  all chosen programs have ended; failed jobs do not prevent it (as before).
+- [ ] SC19 (A9) Duplicate path comparison per OS (ADD 3 "case rules from the
+  old app, verify per OS"). The old app lowercases paths on every OS
+  (Automation/AutomationUploader.cs:351-353). Options: (a) case-insensitive
+  everywhere (old behavior; on Linux two files that differ only in case
+  count as one); (b) case-insensitive on Windows and macOS, case-sensitive
+  on Linux (proposal).
+
+### Differences already decided by docs/spec or docs/DECISIONS.md (no action)
+
+Listed so the file covers every difference found in A1-A9. The new app
+follows the spec; each is flagged as a deliberate difference in tests.
+
+| Topic | Old app (analysis) | New app (source of the rule) |
+|---|---|---|
+| Google access | hand-written HTTP (03 1.1) | official client libraries (spec/05) |
+| Proxy | system proxy ignored (03 1.1) | OS/JVM proxy respected (spec/05) |
+| Error detection | only quota errors detected; other failures count as success (03 1.4) | all errors mapped to own error types, backoff for transient ones (spec/05) |
+| Authorization | fixed port 10801, no state/PKCE, OOB variant, no revoked handling, token used 1 min after expiry (03 2) | library loopback flow, "authorization required" state with re-sign-in (spec/05, spec/06); OOB is retired by Google |
+| Tokens | plain JSON, copied into queue/archive files (03 2.2, 04 2.1) | credential store per account, never in the database (spec/06, spec/11) |
+| Secrets in logs | tokens, client secret, passwords, session URI logged at INFO (03 1.4, 04 R7, 07 3.2) | never logged (spec, LF 2) |
+| Client secret in URLs and to the playlist service | yes (03 2.5, 07 3.2) | never (ADD 6, spec/05) |
+| Upload transfer | one request for the rest of the file, infinite timeout (04 R8) | chunked resumable upload, explicit timeouts (spec/05) |
+| Resume persistence | queue saved only on normal close (04 2.1) | resume state saved per chunk in a transaction (spec/05, spec/11) |
+| Resume safety | no file check, no "finished but result lost" handling, duplicate upload after close between steps (04 R2-R4) | fingerprint check, finished-upload detection, step state persisted (spec/05; 08 schema) |
+| Stuck jobs after restart | Paused/Broke/QuotaReached block the slot (04 R5, R6) | clear resumable states and a persisted quota wait (spec/05) |
+| Quota reset | 09:00 local + 1-59 min, wrong outside Germany (04 3.2) | next midnight America/Los_Angeles + random delay, injected clock (ADD 5) |
+| File readiness | queued on first event, busy wait for write access at upload start (05 1.2) | writable check plus stability period, temp-file ignore list, debouncing (spec/07) |
+| Monitoring robustness | no overflow handling, no rescan, missing directories skipped for the run (05 1.1-1.2) | native/polling per directory, overflow handling, safety rescan, return to native (spec/07) |
+| Script errors | runtime errors not caught, no timeout (06 3.2) | empty result plus log entry, never crash, timeout (DEC QL14, spec/07) |
+| Script language | C# (Roslyn), extra assemblies | Kotlin script definition, extra JARs (DEC QL1, QL2) |
+| Data storage | JSON files next to the exe, in-place writes (08 1.1) | SQLite/PostgreSQL in the app data directory with migrations and backups (spec/11) |
+| Accounts | single account assumed with Single()/First() (A1 P12) | multi-account-ready core with a single-account policy (spec/06) |
+| Taskbar | Windows only, Normal state only, never cleared (05 4) | Windows/macOS/Linux, states normal/paused/error/none, clearing, throttling (spec/08) |
+| End actions, notifications | Windows only (05 3.1, 07 1.3) | Windows, macOS, Linux with no-op fallbacks (DEC QL7, QL9) |
+| Texts | hard-coded German (08 2) | resource bundles with keys (spec/12) |
+| Twitter | hidden feature that posts a test tweet (A1) | dropped (DEC QL6) |
+| StandardUploader | non-working stub (02 2) | not ported (DEC Q1) |
+| Playlist service | full client and UI (07 3) | design only, port and disabled step (DEC QL5, ADD 6) |
