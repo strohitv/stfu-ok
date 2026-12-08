@@ -26,4 +26,10 @@ interface QueueRepository {
 
     /** The matching entries in queue order, one page of them, with the number of all matches. */
     fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry>
+
+    /**
+     * Which of [videoFiles] are stored, compared with or without case (DEC
+     * Q26); one lookup for many files (DEC Q29i). Returns them as given.
+     */
+    fun findVideoFiles(videoFiles: Collection<String>, caseSensitive: Boolean): Set<String>
 }

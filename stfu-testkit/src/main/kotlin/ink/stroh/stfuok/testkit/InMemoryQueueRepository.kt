@@ -40,4 +40,7 @@ class InMemoryQueueRepository : QueueRepository {
             .filter { filter.states.isEmpty() || it.state in filter.states }
         return Page(matching.drop(page.offset).take(page.limit), matching.size)
     }
+
+    override fun findVideoFiles(videoFiles: Collection<String>, caseSensitive: Boolean): Set<String> =
+        videoFiles.filter { candidate -> entries.any { it.videoFile.equals(candidate, ignoreCase = !caseSensitive) } }.toSet()
 }
