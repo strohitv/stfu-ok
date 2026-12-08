@@ -34,6 +34,20 @@ class TemplateSelectionTest {
         assertNull(linux.distance("/videos/a/clip.mp4", path("/videos", recursive = false)))
     }
 
+    /** SC6: the old upward walk stopped at the root and still matched; here a file outside never matches. */
+    @Test
+    fun aFileOutsideTheDirectoryDoesNotMatchEvenWhenRecursive() {
+        assertNull(linux.distance("/other/clip.mp4", path("/videos", recursive = true)))
+        assertNull(linux.distance("/videos2/clip.mp4", path("/videos", recursive = true)))
+        assertNull(linux.distance("/clip.mp4", path("/videos", recursive = true)))
+    }
+
+    @Test
+    fun aTrailingSeparatorOfTheDirectoryMakesNoDifference() {
+        assertEquals(0, linux.distance("/videos/clip.mp4", path("/videos/")))
+        assertEquals(1, linux.distance("/videos/a/clip.mp4", path("/videos/", recursive = true)))
+    }
+
     private fun path(directory: String, recursive: Boolean = false, filter: String = "*.mp4;*.mkv", templateId: Long = 1) =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(templateId)).copy(recursive = recursive, filterPatterns = filter)
 }
