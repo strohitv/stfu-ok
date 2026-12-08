@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-08, step C2 done (tag step-C2), merged into main.
-Results: UseCaseResult (Success/Failure), ErrorCode enum (name = stable code,
-category, message key), ResultCategory (spec/10 r5 list + PERMISSION_DENIED),
-Message(key, parameters); pinned by UseCaseResultTest.
-Events: EventBus (core.application) = EventPort (adapters) + EventPublisher
-(use cases); per-entity sequence, injected Clock, snapshot = latest event per
-entity, progress throttling per subscriber and entity. WatchPathService
-publishes WATCH_PATH_ADDED; HeadlessTestClient follows events.
-Callers: CallerContext + @RequiresPermission on every *Port method;
-PermissionEnforcement.protect (JDK proxy) is the one check; wiring wraps all
-ports; new ArchUnit rule enforces tag + caller param. Clock bean is UTC.
-Open points (not decided, see README): throwing subscriber reaches the use
-case (needs a logging decision); throttled final progress only replaced later.
-Last run: mvn clean verify green: 47 unit tests (28 testkit, 19 app), 6 ITs.
+Last session: 2026-12-08, step C3a done (tag step-C3a), merged into main.
+C3 was split (DEC Q22h): C3a queue and job states (done), C3b archive (next).
+Domain: JobState (old states + INTERRUPTED; ERROR = needs attention, Q22a),
+QueueEntry (id, version, state, skipped, ResumeData), afterRestart (busy ->
+INTERRUPTED), QueueCommand + execute (pause, continue, cancel, retry, skip,
+unskip, reset; null = not allowed), readyForUpload. ResumeData hides handle.
+QueuePort/QueueService: idempotent enqueue by exact path, paged list (1..500),
+commands and remove with expected version (VERSION_CONFLICT, category
+CONFLICT), events QUEUE_ENTRY_ADDED/_CHANGED/_REMOVED, uploadCandidates.
+Ports: QueueRepository (version-checked update), minimal TemplateRepository;
+fakes + contract tests. Queue port wired and protected in stfu-app.
+Open: Q23 (where manual archive entries go, not blocking). Repository remove
+has no version check of its own (service checks before removing).
+Last run: mvn clean verify green: 91 unit tests (72 testkit, 19 app), 7 ITs.
