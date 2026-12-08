@@ -4,6 +4,9 @@ import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
 import ink.stroh.stfuok.testkit.TestAccounts
@@ -55,5 +58,14 @@ class HeadlessStartupIT {
         client.addWatchDirectory(TestAccounts.B.id.value, "/videos/second", 2)
 
         assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories(TestAccounts.B.id.value))
+    }
+
+    @Test
+    fun theContextEnforcesThePermissionsOfTheUseCases() {
+        val readOnly = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val result = watchPaths.getObject().add(readOnly, AddWatchPath(TestAccounts.A.id, "/videos/denied", TemplateId(1)))
+
+        assertEquals(ResultCategory.PERMISSION_DENIED, result.category)
     }
 }
