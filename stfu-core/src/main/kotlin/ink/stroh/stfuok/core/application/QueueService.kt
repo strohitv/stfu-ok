@@ -1,8 +1,11 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -57,6 +60,11 @@ class QueueService(
             publish(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
         }
+
+    /** The entries the upload routine (C7) may take, in queue order. Internal to the core, so not on the port. */
+    fun uploadCandidates(): List<QueueEntry> =
+        queue.query(QueueFilter(states = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)), PageRequest(0, Int.MAX_VALUE))
+            .items.filter { it.readyForUpload }
 
     /** Runs [action] on the entry if it exists and still has [expectedVersion] (spec/09 rule 4). */
     private inline fun <T> withEntry(

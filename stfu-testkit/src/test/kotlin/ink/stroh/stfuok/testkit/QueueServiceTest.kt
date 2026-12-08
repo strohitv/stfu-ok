@@ -188,6 +188,18 @@ class QueueServiceTest {
         )
     }
 
+    @Test
+    fun theUploadRoutineIsOfferedTheReadyEntriesInQueueOrder() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val skipped = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+        service.execute(caller, ExecuteQueueCommand(skipped.id, skipped.version, QueueCommand.SKIP)).orFail()
+        val canceled = service.enqueue(caller, Enqueue("/videos/3.mp4", templateOfB.id)).orFail()
+        service.execute(caller, ExecuteQueueCommand(canceled.id, canceled.version, QueueCommand.CANCEL)).orFail()
+        val last = service.enqueue(caller, Enqueue("/videos/4.mp4", templateOfB.id)).orFail()
+
+        assertEquals(listOf(first.id, last.id), service.uploadCandidates().map { it.id })
+    }
+
     private fun subscribe(): List<Event> {
         val received = mutableListOf<Event>()
         events.subscribe(caller) { received += it }
