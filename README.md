@@ -5,7 +5,7 @@ with a template engine for user scripts and an AutoUploader that watches
 directories. The old C#/.NET source is kept locally as a read-only reference
 (`legacy-csharp/`, not in git).
 
-Status: walking skeleton and architecture tests (steps B2 and B3 of
+Status: walking skeleton, architecture tests and CI (steps B2 to B4 of
 [docs/PLAN.md](docs/PLAN.md)): one trivial use case (register and list watch
 directories) through an inbound port with an in-memory outbound adapter, the
 run mode concept, and ArchUnit rules that enforce the dependency rules.
@@ -22,8 +22,18 @@ run mode concept, and ArchUnit rules that enforce the dependency rules.
 | `mvn test` | unit tests (Surefire) |
 | `mvn verify` | unit tests and integration tests (`*IT`, Failsafe) |
 
-Integration tests are classes whose name ends in `IT`. The full separation
-and the CI workflow follow in step B4.
+Unit tests are classes whose name ends in `Test` or `Tests`; they are fast
+and use no real I/O. Integration tests are classes whose name ends in `IT`
+(for example the Spring context start). Every module gets both plugins from
+the root `pom.xml`, so a new adapter module only has to follow the naming.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs `mvn test` (unit tests) on Windows, Linux
+and macOS with Temurin JDK 25 and the Maven installed on the runner image
+(no Maven wrapper). The directory monitoring integration tests and the
+packaging builds join the matrix in the steps that add them (spec/13). The
+repository has no remote yet, so the workflow has not run so far.
 
 ## Versions (checked on JDK 25 in step B1)
 
