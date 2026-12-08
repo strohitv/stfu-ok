@@ -16,7 +16,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **A2 UI inventory, StandardUploader, function-to-port table**
   Depends: A1 | Read: LF, spec/04-technical-requirements.md, ADD section 9
-  - [ ] analysis/02-ui.md: every window, dialog and reusable UI part of the AutoUploader, each with a proposed FXML view or custom component
+  - [x] analysis/02-ui.md: every window, dialog and reusable UI part of the AutoUploader, each with a proposed FXML view or custom component
   - [ ] the StandardUploader windows and features in detail (what it does, how it differs from the AutoUploader)
   - [ ] table of every function the UI triggers and the inbound port that should serve it
 
