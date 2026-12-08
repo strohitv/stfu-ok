@@ -4,6 +4,8 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import org.junit.jupiter.api.Test
@@ -76,6 +78,17 @@ abstract class QueueRepositoryContract {
 
         assertEquals(wanted, repository.findByVideoFile("/videos/2.mp4"))
         assertNull(repository.findByVideoFile("/videos/3.mp4"))
+    }
+
+    @Test
+    fun withoutFilterAllEntriesAreReturnedInQueueOrder() {
+        val repository = createRepository()
+        listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4").forEach { repository.add(entry(accountA, it)) }
+
+        val page = repository.query(QueueFilter(), PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4"), page.items.map { it.videoFile })
+        assertEquals(3, page.total)
     }
 
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)

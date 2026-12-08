@@ -1,7 +1,10 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 
 /** In-memory fake of [QueueRepository]. */
@@ -30,4 +33,6 @@ class InMemoryQueueRepository : QueueRepository {
     }
 
     override fun findByVideoFile(videoFile: String): QueueEntry? = entries.find { it.videoFile == videoFile }
+
+    override fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry> = Page(entries.toList(), entries.size)
 }

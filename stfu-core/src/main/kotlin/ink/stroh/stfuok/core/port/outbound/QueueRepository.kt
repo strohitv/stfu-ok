@@ -1,7 +1,10 @@
 package ink.stroh.stfuok.core.port.outbound
 
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
 
 /** Outbound port: storage of the upload queue, in queue order. */
 interface QueueRepository {
@@ -20,4 +23,7 @@ interface QueueRepository {
 
     /** The entry for exactly this path (string comparison; per-OS case rules come with C5). */
     fun findByVideoFile(videoFile: String): QueueEntry?
+
+    /** The matching entries in queue order, one page of them, with the number of all matches. */
+    fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry>
 }
