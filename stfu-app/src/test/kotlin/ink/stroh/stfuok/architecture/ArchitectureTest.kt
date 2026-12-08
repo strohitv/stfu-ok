@@ -21,4 +21,7 @@ class ArchitectureTest {
 
     @Test
     fun noUiTypesInPortsAndCore() = ArchitectureRules.noUiTypesInPortsAndCore(root).check(production)
+
+    @Test
+    fun noConsoleInPortsAndCore() = ArchitectureRules.noConsoleInPortsAndCore(root).check(production)
 }

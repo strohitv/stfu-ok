@@ -67,6 +67,29 @@ object ArchitectureRules {
                 "javafx..", "com.sun.javafx..", "java.awt..", "javax.swing..", "org.fxmisc..",
             )
 
+    /**
+     * Ports and the rest of the core never use standard input, output or
+     * error, the console types of the JDK and of Kotlin, or terminal
+     * libraries (spec/10 rules 6 and 15).
+     */
+    fun noConsoleInPortsAndCore(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.core..")
+            .should().accessField(System::class.java, "in")
+            .orShould().accessField(System::class.java, "out")
+            .orShould().accessField(System::class.java, "err")
+            .orShould().dependOnClassesThat(consoleTypes)
+
+    private val consoleTypes: DescribedPredicate<JavaClass> =
+        belongToAnyOf(java.io.Console::class.java)
+            .or(JavaClass.Predicates.simpleName("ConsoleKt").and(resideInAnyPackage("kotlin.io")))
+            .or(
+                resideInAnyPackage(
+                    "org.jline..", "jline..", "com.googlecode.lanterna..", "picocli..",
+                    "com.github.ajalt..", "kotlinx.cli..", "org.fusesource.jansi..",
+                ),
+            )
+            .`as`("console or terminal types")
+
     private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
         "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
     )

@@ -51,4 +51,17 @@ class ArchitectureRulesTest {
         assertReported(rule, "core.port.inbound.SwingPort", "core.port.inbound.AwtView")
         assertNotReported(rule, "core.port.inbound.FixturePort", "core.port.inbound.FixtureView")
     }
+
+    @Test
+    fun consoleRuleReportsStandardStreamsAndConsoleTypesInTheCore() {
+        val rule = ArchitectureRules.noConsoleInPortsAndCore(root)
+        assertReported(
+            rule,
+            "core.application.PrintingUseCase",
+            "core.application.ErrorWritingUseCase",
+            "core.application.ReadingUseCase",
+            "core.application.ConsoleUsingUseCase",
+        )
+        assertNotReported(rule, "core.application.FixtureService")
+    }
 }
