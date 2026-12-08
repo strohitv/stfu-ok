@@ -45,7 +45,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] publish scheduling: PublishTimeCalculator rules, next upload suggestion, start dates, private override, with worked examples taken from the code
   - [x] which information scripts receive, and what happens on errors today
 
-- [ ] **A7 Notifications, updater, playlist service**
+- [x] **A7 Notifications, updater, playlist service**
   Depends: A1 | Read: LF, ADD sections 6, 7, 10
   - [x] analysis/07-notifications-updater-playlistservice-old.md: notification events and settings per template, desktop and mail behavior, German mail texts
   - [x] Updater (Automatic Update): how it works in detail (release source, version check, download, install, helper executable, release notes, settings, error handling)
