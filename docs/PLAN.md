@@ -30,7 +30,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: A1 | Read: LF, spec/05-youtube-api.md (Resuming), ADD section 5
   - [x] analysis/04-upload-pipeline-old.md: steps, job states, per-step retry, wait and quota logic, throttling (global or per job, parallel jobs?), editing after upload
   - [x] resume: what is stored and where (does the session address survive a restart?), restart rules, known problems
-  - [ ] exact rules for the quota wait and the retry constants
+  - [x] exact rules for the quota wait and the retry constants
 
 - [ ] **A5 AutoUploader, template selection, archive, run control, taskbar**
   Depends: A1 | Read: LF, spec/07-autouploader.md, spec/08-taskbar.md, ADD sections 3, 4, 8

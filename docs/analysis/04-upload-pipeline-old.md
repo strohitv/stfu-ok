@@ -169,7 +169,7 @@ Consequences (reading):
 - The job JSON also contains the whole Account object, including the access
   list with access and refresh tokens (YoutubeJob.Account has no JsonIgnore),
   so queue.json and archive.json hold token copies (reading). On load the
-  app swaps in the account from accounts.json by id (MainForm.cs:671-680).
+  app swaps in the account from accounts.json by id (MainForm.cs:678-687).
 - When saved: queue.json is written only when the main window closes
   normally (MainForm.cs:573). Nothing is saved while uploading, after a job
   is added, or after a job finished. A crash, kill or power loss loses every
@@ -212,10 +212,10 @@ moving the job back from the archive (Reset(true)).
 | # | Problem | Evidence |
 |---|---|---|
 | R1 | Crash loses the queue and the session (saved only on close). | MainForm.cs:573 |
-| R2 | Closing the app after the video step but before the pipeline ends (thumbnail, details, playlist): the job is reset to NotStarted, the next run rebuilds the whole pipeline, the session address was already cleared, Video.Id is not checked, so the video is uploaded a SECOND time. | JobUploader.cs:60-64, VideoUploadStep.cs:73, MainForm.cs:558-568 |
+| R2 | Closing the app after the video step but before the pipeline ends (thumbnail, details, playlist): the job is reset to NotStarted, the next run rebuilds the whole pipeline, the session address was already cleared, Video.Id is not checked, so the video is uploaded a SECOND time. | JobUploader.cs:60-64, VideoUploadStep.cs:73, MainForm.cs:552-569 |
 | R3 | Upload finished on the server but the answer was lost: the status query gets 200/201 with the video resource instead of 308; the code treats it as an unparsable range and sends the whole file again to the same session. What the server does then is not handled; a duplicate or an error is possible. The spec requires detecting this (spec/05). | VideoUploadStep.cs:186-205 |
 | R4 | No check that the file is unchanged before resuming (LF 4); a modified file would be continued from the old offset. | VideoUploadStep.cs |
-| R5 | Jobs saved as Paused, Broke or QuotaReached count as running after a restart and block the single upload slot until the user acts. | YoutubeUploader.cs:337, MainForm.cs:558-568 |
+| R5 | Jobs saved as Paused, Broke or QuotaReached count as running after a restart and block the single upload slot until the user acts. | YoutubeUploader.cs:337, MainForm.cs:552-569 |
 | R6 | The quota wait is a Thread.Sleep and is not saved; after a restart a QuotaReached job does not wait or resume by itself (see R5). | RetryingUploadStep.cs:90-111 |
 | R7 | The session URI is logged at INFO: UploadStatus.ToString is the full JSON and is logged on every status change (YoutubeJob.cs:106), the Location is logged (VideoUploadStep.cs:97), and every request URI is logged (WebService.cs). The spec forbids logging the resume handle. | as listed |
 | R8 | The whole remaining file goes in one request with an infinite timeout; a stalled connection is only noticed by TCP keep-alive. The spec requires configurable chunks and explicit timeouts. | HttpWebRequestCreator.cs, ThrottledUploadStep.cs:45 |
@@ -225,3 +225,68 @@ Google's Java client does not document resuming a session URI stored by a
 previous process; the .NET client has `Resume()` for that. The new adapter
 therefore plans its own status query and continuation on the library's
 transport (spec/05), to be confirmed in A9/E-steps.
+
+## 3. Exact rules: quota wait and retry constants
+
+### 3.1 Constants
+
+| Name (proposal) | Old value | Where | Notes |
+|---|---|---|---|
+| maxAttemptsPerStep | 10 | RetryingUploadStep.cs:35 | quota waits count as attempts |
+| retryWait | 90 s (90000 ms) | RetryingUploadStep.cs:19 (constructor default, never overridden) | fixed, no backoff; the UI text says "Warte 01:30 Minuten" (C2) |
+| attempt counter reset | when progress grew since the previous attempt | :65-70 | ineffective for file uploads (1.5) |
+| quotaResetHour | 09 local time | :96-103 | see 3.2 |
+| quotaRandomDelay | 1..59 minutes, uniform (`Random.Next(1, 60)`) | :98, :102 | new Random per wait |
+| maxSimultaneousUploads | 1 | YoutubeUploader.cs:24 | not configurable |
+| defaultSpeedLimit | 1,000,000 B/s, off | ThrottledReadStream.cs:17, :36 | UI preset 1 MByte/s |
+| throttle minimum read | 1000 bytes | ThrottledReadStream.cs:60, :188 | |
+| copy buffer | 81,920 bytes | ThrottledUploadStep.cs:45 | |
+| TCP keep-alive | 10 s idle, 1 s interval | HttpWebRequestCreator.cs | |
+| request timeout | infinite (int.MaxValue) | HttpWebRequestCreator.cs | |
+| token expiry tolerance | +1 minute (after expiry) | YoutubeAccountAccess.cs | 03 section 2.3 |
+| speed window | last 32 samples, UI refresh every 500 ms | ThrottledUploadStep.cs:76, JobControl | |
+
+ADD 5 requires the attempt count and the wait to be configurable constants.
+
+### 3.2 Quota wait
+
+Code (RetryingUploadStep.WaitForQuotaBeforeRetry, :90-111), with `now` =
+local time of the PC:
+- if `now.Hour > 9`: retry at tomorrow 09:00 + r minutes;
+- else (hour 0 to 9): retry at today 09:00 + r minutes;
+- r = random 1..59; WaitTime = retry - now; Thread.Sleep(WaitTime); then
+  clear QuotaReached and continue with the next attempt.
+
+Worked examples (local time):
+- 14:20, r = 17: wait until tomorrow 09:17 (18 h 57 min).
+- 03:05, r = 40: wait until today 09:40.
+- 09:30, r = 10: hour is 9, not > 9, so the target is today 09:10, which is
+  in the past; Thread.Sleep with a negative time throws, the exception path
+  waits 90 s instead, and the next attempt probably hits the quota again
+  (reading). Edge case bug for the hour 09.
+
+Google's rule: daily quotas reset at midnight Pacific Time (YouTube Data API
+"determine quota cost" page). For a PC in Germany, midnight PT is 09:00 local
+time for most of the year (CET/PST and CEST/PDT both differ by 9 hours) and
+08:00 during the few weeks when only one region has switched daylight saving
+time; the old rule then waits one hour longer than needed. On a PC in any
+other time zone the old rule is simply wrong. The new rule: next midnight in
+America/Los_Angeles plus the random delay, computed with an injected clock
+(ADD 5). The UI text "Warte bis morgen (24:00:00 Stunden)" is static and
+does not show the real wait.
+
+Quota detection is only `403 youtube.quota/quotaExceeded` (03 section 1.4).
+Google's current docs also describe separate daily buckets for
+`videos.insert` (about 100 calls per day by default) and give conflicting
+unit costs for an upload (1, 100 or 1600 units on different pages); the new
+app must not rely on a fixed cost (verify in A9). A quota error from the
+upload bucket and one from the general bucket both reset at midnight PT.
+
+### 3.3 Retry timing in total (reading)
+
+- Network failure on every attempt: 10 attempts, 9 waits of 90 s between
+  them plus one after the last failure (the wait happens before the counter
+  check), so about 15 minutes, then Error.
+- Quota on every attempt: up to 10 daily waits, then Error.
+- An Error job is not retried automatically; the user restarts it with
+  "Starten" (which resumes with the kept session address).
