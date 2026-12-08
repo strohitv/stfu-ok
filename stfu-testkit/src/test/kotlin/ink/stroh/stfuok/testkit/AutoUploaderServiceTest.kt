@@ -117,6 +117,43 @@ class AutoUploaderServiceTest {
         )
     }
 
+    /** analysis/05 1.1: a directory missing at the start is skipped for this run; coming back is C6. */
+    @Test
+    fun aMissingDirectoryIsSkippedAndTheOthersAreScanned() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+
+        val result = service.initialScan(AutoUploaderRun(listOf(directory(1, "/gone", gaming.id), directory(2, "/videos", gaming.id))))
+
+        assertEquals(listOf("/videos/a.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 1, queued = 1), result)
+    }
+
+    /** DEC Q28d, Q29f: the template is gone, so the empty template applies for the directory's account. */
+    @Test
+    fun aVideoWhoseTemplateIsGoneIsQueuedWithoutTemplateForTheDirectorysAccount() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val orphan = directory(1, "/videos", TemplateId(99)).copy(accountId = TestAccounts.B.id)
+
+        service.initialScan(AutoUploaderRun(listOf(orphan)))
+
+        assertEquals(listOf("/videos/a.mp4 null account-b"), queued().map { "${it.videoFile} ${it.templateId} ${it.accountId.value}" })
+    }
+
+    @Test
+    fun aVideoInNestedWatchedDirectoriesIsQueuedOnce() {
+        fs.directory("/videos")
+        fs.directory("/videos/series")
+        fs.file("/videos/series/s1.mp4")
+        val run = AutoUploaderRun(listOf(directory(1, "/videos", gaming.id, recursive = true), directory(2, "/videos/series", series.id)))
+
+        val result = service.initialScan(run)
+
+        assertEquals(listOf("/videos/series/s1.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 2, queued = 1), result)
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
