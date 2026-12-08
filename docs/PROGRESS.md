@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-08, step B3 done (tag step-B3), merged into main.
-ArchUnit 1.5.1 (test scope, stfu-app). Rules in stfu-app/src/test/.../architecture:
-ArchitectureRules (parameterized by root package), ArchitectureTest (production
-classes of all modules), ArchitectureRulesTest (each rule proven against
-violating and compliant fixtures; the YouTube rule uses a stand-in library
-package because the real one is not on the class path yet).
-Seven rules: core free of frameworks (allowlist), controllers, no UI types and
-no console in ports/core, YouTube types only in packages named youtube, no
-static account holder (heuristic), no secrets read by toString.
-Conventions assumed: controllers end in "Controller"; YouTube adapter package
-named "youtube". Not detected: secrets passed directly to a log call.
-Last run: mvn clean verify green: 26 unit tests (9 testkit, 17 app), 2 ITs.
-Next step: B4 (CI and test separation) or B5; C1/C2 now unblocked.
+Last session: 2026-12-08, step B4 done (tag step-B4), merged into main.
+Test separation: Failsafe moved from stfu-app to the root pom, so every module
+runs *Test/*Tests with Surefire ("mvn test") and *IT with Failsafe
+("mvn verify"). Checked: mvn test ran 26 unit tests and no IT; mvn verify
+added the 2 ITs.
+CI: .github/workflows/ci.yml, matrix ubuntu/windows/macos-latest, Temurin 25,
+runner-installed Maven, "mvn -B test". Not run yet (no remote). Directory
+monitoring ITs and packaging builds join the matrix in later steps.
+Not done (not a B4 item): excluding Mockito from spring-boot-starter-test,
+which the README of B1 had proposed for B4.
+Last run: mvn clean verify on main green: 26 unit tests (9 testkit, 17 app), 2 ITs.
+Next step: B5 (headless startup and test adapter); C1/C2 also unblocked.
