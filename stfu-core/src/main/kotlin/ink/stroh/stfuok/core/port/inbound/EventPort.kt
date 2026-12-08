@@ -40,12 +40,14 @@ interface EventPort {
      * events reach this subscriber at most once per interval and entity, so
      * that a terminal or web client is not flooded (spec/10 rule 9).
      */
-    fun subscribe(progressInterval: Duration = Duration.ZERO, subscriber: EventSubscriber): Subscription
+    @RequiresPermission(Permission.READ)
+    fun subscribe(caller: CallerContext, progressInterval: Duration = Duration.ZERO, subscriber: EventSubscriber): UseCaseResult<Subscription>
 
     /**
      * Snapshot query for clients that connect late: the latest event of each
      * entity. Subscribe first, then take the snapshot, and skip events whose
      * sequence is not higher than the snapshot's for their entity.
      */
-    fun snapshot(): List<Event>
+    @RequiresPermission(Permission.READ)
+    fun snapshot(caller: CallerContext): UseCaseResult<List<Event>>
 }

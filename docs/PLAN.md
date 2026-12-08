@@ -105,7 +105,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C2 Results, errors, events, caller context**
   Depends: B3 | Read: spec/09 (rules 2-4, 6, 8, 9), spec/10 (rules 5, 9)
-  - [ ] result and error types with stable codes, categories and message keys
+  - [x] result and error types with stable codes, categories and message keys
   - [x] event port: several subscribers, ordered per entity, snapshot query, throttled progress
   - [ ] caller context and permission tags enforced in one place
   - [ ] headless test client (B5) follows events through the event port (DEC Q21)

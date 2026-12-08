@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType.UPLOAD_PROGRESS
 import ink.stroh.stfuok.core.port.inbound.EventType.WATCH_PATH_ADDED
@@ -11,6 +12,7 @@ import kotlin.test.assertEquals
 
 class EventBusTest {
 
+    private val caller = CallerContext.LOCAL_DESKTOP
     private val clock = MutableClock()
     private val bus = EventBus(clock)
 
@@ -18,8 +20,8 @@ class EventBusTest {
     fun deliversAPublishedEventToEverySubscriber() {
         val first = mutableListOf<Event>()
         val second = mutableListOf<Event>()
-        bus.subscribe { first += it }
-        bus.subscribe { second += it }
+        bus.subscribe(caller) { first += it }
+        bus.subscribe(caller) { second += it }
 
         bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id, mapOf("directory" to "/videos"))
 
@@ -31,7 +33,7 @@ class EventBusTest {
     @Test
     fun numbersTheEventsOfEachEntityInPublishingOrder() {
         val received = mutableListOf<Event>()
-        bus.subscribe { received += it }
+        bus.subscribe(caller) { received += it }
 
         bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
         bus.publish(WATCH_PATH_ADDED, "watchPath:2", A.id)
@@ -43,7 +45,7 @@ class EventBusTest {
     @Test
     fun aClosedSubscriptionReceivesNoFurtherEvents() {
         val received = mutableListOf<Event>()
-        val subscription = bus.subscribe { received += it }
+        val subscription = bus.subscribe(caller) { received += it }.orFail()
         bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
 
         subscription.close()
@@ -58,13 +60,13 @@ class EventBusTest {
         bus.publish(WATCH_PATH_ADDED, "watchPath:2", A.id)
         bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
 
-        assertEquals(listOf("watchPath:1#2", "watchPath:2#1"), bus.snapshot().map { "${it.entityId}#${it.sequence}" })
+        assertEquals(listOf("watchPath:1#2", "watchPath:2#1"), bus.snapshot(caller).orFail().map { "${it.entityId}#${it.sequence}" })
     }
 
     @Test
     fun aThrottledSubscriberGetsAtMostOneProgressEventPerInterval() {
         val received = mutableListOf<Event>()
-        bus.subscribe(Duration.ofSeconds(1)) { received += it }
+        bus.subscribe(caller, Duration.ofSeconds(1)) { received += it }
 
         bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id, mapOf("percent" to "10"))
         clock.advance(Duration.ofMillis(500))
@@ -78,7 +80,7 @@ class EventBusTest {
     @Test
     fun throttlingNeverDropsEventsOtherThanProgress() {
         val received = mutableListOf<Event>()
-        bus.subscribe(Duration.ofSeconds(1)) { received += it }
+        bus.subscribe(caller, Duration.ofSeconds(1)) { received += it }
 
         bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id)
         bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
@@ -90,7 +92,7 @@ class EventBusTest {
     @Test
     fun throttlingCountsEachEntitySeparately() {
         val received = mutableListOf<Event>()
-        bus.subscribe(Duration.ofSeconds(1)) { received += it }
+        bus.subscribe(caller, Duration.ofSeconds(1)) { received += it }
 
         bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id)
         bus.publish(UPLOAD_PROGRESS, "queueEntry:2", A.id)

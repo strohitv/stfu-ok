@@ -1,11 +1,13 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventSubscriber
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.Subscription
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -28,10 +30,10 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
     private val latest = linkedMapOf<String, Event>()
 
     @Synchronized
-    override fun subscribe(progressInterval: Duration, subscriber: EventSubscriber): Subscription {
+    override fun subscribe(caller: CallerContext, progressInterval: Duration, subscriber: EventSubscriber): UseCaseResult<Subscription> {
         val registration = Registration(subscriber, progressInterval)
         registrations += registration
-        return Subscription { unsubscribe(registration) }
+        return UseCaseResult.Success(Subscription { unsubscribe(registration) })
     }
 
     @Synchronized
@@ -40,7 +42,7 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
     }
 
     @Synchronized
-    override fun snapshot(): List<Event> = latest.values.toList()
+    override fun snapshot(caller: CallerContext): UseCaseResult<List<Event>> = UseCaseResult.Success(latest.values.toList())
 
     @Synchronized
     override fun publish(type: EventType, entityId: String, accountId: AccountId?, data: Map<String, String>) {
