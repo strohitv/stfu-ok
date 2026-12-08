@@ -16,4 +16,8 @@ class InMemoryArchiveRepository : ArchiveRepository {
     }
 
     override fun find(id: ArchiveEntryId): ArchiveEntry? = entries.find { it.id == id }
+
+    override fun remove(id: ArchiveEntryId) {
+        entries.removeIf { it.id == id }
+    }
 }

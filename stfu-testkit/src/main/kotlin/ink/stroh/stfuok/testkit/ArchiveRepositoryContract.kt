@@ -4,9 +4,10 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
-import org.junit.jupiter.api.Test
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import org.junit.jupiter.api.Test
 
 /** Contract every [ArchiveRepository] implementation must fulfil (the fake and the real adapters). */
 abstract class ArchiveRepositoryContract {
@@ -25,6 +26,18 @@ abstract class ArchiveRepositoryContract {
         assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id), repository.find(first.id))
         assertEquals(entry(accountA, "/videos/2.mp4", templateId = null).copy(id = second.id), repository.find(second.id))
         assertEquals(2, setOf(first.id, second.id).size)
+    }
+
+    @Test
+    fun aRemovedEntryIsGoneAndTheOthersStay() {
+        val repository = createRepository()
+        val removed = repository.add(entry(accountA, "/videos/1.mp4"))
+        val kept = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        repository.remove(removed.id)
+
+        assertNull(repository.find(removed.id))
+        assertEquals(kept, repository.find(kept.id))
     }
 
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =

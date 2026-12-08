@@ -8,4 +8,6 @@ interface ArchiveRepository {
     /** Stores a new entry with a new id; the id of [entry] is ignored. */
     fun add(entry: ArchiveEntry): ArchiveEntry
     fun find(id: ArchiveEntryId): ArchiveEntry?
+
+    fun remove(id: ArchiveEntryId)
 }
