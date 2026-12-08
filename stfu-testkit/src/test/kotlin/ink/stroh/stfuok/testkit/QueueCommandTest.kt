@@ -80,6 +80,17 @@ class QueueCommandTest {
         assertNotAllowed(QueueCommand.UNSKIP, listOf(JobState.SUCCESSFUL))
     }
 
+    /** Like "Zurücksetzen" in the old app: the entry starts from the beginning. */
+    @Test
+    fun resetStartsAnUnfinishedEntryFromTheBeginning() {
+        for (state in JobState.entries - JobState.SUCCESSFUL) {
+            val entry = entry(state)
+
+            assertEquals(entry.copy(state = JobState.NOT_STARTED, resumeData = null), entry.execute(QueueCommand.RESET), "$state")
+        }
+        assertNotAllowed(QueueCommand.RESET, listOf(JobState.SUCCESSFUL))
+    }
+
     private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
         for (state in states) {
             assertNull(entry(state).execute(command), "$command in $state")
