@@ -10,6 +10,8 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class PermissionEnforcementTest {
 
@@ -25,6 +27,10 @@ class PermissionEnforcementTest {
             edited += text
             return UseCaseResult.Success(text)
         }
+    }
+
+    interface UntaggedPort {
+        fun forgotten(caller: CallerContext): UseCaseResult<Unit>
     }
 
     private val useCase = ScriptUseCase()
@@ -48,5 +54,16 @@ class PermissionEnforcementTest {
 
         assertEquals(UseCaseResult.Success("println()"), result)
         assertEquals(listOf("println()"), useCase.edited)
+    }
+
+    @Test
+    fun aPortMethodWithoutPermissionTagIsRejectedWhenWiring() {
+        val untagged = object : UntaggedPort {
+            override fun forgotten(caller: CallerContext) = UseCaseResult.Success(Unit)
+        }
+
+        val error = assertFailsWith<IllegalArgumentException> { PermissionEnforcement.protect(UntaggedPort::class.java, untagged) }
+
+        assertTrue("forgotten" in error.message.orEmpty(), error.message)
     }
 }

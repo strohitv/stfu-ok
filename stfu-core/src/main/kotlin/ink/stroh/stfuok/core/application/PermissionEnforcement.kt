@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.port.inbound.RequiresPermission
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
 
 /**
@@ -15,8 +16,13 @@ import java.lang.reflect.Proxy
  */
 object PermissionEnforcement {
 
-    fun <T : Any> protect(port: Class<T>, target: T): T =
-        port.cast(
+    fun <T : Any> protect(port: Class<T>, target: T): T {
+        port.methods.filterNot { Modifier.isStatic(it.modifiers) }.forEach { method ->
+            requireNotNull(method.getAnnotation(RequiresPermission::class.java)) {
+                "${port.name}.${method.name} has no @RequiresPermission tag"
+            }
+        }
+        return port.cast(
             Proxy.newProxyInstance(port.classLoader, arrayOf(port)) { _, method, arguments ->
                 val args = arguments.orEmpty()
                 val required = method.getAnnotation(RequiresPermission::class.java).value
@@ -32,4 +38,5 @@ object PermissionEnforcement {
                 }
             },
         )
+    }
 }
