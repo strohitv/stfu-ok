@@ -18,6 +18,7 @@ abstract class QueueRepositoryContract {
     protected abstract fun createRepository(): QueueRepository
 
     private val accountA = TestAccounts.A.id
+    private val accountB = TestAccounts.B.id
 
     @Test
     fun anAddedEntryGetsItsOwnIdAndTheFirstVersion() {
@@ -89,6 +90,19 @@ abstract class QueueRepositoryContract {
 
         assertEquals(listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4"), page.items.map { it.videoFile })
         assertEquals(3, page.total)
+    }
+
+    @Test
+    fun theQueueCanBeFilteredByAccount() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/a1.mp4"))
+        repository.add(entry(accountB, "/videos/b1.mp4"))
+        repository.add(entry(accountA, "/videos/a2.mp4"))
+
+        val page = repository.query(QueueFilter(accountId = accountA), PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/a1.mp4", "/videos/a2.mp4"), page.items.map { it.videoFile })
+        assertEquals(2, page.total)
     }
 
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)

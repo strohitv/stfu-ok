@@ -34,5 +34,8 @@ class InMemoryQueueRepository : QueueRepository {
 
     override fun findByVideoFile(videoFile: String): QueueEntry? = entries.find { it.videoFile == videoFile }
 
-    override fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry> = Page(entries.toList(), entries.size)
+    override fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry> {
+        val matching = entries.filter { filter.accountId == null || it.accountId == filter.accountId }
+        return Page(matching, matching.size)
+    }
 }
