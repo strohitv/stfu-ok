@@ -214,6 +214,20 @@ class SafetyRescanTest {
         assertEquals(DirectoryMode.UNAVAILABLE, service.directoryModes()[WatchPathId(1)])
     }
 
+    @Test
+    fun aDirectoryThatVanishesWhileTheRoutineStopsLeavesNothingBehind() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        fs.onList = {
+            service.stop()
+            fs.delete("/native")
+        }
+
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(listOf<Any>(emptyMap<WatchPathId, DirectoryMode>(), 0), listOf(service.directoryModes(), scheduler.pendingTasks))
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,

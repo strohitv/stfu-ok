@@ -227,6 +227,7 @@ class AutoUploaderService(
         after(directory, delay) {
             scan(directory, watched, safetyRescan = true)
             when {
+                directory.id !in modes -> Unit // the routine stopped during the scan
                 fs.stat(directory.directory) == null -> becomeUnavailable(directory)
                 modes[directory.id] == DirectoryMode.NATIVE -> rescan(directory, settings.safetyRescanInterval!!)
             }
