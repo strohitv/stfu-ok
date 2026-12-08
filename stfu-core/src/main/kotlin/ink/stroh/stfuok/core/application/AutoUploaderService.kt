@@ -144,6 +144,7 @@ class AutoUploaderService(
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
     private fun poll(directory: WatchPath) {
         scheduler.schedule(settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@schedule becomeUnavailable(directory)
             scan(directory, watched)
             poll(directory)
         }

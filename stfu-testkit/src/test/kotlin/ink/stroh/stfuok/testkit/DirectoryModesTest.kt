@@ -94,6 +94,18 @@ class DirectoryModesTest {
         assertEquals(listOf("/other/b.mp4"), queued())
     }
 
+    @Test
+    fun aPolledDirectoryFoundMissingBecomesUnavailable() {
+        fs.directory("/share")
+        source.refuse("/share", "network share")
+        service.start(run(directory(1, "/share")))
+
+        fs.delete("/share")
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(DirectoryMode.UNAVAILABLE, service.directoryModes()[WatchPathId(1)])
+    }
+
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 
     private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))
