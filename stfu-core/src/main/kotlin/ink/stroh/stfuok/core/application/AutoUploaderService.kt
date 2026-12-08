@@ -25,7 +25,7 @@ class AutoUploaderService(
     fun initialScan(run: AutoUploaderRun): ScanResult {
         var found = 0
         var queued = 0
-        val watched = run.directories.filter { !it.inactive }
+        val watched = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
         for (directory in watched) {
             for (file in scanner.scan(directory)) {
                 found++

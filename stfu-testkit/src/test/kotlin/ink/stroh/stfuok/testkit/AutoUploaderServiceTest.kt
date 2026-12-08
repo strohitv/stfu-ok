@@ -51,6 +51,23 @@ class AutoUploaderServiceTest {
         assertEquals(emptyList(), queued())
     }
 
+    /** analysis/05 1.1: a directory ignored this time is neither scanned nor a template candidate. */
+    @Test
+    fun aDirectoryIgnoredThisTimeIsNotScannedAndGivesNoTemplate() {
+        fs.directory("/videos")
+        fs.directory("/videos/series")
+        fs.file("/videos/series/s1.mp4")
+        fs.directory("/other")
+        fs.file("/other/o.mp4")
+        val videos = directory(1, "/videos", gaming.id, recursive = true)
+        val seriesDirectory = directory(2, "/videos/series", series.id)
+        val other = directory(3, "/other", series.id)
+
+        service.initialScan(AutoUploaderRun(listOf(videos, seriesDirectory, other), ignoredThisTime = setOf(WatchPathId(2), WatchPathId(3))))
+
+        assertEquals(listOf("/videos/series/s1.mp4 1"), queued().map { "${it.videoFile} ${it.templateId?.value}" })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
