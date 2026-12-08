@@ -40,7 +40,7 @@ data class QueueEntryView(
     val id: QueueEntryId,
     val version: Long,
     val accountId: AccountId,
-    val templateId: TemplateId,
+    val templateId: TemplateId?,
     val videoFile: String,
     val state: JobState,
     val skipped: Boolean,

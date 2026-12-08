@@ -2,12 +2,13 @@ package ink.stroh.stfuok.core.domain
 
 /**
  * A video in the upload queue with its state and the skip flag of the old
- * app ("ShouldBeSkipped"). Id and version are assigned by the repository;
+ * app ("ShouldBeSkipped"). Without a template the empty default template
+ * applies (DEC Q24c, QL13). Id and version are assigned by the repository;
  * the version counts the stored changes (optimistic concurrency, spec/09 rule 4).
  */
 data class QueueEntry(
     val accountId: AccountId,
-    val templateId: TemplateId,
+    val templateId: TemplateId?,
     val videoFile: String,
     val state: JobState = JobState.NOT_STARTED,
     val skipped: Boolean = false,
