@@ -375,6 +375,19 @@ class AutoUploaderServiceTest {
         assertEquals(1, scheduler.pendingTasks)
     }
 
+    @Test
+    fun aDeletedWaitingFileIsDropped() {
+        fs.directory("/videos")
+        service.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        fs.file("/videos/new.mp4", lastModified = clock.instant())
+        service.fileChanged(FileChange.Created("/videos/new.mp4"))
+
+        fs.delete("/videos/new.mp4")
+        service.fileChanged(FileChange.Deleted("/videos/new.mp4"))
+
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

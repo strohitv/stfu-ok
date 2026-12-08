@@ -58,6 +58,7 @@ class AutoUploaderService(
     fun fileChanged(change: FileChange) {
         val path = when (change) {
             is FileChange.Created -> change.path
+            is FileChange.Deleted -> return drop(change.path)
             else -> return
         }
         if (path in waiting) return
@@ -86,6 +87,10 @@ class AutoUploaderService(
             }
         }
         return ScanResult(found, queued)
+    }
+
+    private fun drop(path: String) {
+        waiting.remove(path)?.cancel()
     }
 
     private fun watchedIn(run: AutoUploaderRun) = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
