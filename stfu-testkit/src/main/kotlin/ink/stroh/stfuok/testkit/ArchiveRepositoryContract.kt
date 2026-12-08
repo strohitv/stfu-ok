@@ -5,10 +5,10 @@ import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import org.junit.jupiter.api.Test
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import org.junit.jupiter.api.Test
 
 /** Contract every [ArchiveRepository] implementation must fulfil (the fake and the real adapters). */
 abstract class ArchiveRepositoryContract {

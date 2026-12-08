@@ -2,8 +2,8 @@ package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.domain.TemplateId
-import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
+import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
