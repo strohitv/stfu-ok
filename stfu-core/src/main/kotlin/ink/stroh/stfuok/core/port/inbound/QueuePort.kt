@@ -1,0 +1,34 @@
+package ink.stroh.stfuok.core.port.inbound
+
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.TemplateId
+
+/** Inbound port for the upload queue. */
+interface QueuePort {
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun enqueue(caller: CallerContext, command: Enqueue): UseCaseResult<QueueEntryView>
+
+    @RequiresPermission(Permission.READ)
+    fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>>
+}
+
+/** Adds a video to the queue; the entry belongs to the account of the template. */
+data class Enqueue(val videoFile: String, val templateId: TemplateId)
+
+data class QueueQuery(val filter: QueueFilter = QueueFilter(), val page: PageRequest = PageRequest(0, 50))
+
+/** A queue entry as other adapters see it: never with the resume handle (spec/05). */
+data class QueueEntryView(
+    val id: QueueEntryId,
+    val version: Long,
+    val accountId: AccountId,
+    val templateId: TemplateId,
+    val videoFile: String,
+    val state: JobState,
+    val skipped: Boolean,
+)

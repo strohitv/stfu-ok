@@ -1,0 +1,32 @@
+package ink.stroh.stfuok.core.application
+
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.QueueEntryView
+import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+
+class QueueService(
+    private val queue: QueueRepository,
+    private val templates: TemplateRepository,
+    private val events: EventPublisher,
+) : QueuePort {
+
+    override fun enqueue(caller: CallerContext, command: Enqueue): UseCaseResult<QueueEntryView> {
+        val template = templates.find(command.templateId)!!
+        val added = queue.add(QueueEntry.forTemplate(template, command.videoFile))
+        return UseCaseResult.Success(added.toView())
+    }
+
+    override fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>> {
+        val page = queue.query(query.filter, query.page)
+        return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
+    }
+
+    private fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped)
+}
