@@ -2,14 +2,18 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ScanResult
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -66,6 +70,33 @@ class AutoUploaderServiceTest {
         service.initialScan(AutoUploaderRun(listOf(videos, seriesDirectory, other), ignoredThisTime = setOf(WatchPathId(2), WatchPathId(3))))
 
         assertEquals(listOf("/videos/series/s1.mp4 1"), queued().map { "${it.videoFile} ${it.templateId?.value}" })
+    }
+
+    /** QL12 and DEC Q26: a path in the queue or the archive is not queued again, compared with the OS case rule. */
+    @Test
+    fun aPathInTheQueueOrTheArchiveIsNotQueuedAgain() {
+        fs.directory("/videos")
+        listOf("a.mp4", "B.mp4", "c.mp4").forEach { fs.file("/videos/$it") }
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/A.mp4"))
+        archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/b.mp4", null, Instant.EPOCH))
+        val run = AutoUploaderRun(listOf(directory(1, "/videos", gaming.id)))
+        val macos = AutoUploaderService(fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.MACOS)
+
+        val result = macos.initialScan(run)
+
+        assertEquals(listOf("/videos/A.mp4", "/videos/c.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 3, queued = 1), result)
+    }
+
+    @Test
+    fun onLinuxPathsThatDifferInCaseAreDifferentFiles() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/A.mp4"))
+
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(listOf("/videos/A.mp4", "/videos/a.mp4"), queued().map { it.videoFile })
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items

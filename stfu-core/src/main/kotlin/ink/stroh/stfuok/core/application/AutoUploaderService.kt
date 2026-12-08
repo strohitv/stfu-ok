@@ -27,9 +27,11 @@ class AutoUploaderService(
         var queued = 0
         val watched = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
         for (directory in watched) {
-            for (file in scanner.scan(directory)) {
-                found++
-                if (queue.findByVideoFile(file.path) != null) continue
+            val files = scanner.scan(directory)
+            found += files.size
+            val known = knownVideoFiles(files.map { it.path })
+            for (file in files) {
+                if (file.path in known) continue
                 val template = selector.select(file.path, watched, directory.accountId)
                 queue.add(QueueEntry.forTemplate(template, file.path))
                 queued++
@@ -37,4 +39,8 @@ class AutoUploaderService(
         }
         return ScanResult(found, queued)
     }
+
+    /** Paths already in the queue or the archive (QL12), one lookup each (DEC Q29i), with the OS case rule (DEC Q26). */
+    private fun knownVideoFiles(paths: List<String>): Set<String> =
+        queue.findVideoFiles(paths, rules.caseSensitive) + archive.findVideoFiles(paths, rules.caseSensitive)
 }
