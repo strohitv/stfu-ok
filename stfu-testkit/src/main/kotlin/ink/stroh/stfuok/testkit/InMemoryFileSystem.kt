@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.FileEntry
+import ink.stroh.stfuok.core.port.outbound.DirectoryListing
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import java.time.Instant
 
@@ -32,4 +33,7 @@ class InMemoryFileSystem : FileSystemPort {
     }
 
     override fun stat(path: String): FileEntry? = entries[path]
+
+    override fun list(directory: String): DirectoryListing =
+        DirectoryListing.Listed(entries.values.filter { it.path.substringBeforeLast('/') == directory })
 }

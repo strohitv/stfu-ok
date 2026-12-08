@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.port.outbound.DirectoryListing
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -31,5 +32,23 @@ abstract class FileSystemPortContract {
 
         assertEquals(listOf<Any?>("clip.mp4", false, 42L), listOf(entry?.name, entry?.isDirectory, entry?.size))
         assertNull(fs.stat("$root/videos/other.mp4"))
+    }
+
+    @Test
+    fun aListingHoldsTheDirectChildrenWithTheirKindAndHiddenFlag() {
+        val (fs, root) = createFileSystem(
+            Tree(
+                directories = listOf("videos", "videos/sub"),
+                hiddenDirectories = listOf("videos/.secret"),
+                files = mapOf("videos/a.mp4" to 1, "videos/sub/b.mp4" to 2),
+            ),
+        )
+
+        val listing = fs.list("$root/videos") as DirectoryListing.Listed
+
+        assertEquals(
+            setOf("a.mp4 file visible", "sub directory visible", ".secret directory hidden"),
+            listing.entries.map { "${it.name} ${if (it.isDirectory) "directory" else "file"} ${if (it.hidden) "hidden" else "visible"}" }.toSet(),
+        )
     }
 }
