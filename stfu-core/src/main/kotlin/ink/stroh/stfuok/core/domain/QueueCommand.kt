@@ -5,4 +5,5 @@ enum class QueueCommand {
     PAUSE,
     CONTINUE,
     CANCEL,
+    RETRY,
 }

@@ -49,6 +49,17 @@ class QueueCommandTest {
         assertNotAllowed(QueueCommand.CANCEL, listOf(JobState.SUCCESSFUL, JobState.CANCELED))
     }
 
+    /** Like "Starten" in the old app: a failed entry starts again and resumes if it still can. */
+    @Test
+    fun retryStartsAFailedOrCanceledEntryAgainWithWhatIsLeftOfItsResumeData() {
+        for (state in listOf(JobState.ERROR, JobState.CANCELED)) {
+            val entry = entry(state)
+
+            assertEquals(entry.copy(state = JobState.NOT_STARTED), entry.execute(QueueCommand.RETRY), "$state")
+        }
+        assertNotAllowed(QueueCommand.RETRY, JobState.entries - listOf(JobState.ERROR, JobState.CANCELED))
+    }
+
     private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
         for (state in states) {
             assertNull(entry(state).execute(command), "$command in $state")

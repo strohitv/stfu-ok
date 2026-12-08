@@ -18,10 +18,12 @@ data class QueueEntry(
         QueueCommand.PAUSE -> if (state in BUSY) copy(state = JobState.PAUSED) else null
         QueueCommand.CONTINUE -> if (state == JobState.PAUSED) copy(state = JobState.INTERRUPTED) else null
         QueueCommand.CANCEL -> if (state in CANCELABLE) copy(state = JobState.CANCELED, resumeData = null) else null
+        QueueCommand.RETRY -> if (state in RETRYABLE) copy(state = JobState.NOT_STARTED) else null
     }
 
     companion object {
         private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+        private val RETRYABLE = setOf(JobState.ERROR, JobState.CANCELED)
         private val CANCELABLE = JobState.entries.toSet() - setOf(JobState.SUCCESSFUL, JobState.CANCELED)
 
         /** The entry takes the account of its template when it is created and keeps it (spec/06 rule 1). */
