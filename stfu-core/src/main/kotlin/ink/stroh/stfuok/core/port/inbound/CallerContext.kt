@@ -17,7 +17,12 @@ enum class Permission {
 }
 
 /** The small caller context an inbound adapter passes to every use case. */
-data class CallerContext(val kind: CallerKind, val permissions: Set<Permission>)
+data class CallerContext(val kind: CallerKind, val permissions: Set<Permission>) {
+    companion object {
+        /** The only caller for now: the local desktop UI with full permissions. */
+        val LOCAL_DESKTOP = CallerContext(CallerKind.LOCAL_DESKTOP, Permission.entries.toSet())
+    }
+}
 
 /** Tags an inbound port method with the permission its caller needs; enforced by PermissionEnforcement. */
 @Target(AnnotationTarget.FUNCTION)

@@ -72,4 +72,10 @@ class PermissionEnforcementTest {
         assertEquals(useCase.toString(), port.toString())
         assertEquals(useCase.hashCode(), port.hashCode())
     }
+
+    @Test
+    fun theLocalDesktopCallerHasEveryPermission() {
+        assertEquals(Permission.entries.toSet(), CallerContext.LOCAL_DESKTOP.permissions)
+        assertEquals(CallerKind.LOCAL_DESKTOP, CallerContext.LOCAL_DESKTOP.kind)
+    }
 }
