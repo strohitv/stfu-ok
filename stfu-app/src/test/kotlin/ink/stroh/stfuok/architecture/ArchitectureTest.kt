@@ -14,4 +14,8 @@ class ArchitectureTest {
 
     @Test
     fun coreIsFreeOfFrameworks() = ArchitectureRules.coreIsFreeOfFrameworks(root).check(production)
+
+    @Test
+    fun controllersUseOnlyInboundPortsAndViewModels() =
+        ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root).check(production)
 }

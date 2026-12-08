@@ -30,4 +30,18 @@ class ArchitectureRulesTest {
         assertReported(rule, "core.domain.CoreUsingSpring", "core.domain.CoreUsingJdbc", "core.domain.CoreUsingWatchService")
         assertNotReported(rule, "core.domain.CompliantCoreClass")
     }
+
+    @Test
+    fun controllerRuleReportsControllersThatBypassTheInboundPorts() {
+        val rule = ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root)
+        assertReported(
+            rule,
+            "ui.ServiceCallingController",
+            "ui.OutboundPortController",
+            "ui.OutboundAdapterController",
+            "ui.DomainInternalsController",
+            "ui.JdbcController",
+        )
+        assertNotReported(rule, "ui.CompliantController")
+    }
 }

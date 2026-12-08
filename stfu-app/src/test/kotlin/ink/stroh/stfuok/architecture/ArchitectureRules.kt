@@ -5,8 +5,10 @@ import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
+import com.tngtech.archunit.core.domain.PackageMatcher
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import java.nio.file.WatchEvent
 import java.nio.file.WatchKey
 import java.nio.file.WatchService
@@ -38,4 +40,44 @@ object ArchitectureRules {
                     .and(not(jdkAdapterTechnology))
                     .`as`("the core itself, the JDK or the Kotlin standard library (no frameworks, no adapter technology)"),
             )
+
+    /**
+     * UI controllers (classes named *Controller outside the core) only use
+     * inbound ports with the domain types those ports expose, view models and
+     * UI classes. They never use use case implementations, outbound ports,
+     * outbound adapters, domain internals or persistence classes. No
+     * controller exists yet, so an empty set of controllers is allowed.
+     */
+    fun controllersUseOnlyInboundPortsAndViewModels(root: String): ArchRule =
+        noClasses().that().haveSimpleNameEndingWith("Controller")
+            .and().resideOutsideOfPackage("$root.core..")
+            .should().dependOnClassesThat(
+                resideInAnyPackage("$root.core.application..", "$root.core.port.outbound..")
+                    .or(implementAnOutboundPort(root))
+                    .or(domainInternals(root))
+                    .or(persistence)
+                    .`as`("use case implementations, outbound ports or adapters, domain internals or persistence classes"),
+            )
+            .allowEmptyShould(true)
+
+    private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
+        "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
+    )
+
+    private fun implementAnOutboundPort(root: String): DescribedPredicate<JavaClass> {
+        val outboundPorts = PackageMatcher.of("$root.core.port.outbound..")
+        return DescribedPredicate.describe("implement an outbound port") { type ->
+            type.allRawInterfaces.any { outboundPorts.matches(it.packageName) }
+        }
+    }
+
+    /** Domain classes that no inbound port class refers to. */
+    private fun domainInternals(root: String): DescribedPredicate<JavaClass> {
+        val domain = PackageMatcher.of("$root.core.domain..")
+        val inboundPorts = PackageMatcher.of("$root.core.port.inbound..")
+        return DescribedPredicate.describe("are domain internals") { type ->
+            domain.matches(type.packageName) &&
+                type.directDependenciesToSelf.none { inboundPorts.matches(it.originClass.packageName) }
+        }
+    }
 }
