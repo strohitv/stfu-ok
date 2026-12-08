@@ -62,6 +62,19 @@ abstract class ArchiveRepositoryContract {
         assertEquals(3, page.total)
     }
 
+    @Test
+    fun theArchiveCanBeFilteredByAccount() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/a1.mp4"))
+        repository.add(entry(accountB, "/videos/b1.mp4"))
+        repository.add(entry(accountA, "/videos/a2.mp4"))
+
+        val page = repository.query(accountA, PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/a1.mp4", "/videos/a2.mp4"), page.items.map { it.videoFile })
+        assertEquals(2, page.total)
+    }
+
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
         ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
 }

@@ -26,5 +26,8 @@ class InMemoryArchiveRepository : ArchiveRepository {
 
     override fun findByVideoFile(videoFile: String): ArchiveEntry? = entries.find { it.videoFile == videoFile }
 
-    override fun query(accountId: AccountId?, page: PageRequest): Page<ArchiveEntry> = Page(entries.toList(), entries.size)
+    override fun query(accountId: AccountId?, page: PageRequest): Page<ArchiveEntry> {
+        val matching = entries.filter { accountId == null || it.accountId == accountId }
+        return Page(matching, matching.size)
+    }
 }
