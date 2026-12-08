@@ -1,0 +1,41 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.ResumeData
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class ArchiveServiceTest {
+
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val service = ArchiveService(queue, archive, events, clock)
+
+    /** SC7: a successful upload is archived right when it finishes, not when the app closes. */
+    @Test
+    fun aSuccessfulEntryMovesFromTheQueueToTheArchive() {
+        val entry = queued("/videos/clip.mp4", JobState.SUCCESSFUL)
+
+        val archived = service.archiveSuccessful(entry.id).orFail()
+
+        assertEquals(ArchiveEntryView(archived.id, TestAccounts.B.id, "/videos/clip.mp4", TemplateId(2), clock.instant()), archived)
+        assertNull(queue.find(entry.id))
+        assertEquals(listOf(archived.id), archive.query(null, PageRequest(0, 10)).items.map { it.id })
+    }
+
+    private fun queued(videoFile: String, state: JobState): QueueEntry {
+        val added = queue.add(QueueEntry(TestAccounts.B.id, TemplateId(2), videoFile))
+        val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
+        return queue.update(added.copy(state = state, resumeData = resumeData))!!
+    }
+}
