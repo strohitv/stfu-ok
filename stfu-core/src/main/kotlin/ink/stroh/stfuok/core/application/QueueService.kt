@@ -52,6 +52,10 @@ class QueueService(
     }
 
     override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> {
+        val entry = queue.find(command.entryId)!!
+        if (entry.version != command.expectedVersion) {
+            return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, entry.version)
+        }
         queue.remove(command.entryId)
         return UseCaseResult.Success(Unit)
     }

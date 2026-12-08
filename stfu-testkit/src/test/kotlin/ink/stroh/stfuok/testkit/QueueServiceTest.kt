@@ -128,4 +128,15 @@ class QueueServiceTest {
 
         assertEquals(listOf(kept), service.list(caller, QueueQuery()).orFail().items)
     }
+
+    @Test
+    fun removingWithAnOutdatedVersionKeepsTheEntry() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val current = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)).orFail()
+
+        val result = service.remove(caller, RemoveQueueEntry(entry.id, entry.version))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${entry.version}", "${current.version}"))), result)
+        assertEquals(listOf(current), service.list(caller, QueueQuery()).orFail().items)
+    }
 }
