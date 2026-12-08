@@ -9,4 +9,9 @@ class RunModeResolverTest {
     fun resolvesDesktopModeWithoutArguments() {
         assertEquals(RunMode.DESKTOP, RunModeResolver.resolve(emptyList()))
     }
+
+    @Test
+    fun resolvesDesktopModeForAnyArguments() {
+        assertEquals(RunMode.DESKTOP, RunModeResolver.resolve(listOf("showreleasenotes", "--foo", "bar")))
+    }
 }
