@@ -13,6 +13,9 @@ data class WatchPath(
     val searchOrder: SearchOrder,
     val moveAfterUpload: Boolean,
 ) {
+    /** Like the old app: searching hidden directories means descending into them. */
+    fun withIncludeHidden(on: Boolean) = copy(includeHidden = on, recursive = recursive || on)
+
     /** Like the old app: without recursion there is nothing hidden to descend into. */
     fun withRecursive(on: Boolean) = copy(recursive = on, includeHidden = includeHidden && on)
 

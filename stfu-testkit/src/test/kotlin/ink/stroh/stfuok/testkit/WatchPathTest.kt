@@ -31,4 +31,13 @@ class WatchPathTest {
 
         assertEquals(path.copy(recursive = false, includeHidden = false), changed)
     }
+
+    @Test
+    fun switchingSearchHiddenOnAlsoSwitchesRecursiveOn() {
+        val path = WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", TemplateId(1))
+
+        val changed = path.withIncludeHidden(true)
+
+        assertEquals(path.copy(recursive = true, includeHidden = true), changed)
+    }
 }
