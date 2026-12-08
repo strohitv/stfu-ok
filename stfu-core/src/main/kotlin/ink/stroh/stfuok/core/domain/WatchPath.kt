@@ -13,6 +13,9 @@ data class WatchPath(
     val searchOrder: SearchOrder,
     val moveAfterUpload: Boolean,
 ) {
+    /** Like the old app: without recursion there is nothing hidden to descend into. */
+    fun withRecursive(on: Boolean) = copy(recursive = on, includeHidden = includeHidden && on)
+
     companion object {
         /** Id of an entry that is not stored yet; the repository assigns the real one. */
         val UNSAVED_ID = WatchPathId(0)

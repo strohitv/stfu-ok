@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.SearchOrder
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -19,5 +21,14 @@ class WatchPathTest {
             ),
             SearchOrder.entries.map { it.name },
         )
+    }
+
+    @Test
+    fun switchingRecursiveOffAlsoSwitchesSearchHiddenOff() {
+        val path = WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", TemplateId(1)).copy(recursive = true, includeHidden = true)
+
+        val changed = path.withRecursive(false)
+
+        assertEquals(path.copy(recursive = false, includeHidden = false), changed)
     }
 }
