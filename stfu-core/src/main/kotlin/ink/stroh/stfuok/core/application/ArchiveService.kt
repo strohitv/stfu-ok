@@ -30,6 +30,7 @@ class ArchiveService(
     }
 
     override fun delete(caller: CallerContext, command: DeleteArchiveEntry): UseCaseResult<Unit> {
+        archive.find(command.entryId) ?: return failure(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, command.entryId.value)
         archive.remove(command.entryId)
         return UseCaseResult.Success(Unit)
     }

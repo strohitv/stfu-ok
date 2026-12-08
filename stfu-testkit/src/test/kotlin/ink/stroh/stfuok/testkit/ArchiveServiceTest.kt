@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -109,6 +110,13 @@ class ArchiveServiceTest {
         service.delete(caller, DeleteArchiveEntry(deleted.id)).orFail()
 
         assertEquals(listOf(kept), service.list(caller, ArchiveQuery()).orFail().items)
+    }
+
+    @Test
+    fun deletingAnUnknownArchiveEntryIsNotFound() {
+        val result = service.delete(caller, DeleteArchiveEntry(ArchiveEntryId(99)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("99"))), result)
     }
 
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
