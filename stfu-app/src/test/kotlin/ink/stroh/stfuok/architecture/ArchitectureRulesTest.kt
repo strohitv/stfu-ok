@@ -1,0 +1,33 @@
+package ink.stroh.stfuok.architecture
+
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import com.tngtech.archunit.lang.ArchRule
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/** Proves that each architecture rule reports the violating fixtures and only those. */
+class ArchitectureRulesTest {
+
+    private val root = "ink.stroh.stfuok.architecture.fixture"
+    private val fixtures = ClassFileImporter().importPackages(root)
+
+    private fun reported(rule: ArchRule): String =
+        rule.evaluate(fixtures).failureReport.details.joinToString("\n")
+
+    private fun assertReported(rule: ArchRule, vararg classNames: String) {
+        val report = reported(rule)
+        classNames.forEach { assertTrue("$root.$it" in report, "$it not reported in:\n$report") }
+    }
+
+    private fun assertNotReported(rule: ArchRule, vararg classNames: String) {
+        val report = reported(rule)
+        classNames.forEach { assertTrue("$root.$it" !in report, "$it wrongly reported in:\n$report") }
+    }
+
+    @Test
+    fun coreRuleReportsFrameworkTypesInTheCore() {
+        val rule = ArchitectureRules.coreIsFreeOfFrameworks(root)
+        assertReported(rule, "core.domain.CoreUsingSpring", "core.domain.CoreUsingJdbc", "core.domain.CoreUsingWatchService")
+        assertNotReported(rule, "core.domain.CompliantCoreClass")
+    }
+}
