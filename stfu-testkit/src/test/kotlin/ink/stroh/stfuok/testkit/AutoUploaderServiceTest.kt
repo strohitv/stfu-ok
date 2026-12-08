@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -286,6 +287,20 @@ class AutoUploaderServiceTest {
 
         assertEquals(listOf("/videos/old.mp4"), queued().map { it.videoFile })
         assertEquals(ScanResult(found = 2, queued = 1), result)
+    }
+
+    @Test
+    fun aFileCreatedInAWatchedDirectoryIsQueuedWhenReady() {
+        fs.directory("/videos")
+        service.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        fs.file("/videos/new.mp4", lastModified = clock.instant())
+
+        service.fileChanged(FileChange.Created("/videos/new.mp4"))
+        scheduler.advance(Duration.ofSeconds(4))
+        val early = queued().map { it.videoFile }
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(listOf(emptyList(), listOf("/videos/new.mp4 1")), listOf(early, queued().map { "${it.videoFile} ${it.templateId?.value}" }))
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items

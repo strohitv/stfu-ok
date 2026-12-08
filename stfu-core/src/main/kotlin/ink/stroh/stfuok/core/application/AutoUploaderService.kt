@@ -2,10 +2,12 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
@@ -40,12 +42,27 @@ class AutoUploaderService(
 ) : AutoUploaderPort {
     private val scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
+    private var watched: List<WatchPath> = emptyList()
+
+    /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
+    fun start(run: AutoUploaderRun): ScanResult {
+        watched = watchedIn(run)
+        return initialScan(run)
+    }
+
+    /** Handles a change the file watcher reports during a run (spec/07). */
+    fun fileChanged(change: FileChange) {
+        if (change !is FileChange.Created) return
+        val directory = TemplateSelection(rules).closest(change.path, watched) ?: return
+        val file = fs.stat(change.path) ?: return
+        await(file, directory, watched)
+    }
 
     /** Scans every directory of the run when the upload routine starts (spec/07, analysis/05 1.1). */
     fun initialScan(run: AutoUploaderRun): ScanResult {
         var found = 0
         var queued = 0
-        val watched = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
+        val watched = watchedIn(run)
         for (directory in watched) {
             val files = scanner.scan(directory)
             found += files.size
@@ -62,6 +79,8 @@ class AutoUploaderService(
         }
         return ScanResult(found, queued)
     }
+
+    private fun watchedIn(run: AutoUploaderRun) = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
 
     /** DEC Q30b: unchanged for the whole stability period already when first seen. */
     private fun isStable(file: FileEntry) =
