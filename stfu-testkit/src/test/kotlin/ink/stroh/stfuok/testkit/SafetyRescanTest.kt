@@ -170,6 +170,24 @@ class SafetyRescanTest {
         assertEquals(emptySet(), source.watched)
     }
 
+    /** DEC Q16: only misses within the window count; after the switch the directory is polled. */
+    @Test
+    fun onlyMissesWithinTheWindowSwitchAndThenTheDirectoryIsPolled() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+
+        val modes = (1..9).map {
+            if (it in setOf(1, 4, 8, 9)) fs.file("/native/missed$it.mp4")
+            scheduler.advance(Duration.ofMinutes(10))
+            service.directoryModes()[WatchPathId(1)]
+        }
+        fs.file("/native/later.mp4")
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(List(8) { DirectoryMode.NATIVE } + DirectoryMode.POLLING, modes)
+        assertEquals("/native/later.mp4", queued().last())
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,

@@ -32,6 +32,7 @@ import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -63,6 +64,9 @@ class AutoUploaderService(
     private val scanning = mutableSetOf<WatchPathId>()
     private val scanAgain = mutableSetOf<WatchPathId>()
     private val misses = mutableMapOf<WatchPathId, Int>()
+
+    /** When the recent misses of each directory happened, for the switch to polling (DEC Q16). */
+    private val recentMisses = mutableMapOf<WatchPathId, MutableList<Instant>>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
@@ -224,7 +228,11 @@ class AutoUploaderService(
     private fun missed(directory: WatchPath, file: FileEntry) {
         misses.merge(directory.id, 1, Int::plus)
         LOG.log(System.Logger.Level.WARNING, "Safety rescan of {0} found {1}, which no event reported", directory.directory, file.name)
-        if (misses.getValue(directory.id) >= settings.missesForPolling && modes[directory.id] == DirectoryMode.NATIVE) {
+        val now = clock.instant()
+        val recent = recentMisses.getOrPut(directory.id) { mutableListOf() }
+        recent += now
+        recent.removeIf { Duration.between(it, now) >= settings.missWindow }
+        if (recent.size >= settings.missesForPolling && modes[directory.id] == DirectoryMode.NATIVE) {
             subscriptions.remove(directory.id)?.cancel()
             setMode(directory, DirectoryMode.POLLING)
             poll(directory)
