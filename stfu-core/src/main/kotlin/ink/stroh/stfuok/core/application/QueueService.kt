@@ -39,7 +39,9 @@ class QueueService(
 
     override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> {
         val entry = queue.find(command.entryId)!!
-        val changed = queue.update(entry.execute(command.command)!!)!!
+        val next = entry.execute(command.command)
+            ?: return failure(ErrorCode.COMMAND_NOT_ALLOWED, command.command, entry.state)
+        val changed = queue.update(next)!!
         return UseCaseResult.Success(changed.toView())
     }
 

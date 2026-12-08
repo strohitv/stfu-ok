@@ -70,4 +70,14 @@ class QueueServiceTest {
         assertEquals(entry.copy(skipped = true, version = entry.version + 1), skipped)
         assertEquals(listOf(skipped), service.list(caller, QueueQuery()).orFail().items)
     }
+
+    @Test
+    fun aCommandThatIsNotAllowedInTheStateOfTheEntryChangesNothing() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val result = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.PAUSE))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("PAUSE", "NOT_STARTED"))), result)
+        assertEquals(listOf(entry), service.list(caller, QueueQuery()).orFail().items)
+    }
 }
