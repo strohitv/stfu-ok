@@ -166,6 +166,16 @@
 - Q29j A file the user removed from the queue is found again by the next
   scan (old behavior, QL12).
 
+- Q30 (C5b test list accepted) (a) AutoUploaderSettings: stability period
+  default 5 s, minimum 1 s; ignore list "*.part;*.tmp;*.crdownload" in filter
+  syntax; stored and edited later. (b) A file whose last change is at least
+  the stability period old when first seen counts as stable at once. (c) A
+  file that cannot be opened for writing is checked again every stability
+  period. (d) A scheduler outbound port with a manual fake. (e) Hidden files
+  are always skipped; events from hidden subdirectories count only with
+  "search hidden". (f) C5b has a minimal start and stop of a run; full run
+  control stays C13. (g) Changes after queueing or archiving cause nothing.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
