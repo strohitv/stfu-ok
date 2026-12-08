@@ -196,6 +196,17 @@ class ArchiveServiceTest {
         assertEquals(service.list(caller, ArchiveQuery()).orFail().items, added)
     }
 
+    /** The old app created duplicates here (DEC Q24b). */
+    @Test
+    fun aFileThatIsArchivedAlreadyIsNotAddedAgain() {
+        service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail()
+
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/2.mp4"))).orFail()
+
+        assertEquals(listOf("/videos/2.mp4"), added.map { it.videoFile })
+        assertEquals(listOf("/videos/1.mp4", "/videos/2.mp4"), service.list(caller, ArchiveQuery()).orFail().items.map { it.videoFile })
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)

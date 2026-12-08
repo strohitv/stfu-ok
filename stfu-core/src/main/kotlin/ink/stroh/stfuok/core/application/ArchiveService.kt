@@ -51,7 +51,9 @@ class ArchiveService(
     }
 
     override fun add(caller: CallerContext, command: AddToArchive): UseCaseResult<List<ArchiveEntryView>> {
-        val added = command.videoFiles.map { archive.add(ArchiveEntry(command.accountId, it, null, clock.instant())) }
+        val added = command.videoFiles
+            .filter { archive.findByVideoFile(it) == null }
+            .map { archive.add(ArchiveEntry(command.accountId, it, null, clock.instant())) }
         return UseCaseResult.Success(added.map { it.toView() })
     }
 
