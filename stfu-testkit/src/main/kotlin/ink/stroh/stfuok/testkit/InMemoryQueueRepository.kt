@@ -1,0 +1,19 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+
+/** In-memory fake of [QueueRepository]. */
+class InMemoryQueueRepository : QueueRepository {
+    private val entries = mutableListOf<QueueEntry>()
+    private var lastId = 0L
+
+    override fun add(entry: QueueEntry): QueueEntry {
+        val stored = entry.copy(id = QueueEntryId(++lastId), version = 1)
+        entries += stored
+        return stored
+    }
+
+    override fun find(id: QueueEntryId): QueueEntry? = entries.find { it.id == id }
+}

@@ -1,6 +1,10 @@
 package ink.stroh.stfuok.core.domain
 
-/** A video in the upload queue with its state and the skip flag of the old app ("ShouldBeSkipped"). */
+/**
+ * A video in the upload queue with its state and the skip flag of the old
+ * app ("ShouldBeSkipped"). Id and version are assigned by the repository;
+ * the version counts the stored changes (optimistic concurrency, spec/09 rule 4).
+ */
 data class QueueEntry(
     val accountId: AccountId,
     val templateId: TemplateId,
@@ -8,6 +12,8 @@ data class QueueEntry(
     val state: JobState = JobState.NOT_STARTED,
     val skipped: Boolean = false,
     val resumeData: ResumeData? = null,
+    val id: QueueEntryId = QueueEntryId(0),
+    val version: Long = 0,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

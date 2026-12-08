@@ -1,0 +1,29 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
+
+/** Contract every [QueueRepository] implementation must fulfil (the fake and the real adapters). */
+abstract class QueueRepositoryContract {
+
+    protected abstract fun createRepository(): QueueRepository
+
+    private val accountA = TestAccounts.A.id
+
+    @Test
+    fun anAddedEntryGetsItsOwnIdAndTheFirstVersion() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id, version = 1), repository.find(first.id))
+        assertEquals(listOf(1L, 1L), listOf(first.version, second.version))
+        assertEquals(2, setOf(first.id, second.id).size)
+    }
+
+    protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
+}
