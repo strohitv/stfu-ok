@@ -1,5 +1,6 @@
 package ink.stroh.stfuok
 
+import ink.stroh.stfuok.startup.Launcher
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
@@ -7,5 +8,5 @@ import org.springframework.boot.runApplication
 class StfuOkApplication
 
 fun main(args: Array<String>) {
-	runApplication<StfuOkApplication>(*args)
+	Launcher.launch(args) { runApplication<StfuOkApplication>(*it) }
 }
