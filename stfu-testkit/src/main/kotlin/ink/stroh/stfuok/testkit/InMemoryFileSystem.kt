@@ -28,6 +28,11 @@ class InMemoryFileSystem : FileSystemPort {
         unreadable += path
     }
 
+    /** Removes the entry at [path], as if it was deleted. */
+    fun delete(path: String) {
+        entries -= path
+    }
+
     /** Makes [path] a file that another program still holds open, or releases it. */
     fun locked(path: String, isLocked: Boolean = true) {
         if (isLocked) locked += path else locked -= path

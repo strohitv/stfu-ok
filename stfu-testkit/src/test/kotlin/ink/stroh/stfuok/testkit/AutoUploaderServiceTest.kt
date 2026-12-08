@@ -231,6 +231,19 @@ class AutoUploaderServiceTest {
         assertEquals(listOf(emptyList(), listOf("/videos/new.mp4")), listOf(early, queued().map { it.videoFile }))
     }
 
+    @Test
+    fun aFileThatDisappearsWhileWaitingIsNeverQueued() {
+        fs.directory("/videos")
+        fs.file("/videos/gone.mp4", lastModified = clock.instant())
+        fs.file("/videos/stays.mp4", lastModified = clock.instant())
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        fs.delete("/videos/gone.mp4")
+
+        scheduler.advance(Duration.ofSeconds(30))
+
+        assertEquals(listOf("/videos/stays.mp4"), queued().map { it.videoFile })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

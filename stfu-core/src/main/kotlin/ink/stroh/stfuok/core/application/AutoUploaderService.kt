@@ -70,7 +70,7 @@ class AutoUploaderService(
     /** Checks again after the stability period; a changed size or modification time starts the wait anew (spec/07). */
     private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
         scheduler.schedule(settings.stabilityPeriod) {
-            val now = fs.stat(seen.path)!!
+            val now = fs.stat(seen.path) ?: return@schedule
             if (now.size == seen.size && now.lastModified == seen.lastModified) enqueue(seen.path, directory, watched) else await(now, directory, watched)
         }
     }
