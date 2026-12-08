@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -48,6 +49,11 @@ class QueueService(
         val changed = queue.update(next)
             ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
         return UseCaseResult.Success(changed.toView())
+    }
+
+    override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> {
+        queue.remove(command.entryId)
+        return UseCaseResult.Success(Unit)
     }
 
     private fun failure(code: ErrorCode, vararg parameters: Any) =

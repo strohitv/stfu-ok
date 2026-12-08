@@ -19,6 +19,10 @@ interface QueuePort {
 
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView>
+
+    /** Takes an entry off the queue ("Aus der Liste entfernen" in the old app, DEC Q22c). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit>
 }
 
 /** Adds a video to the queue; the entry belongs to the account of the template. */
@@ -26,6 +30,8 @@ data class Enqueue(val videoFile: String, val templateId: TemplateId)
 
 /** Runs [command] on the entry if it still has [expectedVersion] (spec/09 rule 4). */
 data class ExecuteQueueCommand(val entryId: QueueEntryId, val expectedVersion: Long, val command: QueueCommand)
+
+data class RemoveQueueEntry(val entryId: QueueEntryId, val expectedVersion: Long)
 
 data class QueueQuery(val filter: QueueFilter = QueueFilter(), val page: PageRequest = PageRequest(0, 50))
 

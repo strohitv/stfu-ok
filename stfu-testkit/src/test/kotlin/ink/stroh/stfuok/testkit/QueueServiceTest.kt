@@ -13,6 +13,7 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -116,5 +117,15 @@ class QueueServiceTest {
         val result = service.execute(caller, ExecuteQueueCommand(QueueEntryId(99), 1, QueueCommand.SKIP))
 
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun aRemovedEntryLeavesTheQueue() {
+        val removed = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val kept = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+
+        service.remove(caller, RemoveQueueEntry(removed.id, removed.version)).orFail()
+
+        assertEquals(listOf(kept), service.list(caller, QueueQuery()).orFail().items)
     }
 }
