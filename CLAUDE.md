@@ -18,7 +18,7 @@ in legacy-csharp/ as a read-only reference.
 - At the start: read docs/PROGRESS.md and docs/DECISIONS.md, run git status.
 - At the end: overwrite docs/PROGRESS.md (max 15 lines), commit, stop.
 - A step that is too big may be split in docs/PLAN.md. Never add features
-  that are not in the spec.
+  that are not in the spec or docs/V1-ADDENDUM.md.
 - If the legacy source contradicts or goes beyond the spec (a feature the
   spec does not mention, or different behavior), do not silently follow
   either. Write it to docs/SPEC-CHANGES.md with the source location and a
@@ -37,9 +37,7 @@ in legacy-csharp/ as a read-only reference.
   it. Credentials were removed from the source. Never print or copy secrets
   (report file:line only), and never log tokens, passwords or client secrets.
 - Source files are UTF-8 with BOM and CRLF. Strip \r when grepping.
-- If the legacy source contradicts or goes beyond the spec, write it to
-  docs/SPEC-CHANGES.md with the source location and a proposal. The owner
-  decides.
+- Naming: call the update feature "Updater" or "Automatic Update", never "auto-updater" (confusable with the AutoUploader).
 
 ## Fixed technical decisions
 - Kotlin (latest stable) and a current LTS JDK. Spring Boot in non-web mode.
@@ -80,11 +78,13 @@ in legacy-csharp/ as a read-only reference.
   cycle, OR one refactoring, OR one build/CI/docs change. Never mix them.
 - Every commit builds and passes all tests. Never commit a failing or
   disabled test. Tick the PLAN.md item in the commit that completes it.
-- Commit message: <emoji> <type>: <title>, in English, nothing else.
-  Emoji and type: ✨ feat, 🐛 fix, ✅ test, ♻️ refactor, 📦 build, 👷 ci,
-  📝 docs, 🔧 chore. No scope. Title in imperative mood, lowercase start, no
-  trailing period, first line at most 72 characters. A short body after a
-  blank line only when necessary. No footers, trailers or links.
+- Commit message: <type>: <emoji> <title>, in English, nothing else, exactly
+  like the existing history (for example "docs: 📝 further refine project
+  plan"). Types and emoji: feat ✨, fix 🐛, test ✅, refactor ♻️, build 📦,
+  ci 👷, docs 📝, chore 🔧 (chore 🙈 for .gitignore changes). No scope.
+  Title in imperative mood, lowercase start, no trailing period, first line
+  at most 72 characters. A short body after a blank line only when
+  necessary. No footers, trailers or links.
 - Before each commit check git status and git diff --staged. No secrets,
   database files, logs, build artifacts or legacy-csharp/.
 - At the end of a step merge into main WITHOUT squashing, then tag it

@@ -68,9 +68,12 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **B1 Repository and build skeleton**
   Depends: A9 and its questions answered | Read: spec/04, spec/13-packaging.md, analysis/09-architecture.md
-  - [ ] .gitattributes (LF for sources and shell scripts, CRLF for .bat, binary markers)
-  - [ ] README skeleton, Maven parent and modules from A9, versions verified and recorded in DEC
-  - [ ] LICENSE only if DEC names one
+  - [ ] adapt the existing generated Spring Initializr skeleton (groupId ink.stroh, artifactId stfu-ok, root package ink.stroh.stfuok), do not regenerate it
+  - [ ] pom.xml: remove spring-boot-devtools and the empty license, developer and scm elements, then apply the module split from A9
+  - [ ] decide the JDK: compare JDK 25 LTS with the current 21 (the Foreign Function & Memory API is only a preview in 21, and the plan may need it),  verify Spring Boot, Kotlin and JavaFX versions, record the choice in DECISIONS.md
+  - [ ] .gitattributes (LF for sources and shell scripts, CRLF for .bat, binary markers), README skeleton
+  - [ ] the generated contextLoads test counts as an integration test, not a unit test (see B4)
+  - [ ] LICENSE only if DECISIONS.md names one
 
 - [ ] **B2 Walking skeleton**
   Depends: B1 | Read: spec/04, spec/10-future-cli.md (rule 2), spec/14-tdd-method.md | Gate: test list

@@ -9,6 +9,7 @@
 - Remote script editing is not designed now.
 - The CLI will later offer as much as possible, only via the inbound ports.
 - Commit format: <emoji> <type>: <title> plus optional body.
+- Maven coordinates and root package come from the generated skeleton: groupId ink.stroh, artifactId stfu-ok, package ink.stroh.stfuok.
 
 ## Scope of version 1
 - All base features of the old app are in version 1, ported so that they run
