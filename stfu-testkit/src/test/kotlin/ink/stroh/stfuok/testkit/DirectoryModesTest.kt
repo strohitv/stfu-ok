@@ -180,6 +180,20 @@ class DirectoryModesTest {
         assertEquals(mapOf(WatchPathId(1) to DirectoryMode.UNAVAILABLE), port.directoryModes(reader).orFail())
     }
 
+    @Test
+    fun stoppingEndsSubscriptionsPollsAndProbes() {
+        fs.directory("/native")
+        fs.directory("/share")
+        source.refuse("/share", "network share")
+        service.start(run(directory(1, "/native"), directory(2, "/share"), directory(3, "/unplugged")))
+
+        service.stop()
+
+        assertEquals(emptySet(), source.watched)
+        assertEquals(0, scheduler.pendingTasks)
+        assertEquals(emptyMap(), service.directoryModes())
+    }
+
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 
     private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))

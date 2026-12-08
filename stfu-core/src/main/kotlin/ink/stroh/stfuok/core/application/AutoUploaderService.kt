@@ -56,6 +56,9 @@ class AutoUploaderService(
     /** The pending readiness check of each waiting file: one per file (debouncing). */
     private val waiting = mutableMapOf<String, Waiting>()
     private val subscriptions = mutableMapOf<WatchPathId, Subscription>()
+
+    /** The pending poll or probe of each directory. */
+    private val timers = mutableMapOf<WatchPathId, ScheduledTask>()
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
@@ -94,7 +97,7 @@ class AutoUploaderService(
 
     /** DEC Q31d: checks every polling interval whether [directory] is back, then retries native watching. */
     private fun probe(directory: WatchPath) {
-        scheduler.schedule(settings.pollingInterval) {
+        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
             if (fs.stat(directory.directory) == null) return@schedule probe(directory)
             val mode = monitor(directory)
             setMode(directory, mode)
@@ -119,6 +122,11 @@ class AutoUploaderService(
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
         watched = emptyList()
+        subscriptions.values.forEach { it.cancel() }
+        subscriptions.clear()
+        timers.values.forEach { it.cancel() }
+        timers.clear()
+        modes.clear()
         waiting.values.forEach { it.task.cancel() }
         waiting.clear()
     }
@@ -163,7 +171,7 @@ class AutoUploaderService(
 
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
     private fun poll(directory: WatchPath) {
-        scheduler.schedule(settings.pollingInterval) {
+        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
             if (fs.stat(directory.directory) == null) return@schedule becomeUnavailable(directory)
             scan(directory, watched)
             poll(directory)

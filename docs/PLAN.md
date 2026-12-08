@@ -142,7 +142,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C6a Directory modes** (split from C6, DEC Q31i)
   Depends: C5b | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list
-  - [ ] per-directory mode state machine (native, polling, unavailable) and retry of native
+  - [x] per-directory mode state machine (native, polling, unavailable) and retry of native
 
 - [ ] **C6b Safety rescan** (split from C6, DEC Q31i; test list accepted with C6a)
   Depends: C6a | Read: spec/07-autouploader.md (Fallback, Safety rescan)
