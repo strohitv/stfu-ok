@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -38,27 +39,32 @@ class QueueService(
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
     }
 
-    override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> {
-        val entry = queue.find(command.entryId)
-            ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, command.entryId.value)
-        if (entry.version != command.expectedVersion) {
-            return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, entry.version)
+    override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> =
+        withEntry(command.entryId, command.expectedVersion) { entry ->
+            val next = entry.execute(command.command)
+                ?: return failure(ErrorCode.COMMAND_NOT_ALLOWED, command.command, entry.state)
+            val changed = queue.update(next)
+                ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
+            UseCaseResult.Success(changed.toView())
         }
-        val next = entry.execute(command.command)
-            ?: return failure(ErrorCode.COMMAND_NOT_ALLOWED, command.command, entry.state)
-        val changed = queue.update(next)
-            ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
-        return UseCaseResult.Success(changed.toView())
-    }
 
-    override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> {
-        val entry = queue.find(command.entryId)
-            ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, command.entryId.value)
-        if (entry.version != command.expectedVersion) {
-            return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, entry.version)
+    override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> =
+        withEntry(command.entryId, command.expectedVersion) {
+            queue.remove(command.entryId)
+            UseCaseResult.Success(Unit)
         }
-        queue.remove(command.entryId)
-        return UseCaseResult.Success(Unit)
+
+    /** Runs [action] on the entry if it exists and still has [expectedVersion] (spec/09 rule 4). */
+    private inline fun <T> withEntry(
+        id: QueueEntryId,
+        expectedVersion: Long,
+        action: (QueueEntry) -> UseCaseResult<T>,
+    ): UseCaseResult<T> {
+        val entry = queue.find(id) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, id.value)
+        if (entry.version != expectedVersion) {
+            return failure(ErrorCode.VERSION_CONFLICT, expectedVersion, entry.version)
+        }
+        return action(entry)
     }
 
     private fun failure(code: ErrorCode, vararg parameters: Any) =
