@@ -44,4 +44,11 @@ class ArchitectureRulesTest {
         )
         assertNotReported(rule, "ui.CompliantController")
     }
+
+    @Test
+    fun uiTypeRuleReportsSwingAndAwtTypesInPorts() {
+        val rule = ArchitectureRules.noUiTypesInPortsAndCore(root)
+        assertReported(rule, "core.port.inbound.SwingPort", "core.port.inbound.AwtView")
+        assertNotReported(rule, "core.port.inbound.FixturePort", "core.port.inbound.FixtureView")
+    }
 }

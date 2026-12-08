@@ -18,4 +18,7 @@ class ArchitectureTest {
     @Test
     fun controllersUseOnlyInboundPortsAndViewModels() =
         ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root).check(production)
+
+    @Test
+    fun noUiTypesInPortsAndCore() = ArchitectureRules.noUiTypesInPortsAndCore(root).check(production)
 }

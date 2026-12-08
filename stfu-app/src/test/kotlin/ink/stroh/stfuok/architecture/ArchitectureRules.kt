@@ -60,6 +60,13 @@ object ArchitectureRules {
             )
             .allowEmptyShould(true)
 
+    /** Ports and the rest of the core use no JavaFX, Swing or AWT types (spec/09 rule 14). */
+    fun noUiTypesInPortsAndCore(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.core..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                "javafx..", "com.sun.javafx..", "java.awt..", "javax.swing..", "org.fxmisc..",
+            )
+
     private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
         "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
     )
