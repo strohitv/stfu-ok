@@ -85,10 +85,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: B2 | Read: spec/04, spec/09 (rules 2, 14), spec/10 (rule 15)
   - [x] one rule per cycle: core free of frameworks; controllers only use inbound ports and view models; no UI types in ports; no console types in core; YouTube library types only in the YouTube adapter; no static holder of the current account; no secrets in logs
 
-- [ ] **B4 CI and test separation**
+- [x] **B4 CI and test separation**
   Depends: B2 | Read: spec/13-packaging.md, spec/14-tdd-method.md
-  - [ ] Maven: unit tests (Surefire) separate from integration tests (Failsafe or profile)
-  - [ ] CI workflow file running unit tests on Windows, Linux, macOS (workflow file only)
+  - [x] Maven: unit tests (Surefire) separate from integration tests (Failsafe or profile)
+  - [x] CI workflow file running unit tests on Windows, Linux, macOS (workflow file only)
 
 - [ ] **B5 Headless startup and test adapter**
   Depends: B2 | Read: spec/09 (rule 14), spec/10 (rule 2)
