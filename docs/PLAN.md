@@ -42,7 +42,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **A6 Template language, scripts, scheduling**
   Depends: A1 | Read: LF, spec/04-technical-requirements.md (Scripting), ADD sections 1, 2
   - [x] analysis/06-templates-scripts-old.md: every template field and where it is evaluated, placeholder syntax, constants, standard functions, preparation and cleanup scripts, extra assemblies, planned videos, validation
-  - [ ] publish scheduling: PublishTimeCalculator rules, next upload suggestion, start dates, private override, with worked examples taken from the code
+  - [x] publish scheduling: PublishTimeCalculator rules, next upload suggestion, start dates, private override, with worked examples taken from the code
   - [ ] which information scripts receive, and what happens on errors today
 
 - [ ] **A7 Notifications, updater, playlist service**
