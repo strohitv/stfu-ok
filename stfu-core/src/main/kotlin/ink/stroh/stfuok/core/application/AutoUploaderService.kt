@@ -54,6 +54,13 @@ class AutoUploaderService(
         return initialScan(run)
     }
 
+    /** Ends the run (DEC Q30f); full run control follows with C13. */
+    fun stop() {
+        watched = emptyList()
+        waiting.values.forEach { it.cancel() }
+        waiting.clear()
+    }
+
     /** Handles a change the file watcher reports during a run (spec/07). */
     fun fileChanged(change: FileChange) {
         val path = when (change) {

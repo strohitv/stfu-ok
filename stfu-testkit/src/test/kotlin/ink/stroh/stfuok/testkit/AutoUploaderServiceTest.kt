@@ -425,6 +425,21 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/queued.mp4"), queued().map { it.videoFile })
     }
 
+    @Test
+    fun stoppingTheRunCancelsTheChecksAndIgnoresLaterEvents() {
+        fs.directory("/videos")
+        service.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        fs.file("/videos/a.mp4", lastModified = clock.instant())
+        fs.file("/videos/b.mp4", lastModified = clock.instant())
+        service.fileChanged(FileChange.Created("/videos/a.mp4"))
+
+        service.stop()
+        service.fileChanged(FileChange.Created("/videos/b.mp4"))
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(emptyList(), queued())
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
