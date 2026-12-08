@@ -85,6 +85,20 @@ class SafetyRescanTest {
         assertEquals(60, fs.listings.size)
     }
 
+    @Test
+    fun anOverflowRescansTheDirectoryAtOnce() {
+        fs.directory("/native")
+        fs.directory("/other")
+        service.start(run(directory(1, "/native"), directory(2, "/other")))
+        fs.file("/native/lost.mp4")
+        fs.listings.clear()
+
+        source.overflow("/native")
+
+        assertEquals(listOf("/native"), fs.listings)
+        assertEquals(listOf("/native/lost.mp4"), queued())
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,

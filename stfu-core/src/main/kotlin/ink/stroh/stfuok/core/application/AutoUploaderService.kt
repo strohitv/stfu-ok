@@ -84,7 +84,9 @@ class AutoUploaderService(
     private inner class Listener(private val directory: WatchPath) : DirectoryListener {
         override fun changed(change: FileChange) = fileChanged(change)
 
+        /** spec/07: lost events are caught by one rescan of the directory right away. */
         override fun overflow() {
+            scan(directory, watched)
         }
 
         override fun unavailable(reason: String) = becomeUnavailable(directory)
