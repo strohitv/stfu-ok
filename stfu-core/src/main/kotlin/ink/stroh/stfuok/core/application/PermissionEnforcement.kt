@@ -25,6 +25,7 @@ object PermissionEnforcement {
         return port.cast(
             Proxy.newProxyInstance(port.classLoader, arrayOf(port)) { _, method, arguments ->
                 val args = arguments.orEmpty()
+                if (method.declaringClass == Any::class.java) return@newProxyInstance method.invoke(target, *args)
                 val required = method.getAnnotation(RequiresPermission::class.java).value
                 val caller = args.filterIsInstance<CallerContext>().single()
                 if (required in caller.permissions) {

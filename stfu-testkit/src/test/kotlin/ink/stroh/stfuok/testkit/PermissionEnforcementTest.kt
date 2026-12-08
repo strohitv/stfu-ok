@@ -66,4 +66,10 @@ class PermissionEnforcementTest {
 
         assertTrue("forgotten" in error.message.orEmpty(), error.message)
     }
+
+    @Test
+    fun objectMethodsOfTheProtectedPortReachTheUseCase() {
+        assertEquals(useCase.toString(), port.toString())
+        assertEquals(useCase.hashCode(), port.hashCode())
+    }
 }
