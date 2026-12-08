@@ -16,5 +16,14 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-core</artifactId>
         </dependency>
+        <!-- compile scope on purpose: the contract test bases in main are used by other modules' tests -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-test</artifactId>
+        </dependency>
     </dependencies>
 </project>
