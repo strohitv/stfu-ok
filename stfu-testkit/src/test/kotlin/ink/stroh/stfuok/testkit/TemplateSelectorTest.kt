@@ -33,4 +33,14 @@ class TemplateSelectorTest {
 
         assertEquals(Template.empty(TestAccounts.A.id), selected)
     }
+
+    /** DEC Q28d: a directory whose template no longer exists behaves like no match. */
+    @Test
+    fun aMatchWhoseTemplateIsGoneGivesTheEmptyTemplate() {
+        val directory = WatchPath.newWithDefaults(TestAccounts.B.id, "/videos", TemplateId(99))
+
+        val selected = selector.select("/videos/clip.mp4", listOf(directory), fallbackAccount = TestAccounts.A.id)
+
+        assertEquals(Template.empty(TestAccounts.A.id), selected)
+    }
 }

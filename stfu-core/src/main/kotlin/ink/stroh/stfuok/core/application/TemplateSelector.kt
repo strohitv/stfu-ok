@@ -17,6 +17,6 @@ class TemplateSelector(private val templates: TemplateRepository, rules: PathRul
 
     fun select(file: String, candidates: List<WatchPath>, fallbackAccount: AccountId): Template {
         val directory = selection.closest(file, candidates) ?: return Template.empty(fallbackAccount)
-        return templates.find(directory.templateId)!!
+        return templates.find(directory.templateId) ?: Template.empty(fallbackAccount)
     }
 }
