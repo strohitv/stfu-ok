@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -179,6 +180,20 @@ class ArchiveServiceTest {
             ),
             received.map { "${it.type} ${it.entityId} ${it.accountId?.value}" },
         )
+    }
+
+    @Test
+    fun filesAddedByHandEnterTheArchiveWithoutTemplateForTheGivenAccount() {
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/2.mp4"))).orFail()
+
+        assertEquals(
+            listOf(
+                ArchiveEntryView(added[0].id, TestAccounts.A.id, "/videos/1.mp4", null, clock.instant()),
+                ArchiveEntryView(added[1].id, TestAccounts.A.id, "/videos/2.mp4", null, clock.instant()),
+            ),
+            service.list(caller, ArchiveQuery()).orFail().items,
+        )
+        assertEquals(service.list(caller, ArchiveQuery()).orFail().items, added)
     }
 
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {

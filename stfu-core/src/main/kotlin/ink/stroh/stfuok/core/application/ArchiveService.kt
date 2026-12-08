@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
@@ -47,6 +48,11 @@ class ArchiveService(
             ?: queue.add(QueueEntry(entry.accountId, entry.templateId!!, entry.videoFile))
                 .also { events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, it) }
         return UseCaseResult.Success(queued.toView())
+    }
+
+    override fun add(caller: CallerContext, command: AddToArchive): UseCaseResult<List<ArchiveEntryView>> {
+        val added = command.videoFiles.map { archive.add(ArchiveEntry(command.accountId, it, null, clock.instant())) }
+        return UseCaseResult.Success(added.map { it.toView() })
     }
 
     /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */
