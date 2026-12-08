@@ -60,28 +60,43 @@ class AutoUploaderService(
     /** The pending poll or probe of each directory. */
     private val timers = mutableMapOf<WatchPathId, ScheduledTask>()
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
+    private val scanning = mutableSetOf<WatchPathId>()
+    private val scanAgain = mutableSetOf<WatchPathId>()
+    private val misses = MissTracker(settings, clock)
+
+    /** Changes when the routine stops, so that a scan running at that moment ends without effect (spec/07 Lifecycle). */
+    private var runNumber = 0
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         watched = watchedIn(run)
-        watched.forEach { setMode(it, monitor(it)) }
+        watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
     }
 
     /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
-    private fun monitor(directory: WatchPath): DirectoryMode {
+    private fun monitor(directory: WatchPath, offset: Duration = Duration.ZERO): DirectoryMode {
         if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE.also { probe(directory) }
         return when (val registration = changes.watch(directory.directory, directory.recursive, Listener(directory))) {
-            is WatchRegistration.Active -> DirectoryMode.NATIVE.also { subscriptions[directory.id] = registration.subscription }
+            is WatchRegistration.Active -> DirectoryMode.NATIVE.also {
+                subscriptions[directory.id] = registration.subscription
+                settings.safetyRescanInterval?.let { rescan(directory, it + offset) }
+            }
             is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
         }
     }
+
+    /** DEC Q31f: directory [index] of [count] waits index/count of an interval more for its first rescan. */
+    private fun stagger(index: Int, count: Int): Duration =
+        settings.safetyRescanInterval?.multipliedBy(index.toLong())?.dividedBy(count.toLong()) ?: Duration.ZERO
 
     /** Receives the native notifications of one directory. */
     private inner class Listener(private val directory: WatchPath) : DirectoryListener {
         override fun changed(change: FileChange) = fileChanged(change)
 
+        /** spec/07: lost events are caught by one rescan of the directory right away. */
         override fun overflow() {
+            scan(directory, watched, safetyRescan = true)
         }
 
         override fun unavailable(reason: String) = becomeUnavailable(directory)
@@ -97,8 +112,8 @@ class AutoUploaderService(
 
     /** DEC Q31d: checks every polling interval whether [directory] is back, then retries native watching. */
     private fun probe(directory: WatchPath) {
-        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
-            if (fs.stat(directory.directory) == null) return@schedule probe(directory)
+        after(directory, settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@after probe(directory)
             val mode = monitor(directory)
             setMode(directory, mode)
             if (mode == DirectoryMode.NATIVE) scan(directory, watched)
@@ -119,8 +134,20 @@ class AutoUploaderService(
 
     override fun directoryModes(caller: CallerContext): UseCaseResult<Map<WatchPathId, DirectoryMode>> = UseCaseResult.Success(directoryModes())
 
+    /** How many files each directory's safety rescans found that no event reported (spec/07 Diagnostics). */
+    fun missCounts(): Map<WatchPathId, Int> = misses.counts()
+
+    /**
+     * The system woke up from sleep, when native watching may have missed events (spec/07, DEC Q31g). The JDK has no
+     * reliable signal; the adapter detects a jump of the wall clock between scheduler ticks and calls this.
+     */
+    fun systemResumed() {
+        watched.filter { modes[it.id] == DirectoryMode.NATIVE }.forEach { scan(it, watched, safetyRescan = true) }
+    }
+
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
+        runNumber++
         watched = emptyList()
         subscriptions.values.forEach { it.cancel() }
         subscriptions.clear()
@@ -152,13 +179,37 @@ class AutoUploaderService(
         return watched.map { scan(it, watched) }.fold(ScanResult(0, 0)) { a, b -> ScanResult(a.found + b.found, a.queued + b.queued) }
     }
 
+    /**
+     * The one guard for all scans (spec/07, DEC Q31f): a directory is never scanned twice at the same time; requests
+     * that come in during a scan lead to one follow-up scan.
+     */
+    private fun scan(directory: WatchPath, watched: List<WatchPath>, safetyRescan: Boolean = false): ScanResult {
+        if (!scanning.add(directory.id)) {
+            scanAgain += directory.id
+            return ScanResult(0, 0)
+        }
+        try {
+            var result = scanOnce(directory, watched, safetyRescan)
+            while (scanAgain.remove(directory.id)) {
+                val again = scanOnce(directory, watched, safetyRescan)
+                result = ScanResult(result.found + again.found, result.queued + again.queued)
+            }
+            return result
+        } finally {
+            scanning -= directory.id
+        }
+    }
+
     /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
-    private fun scan(directory: WatchPath, watched: List<WatchPath>): ScanResult {
+    private fun scanOnce(directory: WatchPath, watched: List<WatchPath>, safetyRescan: Boolean): ScanResult {
+        val run = runNumber
         val files = scanner.scan(directory)
+        if (run != runNumber) return ScanResult(files.size, 0)
         val known = knownVideoFiles(files.map { it.path })
         var queued = 0
         for (file in files) {
             if (file.path in known || file.path in waiting) continue
+            if (safetyRescan) missed(directory, file)
             if (isStable(file) && fs.canOpenForWriting(file.path)) {
                 enqueue(file.path, directory, watched)
                 queued++
@@ -169,10 +220,38 @@ class AutoUploaderService(
         return ScanResult(files.size, queued)
     }
 
+    /** Runs [task] for [directory] after [delay]; each directory has one timer (poll, probe or rescan), a new one replaces the old. */
+    private fun after(directory: WatchPath, delay: Duration, task: () -> Unit) {
+        timers.remove(directory.id)?.cancel()
+        timers[directory.id] = scheduler.schedule(delay, task)
+    }
+
+    /** spec/07 Safety rescan: scans a natively watched directory again after [delay], then every interval. */
+    private fun rescan(directory: WatchPath, delay: Duration) {
+        after(directory, delay) {
+            scan(directory, watched, safetyRescan = true)
+            when {
+                directory.id !in modes -> Unit // the routine stopped during the scan
+                fs.stat(directory.directory) == null -> becomeUnavailable(directory)
+                modes[directory.id] == DirectoryMode.NATIVE -> rescan(directory, settings.safetyRescanInterval!!)
+            }
+        }
+    }
+
+    /** spec/07 Diagnostics: a file the safety rescan found but no event reported. */
+    private fun missed(directory: WatchPath, file: FileEntry) {
+        LOG.log(System.Logger.Level.WARNING, "Safety rescan of {0} found {1}, which no event reported", directory.directory, file.name)
+        if (misses.record(directory.id) && modes[directory.id] == DirectoryMode.NATIVE) {
+            subscriptions.remove(directory.id)?.cancel()
+            setMode(directory, DirectoryMode.POLLING)
+            poll(directory)
+        }
+    }
+
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
     private fun poll(directory: WatchPath) {
-        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
-            if (fs.stat(directory.directory) == null) return@schedule becomeUnavailable(directory)
+        after(directory, settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@after becomeUnavailable(directory)
             scan(directory, watched)
             poll(directory)
         }

@@ -312,7 +312,25 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - The adapters call the core on one single-thread executor (Q31h).
 - The production context has no `FileSystemPort`, `PathRules`,
   `SchedulerPort` and `DirectoryChangeSource` beans yet; the adapters bring
-  them. Safety rescan: C6b.
+  them.
+- Safety rescan (spec/07, Q16, Q31): NATIVE directories are scanned again
+  with the one scan routine every `safetyRescanInterval` (default 10 min,
+  at least 1 min, null = off), staggered (directory i of n first at
+  interval * (1 + i/n)), at once after an overflow signal, and after
+  `systemResumed()` (the JDK has no resume signal; the scheduler adapter
+  will detect a wall-clock jump). Polled and unavailable directories are
+  not rescanned; a directory back in native mode is scanned at once and
+  rescanned again. One guard per directory: a scan request during a scan
+  becomes one follow-up scan. A video found by a rescan that no event
+  reported is logged as a warning and counted (`missCounts`); 3 misses
+  within 60 min (`missesForPolling`, `missWindow`) switch the directory to
+  polling. A stop ends a running scan without effect; a directory that
+  vanishes during a rescan becomes unavailable.
+- Cost: a scan reads no file contents, lists each directory once, and
+  checks the found paths against queue and archive in one lookup each.
+  Very large trees and network shares cost one listing per directory per
+  rescan; a share without native watching is polled instead. Scans run on
+  the adapters' single core thread (Q31h).
 
 ## Run modes
 
