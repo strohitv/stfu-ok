@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import java.time.Instant
@@ -48,6 +49,17 @@ abstract class ArchiveRepositoryContract {
 
         assertEquals(wanted, repository.findByVideoFile("/videos/2.mp4"))
         assertNull(repository.findByVideoFile("/videos/3.mp4"))
+    }
+
+    @Test
+    fun withoutAccountAllEntriesAreReturnedInArchiveOrder() {
+        val repository = createRepository()
+        listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4").forEach { repository.add(entry(accountA, it)) }
+
+        val page = repository.query(null, PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4"), page.items.map { it.videoFile })
+        assertEquals(3, page.total)
     }
 
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =

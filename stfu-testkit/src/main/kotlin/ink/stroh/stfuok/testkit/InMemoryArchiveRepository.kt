@@ -1,7 +1,10 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 
 /** In-memory fake of [ArchiveRepository]. */
@@ -22,4 +25,6 @@ class InMemoryArchiveRepository : ArchiveRepository {
     }
 
     override fun findByVideoFile(videoFile: String): ArchiveEntry? = entries.find { it.videoFile == videoFile }
+
+    override fun query(accountId: AccountId?, page: PageRequest): Page<ArchiveEntry> = Page(entries.toList(), entries.size)
 }

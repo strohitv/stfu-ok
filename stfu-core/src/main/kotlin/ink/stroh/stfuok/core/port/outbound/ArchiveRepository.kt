@@ -1,7 +1,10 @@
 package ink.stroh.stfuok.core.port.outbound
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
 
 /** Outbound port: storage of the archive, in archive order. */
 interface ArchiveRepository {
@@ -13,4 +16,7 @@ interface ArchiveRepository {
 
     /** The entry for exactly this path (string comparison; per-OS case rules come with C5). */
     fun findByVideoFile(videoFile: String): ArchiveEntry?
+
+    /** The entries of [accountId] (all if null) in archive order, one page of them, with the number of all matches. */
+    fun query(accountId: AccountId?, page: PageRequest): Page<ArchiveEntry>
 }
