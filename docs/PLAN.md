@@ -53,7 +53,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **A8 Data and German texts**
   Depends: A1 | Read: LF, spec/11-data-storage.md, spec/12-i18n.md
-  - [ ] analysis/08-data-and-texts.md: inventory of all JSON files with a proposed relational schema (accounts, templates, paths, jobs, archive, resume state, planned videos, notification settings, playlists, categories, languages, settings)
+  - [x] analysis/08-data-and-texts.md: inventory of all JSON files with a proposed relational schema (accounts, templates, paths, jobs, archive, resume state, planned videos, notification settings, playlists, categories, languages, settings)
   - [ ] inventory of all user-visible German texts (including mail texts) with a proposed key scheme
 
 - [ ] **A9 Architecture proposal and open questions**
