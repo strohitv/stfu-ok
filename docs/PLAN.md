@@ -90,10 +90,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] Maven: unit tests (Surefire) separate from integration tests (Failsafe or profile)
   - [x] CI workflow file running unit tests on Windows, Linux, macOS (workflow file only)
 
-- [!] **B5 Headless startup and test adapter**
+- [ ] **B5 Headless startup and test adapter**
   Depends: B2 | Read: spec/09 (rule 14), spec/10 (rule 2)
   - [x] display-less startup test (java.awt.headless=true, fake outbound adapters)
-  - [ ] test-only headless inbound adapter that drives use cases and follows events
+  - [ ] test-only headless inbound adapter that drives use cases (following events moves to C2, DEC Q21)
 
 ## Phase C: Core (fakes only, no real I/O)
 
@@ -108,6 +108,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] result and error types with stable codes, categories and message keys
   - [ ] event port: several subscribers, ordered per entity, snapshot query, throttled progress
   - [ ] caller context and permission tags enforced in one place
+  - [ ] headless test client (B5) follows events through the event port (DEC Q21)
 
 - [ ] **C3 Queue, job states, archive**
   Depends: C1, C2 | Read: spec/05 (resume states), spec/09 (rules 4, 7), ADD sections 3, 5, analysis/04, analysis/05 | Gate: test list
