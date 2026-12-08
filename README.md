@@ -88,7 +88,7 @@ once with `--illegal-native-access=deny` to find every caller:
 | JNA (directory-watcher on macOS, java-keyring) | native calls | native access, to confirm in steps E10 and E2 |
 | dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
 | Kotlin compiler (scripting host) | `sun.misc.Unsafe::invokeCleaner` | warning only; `--sun-misc-unsafe-memory-access=allow` silences it; will break when a future JDK denies it, track the Kotlin release notes |
-| Mockito (pulled in by spring-boot-starter-test) | dynamic agent loading | not needed: the project uses hand-written fakes; excluding Mockito is proposed for B4 |
+| Mockito (pulled in by spring-boot-starter-test) | dynamic agent loading | excluded from the build: the project uses hand-written fakes |
 
 Flags:
 - Development, tests and `java -jar` (everything on the class path):
