@@ -146,6 +146,18 @@ class ArchiveServiceTest {
         assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
     }
 
+    @Test
+    fun movingBackAPathThatIsQueuedAlreadyReturnsTheQueuedEntryAndLeavesTheArchive() {
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val alreadyQueued = queued("/videos/clip.mp4", JobState.PAUSED)
+
+        val result = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(alreadyQueued.id, result.id)
+        assertEquals(1, queue.query(QueueFilter(), PageRequest(0, 10)).total)
+        assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)

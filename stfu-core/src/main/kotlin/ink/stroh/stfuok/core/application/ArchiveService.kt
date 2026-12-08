@@ -41,7 +41,8 @@ class ArchiveService(
 
     override fun moveBack(caller: CallerContext, command: MoveBackToQueue): UseCaseResult<QueueEntryView> {
         val entry = archive.find(command.entryId)!!
-        val queued = queue.add(QueueEntry(entry.accountId, entry.templateId!!, entry.videoFile))
+        val queued = queue.findByVideoFile(entry.videoFile)
+            ?: queue.add(QueueEntry(entry.accountId, entry.templateId!!, entry.videoFile))
         archive.remove(entry.id)
         return UseCaseResult.Success(queued.toView())
     }
