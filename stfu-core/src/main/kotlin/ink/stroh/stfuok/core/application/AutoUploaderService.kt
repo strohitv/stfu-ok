@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
@@ -9,6 +10,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
 import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
@@ -18,11 +20,14 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
+import ink.stroh.stfuok.core.port.outbound.DirectoryListener
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
@@ -39,6 +44,7 @@ class AutoUploaderService(
     private val archiveService: ArchiveService,
     private val scheduler: SchedulerPort,
     private val clock: Clock,
+    private val changes: DirectoryChangeSource,
     private val settings: AutoUploaderSettings = AutoUploaderSettings(),
 ) : AutoUploaderPort {
     private val scanner = DirectoryScanner(fs, rules, settings)
@@ -48,12 +54,38 @@ class AutoUploaderService(
 
     /** The pending readiness check of each waiting file: one per file (debouncing). */
     private val waiting = mutableMapOf<String, ScheduledTask>()
+    private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         watched = watchedIn(run)
+        watched.forEach { modes[it.id] = monitor(it) }
         return initialScan(run)
     }
+
+    /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
+    private fun monitor(directory: WatchPath): DirectoryMode {
+        if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE
+        return when (changes.watch(directory.directory, directory.recursive, Listener(directory))) {
+            is WatchRegistration.Active -> DirectoryMode.NATIVE
+            is WatchRegistration.Failed -> DirectoryMode.POLLING
+        }
+    }
+
+    /** Receives the native notifications of one directory. */
+    private inner class Listener(private val directory: WatchPath) : DirectoryListener {
+        override fun changed(change: FileChange) {
+        }
+
+        override fun overflow() {
+        }
+
+        override fun unavailable(reason: String) {
+        }
+    }
+
+    /** The current mode of each directory of the run (DEC Q31e). */
+    fun directoryModes(): Map<WatchPathId, DirectoryMode> = modes.toMap()
 
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {

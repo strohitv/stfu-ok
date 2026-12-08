@@ -1,0 +1,48 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.AutoUploaderService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.DirectoryMode
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** spec/07 Fallback and DEC Q31: each directory of a run is native, polled or unavailable. */
+class DirectoryModesTest {
+
+    private val fs = InMemoryFileSystem()
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val scheduler = ManualScheduler(clock)
+    private val source = FakeDirectoryChangeSource()
+    private val service = AutoUploaderService(
+        fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
+        ArchiveService(queue, archive, events, clock), scheduler, clock, source,
+    )
+
+    @Test
+    fun eachDirectoryStartsNativePolledOrUnavailable() {
+        fs.directory("/native")
+        fs.directory("/share")
+        source.refuse("/share", "network share")
+
+        service.start(run(directory(1, "/native"), directory(2, "/share"), directory(3, "/unplugged")))
+
+        assertEquals(
+            mapOf(WatchPathId(1) to DirectoryMode.NATIVE, WatchPathId(2) to DirectoryMode.POLLING, WatchPathId(3) to DirectoryMode.UNAVAILABLE),
+            service.directoryModes(),
+        )
+        assertEquals(setOf("/native"), source.watched)
+    }
+
+    private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
+
+    private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))
+}
