@@ -64,6 +64,15 @@
         <testSourceDirectory>${project.basedir}/src/test/kotlin</testSourceDirectory>
         <plugins>
             <plugin>
+                <!--
+                    Test separation for every module: Surefire ("mvn test") runs the unit
+                    tests (*Test, *Tests); Failsafe ("mvn verify") also runs the
+                    integration tests, classes whose name ends in IT.
+                -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
+            <plugin>
                 <groupId>org.jetbrains.kotlin</groupId>
                 <artifactId>kotlin-maven-plugin</artifactId>
                 <configuration>

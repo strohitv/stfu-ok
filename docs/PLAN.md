@@ -87,7 +87,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **B4 CI and test separation**
   Depends: B2 | Read: spec/13-packaging.md, spec/14-tdd-method.md
-  - [ ] Maven: unit tests (Surefire) separate from integration tests (Failsafe or profile)
+  - [x] Maven: unit tests (Surefire) separate from integration tests (Failsafe or profile)
   - [ ] CI workflow file running unit tests on Windows, Linux, macOS (workflow file only)
 
 - [ ] **B5 Headless startup and test adapter**
