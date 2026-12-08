@@ -61,7 +61,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Gate: stop
   - [x] analysis/09-architecture.md: .NET to JVM mapping (including a replacement for each NuGet package), package and Maven module split, run mode concept, how the StandardUploader fits, test strategy, risks
   - [x] first draft test lists for B2 and B3
-  - [ ] docs/SPEC-CHANGES.md: every difference between the legacy source and docs/spec or ADD
+  - [x] docs/SPEC-CHANGES.md: every difference between the legacy source and docs/spec or ADD
   - [ ] docs/QUESTIONS.md: remaining open questions (account versus channel, language default, license, CLI and remote-control questions, OAuth without browser, remote file browsing, StandardUploader packaging, safety-rescan misses, Updater release source, per-OS install approach and download verification)
 
 ## Phase B: Skeleton
