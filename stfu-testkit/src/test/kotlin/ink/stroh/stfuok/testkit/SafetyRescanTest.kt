@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
@@ -151,6 +152,22 @@ class SafetyRescanTest {
 
         assertEquals(mapOf(WatchPathId(1) to 1), misses)
         assertEquals(listOf("/native/reported.mp4", "/native/missed.mp4"), queued())
+    }
+
+    /** DEC Q16: the third miss within the window switches the directory to polling. */
+    @Test
+    fun repeatedMissesSwitchTheDirectoryToPolling() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+
+        val modes = (1..3).map {
+            fs.file("/native/missed$it.mp4")
+            scheduler.advance(Duration.ofMinutes(10))
+            service.directoryModes()[WatchPathId(1)]
+        }
+
+        assertEquals(listOf(DirectoryMode.NATIVE, DirectoryMode.NATIVE, DirectoryMode.POLLING), modes)
+        assertEquals(emptySet(), source.watched)
     }
 
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(

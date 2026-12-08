@@ -216,7 +216,7 @@ class AutoUploaderService(
     private fun rescan(directory: WatchPath, delay: Duration) {
         after(directory, delay) {
             scan(directory, watched, safetyRescan = true)
-            rescan(directory, settings.safetyRescanInterval!!)
+            if (modes[directory.id] == DirectoryMode.NATIVE) rescan(directory, settings.safetyRescanInterval!!)
         }
     }
 
@@ -224,6 +224,11 @@ class AutoUploaderService(
     private fun missed(directory: WatchPath, file: FileEntry) {
         misses.merge(directory.id, 1, Int::plus)
         LOG.log(System.Logger.Level.WARNING, "Safety rescan of {0} found {1}, which no event reported", directory.directory, file.name)
+        if (misses.getValue(directory.id) >= settings.missesForPolling && modes[directory.id] == DirectoryMode.NATIVE) {
+            subscriptions.remove(directory.id)?.cancel()
+            setMode(directory, DirectoryMode.POLLING)
+            poll(directory)
+        }
     }
 
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
