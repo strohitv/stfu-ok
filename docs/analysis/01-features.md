@@ -233,3 +233,37 @@ und Autouploader starten". Start requires a connected account and at least
 one active path (MainForm.ConditionsForStartAreFullfilled). The only
 "unattended" parts are the end actions (close app or shut down after the
 queue is done) and waiting for watched programs.
+
+## 7. TODO/FIXME comments and known problems
+
+TODO and workaround comments (all comments searched for TODO, FIXME, HACK,
+XXX, workaround and similar German words):
+
+| Location | Comment (translated) | Meaning for the port |
+|---|---|---|
+| Lib.Youtube/Upload/JobUploader.cs:36 | "How do I do this with the tags..?" | Tags are not in the watched property list, so changing only the tags of a job after its upload does not re-run the change-details step. A4 must confirm; the new app should treat tags like the other fields (flag as deliberate difference). |
+| Lib.Youtube/Upload/Steps/VideoUploadStep.cs:168, :175 | "Workaround: restart the upload" when the session is gone (404) or any other status error | Resume falls back to a full restart (A4; spec improves this). |
+| Lib.Youtube/LanguageCategoryLoader.cs:45 | "Save to disk and load earlier than when the template opens." | Outdated: languages.json is persisted by LanguagePersistor. Load-on-demand remains (A3). |
+| Lib.Youtube.Automation/Internal/Templates/TemplateVideoCreator.cs:54 | "Video must get the mail-sending information, best via its own class!" | Notification settings are copied from the template into each job (YoutubeJob.NotificationSettings). A7. |
+| Lib.Youtube/Upload/YoutubeJob.cs:83 | "This actually belongs to the job" (on NotificationSettings) | Same topic; the new model keeps notification settings per job. |
+| Lib.Youtube.Interfaces/Model/IYoutubeJob.cs:15-16 | "Step stuff probably must move away from UploadStatus, the JobUploader is the step manager (?). How do I then tell the GUI the current step?" | Design debt; the new pipeline keeps step state in the pipeline and publishes it as events (A4). |
+| Lib.Updater/VersionChecker.cs:50 | "currentVersion is greater (???) than the newest version" | Version compare edge case (A7). |
+
+Known problems found in the code (not marked by comments):
+
+| # | Problem | Evidence | Step |
+|---|---|---|---|
+| P1 | JSON files are overwritten in place, save errors are only logged: data loss (already LF 8). | *Persistor.cs | A8 |
+| P2 | Data and log paths are relative to the working directory and partly use Windows separators. | MainForm.cs:610 ff., log4net-stfu.config | A8, A9 |
+| P3 | Empty catch blocks hide errors: taskbar update (MainForm.cs:456-457), queue control removal (JobQueue.cs:163-164), stfu-updater.exe deletion (MainForm.cs:750-753), Drive version query (VersionChecker.cs:84-85), process inspection in the Updater (Executable.Updater/UpdateForm.cs:68). | as listed | all |
+| P4 | Update check without network: the failed Drive query is swallowed, then `file.Name` is logged on a null file, which throws (VersionChecker.cs:90). How the caller handles it needs checking. | VersionChecker.cs:84-90 | A7 |
+| P5 | stfu-updater.exe crashes when started with fewer than two arguments; it busy-waits (Thread.Sleep 100) for the app to exit. | Executable.Updater/Program.cs:25, UpdateForm.cs | A7 |
+| P6 | Script errors are swallowed and give empty text (already LF 6; DEC QL14 keeps the empty result but adds a log explanation). | ExpressionEvaluator.cs | A6 |
+| P7 | Extra assembly lookup uses the Windows GAC via fusion.dll. | AssemblyNameResolver.cs:58 | A6 |
+| P8 | Windows-only OS calls: shutdown.exe -s -t 60, explorer.exe for the log folder, TaskbarManager, NotifyIcon. | MainForm.cs:991, :1014, :418-455 | A5, A9 |
+| P9 | The end action and the speed limit are not saved; they reset on every start. | MainForm.cs:737, :739 | A2, A8 |
+| P10 | Secrets: hard-coded client data (redacted), tokens and the playlist-service password logged at debug level (LF 2), and the OAuth client secret sent as the "key" URL parameter of the Gmail call. | YoutubeClientData.cs:5-15, MailSender.cs:31 | A3, A7 |
+| P11 | All first-chance exceptions are logged as errors, also handled ones, which floods the log. | AutoUploader/Program.cs:23 | A9 |
+| P12 | Single account is assumed with Single()/First() in many places (for example revoke, channel link, job account fallback). | MainForm.cs:587, :804 | A3 |
+| P13 | The hidden Twitter "disconnect" menu posts a test tweet (dropped feature). | MainForm.cs:1294 | - |
+| P14 | The StandardUploader and Lib.Interfaces are dead code (not in the solution, StandardUploader does not compile). | STFU.sln | A2, Q1 |

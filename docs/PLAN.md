@@ -12,7 +12,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] analysis/01-features.md: verify LF section 1, inventory of features, classes, external dependencies
   - [x] read legacy-csharp/STFU-Design.pdf and note what it adds
   - [x] command line arguments, startup parameters, unattended modes (verify the single argument found)
-  - [ ] TODO/FIXME comments and known problems in the code
+  - [x] TODO/FIXME comments and known problems in the code
 
 - [ ] **A2 UI inventory, StandardUploader, function-to-port table**
   Depends: A1 | Read: LF, spec/04-technical-requirements.md, ADD section 9
