@@ -34,4 +34,15 @@ class FakeDirectoryChangeSourceTest {
         assertTrue(registration is WatchRegistration.Active)
         assertEquals(listOf("Created(path=/videos/a.mp4)"), received)
     }
+
+    @Test
+    fun aRefusedDirectoryFailsToRegisterAndGetsNothing() {
+        source.refuse("/share", "network share")
+
+        val registration = source.watch("/share", recursive = true, listener)
+        source.send("/share", FileChange.Created("/share/a.mp4"))
+
+        assertEquals(WatchRegistration.Failed("network share"), registration)
+        assertEquals(emptyList(), received)
+    }
 }

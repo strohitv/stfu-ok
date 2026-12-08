@@ -8,10 +8,17 @@ import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 /** A change source whose events and signals the test sends by hand. */
 class FakeDirectoryChangeSource : DirectoryChangeSource {
     private val listeners = mutableMapOf<String, DirectoryListener>()
+    private val refused = mutableMapOf<String, String>()
 
     override fun watch(directory: String, recursive: Boolean, listener: DirectoryListener): WatchRegistration {
+        refused[directory]?.let { return WatchRegistration.Failed(it) }
         listeners[directory] = listener
         return WatchRegistration.Active { }
+    }
+
+    /** Makes registering [directory] fail with [reason], like an unsupported file system. */
+    fun refuse(directory: String, reason: String) {
+        refused[directory] = reason
     }
 
     /** Sends [change] to the listener of [directory], if it is watched. */
