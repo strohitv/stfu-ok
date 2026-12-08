@@ -38,6 +38,17 @@ class QueueCommandTest {
         assertNotAllowed(QueueCommand.CONTINUE, JobState.entries - JobState.PAUSED)
     }
 
+    /** Like "Abbrechen" in the old app: the upload session is given up. */
+    @Test
+    fun cancelGivesUpAnUnfinishedEntryAndItsResumeData() {
+        for (state in JobState.entries - listOf(JobState.SUCCESSFUL, JobState.CANCELED)) {
+            val entry = entry(state)
+
+            assertEquals(entry.copy(state = JobState.CANCELED, resumeData = null), entry.execute(QueueCommand.CANCEL), "$state")
+        }
+        assertNotAllowed(QueueCommand.CANCEL, listOf(JobState.SUCCESSFUL, JobState.CANCELED))
+    }
+
     private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
         for (state in states) {
             assertNull(entry(state).execute(command), "$command in $state")

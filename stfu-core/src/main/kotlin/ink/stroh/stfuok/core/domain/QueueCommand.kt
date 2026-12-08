@@ -4,4 +4,5 @@ package ink.stroh.stfuok.core.domain
 enum class QueueCommand {
     PAUSE,
     CONTINUE,
+    CANCEL,
 }
