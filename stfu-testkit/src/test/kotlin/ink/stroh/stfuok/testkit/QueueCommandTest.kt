@@ -30,6 +30,14 @@ class QueueCommandTest {
         assertNotAllowed(QueueCommand.PAUSE, JobState.entries - BUSY)
     }
 
+    @Test
+    fun continueLetsOnlyAPausedEntryResume() {
+        val paused = entry(JobState.PAUSED)
+
+        assertEquals(paused.copy(state = JobState.INTERRUPTED), paused.execute(QueueCommand.CONTINUE))
+        assertNotAllowed(QueueCommand.CONTINUE, JobState.entries - JobState.PAUSED)
+    }
+
     private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
         for (state in states) {
             assertNull(entry(state).execute(command), "$command in $state")
