@@ -64,4 +64,11 @@ class ArchitectureRulesTest {
         )
         assertNotReported(rule, "core.application.FixtureService")
     }
+
+    @Test
+    fun youTubeRuleReportsLibraryTypesOutsideTheYouTubeAdapter() {
+        val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, "ink.stroh.stfuok.architecture.fakelib.youtube..")
+        assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
+        assertNotReported(rule, "adapter.youtube.YouTubeUploadAdapter")
+    }
 }

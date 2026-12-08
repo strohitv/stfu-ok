@@ -90,6 +90,19 @@ object ArchitectureRules {
             )
             .`as`("console or terminal types")
 
+    /** Package of the types of Google's YouTube client library. */
+    const val YOUTUBE_LIBRARY = "com.google.api.services.youtube.."
+
+    /**
+     * Types of the YouTube client library appear only in the YouTube adapter,
+     * that is in a package named youtube outside the core; ports, core and UI
+     * never see them (spec/04).
+     */
+    fun youTubeTypesOnlyInTheYouTubeAdapter(root: String, youTubeLibrary: String = YOUTUBE_LIBRARY): ArchRule =
+        noClasses().that().resideInAPackage("$root..")
+            .and().resideOutsideOfPackage("$root..youtube..")
+            .should().dependOnClassesThat().resideInAPackage(youTubeLibrary)
+
     private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
         "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
     )

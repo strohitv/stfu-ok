@@ -24,4 +24,8 @@ class ArchitectureTest {
 
     @Test
     fun noConsoleInPortsAndCore() = ArchitectureRules.noConsoleInPortsAndCore(root).check(production)
+
+    @Test
+    fun youTubeTypesOnlyInTheYouTubeAdapter() =
+        ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root).check(production)
 }
