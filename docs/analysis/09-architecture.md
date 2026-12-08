@@ -302,3 +302,89 @@ remote script editing is ever added. Q7.
 | Script sandbox impossible in-process on JDK 25 | section 8, Q7 |
 | Porting user templates: old C# scripts do not run in Kotlin | import keeps the text, marks templates, helps the user (Q15) |
 | Scope: the old app has many small behaviors; analyses list them, SC decisions settle them | test lists per slice derived from the analyses |
+
+## 11. First draft test lists for B2 and B3
+
+Plain behaviors, not code. Each step still gets its "Gate: test list"
+review; these drafts are the starting point.
+
+### 11.1 B2 Walking skeleton
+
+Trivial use case: register a watch directory and list it (PathPort with an
+in-memory WatchPathRepository). It touches an inbound port, a use case, an
+outbound port, a fake adapter and the account scoping, without any real I/O.
+
+Acceptance (double loop, outer test first):
+1. `addedWatchDirectoryAppearsInTheListOfItsAccount`: through PathPort, add a
+   directory for account A with the default template; listing account A
+   returns exactly that entry with the default options of the old app
+   (filter "*.mp4;*.mkv", not recursive, not hidden, active, search order
+   name ascending, no move; 05 section 1.5).
+
+Unit tests driving it:
+2. `listIsEmptyForAnAccountWithoutDirectories`.
+3. `directoriesOfAnotherAccountAreNotListed` (two fake accounts, spec/16).
+4. `addingTheSameDirectoryTwiceForOneAccountIsRejectedWithErrorCode`
+   (old rule: unique full path; result type with a stable code, no
+   exception text).
+5. `addReturnsTheNewEntryWithVersionOne` (optimistic versioning from the
+   start).
+6. `listKeepsInsertionOrder` (the order is the tie-breaker of the template
+   selection).
+7. Contract test for WatchPathRepository, run against the in-memory fake
+   (the real adapter joins in the persistence slice).
+
+Run mode and entry point:
+8. `resolvesDesktopModeWhenNoArgumentsAreGiven`.
+9. `resolvesDesktopModeAndKeepsUnknownArguments` (all arguments are passed
+   through, nothing is dropped; the old `showreleasenotes` is preserved for
+   later use).
+10. `mainForwardsAllArgumentsToTheApplication` (main delegates to a
+    testable launcher function; no Spring context needed for this test).
+11. `applicationContextStartsInTestModeWithoutStartingTheDesktopUi`
+    (integration test in `stfu-app`: Spring context in non-web mode, the
+    desktop starter bean is absent in test mode; full headless check is
+    B5).
+12. Build checks (no production logic): the generated `contextLoads` test is
+    moved to integration tests (B1 item) and still passes.
+
+### 11.2 B3 Architecture tests
+
+One rule per cycle. Each rule first runs RED against a deliberately
+violating fixture class in a test-only package, then the rule is scoped to
+the production packages and runs GREEN. Fixtures stay in the test sources so
+the rule keeps proving it can fail.
+
+1. `coreDependsOnNoFramework`: classes in `..core..` must not depend on
+   `org.springframework..`, `javafx..`, `java.awt..`, `javax.swing..`,
+   `java.sql..`, `javax.sql..`, `com.google.api..`, `com.google.auth..`,
+   JDBC drivers, `java.nio.file.WatchService`, keyring or console libraries
+   (stdlib and `java.time` allowed).
+2. `portsUseNoUiTypes`: `..core.port..` must not depend on JavaFX, AWT or
+   Swing (spec/09 rule 14).
+3. `controllersDependOnlyOnInboundPortsAndViewModels`: classes in
+   `..ui..controller..` may use `..core.port.inbound..`, their view models,
+   JavaFX and the i18n helper, nothing from `..core.domain..`,
+   `..core.application..`, outbound ports or other adapters.
+4. `noConsoleAccessInCoreOrPorts`: no use of `System.out`, `System.err`,
+   `System.in`, `java.io.Console`, or terminal libraries in `..core..`
+   (field access and method calls checked).
+5. `youtubeLibraryTypesOnlyInTheGoogleAdapter`: `com.google.api.services..`,
+   `com.google.api.client..` used only in `..adapter.google..`.
+6. `noStaticHolderOfTheCurrentAccount`: no static (or Kotlin `object`/
+   companion) field whose type is Account, AccountId or a credential type;
+   no class named like `CurrentAccount*` with static state.
+7. `noSecretsInLogs`: (a) ArchUnit: types carrying secrets use the `Secret`
+   value type (fields named like token, password, secret, resumeHandle
+   in transfer types and events are forbidden unless typed `Secret`);
+   (b) a log-capture test: run a fake flow with known secret values
+   through the application and assert none of them appears in any log
+   line. (Part (b) may move to the first slice that handles secrets if
+   B3 has no flow yet; then B3 keeps only (a) and the toString masking.)
+8. `transferTypesAndEventsCarryNoDomainEntities` (spec/09 rule 5):
+   inbound port signatures use only transfer types, ids, enums,
+   `java.time` and Kotlin stdlib types.
+9. `adaptersDoNotDependOnEachOther`: an adapter package/module only depends
+   on the core (and the testkit in tests).
+Rules 1-6 are named in the PLAN; 7-9 are proposed additions (from spec/09
+and spec/16) to confirm at the B3 test-list gate.
