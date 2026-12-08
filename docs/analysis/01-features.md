@@ -148,3 +148,51 @@ Hard-coded secrets: Lib.Youtube.Model/YoutubeClientData.cs:5-15 and
 StandardUploader/MainForm.cs:38 (redacted). The Gmail call passes the
 OAuth client secret as the "key" query parameter (MailSender.cs:31); the new
 app must not do that.
+
+## 5. STFU-Design.pdf
+
+A 10-slide English user guide and data-privacy sheet for v0.7.0 [BETA]
+(created 2023-04-02), probably written for Google's OAuth app review. It
+contains no architecture. What it adds beyond the source:
+
+- Install: Windows 7 or newer, .NET 4.6.1, download a zip from a public
+  Google Drive folder, unzip, run STFU.AutoUploader.exe. Uninstall = delete
+  the folder and the zip. No installer. Install folder contents: lib, logs,
+  settings, stfu.old, updaterlogs, log4net configs, ReleaseNotes.rtf, exe,
+  exe.config, pdb. "stfu.old" (left by the Updater) needs checking in A7.
+- Privacy statement: the app is local, not a cloud service. All user data is
+  in the "settings" folder; deleting it deletes all user data. It talks only
+  to YouTube (upload, read channel for the name in the status bar, read
+  playlists, read videos before edit, edit only videos it uploaded, add
+  uploaded videos to playlists), Gmail (mail on upload prepared / started /
+  succeeded / failed, optional) and Google Drive (automatic update check,
+  download and install on every start). It does not mention the playlist
+  service or Twitter. Input for the new app's privacy text and for A3
+  ("read videos before edit" must be verified in the code).
+- Sign-in: Verwalten > Youtube-Account > "Anmelden mit Google" opens a
+  dialog with the auth link; an optional checkbox "Mailversand aktivieren
+  (=> NUR Mailversand, Postfach NICHT lesbar)" adds the Gmail send scope.
+  "Verbindung lösen" revokes access.
+- Main window (screenshots, input for A2): tabs "Warteschlange", "Zu
+  überwachende Pfade", "Videos, die nicht hochgeladen werden sollen"; box
+  "Automatischer Videoupload" with a split button "Sofort starten!"; queue
+  with "+" and "x" buttons; bottom bar with "Uploadgeschwindigkeit pro Job
+  limitieren auf: [n] [unit]", "Am Ende: [action]", "Programmenden abwarten
+  [...]", queue state text and "Start!"; status bar "Youtube: <channel>".
+- Queue entry context menu: Starten, Pausieren, Fortsetzen, Überspringen,
+  Zurücksetzen, Abbrechen, Details bearbeiten, Nach oben schieben, Nach
+  unten schieben, Aus der Liste entfernen. Edited details are applied after
+  the upload has finished.
+- Add-videos dialog "Videos in die Warteschlange einreihen": file list with
+  buttons +, up, down, -, x, T; tabs "Allgemeine Daten", "Benachrichtigungen",
+  "Playlists"; character counters for title (100), description (5000) and
+  tags (500); thumbnail, visibility, scheduled publish, category, language,
+  license, embedding, public stats, notify subscribers, auto levels,
+  stabilize; buttons "Hinzufügen" and "Abbrechen".
+- Playlists dialog "Playlists verwalten": read-only list and "Playlists
+  aktualisieren!"; the text says add/edit/remove are planned (not built).
+- Links: source code repository and the download folder.
+
+Differences to the source: none found that change behavior. The PDF says
+the update check runs "on every application start", which matches
+MainForm.cs (UpdateForm is shown after loading).
