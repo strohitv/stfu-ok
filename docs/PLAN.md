@@ -128,15 +128,20 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] closest-path selection with the old distance rule, per-directory settings, empty default template when none matches
   - [x] owning account derived from the template
 
-- [ ] **C5 AutoUploader scan, readiness, duplicates**
+- [ ] **C5a AutoUploader scan, filters, duplicates** (split from C5, DEC Q29a)
   Depends: C3b, C4 | Read: spec/07-autouploader.md (Behavior), ADD section 3, analysis/05 | Gate: test list
-  - [ ] one scan routine, initial scan, debouncing, readiness and stability check, filters, hidden and recursive search, search orders
+  - [ ] one scan routine, initial scan, filters, hidden and recursive search, search orders
   - [ ] ignore rules (underscore prefix, ignore path, not-to-upload list)
   - [ ] duplicate protection by path against queue and archive
   - [ ] mark all videos of a directory as uploaded (old W8, DEC Q24f)
 
+- [ ] **C5b Readiness and change events** (split from C5, DEC Q29a)
+  Depends: C5a | Read: spec/07-autouploader.md (Behavior), analysis/05, DEC | Gate: test list
+  - [ ] readiness and stability check (injected clock and scheduler), ignore list for temporary and partial files
+  - [ ] change events (created, modified, moved, deleted) and debouncing, each file processed once
+
 - [ ] **C6 Directory modes and safety rescan**
-  Depends: C5 | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list
+  Depends: C5b | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list
   - [ ] per-directory mode state machine (native, polling, unavailable) and retry of native
   - [ ] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
 
