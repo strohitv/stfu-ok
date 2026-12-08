@@ -140,6 +140,15 @@
   the case rule of Q26. The .NET quirk ("*.mp4" matching "x.mp4x") is not
   ported (deliberate difference).
 
+- Q28 (C4 test list accepted) (a) The template's mail address and
+  notification flags are not in C4; C14 adds them (per-template settings).
+  (b) Scripts start empty; the Kotlin header comes with C10. (c) The empty
+  default template takes a fallback account given by the caller. (d) A
+  match whose template no longer exists gives the empty default template.
+  (e) Filter parts are split at ";", trimmed, empty parts ignored. (f)
+  PathRules holds case sensitivity and separators. (g) Saving and deleting
+  templates is not in C4; the template repository stays find-only.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
