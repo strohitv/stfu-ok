@@ -13,8 +13,11 @@ class FakeDirectoryChangeSource : DirectoryChangeSource {
     override fun watch(directory: String, recursive: Boolean, listener: DirectoryListener): WatchRegistration {
         refused[directory]?.let { return WatchRegistration.Failed(it) }
         listeners[directory] = listener
-        return WatchRegistration.Active { }
+        return WatchRegistration.Active { listeners.remove(directory, listener) }
     }
+
+    /** The directories with an active subscription. */
+    val watched: Set<String> get() = listeners.keys.toSet()
 
     /** Makes registering [directory] fail with [reason], like an unsupported file system. */
     fun refuse(directory: String, reason: String) {

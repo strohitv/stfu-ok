@@ -45,4 +45,15 @@ class FakeDirectoryChangeSourceTest {
         assertEquals(WatchRegistration.Failed("network share"), registration)
         assertEquals(emptyList(), received)
     }
+
+    @Test
+    fun aCancelledSubscriptionGetsNothingMore() {
+        val registration = source.watch("/videos", recursive = false, listener) as WatchRegistration.Active
+
+        registration.subscription.cancel()
+        source.send("/videos", FileChange.Created("/videos/a.mp4"))
+
+        assertEquals(emptyList(), received)
+        assertEquals(emptySet(), source.watched)
+    }
 }
