@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.JobState
@@ -13,13 +14,16 @@ import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
+import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Instant
@@ -235,6 +239,19 @@ class ArchiveServiceTest {
         val requeued = service.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
 
         assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+    }
+
+    @Test
+    fun aReaderMayListTheArchiveButNotChangeIt() {
+        val port = PermissionEnforcement.protect(ArchivePort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val archived = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
+        val denied = UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE")))
+
+        assertEquals(1, port.list(reader, ArchiveQuery()).orFail().total)
+        assertEquals(denied, port.add(reader, AddToArchive(TestAccounts.A.id, listOf("/videos/2.mp4"))))
+        assertEquals(denied, port.delete(reader, DeleteArchiveEntry(archived.id)))
+        assertEquals(denied, port.moveBack(reader, MoveBackToQueue(archived.id)))
     }
 
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
