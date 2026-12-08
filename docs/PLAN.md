@@ -90,7 +90,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] Maven: unit tests (Surefire) separate from integration tests (Failsafe or profile)
   - [x] CI workflow file running unit tests on Windows, Linux, macOS (workflow file only)
 
-- [ ] **B5 Headless startup and test adapter**
+- [x] **B5 Headless startup and test adapter**
   Depends: B2 | Read: spec/09 (rule 14), spec/10 (rule 2)
   - [x] display-less startup test (java.awt.headless=true, fake outbound adapters)
   - [x] test-only headless inbound adapter that drives use cases (following events moves to C2, DEC Q21)
