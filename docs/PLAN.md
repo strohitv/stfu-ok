@@ -66,7 +66,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase B: Skeleton
 
-- [!] **B1 Repository and build skeleton**
+- [ ] **B1 Repository and build skeleton**
   Depends: A9 and its questions answered | Read: spec/04, spec/13-packaging.md, analysis/09-architecture.md
   - [ ] adapt the existing generated Spring Initializr skeleton (groupId ink.stroh, artifactId stfu-ok, root package ink.stroh.stfuok), do not regenerate it
   - [ ] pom.xml: remove spring-boot-devtools and the empty license, developer and scm elements, then apply the module split from A9

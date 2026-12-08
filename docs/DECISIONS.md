@@ -57,6 +57,43 @@
   there is no separate StandardUploader window, mode or launcher. This
   settles QL11.
 
+## Answers from A9 (docs/QUESTIONS.md Q2-Q20, answered before B1)
+- Q2 Account: an account is one Google identity; the channel is chosen per
+  template (option b). Needs channel selection, which the old app did not
+  have.
+- Q3 Language: German until the user picks another language; more languages
+  later.
+- Q4 Sign-in without a local browser: print the auth URL and let the user
+  paste the redirect URL (loopback still used). The OAuth receiver may bring
+  its own embedded HTTP server dependency.
+- Q5 License: none for now (no LICENSE file).
+- Q6 Remote file browsing: not in v1 (later probably limited to allowed
+  roots).
+- Q7 Scripts: trusted code in process, with timeout, no credentials
+  reachable.
+- Q8 CLI (later): standalone runs with the instance guard; the upload
+  routine ends when it is stopped.
+- Q9 macOS watching: io.methvin directory-watcher if its maintenance looks
+  fine, else own FFM binding to FSEvents.
+- Q10 Updater: release source GitHub Releases; verification SHA-256 plus a
+  detached signature checked with a built-in public key; install approach
+  per OS (Windows installer, macOS app bundle, Linux "notify and link").
+- Q11 Credential store: OS keyring library (for example java-keyring), with
+  an encrypted file fallback using a machine-bound key.
+- Q12 Dependencies: RichTextFX for the script editor, Jakarta Mail (Angus)
+  for MIME, TwelveMonkeys ImageIO for WebP previews.
+- Q13 Linux taskbar progress: a D-Bus library (for example dbus-java).
+- Q14 Wait for programs: by process id, as in the old app.
+- Q15 Old templates: import the script text unchanged, mark the template
+  "needs conversion", keep it out of AutoUploader use until saved.
+- Q16 Safety rescan misses: switch to polling after N misses in a time
+  window; N and the window are application properties for now.
+- Q17 Remote control (later): full control, pairing with a code, video
+  files are transferred.
+- Q18 Terminal libraries: decided when the CLI is planned.
+- Q19 Help menu: no help links for now; release notes as HTML per language.
+- Q20 OAuth scopes: the narrowest set that covers the features, if possible.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
