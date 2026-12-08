@@ -2,9 +2,11 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.testkit.TestAccounts.B
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,4 +29,19 @@ class QueueEntryTest {
         assertEquals(JobState.NOT_STARTED, entry.state)
         assertFalse(entry.skipped)
     }
+
+    /** Fixes R5 of analysis/04: jobs saved while busy blocked the single upload slot after a restart. */
+    @Test
+    fun aBusyEntryCanResumeAfterARestartWithItsResumeData() {
+        for (state in listOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)) {
+            val entry = entry(state).copy(resumeData = resumeData)
+
+            assertEquals(entry.copy(state = JobState.INTERRUPTED), entry.afterRestart(), "$state")
+        }
+    }
+
+    private val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
+
+    private fun entry(state: JobState) =
+        QueueEntry.forTemplate(Template(TemplateId(7), B.id), "/videos/clip.mp4").copy(state = state)
 }
