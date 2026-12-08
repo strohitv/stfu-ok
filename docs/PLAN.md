@@ -76,7 +76,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] the generated contextLoads test counts as an integration test, not a unit test (see B4)
   - [x] LICENSE only if DECISIONS.md names one (DEC Q5: none for now, no file)
 
-- [ ] **B2 Walking skeleton**
+- [x] **B2 Walking skeleton**
   Depends: B1 | Read: spec/04, spec/10-future-cli.md (rule 2), spec/14-tdd-method.md | Gate: test list
   - [x] acceptance test: one trivial use case through an inbound port with an in-memory outbound adapter
   - [x] run mode concept (desktop only) and a main entry that forwards all arguments
