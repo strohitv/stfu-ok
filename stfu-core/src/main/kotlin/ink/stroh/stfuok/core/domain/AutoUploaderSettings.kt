@@ -14,6 +14,9 @@ data class AutoUploaderSettings(
     val ignoredFiles: String = "*.part;*.tmp;*.crdownload",
     val pollingInterval: Duration = Duration.ofSeconds(10),
     val safetyRescanInterval: Duration? = Duration.ofMinutes(10),
+    /** After this many safety rescan misses within [missWindow] a directory is polled (DEC Q16, Q31b). */
+    val missesForPolling: Int = 3,
+    val missWindow: Duration = Duration.ofHours(1),
 ) {
     init {
         require(stabilityPeriod >= MIN_STABILITY_PERIOD) { "stability period below $MIN_STABILITY_PERIOD: $stabilityPeriod" }

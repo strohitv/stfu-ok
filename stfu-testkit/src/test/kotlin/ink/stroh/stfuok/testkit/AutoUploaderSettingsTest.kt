@@ -39,4 +39,12 @@ class AutoUploaderSettingsTest {
         AutoUploaderSettings(safetyRescanInterval = Duration.ofMinutes(1))
         AutoUploaderSettings(safetyRescanInterval = null)
     }
+
+    /** DEC Q16 and Q31b: application properties for now. */
+    @Test
+    fun threeMissesWithinAnHourSwitchADirectoryToPollingByDefault() {
+        val settings = AutoUploaderSettings()
+
+        assertEquals(listOf<Any>(3, Duration.ofHours(1)), listOf(settings.missesForPolling, settings.missWindow))
+    }
 }
