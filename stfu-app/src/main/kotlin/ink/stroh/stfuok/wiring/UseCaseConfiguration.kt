@@ -16,6 +16,7 @@ import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.context.annotation.Bean
@@ -69,8 +70,10 @@ class UseCaseConfiguration {
         rules: PathRules,
         watchPaths: WatchPathRepository,
         archiveService: ArchiveService,
+        scheduler: SchedulerPort,
+        clock: Clock,
     ): AutoUploaderPort = PermissionEnforcement.protect(
         AutoUploaderPort::class.java,
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService),
+        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock),
     )
 }

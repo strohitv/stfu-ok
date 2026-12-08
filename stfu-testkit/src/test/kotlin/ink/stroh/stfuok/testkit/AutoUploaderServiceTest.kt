@@ -24,6 +24,7 @@ import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +36,7 @@ class AutoUploaderServiceTest {
     private val archive = InMemoryArchiveRepository()
     private val clock = MutableClock()
     private val events = EventBus(clock)
+    private val scheduler = ManualScheduler(clock)
     private val watchPaths = InMemoryWatchPathRepository()
     private val gaming = Template(TemplateId(1), TestAccounts.A.id, name = "Gaming")
     private val series = Template(TemplateId(2), TestAccounts.B.id, name = "Series")
@@ -178,8 +180,23 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/b.mp4"), queued().map { it.videoFile })
     }
 
+    /** spec/07: a file is ready once size and modification time stayed the same for the stability period (5 s). */
+    @Test
+    fun aNewFileIsQueuedOnlyAfterItStayedUnchangedForTheStabilityPeriod() {
+        fs.directory("/videos")
+        fs.file("/videos/new.mp4", lastModified = clock.instant())
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        scheduler.advance(Duration.ofSeconds(4))
+        val early = queued().map { it.videoFile }
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(listOf(emptyList(), listOf("/videos/new.mp4")), listOf(early, queued().map { it.videoFile }))
+    }
+
     private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
+        scheduler, clock,
     )
 
     @Test

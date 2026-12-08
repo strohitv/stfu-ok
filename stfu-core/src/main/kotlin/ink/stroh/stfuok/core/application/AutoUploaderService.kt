@@ -1,9 +1,12 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
@@ -15,8 +18,11 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import java.time.Clock
+import java.time.Duration
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -28,8 +34,11 @@ class AutoUploaderService(
     private val rules: PathRules,
     private val watchPaths: WatchPathRepository,
     private val archiveService: ArchiveService,
+    private val scheduler: SchedulerPort,
+    private val clock: Clock,
+    private val settings: AutoUploaderSettings = AutoUploaderSettings(),
 ) : AutoUploaderPort {
-    private val scanner = DirectoryScanner(fs, rules)
+    private val scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
 
     /** Scans every directory of the run when the upload routine starts (spec/07, analysis/05 1.1). */
@@ -43,13 +52,25 @@ class AutoUploaderService(
             val known = knownVideoFiles(files.map { it.path })
             for (file in files) {
                 if (file.path in known) continue
-                val template = selector.select(file.path, watched, directory.accountId)
-                val added = queue.add(QueueEntry.forTemplate(template, file.path))
-                events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
-                queued++
+                if (isStable(file)) {
+                    enqueue(file.path, directory, watched)
+                    queued++
+                } else {
+                    scheduler.schedule(settings.stabilityPeriod) { enqueue(file.path, directory, watched) }
+                }
             }
         }
         return ScanResult(found, queued)
+    }
+
+    /** DEC Q30b: unchanged for the whole stability period already when first seen. */
+    private fun isStable(file: FileEntry) =
+        Duration.between(file.lastModified, clock.instant()) >= settings.stabilityPeriod
+
+    private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
+        val template = selector.select(path, watched, directory.accountId)
+        val added = queue.add(QueueEntry.forTemplate(template, path))
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
     }
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */
