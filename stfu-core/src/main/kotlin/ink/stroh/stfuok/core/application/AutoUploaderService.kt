@@ -69,13 +69,17 @@ class AutoUploaderService(
 
     /**
      * Checks again after the stability period; a changed size or modification time starts the wait anew, and a
-     * file that cannot be opened for writing is checked again (spec/07, DEC Q30c).
+     * file that cannot be opened for writing is checked again (spec/07, DEC Q30c). A file queued or archived
+     * meanwhile is not queued again (QL12).
      */
     private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
         scheduler.schedule(settings.stabilityPeriod) {
             val now = fs.stat(seen.path) ?: return@schedule
             val unchanged = now.size == seen.size && now.lastModified == seen.lastModified
-            if (unchanged && fs.canOpenForWriting(now.path)) enqueue(now.path, directory, watched) else await(now, directory, watched)
+            when {
+                !unchanged || !fs.canOpenForWriting(now.path) -> await(now, directory, watched)
+                now.path !in knownVideoFiles(listOf(now.path)) -> enqueue(now.path, directory, watched)
+            }
         }
     }
 

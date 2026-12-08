@@ -261,6 +261,20 @@ class AutoUploaderServiceTest {
         assertEquals(ScanResult(found = 1, queued = 0), result)
     }
 
+    @Test
+    fun aWaitingFileThatWasQueuedOrArchivedMeanwhileIsNotQueuedAgain() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4", lastModified = clock.instant())
+        fs.file("/videos/b.mp4", lastModified = clock.instant())
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        queue.add(QueueEntry(TestAccounts.A.id, null, "/videos/a.mp4"))
+        archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/b.mp4", null, Instant.EPOCH))
+
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(listOf("/videos/a.mp4 null"), queued().map { "${it.videoFile} ${it.templateId}" })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
