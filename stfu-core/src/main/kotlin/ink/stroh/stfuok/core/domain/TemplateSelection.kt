@@ -13,7 +13,9 @@ class TemplateSelection(private val rules: PathRules) {
         if (!rules.matchesFilter(fileSegments.last(), path.filterPatterns)) return null
         val fileDirectory = fileSegments.dropLast(1)
         val directory = segments(path.directory)
-        return if (fileDirectory.take(directory.size) == directory) fileDirectory.size - directory.size else null
+        if (fileDirectory.take(directory.size) != directory) return null
+        val steps = fileDirectory.size - directory.size
+        return if (steps == 0 || path.recursive) steps else null
     }
 
     private fun segments(path: String): List<String> =
