@@ -1,4 +1,53 @@
 package ink.stroh.stfuok.core.domain
 
-/** An upload template; it belongs to exactly one account (spec/06 rule 1). Its fields follow in C4. */
-data class Template(val id: TemplateId, val accountId: AccountId)
+import java.time.LocalDateTime
+
+/**
+ * An upload template (analysis/06 1.1), data only; it belongs to exactly one
+ * account (spec/06 rule 1). Title, description, tags and thumbnail path are
+ * template text with placeholders and code blocks (evaluated in C10).
+ * The defaults are those of the old empty template. Notification settings
+ * follow in C14 (DEC Q28a).
+ */
+data class Template(
+    val id: TemplateId,
+    val accountId: AccountId,
+    val name: String = "",
+    val title: String = "",
+    val description: String = "",
+    val tags: String = "",
+    val thumbnailPath: String = "",
+    val categoryId: Int = 20,
+    val defaultLanguage: String = "de",
+    val privacy: Privacy = Privacy.PRIVATE,
+    val license: License = License.YOUTUBE,
+    val embeddable: Boolean = true,
+    val publicStatsViewable: Boolean = false,
+    val notifySubscribers: Boolean = true,
+    val autoLevels: Boolean = false,
+    val stabilize: Boolean = false,
+    val shouldPublishAt: Boolean = false,
+    val publishTimes: List<PublishTime> = emptyList(),
+    /** Null until first read; then the next full hour (C11). */
+    val nextUploadSuggestion: LocalDateTime? = null,
+    val addToPlaylist: Boolean = false,
+    val playlistId: String? = null,
+    val sendToPlaylistService: Boolean = false,
+    val playlistServiceAccountId: Long? = null,
+    val playlistServicePlaylistId: String = "",
+    val playlistServicePlaylistTitle: String = "",
+    val plannedVideos: List<PlannedVideo> = emptyList(),
+    val expertMode: Boolean = false,
+    val preparationScript: String = "",
+    val cleanupScript: String = "",
+    /** Extra JARs for scripts, one per line (DEC QL2, parsed in C10). */
+    val extraJars: String = "",
+) {
+    companion object {
+        /** Id of the empty default template, which is never stored. */
+        val EMPTY_ID = TemplateId(0)
+
+        /** The empty default template used when no directory matches (DEC QL13, analysis/05 2.2). */
+        fun empty(accountId: AccountId) = Template(EMPTY_ID, accountId)
+    }
+}
