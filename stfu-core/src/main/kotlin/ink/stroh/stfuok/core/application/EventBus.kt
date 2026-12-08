@@ -23,7 +23,7 @@ interface EventPublisher {
 class EventBus(private val clock: Clock) : EventPort, EventPublisher {
 
     private val subscribers = mutableListOf<EventSubscriber>()
-    private val sequences = mutableMapOf<String, Long>()
+    private val latest = linkedMapOf<String, Event>()
 
     @Synchronized
     override fun subscribe(subscriber: EventSubscriber): Subscription {
@@ -37,9 +37,13 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
     }
 
     @Synchronized
+    override fun snapshot(): List<Event> = latest.values.toList()
+
+    @Synchronized
     override fun publish(type: EventType, entityId: String, accountId: AccountId?, data: Map<String, String>) {
-        val sequence = sequences.merge(entityId, 1, Long::plus)!!
+        val sequence = (latest[entityId]?.sequence ?: 0) + 1
         val event = Event(type, entityId, accountId, sequence, clock.instant(), data)
+        latest[entityId] = event
         subscribers.forEach { it.onEvent(event) }
     }
 }

@@ -35,4 +35,11 @@ fun interface Subscription {
 /** Inbound port to follow events; several subscribers at the same time (spec/09 rule 3). */
 interface EventPort {
     fun subscribe(subscriber: EventSubscriber): Subscription
+
+    /**
+     * Snapshot query for clients that connect late: the latest event of each
+     * entity. Subscribe first, then take the snapshot, and skip events whose
+     * sequence is not higher than the snapshot's for their entity.
+     */
+    fun snapshot(): List<Event>
 }

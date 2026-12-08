@@ -49,4 +49,13 @@ class EventBusTest {
 
         assertEquals(listOf("watchPath:1"), received.map { it.entityId })
     }
+
+    @Test
+    fun theSnapshotHoldsTheLatestEventOfEachEntity() {
+        bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
+        bus.publish(WATCH_PATH_ADDED, "watchPath:2", A.id)
+        bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
+
+        assertEquals(listOf("watchPath:1#2", "watchPath:2#1"), bus.snapshot().map { "${it.entityId}#${it.sequence}" })
+    }
 }
