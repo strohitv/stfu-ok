@@ -56,5 +56,17 @@ abstract class QueueRepositoryContract {
         assertNull(repository.update(entry(accountA, "/videos/1.mp4").copy(id = QueueEntryId(99), version = 1)))
     }
 
+    @Test
+    fun aRemovedEntryIsGoneAndTheOthersStay() {
+        val repository = createRepository()
+        val removed = repository.add(entry(accountA, "/videos/1.mp4"))
+        val kept = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        repository.remove(removed.id)
+
+        assertNull(repository.find(removed.id))
+        assertEquals(kept, repository.find(kept.id))
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }

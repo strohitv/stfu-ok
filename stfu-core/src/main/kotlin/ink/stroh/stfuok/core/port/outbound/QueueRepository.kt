@@ -15,4 +15,6 @@ interface QueueRepository {
      * in between or is gone (optimistic concurrency).
      */
     fun update(changed: QueueEntry): QueueEntry?
+
+    fun remove(id: QueueEntryId)
 }

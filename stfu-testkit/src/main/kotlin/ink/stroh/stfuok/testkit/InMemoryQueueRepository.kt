@@ -24,4 +24,8 @@ class InMemoryQueueRepository : QueueRepository {
         entries[index] = stored
         return stored
     }
+
+    override fun remove(id: QueueEntryId) {
+        entries.removeIf { it.id == id }
+    }
 }
