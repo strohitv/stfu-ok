@@ -1,14 +1,15 @@
 # Progress
-Last session: 2026-12-08, step C1 done (tag step-C1), merged into main.
-core.domain: Account(id); SingleAccountPolicy.mayConnect (first account yes,
-re-authorize the connected one yes, a second one no) is the only place of the
-single-account restriction (README "Accounts" says how to lift it).
-Template(id, accountId) and QueueEntry(accountId, templateId, videoFile) are
-minimal on purpose: C4 adds the template fields, C3 ids, states, versions.
-QueueEntry.forTemplate takes the account of the template (spec/06 rule 1).
-Interpretation: C4 "owning account derived from the template" is the
-watch directory's account (AddWatchPath still takes accountId explicitly).
-Testkit: TestAccounts.A/B, used by all tests. The policy has no caller yet;
-sign-in (authorization slice) will use it.
-Last run: mvn clean verify on main green: 30 unit tests (13 testkit, 17 app), 4 ITs.
-Next step: C2 (results, errors, events, caller context).
+Last session: 2026-12-08, step C2 done (tag step-C2), merged into main.
+Results: UseCaseResult (Success/Failure), ErrorCode enum (name = stable code,
+category, message key), ResultCategory (spec/10 r5 list + PERMISSION_DENIED),
+Message(key, parameters); pinned by UseCaseResultTest.
+Events: EventBus (core.application) = EventPort (adapters) + EventPublisher
+(use cases); per-entity sequence, injected Clock, snapshot = latest event per
+entity, progress throttling per subscriber and entity. WatchPathService
+publishes WATCH_PATH_ADDED; HeadlessTestClient follows events.
+Callers: CallerContext + @RequiresPermission on every *Port method;
+PermissionEnforcement.protect (JDK proxy) is the one check; wiring wraps all
+ports; new ArchUnit rule enforces tag + caller param. Clock bean is UTC.
+Open points (not decided, see README): throwing subscriber reaches the use
+case (needs a logging decision); throttled final progress only replaced later.
+Last run: mvn clean verify green: 47 unit tests (28 testkit, 19 app), 6 ITs.
