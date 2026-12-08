@@ -13,6 +13,11 @@ data class QueueEntry(
     fun afterRestart(): QueueEntry =
         if (state in BUSY) copy(state = JobState.INTERRUPTED) else this
 
+    /** The entry after [command], or null if the command is not allowed in the current state. */
+    fun execute(command: QueueCommand): QueueEntry? = when (command) {
+        QueueCommand.PAUSE -> copy(state = JobState.PAUSED)
+    }
+
     companion object {
         private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
 
