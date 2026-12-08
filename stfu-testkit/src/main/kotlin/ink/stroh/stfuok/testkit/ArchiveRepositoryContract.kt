@@ -86,6 +86,17 @@ abstract class ArchiveRepositoryContract {
         assertEquals(5, page.total)
     }
 
+    @Test
+    fun archivedVideoFilesAreFoundInOneLookupWithTheCaseRule() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/A.mp4"))
+        repository.add(entry(accountA, "/videos/b.mp4"))
+        val candidates = listOf("/videos/a.mp4", "/videos/b.mp4", "/videos/c.mp4")
+
+        assertEquals(setOf("/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = true))
+        assertEquals(setOf("/videos/a.mp4", "/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = false))
+    }
+
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
         ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
 }
