@@ -1,7 +1,6 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.WatchPathService
-import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import kotlin.test.Test
@@ -10,8 +9,8 @@ import kotlin.test.assertNotEquals
 
 class WatchPathServiceTest {
 
-    private val accountA = AccountId("account-a")
-    private val accountB = AccountId("account-b")
+    private val accountA = TestAccounts.A.id
+    private val accountB = TestAccounts.B.id
     private val service = WatchPathService(InMemoryWatchPathRepository())
 
     @Test

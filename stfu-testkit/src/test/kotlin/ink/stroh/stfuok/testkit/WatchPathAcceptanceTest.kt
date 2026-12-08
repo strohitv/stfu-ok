@@ -1,7 +1,6 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.WatchPathService
-import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
@@ -13,7 +12,7 @@ import kotlin.test.assertEquals
 /** Acceptance test of the walking skeleton: an inbound port driven with an in-memory outbound adapter. */
 class WatchPathAcceptanceTest {
 
-    private val accountA = AccountId("account-a")
+    private val accountA = TestAccounts.A.id
     private val port: WatchPathPort = WatchPathService(InMemoryWatchPathRepository())
 
     @Test

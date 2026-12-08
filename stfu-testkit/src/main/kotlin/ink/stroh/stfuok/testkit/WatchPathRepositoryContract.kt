@@ -12,8 +12,8 @@ abstract class WatchPathRepositoryContract {
 
     protected abstract fun createRepository(): WatchPathRepository
 
-    private val accountA = AccountId("account-a")
-    private val accountB = AccountId("account-b")
+    private val accountA = TestAccounts.A.id
+    private val accountB = TestAccounts.B.id
 
     @Test
     fun storedEntriesAreReturnedForTheirAccountOnly() {
