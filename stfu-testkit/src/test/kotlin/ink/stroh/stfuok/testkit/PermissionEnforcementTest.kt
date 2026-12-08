@@ -1,0 +1,42 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.RequiresPermission
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class PermissionEnforcementTest {
+
+    interface ScriptPort {
+        @RequiresPermission(Permission.EDIT_SCRIPTS)
+        fun editScript(caller: CallerContext, text: String): UseCaseResult<String>
+    }
+
+    class ScriptUseCase : ScriptPort {
+        val edited = mutableListOf<String>()
+
+        override fun editScript(caller: CallerContext, text: String): UseCaseResult<String> {
+            edited += text
+            return UseCaseResult.Success(text)
+        }
+    }
+
+    private val useCase = ScriptUseCase()
+    private val port = PermissionEnforcement.protect(ScriptPort::class.java, useCase)
+
+    @Test
+    fun aCallerWithoutThePermissionIsDeniedAndTheUseCaseDoesNotRun() {
+        val webClient = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val result = port.editScript(webClient, "println()")
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))), result)
+        assertEquals(emptyList(), useCase.edited)
+    }
+}
