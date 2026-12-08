@@ -2,8 +2,10 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -11,8 +13,10 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -90,5 +94,20 @@ class QueueServiceTest {
 
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${entry.version}", "${current.version}"))), result)
         assertEquals(listOf(current), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    /** Another writer changes the entry between reading and storing it. */
+    @Test
+    fun aCommandLosingARaceAgainstAnotherChangeIsAConflict() {
+        val racingRepository = object : QueueRepository by repository {
+            override fun find(id: QueueEntryId) = repository.find(id)?.also { repository.update(it.copy(skipped = true)) }
+        }
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events)
+        val entry = racingService.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val result = racingService.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
+
+        assertEquals(ResultCategory.CONFLICT, result.category)
+        assertEquals(JobState.NOT_STARTED, repository.find(entry.id)?.state)
     }
 }
