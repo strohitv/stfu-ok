@@ -3,9 +3,13 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -34,4 +38,8 @@ class UseCaseConfiguration {
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
         PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events))
+
+    @Bean
+    fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher): QueuePort =
+        PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events))
 }

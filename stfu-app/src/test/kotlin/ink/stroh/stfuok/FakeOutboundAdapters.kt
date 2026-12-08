@@ -1,7 +1,14 @@
 package ink.stroh.stfuok
 
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import ink.stroh.stfuok.testkit.InMemoryQueueRepository
+import ink.stroh.stfuok.testkit.InMemoryTemplateRepository
 import ink.stroh.stfuok.testkit.InMemoryWatchPathRepository
+import ink.stroh.stfuok.testkit.TestAccounts
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
@@ -11,4 +18,15 @@ class FakeOutboundAdapters {
 
     @Bean
     fun watchPathRepository(): WatchPathRepository = InMemoryWatchPathRepository()
+
+    @Bean
+    fun queueRepository(): QueueRepository = InMemoryQueueRepository()
+
+    @Bean
+    fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
+
+    companion object {
+        /** The one template the fake template repository holds. */
+        val TEMPLATE_OF_A = Template(TemplateId(1), TestAccounts.A.id)
+    }
 }
