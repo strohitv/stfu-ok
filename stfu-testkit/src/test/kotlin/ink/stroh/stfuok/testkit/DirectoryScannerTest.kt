@@ -73,6 +73,19 @@ class DirectoryScannerTest {
         assertEquals(emptyList(), scanner.scan(path("/videos", filter = "*")).filter { it.name == "notes.txt" || it.name.endsWith(".part") })
     }
 
+    /** Underscore rule on the file name, also in subdirectories (SC7 fixes the old gap); "_" directories are not ignored. */
+    @Test
+    fun filesStartingWithAnUnderscoreAreIgnored() {
+        fs.directory("/videos")
+        fs.file("/videos/_draft.mp4")
+        fs.file("/videos/final.mp4")
+        fs.directory("/videos/_raw")
+        fs.file("/videos/_raw/_cut.mp4")
+        fs.file("/videos/_raw/take.mp4")
+
+        assertEquals(listOf("/videos/final.mp4", "/videos/_raw/take.mp4"), scanner.scan(path("/videos", recursive = true)).map { it.path })
+    }
+
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(1))
             .copy(recursive = recursive, includeHidden = includeHidden, filterPatterns = filter)

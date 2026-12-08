@@ -18,11 +18,15 @@ class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRu
         return if (skipped(top, path)) emptyList() else scanDirectory(path.directory, path)
     }
 
+    /** A video the filter lists and whose name does not start with "_" (analysis/05 1.3, SC7). */
+    private fun wanted(name: String, path: WatchPath) =
+        !name.startsWith("_") && VideoFiles.isVideo(name) && rules.matchesFilter(name, path.filterPatterns)
+
     private fun skipped(directory: FileEntry, path: WatchPath) = directory.hidden && !path.includeHidden
 
     private fun scanDirectory(directory: String, path: WatchPath): List<FileEntry> {
         val entries = (fs.list(directory) as DirectoryListing.Listed).entries
-        val files = entries.filter { !it.isDirectory && VideoFiles.isVideo(it.name) && rules.matchesFilter(it.name, path.filterPatterns) }
+        val files = entries.filter { !it.isDirectory && wanted(it.name, path) }
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }
