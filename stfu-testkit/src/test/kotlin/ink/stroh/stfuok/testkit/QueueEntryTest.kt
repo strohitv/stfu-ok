@@ -1,11 +1,13 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.testkit.TestAccounts.B
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class QueueEntryTest {
 
@@ -16,5 +18,13 @@ class QueueEntryTest {
         val entry = QueueEntry.forTemplate(template, "/videos/clip.mp4")
 
         assertEquals(B.id, entry.accountId)
+    }
+
+    @Test
+    fun aNewQueueEntryWaitsUnskippedForItsUpload() {
+        val entry = QueueEntry.forTemplate(Template(TemplateId(7), B.id), "/videos/clip.mp4")
+
+        assertEquals(JobState.NOT_STARTED, entry.state)
+        assertFalse(entry.skipped)
     }
 }
