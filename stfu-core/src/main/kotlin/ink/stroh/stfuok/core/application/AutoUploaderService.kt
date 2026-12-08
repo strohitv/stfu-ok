@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -33,7 +34,8 @@ class AutoUploaderService(
             for (file in files) {
                 if (file.path in known) continue
                 val template = selector.select(file.path, watched, directory.accountId)
-                queue.add(QueueEntry.forTemplate(template, file.path))
+                val added = queue.add(QueueEntry.forTemplate(template, file.path))
+                events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
                 queued++
             }
         }

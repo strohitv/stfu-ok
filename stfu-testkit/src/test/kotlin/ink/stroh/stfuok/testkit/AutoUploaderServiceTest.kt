@@ -13,6 +13,8 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Event
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,6 +99,22 @@ class AutoUploaderServiceTest {
         service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
 
         assertEquals(listOf("/videos/A.mp4", "/videos/a.mp4"), queued().map { it.videoFile })
+    }
+
+    @Test
+    fun eachQueuedVideoIsAnnounced() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/b.mp4")
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_ADDED /videos/a.mp4", "QUEUE_ENTRY_ADDED /videos/b.mp4"),
+            received.map { "${it.type} ${it.data["videoFile"]}" },
+        )
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
