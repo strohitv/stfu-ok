@@ -165,7 +165,7 @@ source file:line, view, v1 relevance and a proposed key). Summary:
 | UploaderControl (dead) | 17 | no |
 | Twitter (hidden) | 9 | no |
 | Updater helper status texts (W14) | 10 | depends on the install approach (A9) |
-| by kind: designer labels/buttons/titles ~310, list items ~60, tooltips ~30, message boxes ~44 (text + caption), code-set status texts ~70, tray balloons 4, mail subjects 4 | | |
+| by kind: designer labels, buttons and titles 322, list items 46, tooltips 28, message box texts and captions 43, code-set status texts 63, tray balloon titles and texts 9, mail subjects 4 | | |
 
 Observations for the bundles:
 - Many texts are composed with string interpolation and Environment.NewLine
@@ -180,8 +180,7 @@ Observations for the bundles:
   argument.
 - Plurals are not handled anywhere ("Zeichen" is used for 1 too). Use
   MessageFormat choice/plural patterns where a count is shown.
-- Duplicates: the same text appears in several places ("Abbrechen" ~15
-  times, "Kein Account verbunden!", "Wirklich löschen?"). Use shared keys
+- Duplicates: the same text appears in several places ("Abbrechen" 9  times, "Kein Account verbunden!", "Wirklich löschen?"). Use shared keys
   under `common.` for generic button texts, but keep view keys for
   sentences so translators see context.
 - Inconsistent texts to fix while porting: privacy "Nicht sichtbar" (W6)
