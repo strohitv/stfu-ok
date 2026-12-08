@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-08, step C4 done (tag step-C4), merged into main.
-Answers Q25-Q27 (C4 reads analysis/06; per-OS case rule injected; exact
-filters) and Q28 (test list) are in DECISIONS.
-Template: all fields of analysis/06 1.1 as data with old defaults;
-Template.empty(account) = empty default (id 0). Notifications follow in C14.
-PathRules (WINDOWS/MACOS case-insensitive, LINUX case-sensitive, separators):
-exact ";" filters with * and ?. TemplateSelection: old distance rule, SC6
-(outside never matches), tie = earlier directory. TemplateSelector
-(core.application): template of the closest directory, else empty template
-for the caller's fallback account (also when the template is gone).
-WatchPath: 8 search orders, moveTarget, recursive/hidden coupling.
-Not done (DEC Q28g): saving/deleting templates; WatchPathView lacks moveTarget.
-Next by plan order: C5 (depends C3b, C4). Open questions: none.
-Last run: mvn clean verify green: 137 unit tests (118 testkit, 19 app), 8 ITs.
+Last session: 2026-12-09, step C5a done (tag step-C5a), merged into main.
+C5 was split (DEC Q29a): C5a scan (done), C5b readiness and change events (next).
+FileSystemPort (stat, list, Unreadable) + InMemoryFileSystem + contract.
+DirectoryScanner: filter + old video extensions, no "_" names, hidden dirs
+only with search hidden, depth-first recursion (subdirs by name), search
+order over all files (Q29b-d), unreadable dirs skipped + System.Logger.
+AutoUploaderService.initialScan(AutoUploaderRun): active, not ignored this
+time; batched duplicate lookups against queue and archive with the OS case
+rule (findVideoFiles); closest template, fallback = directory's account;
+QUEUE_ENTRY_ADDED per entry; ScanResult(found, queued).
+AutoUploaderPort.markAllAsUploaded (old W8); WATCH_PATH_NOT_FOUND code.
+Production context still lacks FileSystemPort and PathRules beans (adapter).
+Open questions: none. Next by plan order: C5b.
+Last run: mvn clean verify green: 163 unit tests (144 testkit, 19 app), 9 ITs.
