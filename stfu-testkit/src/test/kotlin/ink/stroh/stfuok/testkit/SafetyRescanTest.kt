@@ -42,6 +42,18 @@ class SafetyRescanTest {
         assertEquals(listOf(emptyList(), listOf("/native/a.mp4", "/native/b.mp4")), listOf(early, queued()))
     }
 
+    @Test
+    fun noRescanRunsWhenItIsTurnedOff() {
+        fs.directory("/native")
+        service(AutoUploaderSettings(safetyRescanInterval = null)).start(run(directory(1, "/native")))
+        fs.file("/native/a.mp4")
+
+        scheduler.advance(Duration.ofHours(2))
+
+        assertEquals(emptyList(), queued())
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
