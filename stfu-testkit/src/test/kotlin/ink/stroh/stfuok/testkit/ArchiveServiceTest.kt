@@ -215,6 +215,18 @@ class ArchiveServiceTest {
         assertEquals(1, service.list(caller, ArchiveQuery()).orFail().total)
     }
 
+    @Test
+    fun addingByHandAnnouncesEachNewArchiveEntry() {
+        val received = subscribe()
+
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/2.mp4"))).orFail()
+
+        assertEquals(
+            added.map { "ARCHIVE_ENTRY_ADDED archiveEntry:${it.id.value} account-a {videoFile=${it.videoFile}}" },
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)

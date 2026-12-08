@@ -54,6 +54,7 @@ class ArchiveService(
         val added = command.videoFiles.distinct()
             .filter { archive.findByVideoFile(it) == null }
             .map { archive.add(ArchiveEntry(command.accountId, it, null, clock.instant())) }
+            .onEach { publish(EventType.ARCHIVE_ENTRY_ADDED, it) }
         return UseCaseResult.Success(added.map { it.toView() })
     }
 
