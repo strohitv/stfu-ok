@@ -308,7 +308,8 @@ describe the sandbox approach (spec/04).
 
 Logging: Evaluate logs the input text, every script source, every result
 and the final text at INFO (:284-354), and CreateVideo logs the whole video
-as JSON (including the playlist-service password, A5 notes). The new app
+as JSON at INFO, including the playlist-service password
+(Auto/Internal/Templates/TemplateVideoCreator.cs:131). The new app
 logs script problems with template, field, script and reason (ADD 1,
 DEC QL14) but never secrets.
 
