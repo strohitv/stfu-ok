@@ -216,6 +216,21 @@ class AutoUploaderServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE"))), result)
     }
 
+    @Test
+    fun aChangeDuringTheWaitRestartsIt() {
+        fs.directory("/videos")
+        fs.file("/videos/new.mp4", size = 100, lastModified = clock.instant())
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        scheduler.advance(Duration.ofSeconds(3))
+        fs.file("/videos/new.mp4", size = 200, lastModified = clock.instant())
+
+        scheduler.advance(Duration.ofSeconds(6))
+        val early = queued().map { it.videoFile }
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(listOf(emptyList(), listOf("/videos/new.mp4")), listOf(early, queued().map { it.videoFile }))
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

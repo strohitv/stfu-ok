@@ -56,7 +56,7 @@ class AutoUploaderService(
                     enqueue(file.path, directory, watched)
                     queued++
                 } else {
-                    scheduler.schedule(settings.stabilityPeriod) { enqueue(file.path, directory, watched) }
+                    await(file, directory, watched)
                 }
             }
         }
@@ -66,6 +66,14 @@ class AutoUploaderService(
     /** DEC Q30b: unchanged for the whole stability period already when first seen. */
     private fun isStable(file: FileEntry) =
         Duration.between(file.lastModified, clock.instant()) >= settings.stabilityPeriod
+
+    /** Checks again after the stability period; a changed size or modification time starts the wait anew (spec/07). */
+    private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
+        scheduler.schedule(settings.stabilityPeriod) {
+            val now = fs.stat(seen.path)!!
+            if (now.size == seen.size && now.lastModified == seen.lastModified) enqueue(seen.path, directory, watched) else await(now, directory, watched)
+        }
+    }
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
         val template = selector.select(path, watched, directory.accountId)
