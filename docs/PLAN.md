@@ -133,7 +133,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] one scan routine, initial scan, filters, hidden and recursive search, search orders
   - [x] ignore rules (underscore prefix, ignore path, not-to-upload list)
   - [x] duplicate protection by path against queue and archive
-  - [ ] mark all videos of a directory as uploaded (old W8, DEC Q24f)
+  - [x] mark all videos of a directory as uploaded (old W8, DEC Q24f)
 
 - [ ] **C5b Readiness and change events** (split from C5, DEC Q29a)
   Depends: C5a | Read: spec/07-autouploader.md (Behavior), analysis/05, DEC | Gate: test list

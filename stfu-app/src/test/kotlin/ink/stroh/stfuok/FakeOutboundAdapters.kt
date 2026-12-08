@@ -1,12 +1,15 @@
 package ink.stroh.stfuok
 
+import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
+import ink.stroh.stfuok.testkit.InMemoryFileSystem
 import ink.stroh.stfuok.testkit.InMemoryQueueRepository
 import ink.stroh.stfuok.testkit.InMemoryTemplateRepository
 import ink.stroh.stfuok.testkit.InMemoryWatchPathRepository
@@ -26,6 +29,13 @@ class FakeOutboundAdapters {
 
     @Bean
     fun archiveRepository(): ArchiveRepository = InMemoryArchiveRepository()
+
+    @Bean
+    fun fileSystem(): FileSystemPort = InMemoryFileSystem()
+
+    /** The fake file system uses "/" and case-sensitive names. */
+    @Bean
+    fun pathRules(): PathRules = PathRules.LINUX
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
