@@ -110,4 +110,11 @@ class QueueServiceTest {
         assertEquals(ResultCategory.CONFLICT, result.category)
         assertEquals(JobState.NOT_STARTED, repository.find(entry.id)?.state)
     }
+
+    @Test
+    fun aCommandForAnUnknownEntryIsNotFound() {
+        val result = service.execute(caller, ExecuteQueueCommand(QueueEntryId(99), 1, QueueCommand.SKIP))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
 }
