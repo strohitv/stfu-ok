@@ -128,7 +128,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] closest-path selection with the old distance rule, per-directory settings, empty default template when none matches
   - [x] owning account derived from the template
 
-- [ ] **C5a AutoUploader scan, filters, duplicates** (split from C5, DEC Q29a)
+- [x] **C5a AutoUploader scan, filters, duplicates** (split from C5, DEC Q29a)
   Depends: C3b, C4 | Read: spec/07-autouploader.md (Behavior), ADD section 3, analysis/05 | Gate: test list
   - [x] one scan routine, initial scan, filters, hidden and recursive search, search orders
   - [x] ignore rules (underscore prefix, ignore path, not-to-upload list)
