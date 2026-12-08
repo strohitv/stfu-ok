@@ -43,6 +43,7 @@ class AutoUploaderService(
 ) : AutoUploaderPort {
     private val scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
+    private val selection = TemplateSelection(rules)
     private var watched: List<WatchPath> = emptyList()
 
     /** The pending readiness check of each waiting file: one per file (debouncing). */
@@ -67,11 +68,12 @@ class AutoUploaderService(
             is FileChange.Created -> change.path
             is FileChange.Deleted -> return drop(change.path)
             is FileChange.Moved -> change.to.also { drop(change.from) }
-            else -> return
+            // A waiting file's next check sees the change; a queued or archived one stays as it is (DEC Q30g).
+            is FileChange.Modified -> return
         }
         if (path in waiting) return
         val file = fs.stat(path) ?: return
-        val directory = TemplateSelection(rules).closest(file.path, watched.filter { scanner.accepts(file, it) }) ?: return
+        val directory = selection.closest(file.path, watched.filter { scanner.accepts(file, it) }) ?: return
         await(file, directory, watched)
     }
 
