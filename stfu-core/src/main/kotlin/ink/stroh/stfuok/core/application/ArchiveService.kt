@@ -40,7 +40,7 @@ class ArchiveService(
     }
 
     override fun moveBack(caller: CallerContext, command: MoveBackToQueue): UseCaseResult<QueueEntryView> {
-        val entry = archive.find(command.entryId)!!
+        val entry = archive.find(command.entryId) ?: return failure(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, command.entryId.value)
         val queued = queue.findByVideoFile(entry.videoFile)
             ?: queue.add(QueueEntry(entry.accountId, entry.templateId!!, entry.videoFile))
         archive.remove(entry.id)

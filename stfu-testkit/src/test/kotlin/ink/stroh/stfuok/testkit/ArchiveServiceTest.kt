@@ -158,6 +158,13 @@ class ArchiveServiceTest {
         assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
     }
 
+    @Test
+    fun movingBackAnUnknownArchiveEntryIsNotFound() {
+        val result = service.moveBack(caller, MoveBackToQueue(ArchiveEntryId(99)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
