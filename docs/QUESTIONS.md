@@ -142,3 +142,8 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   (c) move the whole test adapter item from B5 to after C2.
   Recommendation: (a), so that C2 designs the event port test-first without
   a premature shape from B5. Decision: (a)
+
+## Open questions from C3
+- [ ] Q23 (C3, analysis/05) The old app can add files to the archive by hand
+  ("Video hinzufügen", "Alle Videos als hochgeladen markieren"). It is not
+  in C3. Which step should get it (C3b, C5 or a UI step)? Not blocking.
