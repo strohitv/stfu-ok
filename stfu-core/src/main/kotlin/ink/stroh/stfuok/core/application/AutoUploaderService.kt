@@ -52,7 +52,7 @@ class AutoUploaderService(
             val known = knownVideoFiles(files.map { it.path })
             for (file in files) {
                 if (file.path in known) continue
-                if (isStable(file)) {
+                if (isStable(file) && fs.canOpenForWriting(file.path)) {
                     enqueue(file.path, directory, watched)
                     queued++
                 } else {
@@ -67,11 +67,15 @@ class AutoUploaderService(
     private fun isStable(file: FileEntry) =
         Duration.between(file.lastModified, clock.instant()) >= settings.stabilityPeriod
 
-    /** Checks again after the stability period; a changed size or modification time starts the wait anew (spec/07). */
+    /**
+     * Checks again after the stability period; a changed size or modification time starts the wait anew, and a
+     * file that cannot be opened for writing is checked again (spec/07, DEC Q30c).
+     */
     private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
         scheduler.schedule(settings.stabilityPeriod) {
             val now = fs.stat(seen.path) ?: return@schedule
-            if (now.size == seen.size && now.lastModified == seen.lastModified) enqueue(seen.path, directory, watched) else await(now, directory, watched)
+            val unchanged = now.size == seen.size && now.lastModified == seen.lastModified
+            if (unchanged && fs.canOpenForWriting(now.path)) enqueue(now.path, directory, watched) else await(now, directory, watched)
         }
     }
 

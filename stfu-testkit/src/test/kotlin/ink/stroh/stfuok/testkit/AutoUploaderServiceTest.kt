@@ -244,6 +244,23 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/stays.mp4"), queued().map { it.videoFile })
     }
 
+    /** spec/07 and DEC Q30c: a file still held by another program is checked again every stability period. */
+    @Test
+    fun aFileThatCannotBeOpenedForWritingWaitsUntilItCan() {
+        fs.directory("/videos")
+        fs.file("/videos/busy.mp4")
+        fs.locked("/videos/busy.mp4")
+        val result = service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        scheduler.advance(Duration.ofSeconds(10))
+        val whileLocked = queued().map { it.videoFile }
+        fs.locked("/videos/busy.mp4", isLocked = false)
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(listOf(emptyList(), listOf("/videos/busy.mp4")), listOf(whileLocked, queued().map { it.videoFile }))
+        assertEquals(ScanResult(found = 1, queued = 0), result)
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
