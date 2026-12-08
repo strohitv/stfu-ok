@@ -1,26 +1,35 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.QueueEntryView
+import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class QueueServiceTest {
 
@@ -198,6 +207,43 @@ class QueueServiceTest {
         val last = service.enqueue(caller, Enqueue("/videos/4.mp4", templateOfB.id)).orFail()
 
         assertEquals(listOf(first.id, last.id), service.uploadCandidates().map { it.id })
+    }
+
+    /** spec/05: the resume handle is never returned by a port meant for other adapters. */
+    @Test
+    fun theViewOfAnEntryLeavesOutTheResumeHandle() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val stored = repository.find(entry.id)!!
+        repository.update(stored.copy(resumeData = ResumeData("handle-123", 10, 100, Instant.EPOCH, Instant.EPOCH)))
+
+        val listed = service.list(caller, QueueQuery()).orFail().items.single()
+
+        assertFalse("handle-123" in listed.toString())
+        assertFalse(QueueEntryView::class.java.declaredFields.any { "resume" in it.name.lowercase() || "handle" in it.name.lowercase() })
+    }
+
+    @Test
+    fun theQueueCanBeListedForOneAccountInPages() {
+        (1..3).forEach { service.enqueue(caller, Enqueue("/videos/a$it.mp4", templateOfA.id)).orFail() }
+        service.enqueue(caller, Enqueue("/videos/b.mp4", templateOfB.id)).orFail()
+
+        val page = service.list(caller, QueueQuery(QueueFilter(accountId = TestAccounts.A.id), PageRequest(1, 1))).orFail()
+
+        assertEquals(listOf("/videos/a2.mp4"), page.items.map { it.videoFile })
+        assertEquals(3, page.total)
+    }
+
+    @Test
+    fun aReaderMayListTheQueueButNotChangeIt() {
+        val port = PermissionEnforcement.protect(QueuePort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val denied = UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE")))
+
+        assertEquals(1, port.list(reader, QueueQuery()).orFail().total)
+        assertEquals(denied, port.enqueue(reader, Enqueue("/videos/other.mp4", templateOfA.id)))
+        assertEquals(denied, port.execute(reader, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)))
+        assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
     }
 
     private fun subscribe(): List<Event> {
