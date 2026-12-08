@@ -1,0 +1,22 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.TemplateSelection
+import ink.stroh.stfuok.core.domain.WatchPath
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Closest-directory rule of the old app (analysis/05 2.1) with SC6 and DEC Q26, Q27. */
+class TemplateSelectionTest {
+
+    private val linux = TemplateSelection(PathRules.LINUX)
+
+    @Test
+    fun aFileDirectlyInTheDirectoryHasDistanceZero() {
+        assertEquals(0, linux.distance("/videos/clip.mp4", path("/videos")))
+    }
+
+    private fun path(directory: String, recursive: Boolean = false, filter: String = "*.mp4;*.mkv", templateId: Long = 1) =
+        WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(templateId)).copy(recursive = recursive, filterPatterns = filter)
+}

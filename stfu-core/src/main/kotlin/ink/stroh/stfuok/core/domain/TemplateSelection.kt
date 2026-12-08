@@ -1,0 +1,18 @@
+package ink.stroh.stfuok.core.domain
+
+/**
+ * The closest-directory rule of the old app (analysis/05 2.1, DEC QL13),
+ * with a file outside the directory never matching (SC6). Pure: the caller
+ * passes the candidate directories; nothing here touches the file system.
+ */
+class TemplateSelection(private val rules: PathRules) {
+
+    /** Steps from the file's directory up to [path]'s directory, or null if [path] does not match. */
+    fun distance(file: String, path: WatchPath): Int? {
+        val fileDirectory = segments(file).dropLast(1)
+        return if (fileDirectory == segments(path.directory)) 0 else null
+    }
+
+    private fun segments(path: String): List<String> =
+        path.split(*rules.separators.toCharArray()).filter { it.isNotEmpty() }
+}
