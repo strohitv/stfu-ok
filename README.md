@@ -129,6 +129,13 @@ Root package `ink.stroh.stfuok`.
 | `core.port.outbound` | stfu-core | outbound ports (for example `WatchPathRepository`) |
 | `testkit` | stfu-testkit | in-memory fakes and contract test bases (for example `WatchPathRepositoryContract`) |
 | `startup` | stfu-app | `Launcher` behind `main`, `RunMode`, `RunModeResolver`, Spring configuration |
+| `wiring` | stfu-app | Spring configuration that creates the core's use cases behind their inbound ports (for example `UseCaseConfiguration`) |
+
+Application context tests (`*IT` in stfu-app) import `FakeOutboundAdapters`,
+which registers the testkit fakes as the outbound adapters; real adapters
+come with their slices. `HeadlessStartupIT` starts the full context with
+`java.awt.headless=true` and calls a use case through its inbound port
+(spec/10 rule 2).
 
 Tests: unit and acceptance tests of the use cases live in
 `stfu-testkit/src/test` (they need the fakes; core cannot depend on the
