@@ -110,3 +110,118 @@ Core notification service decides per event and per job settings; ports:
 desktop notification (cross-platform, no-op fallback) and mail (Gmail
 adapter); German texts from bundles (A8 assigns keys); failures are logged
 and never affect uploads. The Gmail permission rules are in 03 section 2.4.
+
+## 2. Updater (Automatic Update)
+
+### 2.1 Parts
+
+| Part | Role |
+|---|---|
+| STFU.Lib.Updater (Updater, VersionChecker, Downloader, UpdateInformation, IUpdater) | check, download, extract the helper |
+| AU Forms/UpdateForm (W13, "Suche nach Updates...") | runs the check at start, asks, downloads, starts the helper, closes the app |
+| STFU.Executable.Updater (`stfu-updater.exe`, v1.2.0: Program, UpdateForm "Installiere neue Version...", Updater) | helper process that replaces the installation and restarts the app |
+| AU Forms/ReleaseNotesForm (W12) + ReleaseNotes.rtf + AutoUploaderSettings.ShowReleaseNotes | release notes after the update |
+
+### 2.2 Release source and version check
+
+- Google Drive v3 through the .NET client library, anonymous with an API key
+  (STFU.Lib.Updater/VersionChecker.cs:72-75, Downloader.cs:19-22; key in
+  YoutubeClientData, redacted).
+- files.list with `q = '<folder id>' in parents` on the public download
+  folder (the same folder as the README and design PDF links), then the
+  FIRST file with MIME type `application/x-zip-compressed`. The API's
+  default order is used, so the "latest" file is simply the first zip the
+  API returns; the folder is expected to hold one zip (reading).
+- Version = the second "-"-separated part of the file name, "v" removed
+  (for example `<name>-v0.7.1-<rest>.zip` gives 0.7.1; the real file names
+  are not in the source). Current version = the app's ProductVersion
+  (AssemblyVersion 0.7.0).
+- Compare part by part as integers, missing parts count as 0, over the
+  number of parts of the NEW version; newer if the first differing part is
+  bigger. A non-numeric part (for example "0.7.1beta") makes int.Parse
+  throw.
+- Errors: the files.list call is wrapped in an empty catch; with no result
+  the following log line dereferences a null file and throws
+  (VersionChecker.cs:90). Both kinds of exception end up in the
+  BackgroundWorker of W13, whose completion handler ignores `e.Error`, so
+  the outcome is "no update" without a message. This answers A1 P4.
+
+### 2.3 Flow
+
+At every start, after loading and the release notes (A1 section 6):
+1. W13 runs the check in the background ("Es wird nach Updates gesucht.
+   Bitte warten...").
+2. No update: the dialog closes, the app continues.
+3. Update: message box "Update verfügbar!" / "Ein Update auf Version {v} ist
+   nun verfügbar. Soll es heruntergeladen und installiert werden?"
+   (Ja/Nein). "Nein": continue; it asks again at the next start.
+4. "Ja": download the file through Drive media download to
+   `stfu-update-{v}.zip` in the working directory ("Update wird
+   heruntergeladen."). No checksum or signature; a failed download still
+   returns the (partial) file (Downloader.cs).
+5. Extract only `stfu-updater*.exe` and `log4net-updater*.config` from the
+   zip into the app directory ("Updater wird extrahiert. Programm startet
+   anschließend neu."), retrying each entry up to 12 times every 5 s
+   (STFU.Lib.Updater/Updater.cs:48-112, with a zip-slip path check).
+6. Start `stfu-updater.exe "<zip path>" "<app exe path>"`, close W13 with
+   Yes, and the main window closes (MainForm.bgwCreateUploaderRunWorkerCompleted).
+   If no helper was extracted: "Fehler beim Download!" / "Es gab leider
+   einen Fehler beim Herunterladen des Updates, daher kann es nicht
+   installiert werden." and the app continues.
+The check runs only at start, before any upload, so it never interrupts an
+upload. There is no setting to turn it off and no periodic check.
+
+### 2.4 Helper executable (STFU.Executable.Updater)
+
+1. Wait until no running process has the app exe path as its main module
+   (busy wait, 100 ms).
+2. Backup into `stfu.old` in the app directory: delete an old `stfu.old`;
+   COPY every subdirectory except `stfu.old` and `updaterlogs` into it and
+   then DELETE it, except `settings`, which is copied but kept; MOVE every
+   top-level file except the helper itself and the zip into it. Copies retry
+   12 times every 5 s. (So `logs` and `lib` are moved away; the old logs end
+   up in the backup.)
+3. Extract every zip entry except `stfu-updater*` into the app directory
+   (zip-slip check, directories created).
+4. Delete the zip. Success: start the app with `showReleaseNotes`, close.
+5. Any exception: `Successfull = false`; the window stays open with the last
+   status text; no rollback from `stfu.old`, no message. The user has to
+   restore by hand (reading).
+Status texts (German, shown in the helper window): "Lösche altes
+Sicherungsverzeichnis.", "Erstelle neues Sicherungsverzeichnis.",
+"Sicherungkopie der alten Anwendung wird in den Ordner 'stfu.old'
+verschoben.", "Sichere Ordner {name}.", "Sichere Datei {name}.",
+"Installiere neue Version.", "Installiere Datei {name} in den Ordner
+{path}.", "Lösche Installationsdateien.", "Konnte Datei nicht
+extrahieren... Versuche es gleich erneut...", each followed by "Bitte
+Warten...". The helper logs to updaterlogs\updater.log.
+6. At the next start the app deletes the leftover `stfu-updater.exe`
+   (it could not be replaced while running).
+
+The helper replaces files in place, so it needs write access to the
+installation directory (fine for an unzipped folder, not for
+"Program Files" or a signed macOS bundle). Settings stay in ./settings and
+survive.
+
+### 2.5 Release notes and settings
+
+- ReleaseNotes.rtf (German, cumulative history, newest first, for example
+  "Version 0.7.0 BETA (15.10.2022)") ships in the zip.
+- W12 opens when the app was started with `showreleasenotes` (after an
+  update) or when the setting ShowReleaseNotes is true (default true, saved
+  in autouploader.json), and from Hilfe > "Neue Funktionen". Checkbox "Beim
+  nächsten Start anzeigen" sets the setting. A missing RTF file closes the
+  window at once. Links in the text open in the browser.
+- So with the default the notes appear at EVERY start until the user
+  unticks the box (reading).
+- Settings for the Updater itself: none (ADD 10 mentions "check at startup
+  and an interval" as examples; the old app has neither, see SC14).
+
+### 2.6 Port to the new app (input for A9)
+
+Old behavior to keep: check at start, ask before installing, never during
+uploads, backup of the old version, settings kept, release notes after the
+update. Gaps the spec requires to close (ADD 10): integrity check of the
+download, a release source without committed keys (A9 open question), per-OS
+installation that works with the packaged builds, failures never affect
+uploads, rollback on a failed install (proposal).

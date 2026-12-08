@@ -48,7 +48,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **A7 Notifications, updater, playlist service**
   Depends: A1 | Read: LF, ADD sections 6, 7, 10
   - [x] analysis/07-notifications-updater-playlistservice-old.md: notification events and settings per template, desktop and mail behavior, German mail texts
-  - [ ] Updater (Automatic Update): how it works in detail (release source, version check, download, install, helper executable, release notes, settings, error handling)
+  - [x] Updater (Automatic Update): how it works in detail (release source, version check, download, install, helper executable, release notes, settings, error handling)
   - [ ] playlist service: what it does, so a port can be designed (no implementation)
 
 - [ ] **A8 Data and German texts**
