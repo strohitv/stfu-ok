@@ -176,6 +176,26 @@
   "search hidden". (f) C5b has a minimal start and stop of a run; full run
   control stays C13. (g) Changes after queueing or archiving cause nothing.
 
+## Answers during C6 (test list accepted)
+- Q31a Outbound port DirectoryChangeSource: watch(directory, recursive,
+  listener) gives Active (cancel) or Failed (reason); the listener gets file
+  changes, overflow and unavailable. Its contract test comes with the first
+  real adapter. Q31b Polling interval default 10 s, minimum 2 s; safety
+  rescan interval default 10 min, minimum 1 min, can be off; Q16 defaults:
+  polling after 3 misses within 60 min (application properties). Q31c No
+  per-directory override. Q31d An unavailable directory is probed (stat)
+  every polling interval; when back, native is retried (native with an
+  immediate rescan, else polling). A polling directory stays polling until
+  the run restarts or it goes unavailable and returns. Q31e The mode per
+  directory can be queried; event type DIRECTORY_MODE_CHANGED; every mode
+  change is logged. Q31f Rescans are staggered (directory i of n first at
+  interval * (1 + i/n)); one guard for all scans of a directory, a request
+  during a scan becomes one follow-up scan. Q31g The core offers a "system
+  resumed" trigger; the adapter detects resume later from a wall-clock jump.
+  Q31h The adapters run all core calls on one single-thread executor; the
+  core stays single-threaded. Q31i C6 is split into C6a (modes) and C6b
+  (safety rescan); C6b needs no new test-list gate.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
