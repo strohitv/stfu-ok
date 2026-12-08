@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.ArchiveEntry
@@ -15,6 +16,7 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,10 +26,12 @@ class AutoUploaderServiceTest {
     private val fs = InMemoryFileSystem()
     private val queue = InMemoryQueueRepository()
     private val archive = InMemoryArchiveRepository()
-    private val events = EventBus(MutableClock())
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val watchPaths = InMemoryWatchPathRepository()
     private val gaming = Template(TemplateId(1), TestAccounts.A.id, name = "Gaming")
     private val series = Template(TemplateId(2), TestAccounts.B.id, name = "Series")
-    private val service = AutoUploaderService(fs, queue, archive, InMemoryTemplateRepository(gaming, series), events, PathRules.LINUX)
+    private val service = service(PathRules.LINUX, gaming, series)
 
     @Test
     fun theInitialScanQueuesTheFoundFilesWithTheClosestTemplateAndItsAccount() {
@@ -82,7 +86,7 @@ class AutoUploaderServiceTest {
         queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/A.mp4"))
         archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/b.mp4", null, Instant.EPOCH))
         val run = AutoUploaderRun(listOf(directory(1, "/videos", gaming.id)))
-        val macos = AutoUploaderService(fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.MACOS)
+        val macos = service(PathRules.MACOS, gaming)
 
         val result = macos.initialScan(run)
 
@@ -153,6 +157,23 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/series/s1.mp4"), queued().map { it.videoFile })
         assertEquals(ScanResult(found = 2, queued = 1), result)
     }
+
+    @Test
+    fun markingAllAsUploadedArchivesTheVideosOfTheDirectoryThatAreNotQueued() {
+        fs.directory("/videos")
+        listOf("a.mp4", "b.mp4", "c.mp4").forEach { fs.file("/videos/$it") }
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/b.mp4"))
+        val inactive = watchPaths.add(directory(0, "/videos", gaming.id).copy(accountId = TestAccounts.B.id, inactive = true))
+
+        val archived = service.markAllAsUploaded(CallerContext.LOCAL_DESKTOP, MarkAllAsUploaded(inactive.id)).orFail()
+
+        assertEquals(listOf("/videos/a.mp4 account-b", "/videos/c.mp4 account-b"), archived.map { "${it.videoFile} ${it.accountId.value}" })
+        assertEquals(listOf("/videos/b.mp4"), queued().map { it.videoFile })
+    }
+
+    private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
+        fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
+    )
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 

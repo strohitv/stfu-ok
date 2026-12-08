@@ -4,11 +4,18 @@ import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.port.inbound.AddToArchive
+import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -18,7 +25,9 @@ class AutoUploaderService(
     templates: TemplateRepository,
     private val events: EventPublisher,
     private val rules: PathRules,
-) {
+    private val watchPaths: WatchPathRepository,
+    private val archiveService: ArchiveService,
+) : AutoUploaderPort {
     private val scanner = DirectoryScanner(fs, rules)
     private val selector = TemplateSelector(templates, rules)
 
@@ -40,6 +49,14 @@ class AutoUploaderService(
             }
         }
         return ScanResult(found, queued)
+    }
+
+    /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */
+    override fun markAllAsUploaded(caller: CallerContext, command: MarkAllAsUploaded): UseCaseResult<List<ArchiveEntryView>> {
+        val directory = watchPaths.find(command.watchPathId)!!
+        val paths = scanner.scan(directory).map { it.path }
+        val queued = queue.findVideoFiles(paths, rules.caseSensitive)
+        return archiveService.add(caller, AddToArchive(directory.accountId, paths - queued))
     }
 
     /** Paths already in the queue or the archive (QL12), one lookup each (DEC Q29i), with the OS case rule (DEC Q26). */
