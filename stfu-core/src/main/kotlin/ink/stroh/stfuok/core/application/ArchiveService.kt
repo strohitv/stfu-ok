@@ -23,6 +23,7 @@ class ArchiveService(
 ) : ArchivePort {
 
     override fun list(caller: CallerContext, query: ArchiveQuery): UseCaseResult<Page<ArchiveEntryView>> {
+        invalidPage(query.page)?.let { return it }
         val page = archive.query(query.accountId, query.page)
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
     }

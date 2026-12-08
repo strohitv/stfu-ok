@@ -91,6 +91,15 @@ class ArchiveServiceTest {
         assertEquals(3, page.total)
     }
 
+    @Test
+    fun anArchivePageOutsideTheLimitsIsRejected() {
+        for (page in listOf(PageRequest(-1, 10), PageRequest(0, 0), PageRequest(0, 501))) {
+            val result = service.list(caller, ArchiveQuery(page = page))
+
+            assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_PAGE, listOf("${page.offset}", "${page.limit}"))), result)
+        }
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
