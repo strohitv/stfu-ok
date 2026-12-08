@@ -59,6 +59,18 @@ class TemplateSelectionTest {
         assertNull(linux.distance("/videos/clip.mp4", path("/Videos")))
     }
 
+    @Test
+    fun theClosestDirectoryWinsAndOnATieTheEarlierOne() {
+        val outer = path("/videos", recursive = true, templateId = 1)
+        val inner = path("/videos/series", recursive = true, templateId = 2)
+        val innerAgain = path("/videos/series/", recursive = true, templateId = 3)
+        val unrelated = path("/other", recursive = true, templateId = 4)
+
+        assertEquals(inner, linux.closest("/videos/series/s1/clip.mp4", listOf(unrelated, outer, inner, innerAgain)))
+        assertEquals(innerAgain, linux.closest("/videos/series/s1/clip.mp4", listOf(innerAgain, inner, outer)))
+        assertNull(linux.closest("/elsewhere/clip.mp4", listOf(outer, inner)))
+    }
+
     private fun path(directory: String, recursive: Boolean = false, filter: String = "*.mp4;*.mkv", templateId: Long = 1) =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(templateId)).copy(recursive = recursive, filterPatterns = filter)
 }

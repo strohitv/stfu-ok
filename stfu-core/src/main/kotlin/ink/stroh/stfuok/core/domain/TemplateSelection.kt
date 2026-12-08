@@ -7,6 +7,10 @@ package ink.stroh.stfuok.core.domain
  */
 class TemplateSelection(private val rules: PathRules) {
 
+    /** The matching directory with the smallest distance; on a tie the one listed first (analysis/05 2.1). */
+    fun closest(file: String, candidates: List<WatchPath>): WatchPath? =
+        candidates.mapNotNull { path -> distance(file, path)?.let { path to it } }.minByOrNull { it.second }?.first
+
     /** Steps from the file's directory up to [path]'s directory, or null if [path] does not match. */
     fun distance(file: String, path: WatchPath): Int? {
         val fileSegments = segments(file)
