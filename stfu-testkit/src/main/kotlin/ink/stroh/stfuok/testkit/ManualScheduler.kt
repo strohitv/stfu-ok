@@ -12,8 +12,9 @@ class ManualScheduler(private val clock: MutableClock) : SchedulerPort {
     private val pending = mutableListOf<Pending>()
 
     override fun schedule(delay: Duration, task: () -> Unit): ScheduledTask {
-        pending += Pending(clock.instant().plus(delay), task)
-        return ScheduledTask {}
+        val entry = Pending(clock.instant().plus(delay), task)
+        pending += entry
+        return ScheduledTask { pending -= entry }
     }
 
     fun advance(duration: Duration) {

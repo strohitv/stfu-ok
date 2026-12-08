@@ -21,4 +21,14 @@ class ManualSchedulerTest {
 
         assertEquals(listOf(emptyList(), listOf("task")), listOf(before, ran))
     }
+
+    @Test
+    fun aCancelledTaskDoesNotRun() {
+        val task = scheduler.schedule(Duration.ofSeconds(5)) { ran += "task" }
+
+        task.cancel()
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(emptyList(), ran)
+    }
 }
