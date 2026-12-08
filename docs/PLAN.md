@@ -36,7 +36,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: A1 | Read: LF, spec/07-autouploader.md, spec/08-taskbar.md, ADD sections 3, 4, 8
   - [x] analysis/05-autouploader-old.md: watcher events and filters, video recognition, what happens on errors, search orders, hidden and recursive search
   - [x] closest-path rule (GetDifference), default template, duplicate check against queue and archive, ignore rules, move after upload (collision numbering)
-  - [ ] end actions, wait-for-programs (ProcessList), start-times dialog, archive operations
+  - [x] end actions, wait-for-programs (ProcessList), start-times dialog, archive operations
   - [ ] taskbar progress behavior
 
 - [ ] **A6 Template language, scripts, scheduling**

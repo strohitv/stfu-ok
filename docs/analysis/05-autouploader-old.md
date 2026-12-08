@@ -217,3 +217,101 @@ Order of completion actions: cleanup script first, then move (both added to
 the same event in that order). The cleanup script is awaited synchronously.
 Completion actions run again when a finished job is edited (04 section 1.7,
 SC5 decided: once per job). File.Move across drives copies and deletes.
+
+## 3. Run control and archive
+
+### 3.1 End actions ("Am Ende")
+
+Options (AU MainForm cmbbxFinishAction): 0 "Nichts tun", 1 "Programm
+schließen", 2 "Herunterfahren". Reset to 0 at every start (not saved).
+Choosing 1 or 2 sets `AutomationUploader.EndAfterUpload = true` and enables
+"Programmenden abwarten"; choosing 0 clears the process list.
+
+When the run counts as ended (MainForm, flags `ended` and `canceled`):
+- `ended` is set when the AutoUploader state becomes NotRunning, when the
+  queue runner becomes NotRunning, or when the runner is Waiting, the
+  AutoUploader is not running and every job is Canceled, Error or
+  Successful (MainForm.UploaderPropertyChanged, AutoUploaderPropertyChanged).
+- `canceled` is set when the user presses "Abbrechen!" on either button.
+- A 3-second UI timer (watchingTimer_Tick) checks: if ended and not
+  canceled, run the action: 1 = close the window, 2 = run
+  `shutdown.exe -s -t 60` (Windows shutdown in 60 s) and close the window.
+  Then both flags are cleared.
+
+When the AutoUploader stops by itself (AutomationUploader.EndIfShouldEnd,
+:312-326, also called when watched processes end): EndAfterUpload is on,
+all watched processes have exited, the runner is not uploading, no job is
+NotStarted and not skipped, and the initial scan has finished. Then it
+cancels the runner and the watchers. With "Nichts tun" the AutoUploader
+never stops by itself; it keeps watching.
+
+Notes (reading):
+- The only cancel option for the shutdown is the 60 s OS delay (the user
+  would have to run `shutdown -a`); the app shows no countdown.
+- For a queue-only run (queue "Start!" without the AutoUploader) the end
+  action also runs when the queue is done, but the programs to wait for are
+  ignored, because only the AutoUploader checks them.
+- Jobs in Error do not stop the end action; the PC can shut down after a
+  failed upload.
+- The action depends on a UI timer; spec/ADD 8 want it in the core behind
+  ports (02-ui.md U29).
+
+### 3.2 Wait for programs (Auto/ProcessList.cs, AU Forms/ProcessForm.cs)
+
+- W10 lists processes of the current user session that the app can access,
+  excluding itself, sorted by name, with the file description (async load,
+  "Aktualisieren"). The user ticks processes; the selection is a list of
+  live process objects (by PID), not names. A program that restarts gets a
+  new PID and is no longer watched.
+- ProcessList subscribes to each process's Exited event
+  (EnableRaisingEvents only set in AddRange, which the dialog uses).
+  `AllProcessesCompleted` = list empty or every process exited. When the
+  last one exits, ProcessesCompleted fires and the AutoUploader re-checks
+  EndIfShouldEnd.
+- Not saved; cleared when "Am Ende" is set to "Nichts tun" or the checkbox
+  is unticked; cancel or empty selection unticks the checkbox.
+- New app (ADD 8): a cross-platform process watcher port. Selecting by PID
+  keeps the old behavior; whether to match by name instead is not decided
+  (A9 question, no new feature without asking).
+
+### 3.3 Start-times dialog (W9, "Zeiten festlegen und Autouploader starten")
+
+- One ObservationConfiguration per ACTIVE path with its template; StartDate
+  initialized to the template's NextUploadSuggestion.
+- Per path (C5): "Eigener Startzeitpunkt" (date-time, prefilled with the
+  suggestion if in the future, else the next full hour), "Eigener Starttag"
+  (index into the template's publish slots), "Pfad dieses mal nicht
+  überwachen" (IgnorePath), "Videos privat hochladen" (UploadPrivate:
+  private, no scheduling, the next-upload suggestion is not advanced). The
+  scheduling controls are shown only when the template schedules
+  (ShouldPublishAt). Ticking "privat" clears the start-time choices; "nicht
+  überwachen" clears all others.
+- Global block "Für alle nicht eingestellen Pfade": its values are applied
+  to a path only if that path has no IgnorePath, no UploadPrivate and
+  `StartDate == default`. Because StartDate is prefilled with the template's
+  suggestion, the global block almost never applies (reading).
+- "Start" calls AutomationUploader.StartWithExtraConfigAsync: paths with
+  IgnorePath are skipped; each path's PublishTimeCalculator gets StartDate,
+  UploadPrivate and the start slot index only if `HasCustomStartDayIndex`
+  is true. Nothing ever sets that flag to true, so "Eigener Starttag" has no
+  effect (reading; grep shows no assignment). The scheduling math is A6.
+- All of it is per run; nothing is saved except the templates' advanced
+  next-upload suggestions.
+
+### 3.4 Archive operations
+
+Archive = ./settings/archive.json (same job format as the queue, including
+the token copies, 04 section 2.1). Shown in the tab "Videos, die nicht
+hochgeladen werden sollen" with columns Video (title) and Pfad.
+
+| Operation | Behavior |
+|---|---|
+| successful jobs | moved from the queue to the archive only when the app closes (MainForm.cs:552-562) |
+| "Video hinzufügen" | file chooser (all files, multi-select); each file becomes a job with title = full path, the first account, empty status; no duplicate check; archive saved |
+| "Alle Videos als hochgeladen markieren" (W8) | scans the path like the initial scan; every found file that is not in the QUEUE becomes an archive job (title = file name); no check against the archive itself, so repeating it creates duplicates; saved when W8 closes |
+| "Aus Archiv löschen" | removes the selected entries; archive saved |
+| "In Warteschlange verschieben" | for each selected entry: full reset (status cleared), account = first account, queued with its OLD metadata and notification settings (no template evaluation, no move-after-upload or cleanup action attached); then removed from the archive; archive saved, queue only on close |
+| failed, canceled or removed jobs | never archived ("Aus der Liste entfernen" deletes the job) |
+
+ADD 3 says the archive holds "finished or removed" jobs; the old app only
+archives successful ones (SC7).
