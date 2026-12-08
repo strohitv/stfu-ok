@@ -20,6 +20,7 @@ data class QueueEntry(
         QueueCommand.CANCEL -> if (state in CANCELABLE) copy(state = JobState.CANCELED, resumeData = null) else null
         QueueCommand.RETRY -> if (state in RETRYABLE) copy(state = JobState.NOT_STARTED) else null
         QueueCommand.SKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = true) else null
+        QueueCommand.UNSKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = false) else null
     }
 
     companion object {

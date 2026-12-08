@@ -70,6 +70,16 @@ class QueueCommandTest {
         assertNotAllowed(QueueCommand.SKIP, listOf(JobState.SUCCESSFUL))
     }
 
+    @Test
+    fun unskipTakesAnUnfinishedEntryBackIn() {
+        for (state in JobState.entries - JobState.SUCCESSFUL) {
+            val entry = entry(state, skipped = true)
+
+            assertEquals(entry.copy(skipped = false), entry.execute(QueueCommand.UNSKIP), "$state")
+        }
+        assertNotAllowed(QueueCommand.UNSKIP, listOf(JobState.SUCCESSFUL))
+    }
+
     private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
         for (state in states) {
             assertNull(entry(state).execute(command), "$command in $state")

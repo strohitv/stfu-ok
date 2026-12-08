@@ -7,4 +7,5 @@ enum class QueueCommand {
     CANCEL,
     RETRY,
     SKIP,
+    UNSKIP,
 }
