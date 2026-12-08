@@ -1,13 +1,14 @@
 # Progress
-Last session: 2026-12-08, step A1 done (tag step-A1), merged into main.
-Output: docs/analysis/01-features.md (LF section 1 verified, 27 features
-F1-F27, classes per project, dependencies, design PDF, command line, TODOs,
-known problems P1-P14). LF section 1 has a pointer to it.
-Key findings: Gmail uses hand-written HTTP (Google.Apis only for the
-Updater's Drive access); StandardUploader and Lib.Interfaces are not in the
-solution and the StandardUploader does not compile; JobState has 9 values.
-Open: Q1 in docs/QUESTIONS.md (what "StandardUploader in v1" means), tagged
-A2. SC1 in docs/SPEC-CHANGES.md (informational, no behavior change).
-No README yet (skeleton is planned in B1). No code, no tests in A1.
-Next step: A2 (depends on A1). A2 covers the StandardUploader, so it will
-probably need the Q1 answer in docs/DECISIONS.md first.
+Last session: 2026-12-08, step A2 done (tag step-A2), merged into main.
+Output: docs/analysis/02-ui.md: 18 windows/dialogs (W1-W18) and 7 controls
+(C1-C7) with FXML view or fx:root component proposals, five shared
+components, the StandardUploader stub, 51 UI functions (U1-U51) mapped to 13
+proposed inbound ports plus an outbound event port.
+Q1 (StandardUploader) was answered in QUESTIONS.md; I transcribed it into
+DECISIONS.md: no separate StandardUploader, manual upload = add-videos
+dialog + queue. This replaces V1-ADDENDUM section 9.
+Findings: UploaderControl is dead code; scheduled publish only for
+"Privat"; notify/auto-levels/stabilize only for new uploads; privacy text
+differs ("Nicht sichtbar" vs "Nicht gelistet").
+No open questions. No README yet (B1). No code, no tests in A2.
+Next step: A3 (YouTube operations, accounts, playlists, Gmail).
