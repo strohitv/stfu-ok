@@ -51,7 +51,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] Updater (Automatic Update): how it works in detail (release source, version check, download, install, helper executable, release notes, settings, error handling)
   - [x] playlist service: what it does, so a port can be designed (no implementation)
 
-- [ ] **A8 Data and German texts**
+- [x] **A8 Data and German texts**
   Depends: A1 | Read: LF, spec/11-data-storage.md, spec/12-i18n.md
   - [x] analysis/08-data-and-texts.md: inventory of all JSON files with a proposed relational schema (accounts, templates, paths, jobs, archive, resume state, planned videos, notification settings, playlists, categories, languages, settings)
   - [x] inventory of all user-visible German texts (including mail texts) with a proposed key scheme
