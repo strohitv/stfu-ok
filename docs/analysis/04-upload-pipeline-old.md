@@ -155,3 +155,73 @@ Consequences (reading):
   the job data only.
 - A changed playlist adds the video to the new playlist without removing
   it from the old one (03 section 3.1).
+
+## 2. Resume
+
+### 2.1 What is stored, where, when
+
+- In memory: `UploadStatus.UploadAddress` (the resumable session URI from the
+  `Location` header) and `UploadStatus.LastByte` (last byte the server
+  confirmed, or -1 for "from the start").
+- On disk: both are plain JSON properties of the job's UploadStatus in
+  ./settings/queue.json (archive.json for archived jobs). QuotaReached and
+  WaitTime are not saved. The job's State is saved too.
+- The job JSON also contains the whole Account object, including the access
+  list with access and refresh tokens (YoutubeJob.Account has no JsonIgnore),
+  so queue.json and archive.json hold token copies (reading). On load the
+  app swaps in the account from accounts.json by id (MainForm.cs:671-680).
+- When saved: queue.json is written only when the main window closes
+  normally (MainForm.cs:573). Nothing is saved while uploading, after a job
+  is added, or after a job finished. A crash, kill or power loss loses every
+  queue change since the last normal close, including the session address
+  of the running upload and newly found videos (reading).
+- LastByte is not updated while bytes are sent; it is set only by the status
+  query at the start of each attempt.
+
+So: the session address survives a normal close and restart, but not a
+crash. The spec requires persisting the resume state after each confirmed
+chunk (spec/05): deliberate improvement.
+
+### 2.2 Restart and resume rules
+
+VideoUploadStep.Run (Steps/VideoUploadStep.cs:33-83):
+1. If there is no session address, start a session (Y6) and store it.
+2. Ask the server for the status (Y8, `Content-Range: bytes */<size>`):
+   - 308 with `Range: bytes=0-<n>`: continue from byte n+1 (LastByte = n);
+   - 308 without Range: start from byte 0 (LastByte = -1);
+   - 404: session expired ("paused for too long"): restart;
+   - other error status: restart;
+   - unparsable answer: start from byte 0 on the same session;
+   - quota error: stop, quota wait.
+3. "Restart" = forget the address, start a new session, ask again, send the
+   whole file.
+4. Send the remaining bytes in ONE request (no chunks) from LastByte + 1.
+5. On success read the video id, clear the session address.
+
+Triggers that resume: retry after a failure (same step, same address),
+"Fortsetzen" after "Pausieren", "Starten" on a broken job, and the next
+start of the queue after a normal close (Running jobs were reset to
+NotStarted with the address kept).
+
+Triggers that lose the session: "Abbrechen", "Zurücksetzen", queue
+"Abbrechen!" (CancelAll cancels every started job), a crash (not saved),
+moving the job back from the archive (Reset(true)).
+
+### 2.3 Known problems (reading)
+
+| # | Problem | Evidence |
+|---|---|---|
+| R1 | Crash loses the queue and the session (saved only on close). | MainForm.cs:573 |
+| R2 | Closing the app after the video step but before the pipeline ends (thumbnail, details, playlist): the job is reset to NotStarted, the next run rebuilds the whole pipeline, the session address was already cleared, Video.Id is not checked, so the video is uploaded a SECOND time. | JobUploader.cs:60-64, VideoUploadStep.cs:73, MainForm.cs:558-568 |
+| R3 | Upload finished on the server but the answer was lost: the status query gets 200/201 with the video resource instead of 308; the code treats it as an unparsable range and sends the whole file again to the same session. What the server does then is not handled; a duplicate or an error is possible. The spec requires detecting this (spec/05). | VideoUploadStep.cs:186-205 |
+| R4 | No check that the file is unchanged before resuming (LF 4); a modified file would be continued from the old offset. | VideoUploadStep.cs |
+| R5 | Jobs saved as Paused, Broke or QuotaReached count as running after a restart and block the single upload slot until the user acts. | YoutubeUploader.cs:337, MainForm.cs:558-568 |
+| R6 | The quota wait is a Thread.Sleep and is not saved; after a restart a QuotaReached job does not wait or resume by itself (see R5). | RetryingUploadStep.cs:90-111 |
+| R7 | The session URI is logged at INFO: UploadStatus.ToString is the full JSON and is logged on every status change (YoutubeJob.cs:106), the Location is logged (VideoUploadStep.cs:97), and every request URI is logged (WebService.cs). The spec forbids logging the resume handle. | as listed |
+| R8 | The whole remaining file goes in one request with an infinite timeout; a stalled connection is only noticed by TCP keep-alive. The spec requires configurable chunks and explicit timeouts. | HttpWebRequestCreator.cs, ThrottledUploadStep.cs:45 |
+| R9 | 404 and other status errors always restart from 0 without telling the user why (log only). The spec wants a clear status message. | VideoUploadStep.cs:163-184 |
+
+Google's Java client does not document resuming a session URI stored by a
+previous process; the .NET client has `Resume()` for that. The new adapter
+therefore plans its own status query and continuation on the library's
+transport (spec/05), to be confirmed in A9/E-steps.
