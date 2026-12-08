@@ -42,34 +42,32 @@ docs/DECISIONS.md.
   actions once per job, and store edits of unstarted jobs without running
   steps.
 
-- [ ] SC6 (A5) Template selection, ADD 4 / DEC QL13 "closest matching
+- [x] SC6 (A5) Template selection, ADD 4 / DEC QL13 "closest matching
   directory by the old distance rule, empty default template when none
   matches". Two legacy effects (docs/analysis/05-autouploader-old.md 2.1, 2.2):
   (1) for a recursive path the distance walk stops at the drive root and still
   returns a number, so a recursive path matches files outside it
   (STFU.Lib.Youtube.Automation/Paths/Path.cs:79-98); (2) the empty default
   template has an empty title, so such an upload fails at YouTube after 10
-  attempts (Internal/Templates/TemplateVideoCreator.cs:37-42). Proposal: (1)
-  treat a file outside the path as "no match"; (2) options for the owner:
-  (a) keep it, the entry fails with a clear error; (b) use the file name
-  without extension as title when the evaluated title is empty; (c) do not
-  queue the file and log it.
-- [ ] SC7 (A5) Ignore rules and archive, ADD 3. (1) "ignore path" is not a
+  attempts (Internal/Templates/TemplateVideoCreator.cs:37-42). Decisions: (1)
+  treat a file outside the path as "no match"; (2) use the file name
+  without extension as title when the evaluated title is empty
+- [x] SC7 (A5) Ignore rules and archive, ADD 3. (1) "ignore path" is not a
   stored per-directory flag but the per-run option "Pfad dieses mal nicht
   überwachen" of the start-times dialog (ObservationConfiguration.IgnorePath).
   (2) The "list of videos that must not be uploaded" is the archive itself.
   (3) The archive holds only successful jobs (moved at app close) and manual
   entries, not removed or failed jobs (AU MainForm.cs:552-562). (4) The
   underscore rule misses files in subdirectories for watcher events
-  (AutomationUploader.cs:351 checks the relative name). Proposal: keep (1)
+  (AutomationUploader.cs:351 checks the relative name). Decision: keep (1)
   to (3) as in the old app, and archive successful jobs right when they
   finish instead of at close; fix (4) by checking the file name only.
-- [ ] SC8 (A5) Start-times dialog (DEC QL3 scheduling in v1). Two legacy
+- [x] SC8 (A5) Start-times dialog (DEC QL3 scheduling in v1). Two legacy
   effects: the global "Für alle nicht eingestellen Pfade" values are almost
   never applied because each path's start date is prefilled
   (AU Forms/ChooseStartTimesForm.cs:61-78), and "Eigener Starttag" never takes
   effect because HasCustomStartDayIndex is never set
   (AU Controls/ChooseSingleStartTimeControl.cs:130-146,
-  AutomationUploader.cs:207). Proposal: implement the evident intent (global
+  AutomationUploader.cs:207). Decision: implement the evident intent (global
   values for paths the user did not change; the chosen start slot is used)
   and flag it as a deliberate difference.
