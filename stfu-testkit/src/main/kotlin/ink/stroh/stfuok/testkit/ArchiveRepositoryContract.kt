@@ -40,6 +40,16 @@ abstract class ArchiveRepositoryContract {
         assertEquals(kept, repository.find(kept.id))
     }
 
+    @Test
+    fun anEntryIsFoundByItsExactVideoFile() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/1.mp4"))
+        val wanted = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        assertEquals(wanted, repository.findByVideoFile("/videos/2.mp4"))
+        assertNull(repository.findByVideoFile("/videos/3.mp4"))
+    }
+
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
         ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
 }

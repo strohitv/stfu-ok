@@ -20,4 +20,6 @@ class InMemoryArchiveRepository : ArchiveRepository {
     override fun remove(id: ArchiveEntryId) {
         entries.removeIf { it.id == id }
     }
+
+    override fun findByVideoFile(videoFile: String): ArchiveEntry? = entries.find { it.videoFile == videoFile }
 }
