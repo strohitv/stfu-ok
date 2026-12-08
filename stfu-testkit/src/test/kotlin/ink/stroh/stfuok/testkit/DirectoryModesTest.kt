@@ -12,6 +12,9 @@ import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,6 +149,22 @@ class DirectoryModesTest {
         scheduler.advance(Duration.ofMinutes(5))
 
         assertEquals(mapOf("/share" to 1), source.registrations)
+    }
+
+    /** DEC Q31e: every mode change is announced (and logged), the first mode of a run included. */
+    @Test
+    fun everyModeChangeIsAnnounced() {
+        fs.directory("/native")
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        service.start(run(directory(1, "/native"), directory(2, "/unplugged")))
+
+        source.unavailable("/native")
+
+        assertEquals(
+            listOf("watchPath:1 NATIVE", "watchPath:2 UNAVAILABLE", "watchPath:1 UNAVAILABLE"),
+            received.filter { it.type == EventType.DIRECTORY_MODE_CHANGED }.map { "${it.entityId} ${it.data["mode"]}" },
+        )
     }
 
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())

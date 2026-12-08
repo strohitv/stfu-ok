@@ -61,7 +61,7 @@ class AutoUploaderService(
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         watched = watchedIn(run)
-        watched.forEach { modes[it.id] = monitor(it) }
+        watched.forEach { setMode(it, monitor(it)) }
         return initialScan(run)
     }
 
@@ -88,7 +88,7 @@ class AutoUploaderService(
     private fun becomeUnavailable(directory: WatchPath) {
         subscriptions.remove(directory.id)?.cancel()
         waiting.filterValues { it.directory == directory.id }.keys.forEach { drop(it) }
-        modes[directory.id] = DirectoryMode.UNAVAILABLE
+        setMode(directory, DirectoryMode.UNAVAILABLE)
         probe(directory)
     }
 
@@ -97,9 +97,16 @@ class AutoUploaderService(
         scheduler.schedule(settings.pollingInterval) {
             if (fs.stat(directory.directory) == null) return@schedule probe(directory)
             val mode = monitor(directory)
-            modes[directory.id] = mode
+            setMode(directory, mode)
             if (mode == DirectoryMode.NATIVE) scan(directory, watched)
         }
+    }
+
+    /** Logs and announces every mode change (spec/07, DEC Q31e). */
+    private fun setMode(directory: WatchPath, mode: DirectoryMode) {
+        if (modes.put(directory.id, mode) == mode) return
+        LOG.log(System.Logger.Level.INFO, "Directory {0} is now {1}", directory.directory, mode)
+        events.publish(EventType.DIRECTORY_MODE_CHANGED, "watchPath:${directory.id.value}", directory.accountId, mapOf("mode" to mode.name))
     }
 
     private class Waiting(val directory: WatchPathId, val task: ScheduledTask)
@@ -206,4 +213,8 @@ class AutoUploaderService(
     /** Paths already in the queue or the archive (QL12), one lookup each (DEC Q29i), with the OS case rule (DEC Q26). */
     private fun knownVideoFiles(paths: List<String>): Set<String> =
         queue.findVideoFiles(paths, rules.caseSensitive) + archive.findVideoFiles(paths, rules.caseSensitive)
+
+    private companion object {
+        val LOG: System.Logger = System.getLogger(AutoUploaderService::class.java.name)
+    }
 }
