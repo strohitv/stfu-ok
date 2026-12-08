@@ -255,7 +255,7 @@ Known problems found in the code (not marked by comments):
 |---|---|---|---|
 | P1 | JSON files are overwritten in place, save errors are only logged: data loss (already LF 8). | *Persistor.cs | A8 |
 | P2 | Data and log paths are relative to the working directory and partly use Windows separators. | MainForm.cs:610 ff., log4net-stfu.config | A8, A9 |
-| P3 | Empty catch blocks hide errors: taskbar update (MainForm.cs:456-457), queue control removal (JobQueue.cs:163-164), stfu-updater.exe deletion (MainForm.cs:750-753), Drive version query (VersionChecker.cs:84-85), process inspection in the Updater (Executable.Updater/UpdateForm.cs:68). | as listed | all |
+| P3 | Empty catch blocks hide errors: taskbar update (MainForm.cs:456-457), queue control removal (JobQueue.cs:163-164), Drive version query (VersionChecker.cs:84-85), process inspection in the Updater (Executable.Updater/UpdateForm.cs:68). | as listed | all |
 | P4 | Update check without network: the failed Drive query is swallowed, then `file.Name` is logged on a null file, which throws (VersionChecker.cs:90). How the caller handles it needs checking. | VersionChecker.cs:84-90 | A7 |
 | P5 | stfu-updater.exe crashes when started with fewer than two arguments; it busy-waits (Thread.Sleep 100) for the app to exit. | Executable.Updater/Program.cs:25, UpdateForm.cs | A7 |
 | P6 | Script errors are swallowed and give empty text (already LF 6; DEC QL14 keeps the empty result but adds a log explanation). | ExpressionEvaluator.cs | A6 |
