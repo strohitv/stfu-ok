@@ -440,6 +440,17 @@ class AutoUploaderServiceTest {
         assertEquals(emptyList(), queued())
     }
 
+    /** DEC Q30f: changes count only during a run. */
+    @Test
+    fun aChangeBeforeTheRunStartsIsIgnored() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4", lastModified = clock.instant())
+
+        service.fileChanged(FileChange.Created("/videos/a.mp4"))
+
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
