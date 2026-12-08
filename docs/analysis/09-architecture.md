@@ -386,5 +386,5 @@ the rule keeps proving it can fail.
    `java.time` and Kotlin stdlib types.
 9. `adaptersDoNotDependOnEachOther`: an adapter package/module only depends
    on the core (and the testkit in tests).
-Rules 1-6 are named in the PLAN; 7-9 are proposed additions (from spec/09
-and spec/16) to confirm at the B3 test-list gate.
+Rules 1-7 are named in the PLAN; 8 and 9 are proposed additions (from
+spec/09) to confirm at the B3 test-list gate.
