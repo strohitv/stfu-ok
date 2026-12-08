@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -15,10 +16,16 @@ interface QueuePort {
 
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>>
+
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView>
 }
 
 /** Adds a video to the queue; the entry belongs to the account of the template. */
 data class Enqueue(val videoFile: String, val templateId: TemplateId)
+
+/** Runs [command] on the entry if it still has [expectedVersion] (spec/09 rule 4). */
+data class ExecuteQueueCommand(val entryId: QueueEntryId, val expectedVersion: Long, val command: QueueCommand)
 
 data class QueueQuery(val filter: QueueFilter = QueueFilter(), val page: PageRequest = PageRequest(0, 50))
 

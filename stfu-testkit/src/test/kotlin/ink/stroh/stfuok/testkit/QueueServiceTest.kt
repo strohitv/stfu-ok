@@ -3,11 +3,13 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -57,5 +59,15 @@ class QueueServiceTest {
             assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_PAGE, listOf("${page.offset}", "${page.limit}"))), result)
         }
         service.list(caller, QueueQuery(page = PageRequest(0, 500))).orFail()
+    }
+
+    @Test
+    fun aCommandChangesTheEntryAsItsNextVersion() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val skipped = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)).orFail()
+
+        assertEquals(entry.copy(skipped = true, version = entry.version + 1), skipped)
+        assertEquals(listOf(skipped), service.list(caller, QueueQuery()).orFail().items)
     }
 }

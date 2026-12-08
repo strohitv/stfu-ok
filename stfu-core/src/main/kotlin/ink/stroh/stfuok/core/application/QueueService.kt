@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -34,6 +35,12 @@ class QueueService(
         }
         val page = queue.query(query.filter, query.page)
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
+    }
+
+    override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> {
+        val entry = queue.find(command.entryId)!!
+        val changed = queue.update(entry.execute(command.command)!!)!!
+        return UseCaseResult.Success(changed.toView())
     }
 
     private fun failure(code: ErrorCode, vararg parameters: Any) =
