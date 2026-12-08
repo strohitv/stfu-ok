@@ -116,6 +116,20 @@
   the old "first account"); enqueueing a path that is in the archive is
   allowed, the archive check belongs to the AutoUploader scan (C5).
 
+## Answers during C3b (test list accepted)
+- Q23 Manually adding files to the archive belongs to C3b.
+- Q24a A manual archive entry takes the account the caller gives (not the
+  old "first account").
+- Q24b Adding by hand skips paths that are already in the archive (the old
+  app created duplicates); the queue is not checked, as in the old app.
+- Q24c The template of a queue entry is optional. A manual archive entry has
+  none; moved back, it is queued without a template (QL13 empty default).
+- Q24d No title or metadata fields yet; they come with the metadata model
+  (C4/C7), and moving back keeps them from then on.
+- Q24e Archive entries have no version; delete and move back work by id.
+- Q24f "Alle Videos als hochgeladen markieren" (old W8): C3b provides the
+  adding, C5 the scan that archives every found file not in the queue.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
