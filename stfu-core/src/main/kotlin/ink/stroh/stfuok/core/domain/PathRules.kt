@@ -12,7 +12,10 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
 
     /** Only "*" (any run of characters) and "?" (one character) are wildcards. */
     private fun globToRegex(pattern: String): Regex =
-        Regex(pattern.split('*').joinToString(".*") { part -> part.split('?').joinToString(".") { Regex.escape(it) } })
+        Regex(
+            pattern.split('*').joinToString(".*") { part -> part.split('?').joinToString(".") { Regex.escape(it) } },
+            if (caseSensitive) emptySet() else setOf(RegexOption.IGNORE_CASE),
+        )
 
     companion object {
         val WINDOWS = PathRules(caseSensitive = false, separators = setOf('\\', '/'))

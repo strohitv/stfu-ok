@@ -33,4 +33,12 @@ class PathRulesTest {
         assertFalse(linux.matchesFilter("x.avi", " *.mp4 ; ;*.mkv"))
         assertFalse(linux.matchesFilter("x.mp4", " ; "))
     }
+
+    /** DEC Q26: case-insensitive on Windows and macOS, case-sensitive on Linux. */
+    @Test
+    fun filterCaseFollowsTheRuleOfTheOs() {
+        assertTrue(PathRules.WINDOWS.matchesFilter("CLIP.MP4", "*.mp4"))
+        assertTrue(PathRules.MACOS.matchesFilter("CLIP.MP4", "*.mp4"))
+        assertFalse(PathRules.LINUX.matchesFilter("CLIP.MP4", "*.mp4"))
+    }
 }
