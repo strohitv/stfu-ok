@@ -129,3 +129,16 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   (plus optional `gmail.send`), or request a narrower set (for example
   `youtube.upload` plus what thumbnails, playlists and video updates need)?
   Both are "sensitive" scopes for Google's app verification. Decision: narrower set if possible.
+
+## Open questions from B5
+- [x] Q21 (B5, spec/09 rule 14) The test-only headless inbound adapter must
+  "drive use cases and follow events", but the event port only comes with
+  C2 (several subscribers, ordered per entity, snapshot query, throttled
+  progress), and B5 does not depend on C2. Options: (a) split: B5 builds the
+  headless test client now, driving the existing use cases through the
+  inbound ports; following events is added to the client in C2, together
+  with the event port (new C2 item); (b) B5 adds a minimal event port now
+  (subscribe, one event for an added watch directory) that C2 extends;
+  (c) move the whole test adapter item from B5 to after C2.
+  Recommendation: (a), so that C2 designs the event port test-first without
+  a premature shape from B5. Decision: (a)

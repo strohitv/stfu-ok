@@ -94,6 +94,12 @@
 - Q19 Help menu: no help links for now; release notes as HTML per language.
 - Q20 OAuth scopes: the narrowest set that covers the features, if possible.
 
+## Answers during B5
+- Q21 Headless test client and events: option (a). B5 builds the test-only
+  headless client that drives the use cases through the inbound ports;
+  following events is added to the client in C2, together with the event
+  port.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
