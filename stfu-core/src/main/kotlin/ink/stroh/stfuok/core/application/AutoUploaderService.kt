@@ -114,6 +114,8 @@ class AutoUploaderService(
     /** The current mode of each directory of the run (DEC Q31e). */
     fun directoryModes(): Map<WatchPathId, DirectoryMode> = modes.toMap()
 
+    override fun directoryModes(caller: CallerContext): UseCaseResult<Map<WatchPathId, DirectoryMode>> = UseCaseResult.Success(directoryModes())
+
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
         watched = emptyList()

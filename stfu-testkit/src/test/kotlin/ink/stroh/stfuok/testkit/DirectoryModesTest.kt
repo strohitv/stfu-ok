@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
@@ -12,9 +13,12 @@ import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.Permission
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -165,6 +169,15 @@ class DirectoryModesTest {
             listOf("watchPath:1 NATIVE", "watchPath:2 UNAVAILABLE", "watchPath:1 UNAVAILABLE"),
             received.filter { it.type == EventType.DIRECTORY_MODE_CHANGED }.map { "${it.entityId} ${it.data["mode"]}" },
         )
+    }
+
+    @Test
+    fun aReaderSeesTheModesThroughThePort() {
+        val port = PermissionEnforcement.protect(AutoUploaderPort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        service.start(run(directory(1, "/unplugged")))
+
+        assertEquals(mapOf(WatchPathId(1) to DirectoryMode.UNAVAILABLE), port.directoryModes(reader).orFail())
     }
 
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
