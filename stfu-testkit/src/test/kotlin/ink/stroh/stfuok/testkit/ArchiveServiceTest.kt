@@ -9,7 +9,10 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Instant
@@ -58,9 +61,31 @@ class ArchiveServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
     }
 
+    @Test
+    fun archivingAnnouncesTheEntryLeavingTheQueueAndEnteringTheArchive() {
+        val entry = queued("/videos/clip.mp4", JobState.SUCCESSFUL)
+        val received = subscribe()
+
+        val archived = service.archiveSuccessful(entry.id).orFail()
+
+        assertEquals(
+            listOf(
+                "QUEUE_ENTRY_REMOVED queueEntry:${entry.id.value} account-b",
+                "ARCHIVE_ENTRY_ADDED archiveEntry:${archived.id.value} account-b {videoFile=/videos/clip.mp4}",
+            ),
+            received.map { if (it.type == EventType.QUEUE_ENTRY_REMOVED) "${it.type} ${it.entityId} ${it.accountId?.value}" else "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
     private fun queued(videoFile: String, state: JobState): QueueEntry {
         val added = queue.add(QueueEntry(TestAccounts.B.id, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
         return queue.update(added.copy(state = state, resumeData = resumeData))!!
+    }
+
+    private fun subscribe(): List<Event> {
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        return received
     }
 }

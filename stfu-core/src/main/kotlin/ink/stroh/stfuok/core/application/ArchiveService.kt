@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
@@ -23,8 +24,13 @@ class ArchiveService(
         if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
         val archived = archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant()))
         queue.remove(entry.id)
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
+        publish(EventType.ARCHIVE_ENTRY_ADDED, archived)
         return UseCaseResult.Success(archived.toView())
     }
+
+    private fun publish(type: EventType, entry: ArchiveEntry) =
+        events.publish(type, "archiveEntry:${entry.id.value}", entry.accountId, mapOf("videoFile" to entry.videoFile))
 
     private fun ArchiveEntry.toView() = ArchiveEntryView(id, accountId, videoFile, templateId, archivedAt)
 }
