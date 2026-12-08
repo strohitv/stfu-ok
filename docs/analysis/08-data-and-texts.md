@@ -150,3 +150,84 @@ PostgreSQL only if the data access layer maps both the same way (A9).
   playlistservice.json passwords: not imported.
 - Enum numbers and the .NET DayOfWeek numbering (0 = Sunday) are mapped
   explicitly; local DateTimes with offsets become instants.
+
+## 2. German texts
+
+### 2.1 Inventory
+
+The full list is docs/analysis/08a-texts-inventory.md (515 entries with
+source file:line, view, v1 relevance and a proposed key). Summary:
+
+| Group | Entries | In v1 |
+|---|---|---|
+| all collected | 515 | 409 |
+| playlist service windows W15/W16 | 70 | no (design only) |
+| UploaderControl (dead) | 17 | no |
+| Twitter (hidden) | 9 | no |
+| Updater helper status texts (W14) | 10 | depends on the install approach (A9) |
+| by kind: designer labels/buttons/titles ~310, list items ~60, tooltips ~30, message boxes ~44 (text + caption), code-set status texts ~70, tray balloons 4, mail subjects 4 | | |
+
+Observations for the bundles:
+- Many texts are composed with string interpolation and Environment.NewLine
+  (for example "Länge Titel: {0} / {1} Zeichen", "Lade {0} hoch: {1} %",
+  "Bisher benötigt: {0}, verbleibende Zeit: {1}, Geschwindigkeit: {2}").
+  In bundles they become single MessageFormat patterns; durations, sizes and
+  speeds become locale-aware formatted arguments (spec/12), not
+  hand-built strings such as `hh\:mm\:ss` or "MB/s".
+- Some sentences are assembled from parts (prefix + list, for example
+  "Bitte überprüfe folgende Felder: {1}" with a comma-joined German field
+  list, or the tags warning). Each must become one pattern with a list
+  argument.
+- Plurals are not handled anywhere ("Zeichen" is used for 1 too). Use
+  MessageFormat choice/plural patterns where a count is shown.
+- Duplicates: the same text appears in several places ("Abbrechen" ~15
+  times, "Kein Account verbunden!", "Wirklich löschen?"). Use shared keys
+  under `common.` for generic button texts, but keep view keys for
+  sentences so translators see context.
+- Inconsistent texts to fix while porting: privacy "Nicht sichtbar" (W6)
+  vs "Nicht gelistet" (C3, mail); "Programmenden abwarten"; typos such as
+  "nicht eingestellen Pfade", "Sicherungkopie", "nächsen", "Beim nächsten
+  Start anzeigen" bound to a checkbox named "disable".
+- Symbols used as button texts ("+", "x", "-", "↑", "↓", "⁂", "T",
+  "[...]") need tooltips with real text in the new UI (accessibility); the
+  old app has tooltips for most of them.
+- Technical names inside texts ("Youtube", "AutoUploader", "C#",
+  "Assemblies") change with the port ("YouTube", "Kotlin", "JARs").
+
+### 2.2 Proposed key scheme
+
+`<area>.<view or feature>.<element>[.<variant>]`, lowerCamelCase segments,
+ASCII only; German in the base bundle `messages.properties` (UTF-8).
+
+| Area | Use | Examples |
+|---|---|---|
+| `view.<view>` | texts of one FXML view or component; `<view>` from 02-ui.md names | `view.main.tab.queue`, `view.templates.publish.addTime`, `view.uploadItem.action.pause`, `view.videoDetails.title.counter` |
+| `dialog.<feature>` | confirmations and message boxes (title + text) | `dialog.queue.clear.title`, `dialog.queue.clear.text` |
+| `status.<feature>` | state texts shown for core states | `status.job.paused`, `status.job.retryIn` (with a duration argument), `status.autoUploader.running` |
+| `error.<code>` | core error codes translated by the UI (spec/12: core returns keys) | `error.youtube.quotaExceeded`, `error.auth.required`, `error.template.unclosedBlock` |
+| `notification.desktop.<event>.title/.text` | tray texts | `notification.desktop.found.title` |
+| `mail.<event>.subject/.body.*` | mail texts (sent through a port, ADD 7) | `mail.failed.subject` |
+| `enum.<type>.<value>` | display names of enums | `enum.privacy.unlisted`, `enum.searchOrder.sizeDesc`, `enum.endAction.shutdown` |
+| `format.<kind>` | patterns that cannot come from java.time/NumberFormat alone | `format.speed`, `format.remaining` |
+| `script.<item>` | descriptions of built-in functions and constants shown in the editor (spec/12: API names stay English) | `script.function.findNumber.description`, `script.constant.fileext.description` |
+| `common.<word>` | generic buttons | `common.ok`, `common.cancel`, `common.save` |
+| `app.<item>` | app name, window title with version, help menu link labels | `app.title` |
+
+The keys in 08a are mechanical (`view` area omitted, old control names)
+and are mapped to this scheme when each view is built; the tests of
+spec/12 then enforce completeness.
+
+### 2.3 Texts outside the inventory
+
+| Text | Where | Handling proposal |
+|---|---|---|
+| mail bodies (4 HTML templates) | STFU.Lib.MailSender/Generator/*.cs, quoted in 07 section 1.4 | one HTML template per event with `mail.<event>.body.*` keys for the sentences; values escaped (SC15) |
+| browser page after sign-in: "Die Anmeldung wurde durchgeführt, du kannst diesen Browser-Tab nun schließen." | STFU.Lib.GUI/Tools/HttpServer.cs:38 | key `view.signIn.browserDone` (served by the OAuth receiver; the library's receiver page must be customizable, verify in A9) |
+| help text "Verwendbare Variablen" | AU Forms/TemplateForm.resx (globalVarsFctb.Text) | `script.constant.*` keys; fix the fileext example (SC9) |
+| German doc comments of the standard functions shown read-only in W6 | Programming/StandardFunctions.cs | `script.function.*` keys |
+| default header comments of the preparation, cleanup and assembly scripts | Templates/Template.cs | new default script texts for Kotlin, from keys, inserted when a template is created (user content afterwards) |
+| release notes | AU ReleaseNotes.rtf (cumulative, German) | a separate localized resource per release, not a bundle key (format: A9) |
+| fallback category and language names (14 + 80, German) | Youtube.Services/YoutubeCategoryService.cs, YoutubeLanguageService.cs | data from YouTube in the UI language (`hl`); fallback list only if still needed (A9) |
+| window title "Strohis Toolset Für Uploads - AutoUploader v{0} [BETA]" | MainForm | `app.title` with version argument |
+| help menu URLs (forum threads, Discord, Twitter, privacy policy, tutorial playlist, download page) | MainForm.cs:937-969, :1094, :1322 | URLs in configuration, labels as keys; which links stay is the owner's call (Twitter link at least goes) |
+| Updater helper messages | STFU.Executable.Updater | in 08a (W14), final form per A9 |
