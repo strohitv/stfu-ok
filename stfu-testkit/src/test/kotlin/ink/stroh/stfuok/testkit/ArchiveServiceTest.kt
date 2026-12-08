@@ -1,0 +1,268 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.ArchiveEntryId
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ResumeData
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.AddToArchive
+import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.ArchivePort
+import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class ArchiveServiceTest {
+
+    private val caller = CallerContext.LOCAL_DESKTOP
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val service = ArchiveService(queue, archive, events, clock)
+
+    /** SC7: a successful upload is archived right when it finishes, not when the app closes. */
+    @Test
+    fun aSuccessfulEntryMovesFromTheQueueToTheArchive() {
+        val entry = queued("/videos/clip.mp4", JobState.SUCCESSFUL)
+
+        val archived = service.archiveSuccessful(entry.id).orFail()
+
+        assertEquals(ArchiveEntryView(archived.id, TestAccounts.B.id, "/videos/clip.mp4", TemplateId(2), clock.instant()), archived)
+        assertNull(queue.find(entry.id))
+        assertEquals(listOf(archived.id), archive.query(null, PageRequest(0, 10)).items.map { it.id })
+    }
+
+    /** The old app never archived failed, canceled or removed jobs (SC7). */
+    @Test
+    fun anEntryThatIsNotSuccessfulIsNotArchived() {
+        for (state in JobState.entries - JobState.SUCCESSFUL) {
+            val entry = queued("/videos/$state.mp4", state)
+
+            val result = service.archiveSuccessful(entry.id)
+
+            assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("ARCHIVE", "$state"))), result)
+            assertEquals(entry, queue.find(entry.id))
+        }
+        assertEquals(0, archive.query(null, PageRequest(0, 10)).total)
+    }
+
+    @Test
+    fun archivingAnUnknownQueueEntryIsNotFound() {
+        val result = service.archiveSuccessful(QueueEntryId(99))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun archivingAnnouncesTheEntryLeavingTheQueueAndEnteringTheArchive() {
+        val entry = queued("/videos/clip.mp4", JobState.SUCCESSFUL)
+        val received = subscribe()
+
+        val archived = service.archiveSuccessful(entry.id).orFail()
+
+        assertEquals(
+            listOf(
+                "QUEUE_ENTRY_REMOVED queueEntry:${entry.id.value} account-b",
+                "ARCHIVE_ENTRY_ADDED archiveEntry:${archived.id.value} account-b {videoFile=/videos/clip.mp4}",
+            ),
+            received.map { if (it.type == EventType.QUEUE_ENTRY_REMOVED) "${it.type} ${it.entityId} ${it.accountId?.value}" else "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    @Test
+    fun theArchiveCanBeListedForOneAccountInPages() {
+        val archived = (1..3).map { service.archiveSuccessful(queued("/videos/b$it.mp4", JobState.SUCCESSFUL).id).orFail() }
+        service.archiveSuccessful(queued("/videos/a.mp4", JobState.SUCCESSFUL, TestAccounts.A.id).id).orFail()
+
+        val page = service.list(caller, ArchiveQuery(TestAccounts.B.id, PageRequest(1, 1))).orFail()
+
+        assertEquals(listOf(archived[1]), page.items)
+        assertEquals(3, page.total)
+    }
+
+    @Test
+    fun anArchivePageOutsideTheLimitsIsRejected() {
+        for (page in listOf(PageRequest(-1, 10), PageRequest(0, 0), PageRequest(0, 501))) {
+            val result = service.list(caller, ArchiveQuery(page = page))
+
+            assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_PAGE, listOf("${page.offset}", "${page.limit}"))), result)
+        }
+    }
+
+    @Test
+    fun aDeletedEntryLeavesTheArchive() {
+        val deleted = service.archiveSuccessful(queued("/videos/1.mp4", JobState.SUCCESSFUL).id).orFail()
+        val kept = service.archiveSuccessful(queued("/videos/2.mp4", JobState.SUCCESSFUL).id).orFail()
+
+        service.delete(caller, DeleteArchiveEntry(deleted.id)).orFail()
+
+        assertEquals(listOf(kept), service.list(caller, ArchiveQuery()).orFail().items)
+    }
+
+    @Test
+    fun deletingAnUnknownArchiveEntryIsNotFound() {
+        val result = service.delete(caller, DeleteArchiveEntry(ArchiveEntryId(99)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun deletingAnnouncesTheRemovedArchiveEntry() {
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val received = subscribe()
+
+        service.delete(caller, DeleteArchiveEntry(archived.id)).orFail()
+
+        assertEquals(
+            listOf("ARCHIVE_ENTRY_REMOVED archiveEntry:${archived.id.value} account-b {videoFile=/videos/clip.mp4}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    @Test
+    fun anEntryMovedBackIsQueuedAgainFromTheStart() {
+        queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/other.mp4"))
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+
+        val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(QueueEntry(TestAccounts.B.id, TemplateId(2), "/videos/clip.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+        assertEquals(listOf("/videos/other.mp4", "/videos/clip.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
+    }
+
+    @Test
+    fun movingBackAPathThatIsQueuedAlreadyReturnsTheQueuedEntryAndLeavesTheArchive() {
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val alreadyQueued = queued("/videos/clip.mp4", JobState.PAUSED)
+
+        val result = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(alreadyQueued.id, result.id)
+        assertEquals(1, queue.query(QueueFilter(), PageRequest(0, 10)).total)
+        assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
+    }
+
+    @Test
+    fun movingBackAnUnknownArchiveEntryIsNotFound() {
+        val result = service.moveBack(caller, MoveBackToQueue(ArchiveEntryId(99)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun movingBackAnnouncesTheEntryLeavingTheArchiveAndEnteringTheQueue() {
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val received = subscribe()
+
+        val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(
+            listOf(
+                "ARCHIVE_ENTRY_REMOVED archiveEntry:${archived.id.value} account-b",
+                "QUEUE_ENTRY_ADDED queueEntry:${requeued.id.value} account-b",
+            ),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value}" },
+        )
+    }
+
+    @Test
+    fun filesAddedByHandEnterTheArchiveWithoutTemplateForTheGivenAccount() {
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/2.mp4"))).orFail()
+
+        assertEquals(
+            listOf(
+                ArchiveEntryView(added[0].id, TestAccounts.A.id, "/videos/1.mp4", null, clock.instant()),
+                ArchiveEntryView(added[1].id, TestAccounts.A.id, "/videos/2.mp4", null, clock.instant()),
+            ),
+            service.list(caller, ArchiveQuery()).orFail().items,
+        )
+        assertEquals(service.list(caller, ArchiveQuery()).orFail().items, added)
+    }
+
+    /** The old app created duplicates here (DEC Q24b). */
+    @Test
+    fun aFileThatIsArchivedAlreadyIsNotAddedAgain() {
+        service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail()
+
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/2.mp4"))).orFail()
+
+        assertEquals(listOf("/videos/2.mp4"), added.map { it.videoFile })
+        assertEquals(listOf("/videos/1.mp4", "/videos/2.mp4"), service.list(caller, ArchiveQuery()).orFail().items.map { it.videoFile })
+    }
+
+    @Test
+    fun aFileListedTwiceIsAddedOnce() {
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/1.mp4"))).orFail()
+
+        assertEquals(listOf("/videos/1.mp4"), added.map { it.videoFile })
+        assertEquals(1, service.list(caller, ArchiveQuery()).orFail().total)
+    }
+
+    @Test
+    fun addingByHandAnnouncesEachNewArchiveEntry() {
+        val received = subscribe()
+
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/2.mp4"))).orFail()
+
+        assertEquals(
+            added.map { "ARCHIVE_ENTRY_ADDED archiveEntry:${it.id.value} account-a {videoFile=${it.videoFile}}" },
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    /** A manual entry has no template; queued again it gets none, so the empty default template applies (DEC Q24c, QL13). */
+    @Test
+    fun aFileAddedByHandIsQueuedWithoutTemplateWhenMovedBack() {
+        val manual = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
+
+        val requeued = service.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
+
+        assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+    }
+
+    @Test
+    fun aReaderMayListTheArchiveButNotChangeIt() {
+        val port = PermissionEnforcement.protect(ArchivePort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val archived = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
+        val denied = UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE")))
+
+        assertEquals(1, port.list(reader, ArchiveQuery()).orFail().total)
+        assertEquals(denied, port.add(reader, AddToArchive(TestAccounts.A.id, listOf("/videos/2.mp4"))))
+        assertEquals(denied, port.delete(reader, DeleteArchiveEntry(archived.id)))
+        assertEquals(denied, port.moveBack(reader, MoveBackToQueue(archived.id)))
+    }
+
+    private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
+        val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
+        val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
+        return queue.update(added.copy(state = state, resumeData = resumeData))!!
+    }
+
+    private fun subscribe(): List<Event> {
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+        return received
+    }
+}

@@ -2,7 +2,10 @@ package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
+import ink.stroh.stfuok.core.port.inbound.ArchivePort
+import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.Enqueue
@@ -50,6 +53,9 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var queues: ObjectProvider<QueuePort>
 
+    @Autowired
+    lateinit var archives: ObjectProvider<ArchivePort>
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -67,6 +73,15 @@ class HeadlessStartupIT {
         val added = port.enqueue(caller, Enqueue("/videos/queued-in-context.mp4", FakeOutboundAdapters.TEMPLATE_OF_A.id)).orFail()
 
         assertTrue(added in port.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun theArchiveCanBeUsedInTheContext() {
+        val port = assertNotNull(archives.ifAvailable, "no ArchivePort in the application context")
+
+        val added = port.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/archived-in-context.mp4"))).orFail()
+
+        assertTrue(added.single() in port.list(caller, ArchiveQuery()).orFail().items)
     }
 
     @Test

@@ -11,3 +11,6 @@ value class WatchPathId(val value: Long)
 
 @JvmInline
 value class QueueEntryId(val value: Long)
+
+@JvmInline
+value class ArchiveEntryId(val value: Long)

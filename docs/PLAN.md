@@ -116,9 +116,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
   - [x] explicit commands: pause, continue, cancel, retry, skip (plus unskip, reset, remove, DEC Q22c)
 
-- [ ] **C3b Archive** (split from C3, DEC Q22h)
+- [x] **C3b Archive** (split from C3, DEC Q22h)
   Depends: C3a | Read: ADD section 3, analysis/04, analysis/05, DEC | Gate: test list
-  - [ ] archive of registered jobs with its operations (delete, move back to queue)
+  - [x] archive of registered jobs with its operations (delete, move back to queue)
+  - [x] successful entries archived when they finish (SC7)
+  - [x] adding files to the archive by hand (DEC Q23, Q24)
 
 - [ ] **C4 Templates and template selection**
   Depends: C1 | Read: ADD section 4, analysis/05, DEC | Gate: test list
@@ -131,6 +133,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] one scan routine, initial scan, debouncing, readiness and stability check, filters, hidden and recursive search, search orders
   - [ ] ignore rules (underscore prefix, ignore path, not-to-upload list)
   - [ ] duplicate protection by path against queue and archive
+  - [ ] mark all videos of a directory as uploaded (old W8, DEC Q24f)
 
 - [ ] **C6 Directory modes and safety rescan**
   Depends: C5 | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list

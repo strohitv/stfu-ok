@@ -1,0 +1,91 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import org.junit.jupiter.api.Test
+import java.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Contract every [ArchiveRepository] implementation must fulfil (the fake and the real adapters). */
+abstract class ArchiveRepositoryContract {
+
+    protected abstract fun createRepository(): ArchiveRepository
+
+    private val accountA = TestAccounts.A.id
+    private val accountB = TestAccounts.B.id
+
+    @Test
+    fun anAddedEntryGetsItsOwnIdAndIsFoundByIt() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountA, "/videos/2.mp4", templateId = null))
+
+        assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id), repository.find(first.id))
+        assertEquals(entry(accountA, "/videos/2.mp4", templateId = null).copy(id = second.id), repository.find(second.id))
+        assertEquals(2, setOf(first.id, second.id).size)
+    }
+
+    @Test
+    fun aRemovedEntryIsGoneAndTheOthersStay() {
+        val repository = createRepository()
+        val removed = repository.add(entry(accountA, "/videos/1.mp4"))
+        val kept = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        repository.remove(removed.id)
+
+        assertNull(repository.find(removed.id))
+        assertEquals(kept, repository.find(kept.id))
+    }
+
+    @Test
+    fun anEntryIsFoundByItsExactVideoFile() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/1.mp4"))
+        val wanted = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        assertEquals(wanted, repository.findByVideoFile("/videos/2.mp4"))
+        assertNull(repository.findByVideoFile("/videos/3.mp4"))
+    }
+
+    @Test
+    fun withoutAccountAllEntriesAreReturnedInArchiveOrder() {
+        val repository = createRepository()
+        listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4").forEach { repository.add(entry(accountA, it)) }
+
+        val page = repository.query(null, PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/z.mp4", "/videos/a.mp4", "/videos/m.mp4"), page.items.map { it.videoFile })
+        assertEquals(3, page.total)
+    }
+
+    @Test
+    fun theArchiveCanBeFilteredByAccount() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/a1.mp4"))
+        repository.add(entry(accountB, "/videos/b1.mp4"))
+        repository.add(entry(accountA, "/videos/a2.mp4"))
+
+        val page = repository.query(accountA, PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/a1.mp4", "/videos/a2.mp4"), page.items.map { it.videoFile })
+        assertEquals(2, page.total)
+    }
+
+    @Test
+    fun aPageHoldsPartOfTheMatchesAndCountsAllOfThem() {
+        val repository = createRepository()
+        (1..5).forEach { repository.add(entry(accountA, "/videos/$it.mp4")) }
+
+        val page = repository.query(null, PageRequest(offset = 1, limit = 2))
+
+        assertEquals(listOf("/videos/2.mp4", "/videos/3.mp4"), page.items.map { it.videoFile })
+        assertEquals(5, page.total)
+    }
+
+    private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
+        ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
+}

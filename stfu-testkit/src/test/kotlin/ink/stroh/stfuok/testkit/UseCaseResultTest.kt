@@ -36,6 +36,7 @@ class UseCaseResultTest {
                 "VERSION_CONFLICT CONFLICT error.versionConflict",
                 "COMMAND_NOT_ALLOWED INVALID_INPUT error.commandNotAllowed",
                 "INVALID_PAGE INVALID_INPUT error.invalidPage",
+                "ARCHIVE_ENTRY_NOT_FOUND NOT_FOUND error.archiveEntryNotFound",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
