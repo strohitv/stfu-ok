@@ -97,11 +97,11 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase C: Core (fakes only, no real I/O)
 
-- [ ] **C1 Account model and single-account policy**
+- [x] **C1 Account model and single-account policy**
   Depends: B3 | Read: spec/06-accounts.md
-  - [ ] Account with identifier, single-account policy in exactly one component
-  - [ ] templates and queue entries carry the account identifier
-  - [ ] test fixtures with TWO fake accounts
+  - [x] Account with identifier, single-account policy in exactly one component
+  - [x] templates and queue entries carry the account identifier
+  - [x] test fixtures with TWO fake accounts
 
 - [ ] **C2 Results, errors, events, caller context**
   Depends: B3 | Read: spec/09 (rules 2-4, 6, 8, 9), spec/10 (rules 5, 9)

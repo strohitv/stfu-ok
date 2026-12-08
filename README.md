@@ -123,7 +123,7 @@ Root package `ink.stroh.stfuok`.
 
 | Package | Module | Content |
 |---|---|---|
-| `core.domain` | stfu-core | domain types (for example `WatchPath`, ids) |
+| `core.domain` | stfu-core | domain types (for example `Account`, `SingleAccountPolicy`, `Template`, `QueueEntry`, `WatchPath`, ids) |
 | `core.application` | stfu-core | use cases implementing the inbound ports (for example `WatchPathService`) |
 | `core.port.inbound` | stfu-core | inbound ports and their transfer types (for example `WatchPathPort`, `WatchPathView`) |
 | `core.port.outbound` | stfu-core | outbound ports (for example `WatchPathRepository`) |
@@ -165,6 +165,20 @@ Conventions the rules rely on: UI controllers end in `Controller`; the
 YouTube adapter lives in a package named `youtube`. Limits: secrets passed
 directly to a log call are not detected; the account rule is a name
 heuristic.
+
+## Accounts
+
+An account is one Google identity (DEC Q2), `Account` with its `AccountId`;
+not an application user. Templates belong to exactly one account; a queue
+entry takes the account of its template when it is created
+(`QueueEntry.forTemplate`) and keeps it. The account is always passed
+explicitly (architecture rule: no static holder of the current account).
+
+Single-account restriction: enforced only in `SingleAccountPolicy`
+(`core.domain`): the first account may connect, the connected one may
+re-authorize, a second one is rejected. To lift it, change `mayConnect`
+there; schema, ports and adapters stay multi-account. Tests use the two fake
+accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 
 ## Run modes
 

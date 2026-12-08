@@ -1,11 +1,11 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
-import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
+import ink.stroh.stfuok.testkit.TestAccounts
 import org.junit.jupiter.api.BeforeAll
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
@@ -38,18 +38,18 @@ class HeadlessStartupIT {
         assertTrue(GraphicsEnvironment.isHeadless())
         val port = assertNotNull(watchPaths.ifAvailable, "no WatchPathPort in the application context")
 
-        val added = port.add(AddWatchPath(AccountId("account-a"), "/videos", TemplateId(1)))
+        val added = port.add(AddWatchPath(TestAccounts.A.id, "/videos", TemplateId(1)))
 
-        assertEquals(listOf(added), port.list(AccountId("account-a")))
+        assertEquals(listOf(added), port.list(TestAccounts.A.id))
     }
 
     @Test
     fun headlessTestClientDrivesTheUseCasesWithoutUi() {
         val client = HeadlessTestClient(watchPaths.getObject())
 
-        client.addWatchDirectory("account-b", "/videos/first", 1)
-        client.addWatchDirectory("account-b", "/videos/second", 2)
+        client.addWatchDirectory(TestAccounts.B.id.value, "/videos/first", 1)
+        client.addWatchDirectory(TestAccounts.B.id.value, "/videos/second", 2)
 
-        assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories("account-b"))
+        assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories(TestAccounts.B.id.value))
     }
 }
