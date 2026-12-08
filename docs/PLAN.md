@@ -7,7 +7,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase A: Analysis (no application code; output goes to docs/analysis/)
 
-- [ ] **A1 Features, classes, dependencies, design PDF**
+- [x] **A1 Features, classes, dependencies, design PDF**
   Depends: none | Read: LF, spec/02-context.md, spec/03-goal.md
   - [x] analysis/01-features.md: verify LF section 1, inventory of features, classes, external dependencies
   - [x] read legacy-csharp/STFU-Design.pdf and note what it adds
