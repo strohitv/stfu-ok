@@ -1,0 +1,44 @@
+package ink.stroh.stfuok.startup
+
+import ink.stroh.stfuok.FakeOutboundAdapters
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.AddWatchPath
+import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import org.junit.jupiter.api.BeforeAll
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import java.awt.GraphicsEnvironment
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** The full application context starts without a display, with fake outbound adapters, and use cases work (spec/10 rule 2). */
+@SpringBootTest
+@Import(FakeOutboundAdapters::class)
+class HeadlessStartupIT {
+
+    companion object {
+        @JvmStatic
+        @BeforeAll
+        fun runWithoutDisplay() {
+            System.setProperty("java.awt.headless", "true")
+        }
+    }
+
+    @Autowired
+    lateinit var watchPaths: ObjectProvider<WatchPathPort>
+
+    @Test
+    fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
+        assertTrue(GraphicsEnvironment.isHeadless())
+        val port = assertNotNull(watchPaths.ifAvailable, "no WatchPathPort in the application context")
+
+        val added = port.add(AddWatchPath(AccountId("account-a"), "/videos", TemplateId(1)))
+
+        assertEquals(listOf(added), port.list(AccountId("account-a")))
+    }
+}

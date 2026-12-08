@@ -92,7 +92,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **B5 Headless startup and test adapter**
   Depends: B2 | Read: spec/09 (rule 14), spec/10 (rule 2)
-  - [ ] display-less startup test (java.awt.headless=true, fake outbound adapters)
+  - [x] display-less startup test (java.awt.headless=true, fake outbound adapters)
   - [ ] test-only headless inbound adapter that drives use cases and follows events
 
 ## Phase C: Core (fakes only, no real I/O)
