@@ -1,0 +1,35 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/**
+ * Contract every [FileSystemPort] implementation must fulfil. A real
+ * adapter builds the given tree on disk in a temporary directory; paths are
+ * given relative to [root].
+ */
+abstract class FileSystemPortContract {
+
+    /** Builds the tree and returns the port plus the root that the relative paths start from. */
+    protected abstract fun createFileSystem(tree: Tree): Pair<FileSystemPort, String>
+
+    /** Directories, files (with size) and hidden directories relative to the root, "/"-separated. */
+    data class Tree(
+        val directories: List<String> = emptyList(),
+        val files: Map<String, Long> = emptyMap(),
+        val hiddenDirectories: List<String> = emptyList(),
+        val unreadableDirectories: List<String> = emptyList(),
+    )
+
+    @Test
+    fun anExistingFileIsReportedWithNameAndSizeAndAMissingOneIsNot() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos"), files = mapOf("videos/clip.mp4" to 42)))
+
+        val entry = fs.stat("$root/videos/clip.mp4")
+
+        assertEquals(listOf<Any?>("clip.mp4", false, 42L), listOf(entry?.name, entry?.isDirectory, entry?.size))
+        assertNull(fs.stat("$root/videos/other.mp4"))
+    }
+}
