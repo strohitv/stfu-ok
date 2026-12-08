@@ -105,3 +105,5 @@ in legacy-csharp/ as a read-only reference.
   say so and tell me which command to run and what to expect.
 - Keep output short. Do not paste whole files or long logs. Read targeted
   parts of files. Final report: at most 25 lines.
+- Before the first Maven command of a session, check that "mvn -v" reports
+  Java 25. If not, stop and tell me.

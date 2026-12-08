@@ -8,7 +8,7 @@
 - Safety rescan during native directory monitoring is part of version 1.
 - Remote script editing is not designed now.
 - The CLI will later offer as much as possible, only via the inbound ports.
-- Commit format: <emoji> <type>: <title> plus optional body.
+- Commit format: <type>: <emoji> <title> plus optional body (details in CLAUDE.md).
 - Maven coordinates and root package come from the generated skeleton: groupId ink.stroh, artifactId stfu-ok, package ink.stroh.stfuok.
 - Target JDK: Java 25 (LTS). The Foreign Function & Memory API is final there.
 
