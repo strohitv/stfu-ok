@@ -1,0 +1,38 @@
+package ink.stroh.stfuok.architecture
+
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import com.tngtech.archunit.core.importer.ImportOption
+import kotlin.test.Test
+
+/** Applies the architecture rules to the production classes of all modules. */
+class ArchitectureTest {
+
+    private val root = "ink.stroh.stfuok"
+    private val production = ClassFileImporter()
+        .withImportOption(ImportOption.DoNotIncludeTests())
+        .importPackages(root)
+
+    @Test
+    fun coreIsFreeOfFrameworks() = ArchitectureRules.coreIsFreeOfFrameworks(root).check(production)
+
+    @Test
+    fun controllersUseOnlyInboundPortsAndViewModels() =
+        ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root).check(production)
+
+    @Test
+    fun noUiTypesInPortsAndCore() = ArchitectureRules.noUiTypesInPortsAndCore(root).check(production)
+
+    @Test
+    fun noConsoleInPortsAndCore() = ArchitectureRules.noConsoleInPortsAndCore(root).check(production)
+
+    @Test
+    fun youTubeTypesOnlyInTheYouTubeAdapter() =
+        ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root).check(production)
+
+    @Test
+    fun noStaticHolderOfTheCurrentAccount() =
+        ArchitectureRules.noStaticHolderOfTheCurrentAccount(root).check(production)
+
+    @Test
+    fun noSecretsInToString() = ArchitectureRules.noSecretsInToString(root).check(production)
+}

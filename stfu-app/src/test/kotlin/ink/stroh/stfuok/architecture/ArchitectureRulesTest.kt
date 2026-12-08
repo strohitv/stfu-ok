@@ -1,0 +1,99 @@
+package ink.stroh.stfuok.architecture
+
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import com.tngtech.archunit.lang.ArchRule
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/** Proves that each architecture rule reports the violating fixtures and only those. */
+class ArchitectureRulesTest {
+
+    private val root = "ink.stroh.stfuok.architecture.fixture"
+    private val fixtures = ClassFileImporter().importPackages(root)
+
+    private fun reported(rule: ArchRule): String =
+        rule.evaluate(fixtures).failureReport.details.joinToString("\n")
+
+    private fun assertReported(rule: ArchRule, vararg classNames: String) {
+        val report = reported(rule)
+        classNames.forEach { assertTrue("$root.$it" in report, "$it not reported in:\n$report") }
+    }
+
+    private fun assertNotReported(rule: ArchRule, vararg classNames: String) {
+        val report = reported(rule)
+        classNames.forEach { assertTrue("$root.$it" !in report, "$it wrongly reported in:\n$report") }
+    }
+
+    @Test
+    fun coreRuleReportsFrameworkTypesInTheCore() {
+        val rule = ArchitectureRules.coreIsFreeOfFrameworks(root)
+        assertReported(rule, "core.domain.CoreUsingSpring", "core.domain.CoreUsingJdbc", "core.domain.CoreUsingWatchService")
+        assertNotReported(rule, "core.domain.CompliantCoreClass")
+    }
+
+    @Test
+    fun controllerRuleReportsControllersThatBypassTheInboundPorts() {
+        val rule = ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root)
+        assertReported(
+            rule,
+            "ui.ServiceCallingController",
+            "ui.OutboundPortController",
+            "ui.OutboundAdapterController",
+            "ui.DomainInternalsController",
+            "ui.JdbcController",
+        )
+        assertNotReported(rule, "ui.CompliantController")
+    }
+
+    @Test
+    fun uiTypeRuleReportsSwingAndAwtTypesInPorts() {
+        val rule = ArchitectureRules.noUiTypesInPortsAndCore(root)
+        assertReported(rule, "core.port.inbound.SwingPort", "core.port.inbound.AwtView")
+        assertNotReported(rule, "core.port.inbound.FixturePort", "core.port.inbound.FixtureView")
+    }
+
+    @Test
+    fun consoleRuleReportsStandardStreamsAndConsoleTypesInTheCore() {
+        val rule = ArchitectureRules.noConsoleInPortsAndCore(root)
+        assertReported(
+            rule,
+            "core.application.PrintingUseCase",
+            "core.application.ErrorWritingUseCase",
+            "core.application.ReadingUseCase",
+            "core.application.ConsoleUsingUseCase",
+        )
+        assertNotReported(rule, "core.application.FixtureService")
+    }
+
+    @Test
+    fun youTubeRuleReportsLibraryTypesOutsideTheYouTubeAdapter() {
+        val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, "ink.stroh.stfuok.architecture.fakelib.youtube..")
+        assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
+        assertNotReported(rule, "adapter.youtube.YouTubeUploadAdapter")
+    }
+
+    @Test
+    fun accountHolderRuleReportsStaticFieldsThatHoldAnAccount() {
+        val rule = ArchitectureRules.noStaticHolderOfTheCurrentAccount(root)
+        assertReported(
+            rule,
+            "session.CurrentAccount.value",
+            "session.ActiveSession.user",
+            "session.SessionStateKt.currentAccountId",
+        )
+        assertNotReported(
+            rule,
+            "session.CompliantAccountsKt.ACCOUNT_KEY",
+            "session.FixtureAccount.NONE",
+            "session.AccountRules.INSTANCE",
+            "session.AccountSelection.selected",
+        )
+    }
+
+    @Test
+    fun secretRuleReportsToStringMethodsThatPrintSecrets() {
+        val rule = ArchitectureRules.noSecretsInToString(root)
+        assertReported(rule, "auth.SignInResult.toString", "auth.ClientConfig.toString", "auth.AccessToken.toString")
+        assertNotReported(rule, "auth.SignInRequest.toString", "auth.UploadInfo.toString")
+    }
+}

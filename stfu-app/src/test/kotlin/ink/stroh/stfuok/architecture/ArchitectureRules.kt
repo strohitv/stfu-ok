@@ -1,0 +1,188 @@
+package ink.stroh.stfuok.architecture
+
+import com.tngtech.archunit.base.DescribedPredicate
+import com.tngtech.archunit.base.DescribedPredicate.not
+import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
+import com.tngtech.archunit.core.domain.JavaField
+import com.tngtech.archunit.core.domain.JavaFieldAccess
+import com.tngtech.archunit.core.domain.JavaMethod
+import com.tngtech.archunit.core.domain.JavaModifier
+import com.tngtech.archunit.core.domain.PackageMatcher
+import com.tngtech.archunit.lang.ArchCondition
+import com.tngtech.archunit.lang.ArchRule
+import com.tngtech.archunit.lang.ConditionEvents
+import com.tngtech.archunit.lang.SimpleConditionEvent
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
+import java.io.Console
+import java.nio.file.WatchEvent
+import java.nio.file.WatchKey
+import java.nio.file.WatchService
+import java.nio.file.Watchable
+
+/**
+ * The architecture rules, parameterized by the root package so that
+ * ArchitectureRulesTest can prove each rule against fixtures.
+ */
+object ArchitectureRules {
+
+    /** JDK parts that are adapter technology: UI (AWT), JDBC, directory watching. */
+    private val jdkAdapterTechnology: DescribedPredicate<JavaClass> =
+        resideInAnyPackage("java.awt..", "java.sql..")
+            .or(belongToAnyOf(WatchService::class.java, WatchKey::class.java, WatchEvent::class.java, Watchable::class.java))
+            .`as`("JDK adapter technology (AWT, JDBC, directory watching)")
+
+    /**
+     * The core (domain, use cases, ports) uses only itself, the JDK and the
+     * Kotlin standard library, without the JDK parts that belong to adapters.
+     * Everything else (Spring, JavaFX, Swing, YouTube, JDBC, file watching,
+     * credential, console and scripting libraries) is forbidden.
+     */
+    fun coreIsFreeOfFrameworks(root: String): ArchRule =
+        classes().that().resideInAPackage("$root.core..")
+            .should().onlyDependOnClassesThat(
+                resideInAnyPackage("$root.core..", "java..", "kotlin..", "org.jetbrains.annotations..")
+                    .and(not(resideInAnyPackage("kotlin.script..")))
+                    .and(not(jdkAdapterTechnology))
+                    .`as`("the core itself, the JDK or the Kotlin standard library (no frameworks, no adapter technology)"),
+            )
+
+    /**
+     * UI controllers (classes named *Controller outside the core) only use
+     * inbound ports with the domain types those ports expose, view models and
+     * UI classes. They never use use case implementations, outbound ports,
+     * outbound adapters, domain internals or persistence classes. No
+     * controller exists yet, so an empty set of controllers is allowed.
+     */
+    fun controllersUseOnlyInboundPortsAndViewModels(root: String): ArchRule =
+        noClasses().that().haveSimpleNameEndingWith("Controller")
+            .and().resideOutsideOfPackage("$root.core..")
+            .should().dependOnClassesThat(
+                resideInAnyPackage("$root.core.application..", "$root.core.port.outbound..")
+                    .or(implementAnOutboundPort(root))
+                    .or(domainInternals(root))
+                    .or(persistence)
+                    .`as`("use case implementations, outbound ports or adapters, domain internals or persistence classes"),
+            )
+            .allowEmptyShould(true)
+
+    private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
+        "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
+    )
+
+    private fun implementAnOutboundPort(root: String): DescribedPredicate<JavaClass> {
+        val outboundPorts = PackageMatcher.of("$root.core.port.outbound..")
+        return DescribedPredicate.describe("implement an outbound port") { type ->
+            type.allRawInterfaces.any { outboundPorts.matches(it.packageName) }
+        }
+    }
+
+    /** Domain classes that no inbound port class refers to. */
+    private fun domainInternals(root: String): DescribedPredicate<JavaClass> {
+        val domain = PackageMatcher.of("$root.core.domain..")
+        val inboundPorts = PackageMatcher.of("$root.core.port.inbound..")
+        return DescribedPredicate.describe("are domain internals") { type ->
+            domain.matches(type.packageName) &&
+                type.directDependenciesToSelf.none { inboundPorts.matches(it.originClass.packageName) }
+        }
+    }
+
+    /** Ports and the rest of the core use no JavaFX, Swing or AWT types (spec/09 rule 14). */
+    fun noUiTypesInPortsAndCore(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.core..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                "javafx..", "com.sun.javafx..", "java.awt..", "javax.swing..", "org.fxmisc..",
+            )
+
+    /**
+     * Ports and the rest of the core never use standard input, output or
+     * error, the console types of the JDK and of Kotlin, or terminal
+     * libraries (spec/10 rules 6 and 15).
+     */
+    fun noConsoleInPortsAndCore(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.core..")
+            .should().accessField(System::class.java, "in")
+            .orShould().accessField(System::class.java, "out")
+            .orShould().accessField(System::class.java, "err")
+            .orShould().dependOnClassesThat(consoleTypes)
+
+    private val consoleTypes: DescribedPredicate<JavaClass> =
+        belongToAnyOf(Console::class.java)
+            .or(JavaClass.Predicates.simpleName("ConsoleKt").and(resideInAnyPackage("kotlin.io")))
+            .or(
+                resideInAnyPackage(
+                    "org.jline..", "jline..", "com.googlecode.lanterna..", "picocli..",
+                    "com.github.ajalt..", "kotlinx.cli..", "org.fusesource.jansi..",
+                ),
+            )
+            .`as`("console or terminal types")
+
+    /** Package of the types of Google's YouTube client library. */
+    const val YOUTUBE_LIBRARY = "com.google.api.services.youtube.."
+
+    /**
+     * Types of the YouTube client library appear only in the YouTube adapter,
+     * that is in a package named youtube outside the core; ports, core and UI
+     * never see them (spec/04).
+     */
+    fun youTubeTypesOnlyInTheYouTubeAdapter(root: String, youTubeLibrary: String = YOUTUBE_LIBRARY): ArchRule =
+        noClasses().that().resideInAPackage("$root..")
+            .and().resideOutsideOfPackage("$root..youtube..")
+            .should().dependOnClassesThat().resideInAPackage(youTubeLibrary)
+
+    /**
+     * The current account is always passed explicitly, never kept in static
+     * state (spec/06). A field holds an account when it can change (not
+     * final, or an atomic reference or thread local) and its name, its
+     * owner or its type mentions "account". The name matters because a
+     * Kotlin value class such as AccountId erases to its underlying type.
+     * Constants and stateless singletons are fine.
+     */
+    fun noStaticHolderOfTheCurrentAccount(root: String): ArchRule =
+        noFields().that().areDeclaredInClassesThat().resideInAPackage("$root..")
+            .and(holdAnAccount)
+            .should().beStatic()
+            .allowEmptyShould(true)
+
+    private val holdAnAccount: DescribedPredicate<JavaField> =
+        DescribedPredicate.describe("hold an account") { field ->
+            val mutable = JavaModifier.FINAL !in field.modifiers ||
+                field.rawType.isAssignableTo(ThreadLocal::class.java) ||
+                field.rawType.packageName == "java.util.concurrent.atomic"
+            val names = listOf(field.name, field.owner.simpleName) + field.type.allInvolvedRawTypes.map { it.simpleName }
+            mutable && names.any { it.contains("account", ignoreCase = true) }
+        }
+
+    /**
+     * Secrets never reach a log through toString: no toString method reads a
+     * field or getter whose name suggests a secret, and the toString of a
+     * value class named like a secret (for example AccessToken) does not read
+     * its value. This catches Kotlin data classes, whose generated toString
+     * prints every property. It cannot see secrets passed to a log call
+     * directly; those need review and, later, a redacting secret type.
+     */
+    fun noSecretsInToString(root: String): ArchRule =
+        methods().that().haveName("toString")
+            .and().areDeclaredInClassesThat().resideInAPackage("$root..")
+            .should(notReadSecrets)
+
+    private val secretName = Regex("token|secret|password|passphrase|credential|apikey|resumehandle", RegexOption.IGNORE_CASE)
+
+    private val notReadSecrets = object : ArchCondition<JavaMethod>("not read secrets") {
+        override fun check(method: JavaMethod, events: ConditionEvents) {
+            val secretValueClass = method.owner.isAnnotatedWith("kotlin.jvm.JvmInline") &&
+                secretName.containsMatchIn(method.owner.simpleName)
+            method.fieldAccesses
+                .filter { it.accessType == JavaFieldAccess.AccessType.GET }
+                .filter { secretValueClass || secretName.containsMatchIn(it.target.name) }
+                .forEach { events.add(SimpleConditionEvent.violated(method, "${method.fullName} reads secret ${it.target.fullName} in ${it.sourceCodeLocation}")) }
+            method.methodCallsFromSelf
+                .filter { it.target.name.startsWith("get") && secretName.containsMatchIn(it.target.name) }
+                .forEach { events.add(SimpleConditionEvent.violated(method, "${method.fullName} calls secret getter ${it.target.fullName} in ${it.sourceCodeLocation}")) }
+        }
+    }
+}

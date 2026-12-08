@@ -24,6 +24,7 @@
     <properties>
         <java.version>25</java.version>
         <kotlin.version>2.5.0</kotlin.version>
+        <archunit.version>1.5.1</archunit.version>
     </properties>
 
     <dependencyManagement>
@@ -37,6 +38,11 @@
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-testkit</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

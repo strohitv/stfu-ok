@@ -5,9 +5,10 @@ with a template engine for user scripts and an AutoUploader that watches
 directories. The old C#/.NET source is kept locally as a read-only reference
 (`legacy-csharp/`, not in git).
 
-Status: walking skeleton (step B2 of [docs/PLAN.md](docs/PLAN.md)): one
-trivial use case (register and list watch directories) through an inbound
-port with an in-memory outbound adapter, and the run mode concept.
+Status: walking skeleton and architecture tests (steps B2 and B3 of
+[docs/PLAN.md](docs/PLAN.md)): one trivial use case (register and list watch
+directories) through an inbound port with an in-memory outbound adapter, the
+run mode concept, and ArchUnit rules that enforce the dependency rules.
 
 ## Requirements
 
@@ -123,6 +124,28 @@ Tests: unit and acceptance tests of the use cases live in
 `stfu-testkit/src/test` (they need the fakes; core cannot depend on the
 testkit without a module cycle). Every implementation of an outbound port
 extends the port's contract test base.
+
+## Architecture tests
+
+ArchUnit rules in `stfu-app/src/test/.../architecture` (stfu-app sees the
+production classes of every module). `ArchitectureTest` checks the
+production classes; `ArchitectureRulesTest` proves each rule against
+violating and compliant fixtures in `architecture/fixture`.
+
+| Rule | Enforces |
+|---|---|
+| core free of frameworks | `core..` uses only itself, `java..`, `kotlin..` (no `kotlin.script..`), `org.jetbrains.annotations..`; no AWT, JDBC or JDK directory watching |
+| controllers | classes named `*Controller` (outside core) never use `core.application`, outbound ports or their implementations, persistence classes, or domain classes that no inbound port exposes |
+| no UI types in ports and core | no JavaFX, Swing, AWT or RichTextFX types in `core..` |
+| no console in ports and core | no `System.in/out/err`, `java.io.Console`, Kotlin console functions or terminal libraries in `core..` |
+| YouTube types | `com.google.api.services.youtube..` only in packages named `youtube` |
+| no static account holder | no static field that can change and whose name, owner or type mentions "account" |
+| no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, resumehandle), nor the value of a value class named like one |
+
+Conventions the rules rely on: UI controllers end in `Controller`; the
+YouTube adapter lives in a package named `youtube`. Limits: secrets passed
+directly to a log call are not detected; the account rule is a name
+heuristic.
 
 ## Run modes
 
