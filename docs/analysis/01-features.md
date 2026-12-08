@@ -196,3 +196,40 @@ contains no architecture. What it adds beyond the source:
 Differences to the source: none found that change behavior. The PDF says
 the update check runs "on every application start", which matches
 MainForm.cs (UpdateForm is shown after loading).
+
+## 6. Command line, startup parameters, unattended modes
+
+| Executable | Arguments | Evidence |
+|---|---|---|
+| STFU.AutoUploader.exe | One optional flag `showreleasenotes`, matched case-insensitively at any position; any other argument is ignored silently. It opens the release notes window after start-up, like the saved setting ShowReleaseNotes does. | AutoUploader/Program.cs:30, MainForm.cs (bgwCreateUploaderRunWorkerCompleted) |
+| stfu-updater.exe | Two required positional arguments: (1) full path of the downloaded update zip, (2) full path of the app executable. No check: fewer arguments crash with IndexOutOfRangeException. It waits until no process runs from that executable path, extracts the zip, then starts the app with `showReleaseNotes`. | Executable.Updater/Program.cs:25, Executable.Updater/UpdateForm.cs, AutoUploader/Forms/UpdateForm.cs:98-104 |
+| STFU.StandardUploader.exe | None. | StandardUploader/Program.cs |
+
+So the LF statement "one startup argument" is correct for the main app; the
+second argument use is the internal Updater hand-off.
+
+Other start-up behavior (not arguments):
+- All paths are relative to the current working directory: ./settings/,
+  logs\, updaterlogs\, errors\, ReleaseNotes.rtf, stfu-updater.exe. Starting
+  the exe from another directory uses other data. (Windows backslashes in
+  some paths.)
+- log4net is configured from log4net-stfu.config in the working directory
+  (AssemblyInfo attribute).
+- Every first-chance exception is logged as an error, except 308 "resume
+  incomplete" responses, cancellations and exceptions from mscorlib
+  (Program.cs:23 and LogException).
+- ServicePointManager.DefaultConnectionLimit is raised to int.MaxValue.
+- Start sequence (background worker): load all ./settings files, reload the
+  playlists from YouTube when an account exists, assign templates without a
+  playlist-service account to the first one, reattach jobs to the account,
+  create uploader and AutoUploader. Then: delete a leftover
+  stfu-updater.exe, show release notes if asked, run the update check (if
+  the user installs an update the app closes), enable the UI.
+
+Unattended modes: none. There is no headless mode, no auto-start of the
+AutoUploader or the queue at launch, and no argument to start uploading.
+The user must press "Start!" / "Sofort starten!" or use "Zeiten festlegen
+und Autouploader starten". Start requires a connected account and at least
+one active path (MainForm.ConditionsForStartAreFullfilled). The only
+"unattended" parts are the end actions (close app or shut down after the
+queue is done) and waiting for watched programs.

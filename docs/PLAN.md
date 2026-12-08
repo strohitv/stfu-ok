@@ -11,7 +11,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: none | Read: LF, spec/02-context.md, spec/03-goal.md
   - [x] analysis/01-features.md: verify LF section 1, inventory of features, classes, external dependencies
   - [x] read legacy-csharp/STFU-Design.pdf and note what it adds
-  - [ ] command line arguments, startup parameters, unattended modes (verify the single argument found)
+  - [x] command line arguments, startup parameters, unattended modes (verify the single argument found)
   - [ ] TODO/FIXME comments and known problems in the code
 
 - [ ] **A2 UI inventory, StandardUploader, function-to-port table**
