@@ -15,6 +15,8 @@ import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 class TemplateSelector(private val templates: TemplateRepository, rules: PathRules) {
     private val selection = TemplateSelection(rules)
 
-    fun select(file: String, candidates: List<WatchPath>, fallbackAccount: AccountId): Template =
-        templates.find(selection.closest(file, candidates)!!.templateId)!!
+    fun select(file: String, candidates: List<WatchPath>, fallbackAccount: AccountId): Template {
+        val directory = selection.closest(file, candidates) ?: return Template.empty(fallbackAccount)
+        return templates.find(directory.templateId)!!
+    }
 }

@@ -23,4 +23,14 @@ class TemplateSelectorTest {
         assertEquals(templateOfB, selected)
         assertEquals(TestAccounts.B.id, selected.accountId)
     }
+
+    /** DEC QL13: the empty default template; it has no owner, so it takes the caller's fallback account (DEC Q28c). */
+    @Test
+    fun noMatchingDirectoryGivesTheEmptyTemplateForTheFallbackAccount() {
+        val directory = WatchPath.newWithDefaults(TestAccounts.B.id, "/videos", templateOfB.id)
+
+        val selected = selector.select("/elsewhere/clip.mp4", listOf(directory), fallbackAccount = TestAccounts.A.id)
+
+        assertEquals(Template.empty(TestAccounts.A.id), selected)
+    }
 }
