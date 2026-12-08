@@ -1,12 +1,14 @@
 # Progress
-Last session: 2026-12-08. Phase A done (tags step-A1 to step-A9).
-B1 (repository and build skeleton) is BLOCKED [!]: its dependency is "A9
-and its questions answered", and Q2-Q20 in docs/QUESTIONS.md are open.
-Q21 maps each question to the step that needs it (B1 itself needs only
-Q5, and only for the optional LICENSE item) and offers options: answer
-all, relax B1's dependency, or answer Q5 and start.
-Owner decisions recorded since A9: SC16 (b) if verifiable else (a), SC17
-(b), SC18 proposal, SC19 (b) in docs/SPEC-CHANGES.md.
-No branch was created for B1; nothing of B1 was started. No code, no
-tests yet; mvn -v not run yet (first Maven command comes in B1).
-Next: owner answers Q21 (and the questions it needs), then B1.
+Last session: 2026-12-08, step B1 done (tag step-B1), merged into main.
+Recorded the owner's Q2-Q20 answers in docs/DECISIONS.md first.
+Build: parent pom (Spring Boot 4.2.0 parent, Java 25, Kotlin 2.5.0) with
+modules stfu-core, stfu-testkit (both still empty) and stfu-app (main class,
+context test renamed StfuOkApplicationIT, run by Failsafe in mvn verify).
+devtools and empty metadata removed; .gitattributes; README with commands,
+versions checked on JDK 25 (spike in the scratchpad, not committed) and the
+native-access flags (--enable-native-access=ALL-UNNAMED for sqlite-jdbc and
+JavaFX). No LICENSE (DEC Q5).
+Last run: mvn clean verify green (0 unit tests, 1 IT).
+Findings for later: java-keyring found no backend on this Linux (E2),
+java.awt.Taskbar unsupported here (E11), JNA versions to align, Mockito to
+exclude (B4). Next step: B2 (walking skeleton, Gate: test list).
