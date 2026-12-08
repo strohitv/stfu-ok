@@ -1,54 +1,76 @@
 # Plan
 Legend: [ ] open, [x] done, [!] blocked (see docs/QUESTIONS.md).
 A step needs all its "Depends" steps done. "Read" lists the only files to read.
+Paths: spec/ = docs/spec/, analysis/ = docs/analysis/. LF = docs/analysis/00-legacy-findings.md.
+ADD = docs/V1-ADDENDUM.md (read only the section named in the step). DEC = docs/DECISIONS.md.
+Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase A: Analysis (no application code; output goes to docs/analysis/)
 
-- [ ] **A1 Features, classes, dependencies**
-  Depends: none | Read: spec/02-context.md, spec/03-goal.md
-  - [ ] docs/analysis/01-features.md: inventory of features, classes, external dependencies
-  - [ ] list command line arguments, startup parameters and unattended modes of the old app
-  - [ ] list TODO/FIXME comments and known problems in the code
+- [ ] **A1 Features, classes, dependencies, design PDF**
+  Depends: none | Read: LF, spec/02-context.md, spec/03-goal.md
+  - [ ] analysis/01-features.md: verify LF section 1, inventory of features, classes, external dependencies
+  - [ ] read legacy-csharp/STFU-Design.pdf and note what it adds
+  - [ ] command line arguments, startup parameters, unattended modes (verify the single argument found)
+  - [ ] TODO/FIXME comments and known problems in the code
 
-- [ ] **A2 UI inventory and function-to-port table**
-  Depends: A1 | Read: spec/04-technical-requirements.md
-  - [ ] docs/analysis/02-ui.md: every window, dialog and reusable UI part, each with a proposed FXML view or custom component
+- [ ] **A2 UI inventory, StandardUploader, function-to-port table**
+  Depends: A1 | Read: LF, spec/04-technical-requirements.md, ADD section 9
+  - [ ] analysis/02-ui.md: every window, dialog and reusable UI part of the AutoUploader, each with a proposed FXML view or custom component
+  - [ ] the StandardUploader windows and features in detail (what it does, how it differs from the AutoUploader)
   - [ ] table of every function the UI triggers and the inbound port that should serve it
 
-- [ ] **A3 YouTube operations and account handling of the old app**
-  Depends: A1 | Read: spec/05-youtube-api.md, spec/06-accounts.md
-  - [ ] docs/analysis/03-youtube-old.md: every API operation (endpoint, method, fields, scopes, retries, errors, quota tricks, workarounds) with the matching Google client library call and what the library does not cover
-  - [ ] authorization flow, token storage, expiry handling, how templates relate to the account
+- [ ] **A3 YouTube operations, accounts, playlists, Gmail**
+  Depends: A1 | Read: LF, spec/05-youtube-api.md, spec/06-accounts.md, ADD sections 6, 7
+  - [ ] analysis/03-youtube-old.md: every API operation (endpoint, method, fields, scopes, errors, quota tricks, workarounds) with the matching Google client library call and what the library does not cover
+  - [ ] authorization flow, local HTTP receiver, token storage, expiry handling, scopes used (YouTube and Gmail)
+  - [ ] playlists (list, add), categories and languages loading, thumbnail upload, video detail changes
 
-- [ ] **A4 Upload resume behavior of the old app**
-  Depends: A1 | Read: spec/05-youtube-api.md (Resuming section)
-  - [ ] docs/analysis/04-resume-old.md: what is stored and where, when it resumes (network failure, pause, restart), how changed files and expired sessions are detected, how duplicate videos are avoided, known problems
+- [ ] **A4 Upload pipeline, retry, quota, throttling, resume**
+  Depends: A1 | Read: LF, spec/05-youtube-api.md (Resuming), ADD section 5
+  - [ ] analysis/04-upload-pipeline-old.md: steps, job states, per-step retry, wait and quota logic, throttling (global or per job, parallel jobs?), editing after upload
+  - [ ] resume: what is stored and where (does the session address survive a restart?), restart rules, known problems
+  - [ ] exact rules for the quota wait and the retry constants
 
-- [ ] **A5 AutoUploader, template selection, taskbar of the old app**
-  Depends: A1 | Read: spec/07-autouploader.md, spec/08-taskbar.md
-  - [ ] docs/analysis/05-autouploader-old.md: monitoring mechanism, events and filters, video recognition, write-access check, duplicate handling, periodic rescans, error handling, which information scripts receive
-  - [ ] how a template is chosen for a file today, if at all
-  - [ ] how the old app shows taskbar progress, if it does
+- [ ] **A5 AutoUploader, template selection, archive, run control, taskbar**
+  Depends: A1 | Read: LF, spec/07-autouploader.md, spec/08-taskbar.md, ADD sections 3, 4, 8
+  - [ ] analysis/05-autouploader-old.md: watcher events and filters, video recognition, what happens on errors, search orders, hidden and recursive search
+  - [ ] closest-path rule (GetDifference), default template, duplicate check against queue and archive, ignore rules, move after upload (collision numbering)
+  - [ ] end actions, wait-for-programs (ProcessList), start-times dialog, archive operations
+  - [ ] taskbar progress behavior
 
-- [ ] **A6 Data and German texts**
-  Depends: A1 | Read: spec/11-data-storage.md, spec/12-i18n.md
-  - [ ] docs/analysis/06-data-and-texts.md: inventory of all JSON data with a proposed relational schema (accounts, templates, AutoUploader entries, processed files, resume state)
-  - [ ] inventory of all user-visible German texts with a proposed key scheme
+- [ ] **A6 Template language, scripts, scheduling**
+  Depends: A1 | Read: LF, spec/04-technical-requirements.md (Scripting), ADD sections 1, 2
+  - [ ] analysis/06-templates-scripts-old.md: every template field and where it is evaluated, placeholder syntax, constants, standard functions, preparation and cleanup scripts, extra assemblies, planned videos, validation
+  - [ ] publish scheduling: PublishTimeCalculator rules, next upload suggestion, start dates, private override, with worked examples taken from the code
+  - [ ] which information scripts receive, and what happens on errors today
 
-- [ ] **A7 Architecture proposal and open questions**
-  Depends: A1-A6 | Read: spec/04, 09, 10, 14, 16 and docs/analysis/*
+- [ ] **A7 Notifications, updater, playlist service**
+  Depends: A1 | Read: LF, ADD sections 6, 7, 10
+  - [ ] analysis/07-notifications-updater-playlistservice-old.md: notification events and settings per template, desktop and mail behavior, German mail texts
+  - [ ] Updater (Automatic Update): how it works in detail (release source, version check, download, install, helper executable, release notes, settings, error handling)
+  - [ ] playlist service: what it does, so a port can be designed (no implementation)
+
+- [ ] **A8 Data and German texts**
+  Depends: A1 | Read: LF, spec/11-data-storage.md, spec/12-i18n.md
+  - [ ] analysis/08-data-and-texts.md: inventory of all JSON files with a proposed relational schema (accounts, templates, paths, jobs, archive, resume state, planned videos, notification settings, playlists, categories, languages, settings)
+  - [ ] inventory of all user-visible German texts (including mail texts) with a proposed key scheme
+
+- [ ] **A9 Architecture proposal and open questions**
+  Depends: A1-A8 | Read: spec/04, 09, 10, 14, 16 and analysis/*
   Gate: stop
-  - [ ] docs/analysis/07-architecture.md: .NET to JVM mapping, package and Maven module split, run mode concept, test strategy (unit versus integration in Maven), risks
+  - [ ] analysis/09-architecture.md: .NET to JVM mapping (including a replacement for each NuGet package), package and Maven module split, run mode concept, how the StandardUploader fits, test strategy, risks
   - [ ] first draft test lists for B2 and B3
-  - [ ] docs/QUESTIONS.md: all open questions from the spec (account versus channel, template selection rule, no-match behavior, safety-rescan misses, language default, license, CLI and remote-control questions, OAuth without browser, remote file browsing)
+  - [ ] docs/SPEC-CHANGES.md: every difference between the legacy source and docs/spec or ADD
+  - [ ] docs/QUESTIONS.md: remaining open questions (account versus channel, language default, license, CLI and remote-control questions, OAuth without browser, remote file browsing, StandardUploader packaging, safety-rescan misses, Updater release source, per-OS install approach and download verification)
 
 ## Phase B: Skeleton
 
 - [ ] **B1 Repository and build skeleton**
-  Depends: A7 and its questions answered | Read: spec/04, spec/13-packaging.md, docs/analysis/07-architecture.md
+  Depends: A9 and its questions answered | Read: spec/04, spec/13-packaging.md, analysis/09-architecture.md
   - [ ] .gitattributes (LF for sources and shell scripts, CRLF for .bat, binary markers)
-  - [ ] README skeleton, Maven parent and modules from A7, versions verified and recorded in DECISIONS.md
-  - [ ] LICENSE only if DECISIONS.md names one
+  - [ ] README skeleton, Maven parent and modules from A9, versions verified and recorded in DEC
+  - [ ] LICENSE only if DEC names one
 
 - [ ] **B2 Walking skeleton**
   Depends: B1 | Read: spec/04, spec/10-future-cli.md (rule 2), spec/14-tdd-method.md | Gate: test list
@@ -57,7 +79,7 @@ A step needs all its "Depends" steps done. "Read" lists the only files to read.
 
 - [ ] **B3 Architecture tests**
   Depends: B2 | Read: spec/04, spec/09 (rules 2, 14), spec/10 (rule 15)
-  - [ ] one rule per cycle: core free of frameworks; controllers only use inbound ports and view models; no UI types in ports; no console types in core; YouTube library types only in the YouTube adapter; no static holder of the current account
+  - [ ] one rule per cycle: core free of frameworks; controllers only use inbound ports and view models; no UI types in ports; no console types in core; YouTube library types only in the YouTube adapter; no static holder of the current account; no secrets in logs
 
 - [ ] **B4 CI and test separation**
   Depends: B2 | Read: spec/13-packaging.md, spec/14-tdd-method.md
@@ -83,48 +105,100 @@ A step needs all its "Depends" steps done. "Read" lists the only files to read.
   - [ ] event port: several subscribers, ordered per entity, snapshot query, throttled progress
   - [ ] caller context and permission tags enforced in one place
 
-- [ ] **C3 Queue and states**
-  Depends: C1, C2 | Read: spec/05 (resume states), spec/09 (rules 4, 7) | Gate: test list
-  - [ ] queue entry states (uploading, interrupted and resumable, needs attention, ...)
+- [ ] **C3 Queue, job states, archive**
+  Depends: C1, C2 | Read: spec/05 (resume states), spec/09 (rules 4, 7), ADD sections 3, 5, analysis/04, analysis/05 | Gate: test list
+  - [ ] job states of the old app plus resume-related states
+  - [ ] archive of registered jobs with its operations (delete, move back to queue)
   - [ ] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
   - [ ] explicit commands: pause, continue, cancel, retry, skip
 
 - [ ] **C4 Templates and template selection**
-  Depends: C1 | Read: spec/07 (Template selection), docs/analysis/05, docs/DECISIONS.md | Gate: test list
-  - [ ] deterministic selection with defined tie-breaking, following the decided rule
-  - [ ] no-match behavior as decided, owning account derived from the template
+  Depends: C1 | Read: ADD section 4, analysis/05, DEC | Gate: test list
+  - [ ] template model with all fields found in A6 (data only)
+  - [ ] closest-path selection with the old distance rule, per-directory settings, empty default template when none matches
+  - [ ] owning account derived from the template
 
-- [ ] **C5 AutoUploader scan and readiness**
-  Depends: C3, C4 | Read: spec/07, docs/analysis/05 | Gate: test list
-  - [ ] one scan routine, initial scan, debouncing, readiness and stability check
-  - [ ] ignore patterns, duplicate protection, renamed, moved, modified and deleted files
+- [ ] **C5 AutoUploader scan, readiness, duplicates**
+  Depends: C3, C4 | Read: spec/07-autouploader.md (Behavior), ADD section 3, analysis/05 | Gate: test list
+  - [ ] one scan routine, initial scan, debouncing, readiness and stability check, filters, hidden and recursive search, search orders
+  - [ ] ignore rules (underscore prefix, ignore path, not-to-upload list)
+  - [ ] duplicate protection by path against queue and archive
 
 - [ ] **C6 Directory modes and safety rescan**
-  Depends: C5 | Read: spec/07 (Fallback, Safety rescan) | Gate: test list
+  Depends: C5 | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list
   - [ ] per-directory mode state machine (native, polling, unavailable) and retry of native
   - [ ] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
 
-- [ ] **C7 Upload orchestration and resume**
-  Depends: C3 | Read: spec/05 (Uploads, Resuming), spec/06 (rules 7, 8), docs/analysis/04 | Gate: test list
-  - [ ] processing with a fake upload port, resume handle persisted via port
-  - [ ] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
-  - [ ] retry with backoff, pause and continue, failure isolation between two accounts
+- [ ] **C7 Upload pipeline and retry**
+  Depends: C3 | Read: spec/05 (Uploads), spec/06 (rules 7, 8), ADD section 5, analysis/04 | Gate: test list
+  - [ ] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
+  - [ ] per-step retry (attempts and wait as constants), progress resets the counter
+  - [ ] quota-reached wait with an explicit time zone and random delay (injected clock)
+  - [ ] failure isolation between two accounts, pause, continue, cancel
+  - [ ] editing a job re-runs the affected steps
 
-- [ ] **C8 Script metadata use case**
-  Depends: C5 | Read: spec/07 (Metadata via scripts), docs/analysis/05
-  - [ ] script execution port contract, timeout, failing script marks entry as needing attention
+- [ ] **C8 Resume logic**
+  Depends: C7 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
+  - [ ] resume handle persisted through a port, confirmed bytes, file fingerprint
+  - [ ] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
+  - [ ] never resume the same upload twice
+
+- [ ] **C9 Bandwidth limit**
+  Depends: C7 | Read: ADD section 5, analysis/04
+  - [ ] setting and validation, passed as a plain number through the upload port, global or per job as found in A4
+
+- [ ] **C10 Template language and script use case**
+  Depends: C4 | Read: ADD section 1, analysis/06 | Gate: test list
+  - [ ] parser for <field> placeholders and <<< >>> blocks (plain core logic, script execution behind a port)
+  - [ ] constants, planned videos, preparation and cleanup script hooks, extra JAR list as data
+  - [ ] errors and timeouts give an empty result plus a log entry that explains the problem, never stopping the watcher
   - [ ] scripts receive only the defined information and never credentials
 
-- [ ] **C9 Taskbar progress service**
+- [ ] **C11 Publish scheduling**
+  Depends: C4 | Read: ADD section 2, analysis/06 | Gate: test list
+  - [ ] calculator with injected clock and explicit time zone, characterization tests from the examples of A6
+  - [ ] next upload suggestion, skip days, start dates, private override, daylight saving boundaries
+
+- [ ] **C12 Post-upload actions**
+  Depends: C3, C10 | Read: ADD section 3, analysis/05
+  - [ ] move after upload with numbered name on collision, failures logged and not failing the job
+  - [ ] cleanup script hook and completed-action trigger
+
+- [ ] **C13 Run control**
+  Depends: C7 | Read: ADD section 8, analysis/05 | Gate: test list
+  - [ ] end actions, wait-for-programs, start times, behind ports (system power, process watcher) with fakes
+  - [ ] use cases to start, stop, finish-then-stop the upload routine
+
+- [ ] **C14 Notifications core**
+  Depends: C2, C4 | Read: ADD section 7, analysis/07
+  - [ ] four events, per-template settings, notification service behind ports, failures never affect uploads
+
+- [ ] **C15 Playlists core**
+  Depends: C7 | Read: ADD section 6, analysis/03, analysis/07
+  - [ ] playlist model, add-to-playlist step, playlist-service port and disabled step (no adapter)
+
+- [ ] **C16 Taskbar progress service**
   Depends: C2, C7 | Read: spec/08-taskbar.md
   - [ ] overall progress, states, throttling, clearing, tested with a fake port
+
+- [ ] **C17 Manual upload use cases (StandardUploader)**
+  Depends: C7, A9 | Read: ADD section 9, analysis/02, analysis/09-architecture.md | Gate: test list
+  - [ ] use cases for adding a video by hand, editing details and starting uploads, as found in A2
+
+- [ ] **C18 Updater use cases**
+  Depends: C2, A9 | Read: ADD section 10, analysis/07, analysis/09-architecture.md | Gate: test list
+  - [ ] ports with plain types: release source (latest version, release notes, download location) and update installer
+  - [ ] use cases: check for updates, download and verify, install and restart, show release notes after an update
+  - [ ] version comparison, settings (check at startup, interval), error handling, all with fakes
+  - [ ] failures never affect uploads, nothing installs during a running upload unless the user chooses to
 
 ## Phase D: Persistence
 
 - [ ] **D1 SQLite and Flyway**
-  Depends: C3 | Read: spec/11-data-storage.md, spec/06 (rule 5), docs/analysis/06 | Gate: test list
-  - [ ] data access technology chosen and justified (record in DECISIONS.md)
-  - [ ] schema v1 in db/migration/sqlite, repository contract tests, account scoping
+  Depends: C3, C4 | Read: spec/11-data-storage.md, spec/06 (rule 5), analysis/08 | Gate: test list
+  - [ ] data access technology chosen and justified (record in DEC)
+  - [ ] schema v1 in db/migration/sqlite covering templates, paths, jobs, archive, planned videos, settings, notification settings, playlists, categories, languages
+  - [ ] repository contract tests, account scoping
   - [ ] resume state written in transactions, file-based check at startup, restart test, backup before migration
 
 - [ ] **D2 PostgreSQL**
@@ -135,43 +209,69 @@ A step needs all its "Depends" steps done. "Read" lists the only files to read.
 - [ ] **D3 Export and settings**
   Depends: D1 | Read: spec/11-data-storage.md
   - [ ] JSON export without secrets and resume handles, settings storage
-  - [ ] docs only: proposals for JSON import and SQLite to PostgreSQL move
+  - [ ] docs only: proposals for importing the old JSON files (tokens are never imported) and the SQLite to PostgreSQL move
 
 ## Phase E: Adapters
 
 - [ ] **E1 Kotlin script runtime**
-  Depends: C8 | Read: spec/04 (Scripting), docs/analysis/05 | Gate: test list
-  - [ ] script definition, built-in helper functions, compile cache, timeout, compile errors, sandbox approach documented
+  Depends: C10 | Read: spec/04 (Scripting), ADD section 1, analysis/06 | Gate: test list
+  - [ ] script definition, built-in functions, constants, compile cache, timeout, compile errors
+  - [ ] extra JARs loaded from the configured list, sandbox approach and its limits documented
 
 - [ ] **E2 Credential store**
   Depends: C1 | Read: spec/06 (rule 4)
   - [ ] port contract, OS secure storage adapter, encrypted file fallback, clear message when unavailable
 
 - [ ] **E3 YouTube authorization**
-  Depends: E2 | Read: spec/05 (Library, Authorization, Errors, Network, Dependencies) | Gate: test list
+  Depends: E2 | Read: spec/05 (Library, Authorization, Errors, Network, Dependencies), ADD section 7 | Gate: test list
   - [ ] library setup and dependency convergence with Spring Boot, pinned versions
-  - [ ] desktop OAuth flow, DataStore backed by the credential port, error mapping, proxy and timeouts
+  - [ ] desktop OAuth flow with a local receiver, DataStore backed by the credential port, error mapping, proxy and timeouts
+  - [ ] scopes for YouTube and for sending mail; check Google's current rules for the mail permission and for apps in testing mode, document the impact
 
-- [ ] **E4 YouTube upload**
-  Depends: E3, C7 | Read: spec/05 (Uploads), docs/analysis/03 | Gate: test list
-  - [ ] upload with every field the old app sets, progress mapping, mock transport tests
+- [ ] **E4 YouTube upload and video details**
+  Depends: E3, C7 | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: test list
+  - [ ] upload with every field and option the old app sets, progress mapping, change details, mock transport tests
 
 - [ ] **E5 YouTube resume**
-  Depends: E4 | Read: spec/05 (Resuming), docs/analysis/04 | Gate: test list
+  Depends: E4, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
   - [ ] opaque resume handle, status check and continuation, restart cases, finished-on-server detection
 
-- [ ] **E6 Polling directory source**
-  Depends: C6 | Read: spec/07 (Architecture, Tests)
+- [ ] **E6 Thumbnails, playlists, categories, languages**
+  Depends: E4, C15 | Read: ADD sections 5, 6, analysis/03
+  - [ ] thumbnail loading and resizing (library chosen and justified), thumbnail upload step
+  - [ ] playlist listing and add-to-playlist, categories and languages with cache
+
+- [ ] **E7 Mail notifications (Gmail)**
+  Depends: E3, C14 | Read: ADD section 7, analysis/07
+  - [ ] Gmail API adapter sending as the user, German mail texts from bundles, failures only logged
+
+- [ ] **E8 Desktop notifications**
+  Depends: C14 | Read: ADD section 7, analysis/07 | Gate: test list
+  - [ ] cross-platform approach compared and justified, no-op fallback, contract tests, manual checklist in README
+
+- [ ] **E9 Polling directory source**
+  Depends: C6 | Read: spec/07-autouploader.md (Architecture, Tests)
   - [ ] polling adapter, directory monitoring port contract tests with real temporary directories
 
-- [ ] **E7 Native directory sources**
-  Depends: E6 | Read: spec/07 (Native mechanisms) | Gate: test list
+- [ ] **E10 Native directory sources**
+  Depends: E9 | Read: spec/07-autouploader.md (Native mechanisms) | Gate: test list
   - [ ] per-OS behavior verified (not assumed), recursive watching, selection and fallback component
   - [ ] wrapper that drops events proving the safety rescan end to end
 
-- [ ] **E8 Taskbar adapters**
-  Depends: C9 | Read: spec/08-taskbar.md | Gate: test list
+- [ ] **E11 Taskbar adapters**
+  Depends: C16 | Read: spec/08-taskbar.md | Gate: test list
   - [ ] Windows, macOS, Linux and no-op adapters, contract tests, manual verification checklist in README
+
+- [ ] **E12 System power and process watcher adapters**
+  Depends: C13 | Read: ADD section 8, analysis/05 | Gate: test list
+  - [ ] shutdown, standby or other end actions on Windows, macOS, Linux (verified per OS, safe fallback), process watcher, contract tests, manual checklist
+
+- [ ] **E13 Updater adapters**
+  Depends: C18 | Read: ADD section 10, analysis/07, spec/13-packaging.md | Gate: test list
+  - [ ] release source adapter as decided in A9, no credentials or keys in the repository
+  - [ ] download with integrity check (checksum or signature as decided)
+  - [ ] per-OS installation approach including a helper process where needed, safe manual fallback, verified in packaged builds on Windows, macOS and Linux
+  - [ ] manual verification checklist in README
 
 ## Phase F: UI
 
@@ -181,23 +281,48 @@ A step needs all its "Depends" steps done. "Read" lists the only files to read.
   - [ ] i18n quality checks (missing keys, FXML text, load every view with a test locale)
 
 - [ ] **F2 Upload queue view and custom component**
-  Depends: F1, C3 | Read: spec/04 (UI lists and components), docs/analysis/02 | Gate: test list
-  - [ ] video upload item as fx:root component, view models, ListView cell factory, async thumbnails
+  Depends: F1, C3 | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
+  - [ ] video upload item as fx:root component, view models, ListView cell factory, async thumbnails, step and state display
 
 - [ ] **F3 Sign-in and settings views**
-  Depends: F1, E3 | Read: spec/06 (rule 12), spec/07 (UI)
-  - [ ] account connection view, settings for polling, safety rescan, stability and ignore patterns
+  Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02
+  - [ ] account connection view, settings for polling, safety rescan, stability, ignore patterns, bandwidth limit
 
-- [ ] **F4 AutoUploader management view**
-  Depends: F1, C6 | Read: spec/07 (UI)
-  - [ ] add, edit, remove, enable, assign templates, show monitoring mode and last file
+- [ ] **F4 Paths (AutoUploader) management view**
+  Depends: F1, C6 | Read: spec/07 (UI), analysis/02
+  - [ ] add, edit, remove, enable, filters, search options, assign the template, show monitoring mode and last file
 
-- [ ] **F5 Template and script views**
-  Depends: F1, E1 | Read: docs/analysis/02
-  - [ ] template management and script editor as found in the analysis
+- [ ] **F5 Templates view and script editor**
+  Depends: F1, E1 | Read: ADD section 1, analysis/02, analysis/06 | Gate: test list
+  - [ ] template editor with all fields, expression validation, planned videos
+  - [ ] script editor with syntax highlighting (library proposed and approved first), extra JAR list
 
-- [ ] **F6 Remaining windows**
-  Depends: F2-F5 | Read: docs/analysis/02
+- [ ] **F6 Scheduling views**
+  Depends: F5, C11 | Read: ADD section 2, analysis/02
+  - [ ] publish times editor, start-times dialog
+
+- [ ] **F7 Playlists and notifications views**
+  Depends: F5, C14, C15 | Read: ADD sections 6, 7, analysis/02
+  - [ ] playlist selection per template, notification settings per template
+
+- [ ] **F8 Archive and ignore views**
+  Depends: F2, C3 | Read: ADD section 3, analysis/02
+  - [ ] archive view with delete and move back, not-to-upload list
+
+- [ ] **F9 Run control views**
+  Depends: F2, C13 | Read: ADD section 8, analysis/02
+  - [ ] end action selection, wait-for-programs selection, start and stop
+
+- [ ] **F10 Manual upload mode (StandardUploader)**
+  Depends: F2, C17 | Read: ADD section 9, analysis/02
+  - [ ] the manual upload window(s) as decided in A9
+
+- [ ] **F11 Updater views**
+  Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07
+  - [ ] update available and download progress views, release notes dialog after an update, settings for the Updater
+
+- [ ] **F12 Remaining windows**
+  Depends: F2-F11 | Read: analysis/02
   - [ ] split into one step per window group in this file, then do them one at a time
 
 ## Phase G: Packaging and wrap-up
@@ -211,7 +336,7 @@ A step needs all its "Depends" steps done. "Read" lists the only files to read.
 - [ ] **G4 Run scripts** Depends: B2 | Read: spec/13-packaging.md
   - [ ] run.bat and run.sh with Java check, forwarding all arguments
 - [ ] **G5 Packaged-build verification and CI packaging**
-  Depends: G1-G4, E8 | Read: spec/13-packaging.md
-  - [ ] CI matrix builds per OS, verification checklist for packaged builds
+  Depends: G1-G4, E8, E11, E12, E13 | Read: spec/13-packaging.md
+  - [ ] CI matrix builds per OS, verification checklist for packaged builds (script runtime with extra JARs, notifications, power actions, taskbar, Updater: check, download, install, release notes)
 - [ ] **H1 Documentation wrap-up** Depends: all | Read: spec/12 (contributor guide), spec/09 (rule 13)
   - [ ] README, how to add a language, how to add web, API or CLI adapters later

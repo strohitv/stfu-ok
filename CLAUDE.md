@@ -19,6 +19,12 @@ in legacy-csharp/ as a read-only reference.
 - At the end: overwrite docs/PROGRESS.md (max 15 lines), commit, stop.
 - A step that is too big may be split in docs/PLAN.md. Never add features
   that are not in the spec.
+- If the legacy source contradicts or goes beyond the spec (a feature the
+  spec does not mention, or different behavior), do not silently follow
+  either. Write it to docs/SPEC-CHANGES.md with the source location and a
+  proposal, and stop that step with [!] if it affects it. The owner decides.
+- docs/V1-ADDENDUM.md describes version 1 features beyond the spec. Read only
+  the section named in the step. docs/DECISIONS.md overrides the spec.
 
 ## Legacy source (legacy-csharp/)
 - Read-only. Never modify, build, run or commit it (it is git-ignored), and
@@ -26,6 +32,14 @@ in legacy-csharp/ as a read-only reference.
 - Use it to document behavior in docs/analysis/ and to write
   characterization tests. Do not invent details. If the source does not say,
   ask.
+- docs/analysis/00-legacy-findings.md is a first reading of the source. Use
+  it as a starting point, verify every item in the code, correct it, extend
+  it. Credentials were removed from the source. Never print or copy secrets
+  (report file:line only), and never log tokens, passwords or client secrets.
+- Source files are UTF-8 with BOM and CRLF. Strip \r when grepping.
+- If the legacy source contradicts or goes beyond the spec, write it to
+  docs/SPEC-CHANGES.md with the source location and a proposal. The owner
+  decides.
 
 ## Fixed technical decisions
 - Kotlin (latest stable) and a current LTS JDK. Spring Boot in non-web mode.
