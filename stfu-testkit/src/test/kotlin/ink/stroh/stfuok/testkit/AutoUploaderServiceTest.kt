@@ -198,7 +198,7 @@ class AutoUploaderServiceTest {
 
     private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
-        scheduler, clock, FakeDirectoryChangeSource(),
+        scheduler, clock, FakeDirectoryChangeSource(), NO_RESCAN,
     )
 
     @Test
@@ -316,7 +316,7 @@ class AutoUploaderServiceTest {
         val custom = AutoUploaderService(
             fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.LINUX, watchPaths,
             ArchiveService(queue, archive, events, clock), scheduler, clock, FakeDirectoryChangeSource(),
-            AutoUploaderSettings(ignoredFiles = "*.tmp.mp4"),
+            NO_RESCAN.copy(ignoredFiles = "*.tmp.mp4"),
         )
         custom.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
         val scanned = queued().map { it.videoFile }
@@ -456,4 +456,9 @@ class AutoUploaderServiceTest {
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
         WatchPath.newWithDefaults(TestAccounts.A.id, path, templateId).copy(id = WatchPathId(id), recursive = recursive)
+
+    private companion object {
+        /** These tests count pending readiness checks; the safety rescan has its own tests. */
+        val NO_RESCAN = AutoUploaderSettings(safetyRescanInterval = null)
+    }
 }

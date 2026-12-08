@@ -72,7 +72,10 @@ class AutoUploaderService(
     private fun monitor(directory: WatchPath): DirectoryMode {
         if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE.also { probe(directory) }
         return when (val registration = changes.watch(directory.directory, directory.recursive, Listener(directory))) {
-            is WatchRegistration.Active -> DirectoryMode.NATIVE.also { subscriptions[directory.id] = registration.subscription }
+            is WatchRegistration.Active -> DirectoryMode.NATIVE.also {
+                subscriptions[directory.id] = registration.subscription
+                settings.safetyRescanInterval?.let { rescan(directory, it) }
+            }
             is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
         }
     }
@@ -167,6 +170,14 @@ class AutoUploaderService(
             }
         }
         return ScanResult(files.size, queued)
+    }
+
+    /** spec/07 Safety rescan: scans a natively watched directory again after [delay], then every interval. */
+    private fun rescan(directory: WatchPath, delay: Duration) {
+        timers[directory.id] = scheduler.schedule(delay) {
+            scan(directory, watched)
+            rescan(directory, settings.safetyRescanInterval!!)
+        }
     }
 
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */

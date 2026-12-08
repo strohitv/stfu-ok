@@ -1,0 +1,55 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.AutoUploaderService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
+import java.time.Duration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** spec/07 Safety rescan and DEC Q31: natively watched directories are scanned again from time to time. */
+class SafetyRescanTest {
+
+    private val fs = InMemoryFileSystem()
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val scheduler = ManualScheduler(clock)
+    private val source = FakeDirectoryChangeSource()
+    private val service = service(AutoUploaderSettings())
+
+    @Test
+    fun aNativeDirectoryIsRescannedAfterTheIntervalAndThenEveryInterval() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        fs.file("/native/a.mp4")
+
+        scheduler.advance(Duration.ofMinutes(10).minusSeconds(1))
+        val early = queued()
+        scheduler.advance(Duration.ofSeconds(1))
+        fs.file("/native/b.mp4")
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(listOf(emptyList(), listOf("/native/a.mp4", "/native/b.mp4")), listOf(early, queued()))
+    }
+
+    private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
+        fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
+        ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
+    )
+
+    private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.videoFile }
+
+    private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
+
+    private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))
+}
