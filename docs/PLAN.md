@@ -146,7 +146,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C6b Safety rescan** (split from C6, DEC Q31i; test list accepted with C6a)
   Depends: C6a | Read: spec/07-autouploader.md (Fallback, Safety rescan)
-  - [ ] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
+  - [x] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
 
 - [ ] **C7 Upload pipeline and retry**
   Depends: C3b | Read: spec/05 (Uploads), spec/06 (rules 7, 8), ADD section 5, analysis/04 | Gate: test list
