@@ -2,8 +2,10 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.DirectoryScanner
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -84,6 +86,35 @@ class DirectoryScannerTest {
         fs.file("/videos/_raw/take.mp4")
 
         assertEquals(listOf("/videos/final.mp4", "/videos/_raw/take.mp4"), scanner.scan(path("/videos", recursive = true)).map { it.path })
+    }
+
+    /** One order over all files of a directory (DEC Q29b); ties in name order. */
+    @Test
+    fun filesComeInTheSearchOrderOfTheDirectory() {
+        val t1 = Instant.parse("2026-01-01T00:00:00Z")
+        val t2 = t1.plusSeconds(60)
+        val t3 = t2.plusSeconds(60)
+        fs.directory("/videos")
+        fs.file("/videos/b.mp4", size = 300, created = t2, lastModified = t1)
+        fs.file("/videos/d.mp4", size = 100, created = t3, lastModified = t1)
+        fs.file("/videos/a.mp4", size = 100, created = t3, lastModified = t3)
+        fs.file("/videos/C.mp4", size = 200, created = t1, lastModified = t2)
+        val expected = mapOf(
+            SearchOrder.NAME_ASCENDING to "a b C d",
+            SearchOrder.NAME_DESCENDING to "d C b a",
+            SearchOrder.CREATION_TIME_OLDEST_FIRST to "C b a d",
+            SearchOrder.CREATION_TIME_NEWEST_FIRST to "a d b C",
+            SearchOrder.LAST_WRITE_TIME_OLDEST_FIRST to "b d C a",
+            SearchOrder.LAST_WRITE_TIME_NEWEST_FIRST to "a C b d",
+            SearchOrder.SIZE_SMALLEST_FIRST to "a d C b",
+            SearchOrder.SIZE_LARGEST_FIRST to "b C a d",
+        )
+
+        for ((order, names) in expected) {
+            val found = scanner.scan(path("/videos").copy(searchOrder = order))
+
+            assertEquals(names, found.joinToString(" ") { it.name.removeSuffix(".mp4") }, "$order")
+        }
     }
 
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =

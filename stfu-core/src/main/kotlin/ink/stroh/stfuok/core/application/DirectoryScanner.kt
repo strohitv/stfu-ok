@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.VideoFiles
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
@@ -26,13 +27,25 @@ class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRu
 
     private fun scanDirectory(directory: String, path: WatchPath): List<FileEntry> {
         val entries = (fs.list(directory) as DirectoryListing.Listed).entries
-        val files = entries.filter { !it.isDirectory && wanted(it.name, path) }
+        val files = entries.filter { !it.isDirectory && wanted(it.name, path) }.sortedWith(order(path.searchOrder))
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }
     }
 
     companion object {
+        /** The search order of the directory over all its files (DEC Q29b), ties in name order. */
+        private fun order(searchOrder: SearchOrder): Comparator<FileEntry> = when (searchOrder) {
+            SearchOrder.NAME_ASCENDING -> BY_NAME
+            SearchOrder.NAME_DESCENDING -> BY_NAME.reversed()
+            SearchOrder.CREATION_TIME_OLDEST_FIRST -> compareBy<FileEntry> { it.created }.then(BY_NAME)
+            SearchOrder.CREATION_TIME_NEWEST_FIRST -> compareByDescending<FileEntry> { it.created }.then(BY_NAME)
+            SearchOrder.LAST_WRITE_TIME_OLDEST_FIRST -> compareBy<FileEntry> { it.lastModified }.then(BY_NAME)
+            SearchOrder.LAST_WRITE_TIME_NEWEST_FIRST -> compareByDescending<FileEntry> { it.lastModified }.then(BY_NAME)
+            SearchOrder.SIZE_SMALLEST_FIRST -> compareBy<FileEntry> { it.size }.then(BY_NAME)
+            SearchOrder.SIZE_LARGEST_FIRST -> compareByDescending<FileEntry> { it.size }.then(BY_NAME)
+        }
+
         /** Name order ignoring case, ties in plain character order (DEC Q29d). */
         private val BY_NAME: Comparator<FileEntry> = compareBy<FileEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.name }
     }
