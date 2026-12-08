@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -9,6 +10,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -22,6 +24,7 @@ import kotlin.test.assertNull
 
 class ArchiveServiceTest {
 
+    private val caller = CallerContext.LOCAL_DESKTOP
     private val clock = MutableClock()
     private val events = EventBus(clock)
     private val queue = InMemoryQueueRepository()
@@ -77,15 +80,26 @@ class ArchiveServiceTest {
         )
     }
 
-    private fun queued(videoFile: String, state: JobState): QueueEntry {
-        val added = queue.add(QueueEntry(TestAccounts.B.id, TemplateId(2), videoFile))
+    @Test
+    fun theArchiveCanBeListedForOneAccountInPages() {
+        val archived = (1..3).map { service.archiveSuccessful(queued("/videos/b$it.mp4", JobState.SUCCESSFUL).id).orFail() }
+        service.archiveSuccessful(queued("/videos/a.mp4", JobState.SUCCESSFUL, TestAccounts.A.id).id).orFail()
+
+        val page = service.list(caller, ArchiveQuery(TestAccounts.B.id, PageRequest(1, 1))).orFail()
+
+        assertEquals(listOf(archived[1]), page.items)
+        assertEquals(3, page.total)
+    }
+
+    private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
+        val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
         return queue.update(added.copy(state = state, resumeData = resumeData))!!
     }
 
     private fun subscribe(): List<Event> {
         val received = mutableListOf<Event>()
-        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        events.subscribe(caller) { received += it }
         return received
     }
 }

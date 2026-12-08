@@ -5,7 +5,11 @@ import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.ArchivePort
+import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -16,7 +20,12 @@ class ArchiveService(
     private val archive: ArchiveRepository,
     private val events: EventPublisher,
     private val clock: Clock,
-) {
+) : ArchivePort {
+
+    override fun list(caller: CallerContext, query: ArchiveQuery): UseCaseResult<Page<ArchiveEntryView>> {
+        val page = archive.query(query.accountId, query.page)
+        return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
+    }
 
     /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */
     fun archiveSuccessful(entryId: QueueEntryId): UseCaseResult<ArchiveEntryView> {
