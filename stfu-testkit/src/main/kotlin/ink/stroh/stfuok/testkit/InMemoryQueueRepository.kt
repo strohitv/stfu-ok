@@ -1,0 +1,43 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.domain.Page
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+
+/** In-memory fake of [QueueRepository]. */
+class InMemoryQueueRepository : QueueRepository {
+    private val entries = mutableListOf<QueueEntry>()
+    private var lastId = 0L
+
+    override fun add(entry: QueueEntry): QueueEntry {
+        val stored = entry.copy(id = QueueEntryId(++lastId), version = 1)
+        entries += stored
+        return stored
+    }
+
+    override fun find(id: QueueEntryId): QueueEntry? = entries.find { it.id == id }
+
+    override fun update(changed: QueueEntry): QueueEntry? {
+        val index = entries.indexOfFirst { it.id == changed.id }
+        if (index < 0 || entries[index].version != changed.version) return null
+        val stored = changed.copy(version = changed.version + 1)
+        entries[index] = stored
+        return stored
+    }
+
+    override fun remove(id: QueueEntryId) {
+        entries.removeIf { it.id == id }
+    }
+
+    override fun findByVideoFile(videoFile: String): QueueEntry? = entries.find { it.videoFile == videoFile }
+
+    override fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry> {
+        val matching = entries
+            .filter { filter.accountId == null || it.accountId == filter.accountId }
+            .filter { filter.states.isEmpty() || it.state in filter.states }
+        return Page(matching.drop(page.offset).take(page.limit), matching.size)
+    }
+}

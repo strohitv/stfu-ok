@@ -5,8 +5,11 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
@@ -44,6 +47,9 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var eventPort: EventPort
 
+    @Autowired
+    lateinit var queues: ObjectProvider<QueuePort>
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -52,6 +58,15 @@ class HeadlessStartupIT {
         val added = port.add(caller, AddWatchPath(TestAccounts.A.id, "/videos", TemplateId(1))).orFail()
 
         assertEquals(listOf(added), port.list(caller, TestAccounts.A.id).orFail())
+    }
+
+    @Test
+    fun theQueueCanBeUsedInTheContext() {
+        val port = assertNotNull(queues.ifAvailable, "no QueuePort in the application context")
+
+        val added = port.enqueue(caller, Enqueue("/videos/queued-in-context.mp4", FakeOutboundAdapters.TEMPLATE_OF_A.id)).orFail()
+
+        assertTrue(added in port.list(caller, QueueQuery()).orFail().items)
     }
 
     @Test

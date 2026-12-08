@@ -1,8 +1,43 @@
 package ink.stroh.stfuok.core.domain
 
-/** A video in the upload queue. Its states, versions and further fields follow in C3. */
-data class QueueEntry(val accountId: AccountId, val templateId: TemplateId, val videoFile: String) {
+/**
+ * A video in the upload queue with its state and the skip flag of the old
+ * app ("ShouldBeSkipped"). Id and version are assigned by the repository;
+ * the version counts the stored changes (optimistic concurrency, spec/09 rule 4).
+ */
+data class QueueEntry(
+    val accountId: AccountId,
+    val templateId: TemplateId,
+    val videoFile: String,
+    val state: JobState = JobState.NOT_STARTED,
+    val skipped: Boolean = false,
+    val resumeData: ResumeData? = null,
+    val id: QueueEntryId = QueueEntryId(0),
+    val version: Long = 0,
+) {
+    /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
+    val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)
+
+    /** A job that was busy when the app stopped can resume (spec/05); in the old app it blocked the queue (analysis/04 R5). */
+    fun afterRestart(): QueueEntry =
+        if (state in BUSY) copy(state = JobState.INTERRUPTED) else this
+
+    /** The entry after [command], or null if the command is not allowed in the current state. */
+    fun execute(command: QueueCommand): QueueEntry? = when (command) {
+        QueueCommand.PAUSE -> if (state in BUSY) copy(state = JobState.PAUSED) else null
+        QueueCommand.CONTINUE -> if (state == JobState.PAUSED) copy(state = JobState.INTERRUPTED) else null
+        QueueCommand.CANCEL -> if (state in CANCELABLE) copy(state = JobState.CANCELED, resumeData = null) else null
+        QueueCommand.RETRY -> if (state in RETRYABLE) copy(state = JobState.NOT_STARTED) else null
+        QueueCommand.SKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = true) else null
+        QueueCommand.UNSKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = false) else null
+        QueueCommand.RESET -> if (state != JobState.SUCCESSFUL) copy(state = JobState.NOT_STARTED, resumeData = null) else null
+    }
+
     companion object {
+        private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+        private val RETRYABLE = setOf(JobState.ERROR, JobState.CANCELED)
+        private val CANCELABLE = JobState.entries.toSet() - setOf(JobState.SUCCESSFUL, JobState.CANCELED)
+
         /** The entry takes the account of its template when it is created and keeps it (spec/06 rule 1). */
         fun forTemplate(template: Template, videoFile: String) = QueueEntry(template.accountId, template.id, videoFile)
     }

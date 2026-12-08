@@ -8,3 +8,6 @@ value class TemplateId(val value: Long)
 
 @JvmInline
 value class WatchPathId(val value: Long)
+
+@JvmInline
+value class QueueEntryId(val value: Long)

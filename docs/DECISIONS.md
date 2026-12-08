@@ -100,6 +100,22 @@
   following events is added to the client in C2, together with the event
   port.
 
+## Answers during C3 (test list accepted)
+- Q22a ERROR is the "needs attention" state of spec/05; no separate state.
+  The reason comes from an error code on the entry (C7).
+- Q22b Pause is allowed in RUNNING, BROKE and QUOTA_REACHED.
+- Q22c The queue also gets unskip, reset and remove (old app features).
+- Q22d New result category CONFLICT (outdated version).
+- Q22e Page limit 1..500, offset >= 0.
+- Q22f A minimal TemplateRepository (find by id) comes with C3; C4 extends it.
+- Q22g Manually adding files to the archive is not part of C3 (see Q23).
+- Q22h C3 is split into C3a (states, commands, versions, queries) and C3b
+  (archive). Archive details accepted with the list: successful entries are
+  archived on completion (SC7, triggered by C7); move back creates a new
+  NOT_STARTED entry with the entry's own account (deliberate difference to
+  the old "first account"); enqueueing a path that is in the archive is
+  allowed, the archive check belongs to the AutoUploader scan (C5).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

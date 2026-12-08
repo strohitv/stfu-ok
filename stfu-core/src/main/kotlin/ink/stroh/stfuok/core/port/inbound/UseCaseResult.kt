@@ -3,7 +3,8 @@ package ink.stroh.stfuok.core.port.inbound
 /**
  * Categories of use case results, so that an adapter can map them (for
  * example to exit codes) later (spec/10 rule 5). PERMISSION_DENIED is for a
- * caller without the needed permission (spec/09 rule 9). Stable: never rename.
+ * caller without the needed permission (spec/09 rule 9). CONFLICT is for a
+ * change based on an outdated version (spec/09 rule 4). Stable: never rename.
  */
 enum class ResultCategory {
     SUCCESS,
@@ -15,11 +16,17 @@ enum class ResultCategory {
     QUOTA,
     TEMPORARY_FAILURE,
     INTERNAL_ERROR,
+    CONFLICT,
 }
 
 /** Stable error codes: the name is the code and never changes (spec/09 rule 8). */
 enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     PERMISSION_DENIED(ResultCategory.PERMISSION_DENIED, "error.permissionDenied"),
+    TEMPLATE_NOT_FOUND(ResultCategory.NOT_FOUND, "error.templateNotFound"),
+    QUEUE_ENTRY_NOT_FOUND(ResultCategory.NOT_FOUND, "error.queueEntryNotFound"),
+    VERSION_CONFLICT(ResultCategory.CONFLICT, "error.versionConflict"),
+    COMMAND_NOT_ALLOWED(ResultCategory.INVALID_INPUT, "error.commandNotAllowed"),
+    INVALID_PAGE(ResultCategory.INVALID_INPUT, "error.invalidPage"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

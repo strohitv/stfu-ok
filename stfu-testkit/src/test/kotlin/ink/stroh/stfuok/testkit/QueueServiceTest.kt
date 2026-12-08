@@ -1,0 +1,254 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueCommand
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ResumeData
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.QueueEntryView
+import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
+import ink.stroh.stfuok.core.port.inbound.ResultCategory
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+class QueueServiceTest {
+
+    private val caller = CallerContext.LOCAL_DESKTOP
+    private val events = EventBus(MutableClock())
+    private val templateOfA = Template(TemplateId(1), TestAccounts.A.id)
+    private val templateOfB = Template(TemplateId(2), TestAccounts.B.id)
+    private val repository = InMemoryQueueRepository()
+    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events)
+
+    @Test
+    fun anEnqueuedVideoBelongsToTheAccountOfItsTemplate() {
+        val added = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+
+        assertEquals(TestAccounts.B.id, added.accountId)
+        assertEquals(listOf(added), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun aVideoForAnUnknownTemplateIsNotEnqueued() {
+        val result = service.enqueue(caller, Enqueue("/videos/clip.mp4", TemplateId(9)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("9"))), result)
+        assertEquals(0, service.list(caller, QueueQuery()).orFail().total)
+    }
+
+    @Test
+    fun enqueueingAQueuedVideoAgainReturnsTheQueuedEntry() {
+        val first = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val again = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        assertEquals(first, again)
+        assertEquals(1, service.list(caller, QueueQuery()).orFail().total)
+    }
+
+    @Test
+    fun aPageOutsideTheLimitsIsRejected() {
+        for (page in listOf(PageRequest(-1, 10), PageRequest(0, 0), PageRequest(0, 501))) {
+            val result = service.list(caller, QueueQuery(page = page))
+
+            assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_PAGE, listOf("${page.offset}", "${page.limit}"))), result)
+        }
+        service.list(caller, QueueQuery(page = PageRequest(0, 500))).orFail()
+    }
+
+    @Test
+    fun aCommandChangesTheEntryAsItsNextVersion() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val skipped = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)).orFail()
+
+        assertEquals(entry.copy(skipped = true, version = entry.version + 1), skipped)
+        assertEquals(listOf(skipped), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun aCommandThatIsNotAllowedInTheStateOfTheEntryChangesNothing() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val result = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.PAUSE))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("PAUSE", "NOT_STARTED"))), result)
+        assertEquals(listOf(entry), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun aCommandBasedOnAnOutdatedVersionChangesNothing() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val current = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)).orFail()
+
+        val result = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${entry.version}", "${current.version}"))), result)
+        assertEquals(listOf(current), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    /** Another writer changes the entry between reading and storing it. */
+    @Test
+    fun aCommandLosingARaceAgainstAnotherChangeIsAConflict() {
+        val racingRepository = object : QueueRepository by repository {
+            override fun find(id: QueueEntryId) = repository.find(id)?.also { repository.update(it.copy(skipped = true)) }
+        }
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events)
+        val entry = racingService.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val result = racingService.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
+
+        assertEquals(ResultCategory.CONFLICT, result.category)
+        assertEquals(JobState.NOT_STARTED, repository.find(entry.id)?.state)
+    }
+
+    @Test
+    fun aCommandForAnUnknownEntryIsNotFound() {
+        val result = service.execute(caller, ExecuteQueueCommand(QueueEntryId(99), 1, QueueCommand.SKIP))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun aRemovedEntryLeavesTheQueue() {
+        val removed = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val kept = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+
+        service.remove(caller, RemoveQueueEntry(removed.id, removed.version)).orFail()
+
+        assertEquals(listOf(kept), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun removingWithAnOutdatedVersionKeepsTheEntry() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val current = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)).orFail()
+
+        val result = service.remove(caller, RemoveQueueEntry(entry.id, entry.version))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${entry.version}", "${current.version}"))), result)
+        assertEquals(listOf(current), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    @Test
+    fun removingAnUnknownEntryIsNotFound() {
+        val result = service.remove(caller, RemoveQueueEntry(QueueEntryId(99), 1))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun enqueueingAnnouncesTheNewEntryOnce() {
+        val received = subscribe()
+
+        val added = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+        service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_ADDED queueEntry:${added.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=NOT_STARTED, skipped=false, version=1}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    @Test
+    fun aCommandAnnouncesTheChangedEntry() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+        val received = subscribe()
+
+        service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL)).orFail()
+        service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP))
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_CHANGED queueEntry:${entry.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=CANCELED, skipped=false, version=2}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    @Test
+    fun removingAnnouncesTheRemovedEntry() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+        val received = subscribe()
+
+        service.remove(caller, RemoveQueueEntry(entry.id, entry.version)).orFail()
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_REMOVED queueEntry:${entry.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=NOT_STARTED, skipped=false, version=1}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    @Test
+    fun theUploadRoutineIsOfferedTheReadyEntriesInQueueOrder() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val skipped = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+        service.execute(caller, ExecuteQueueCommand(skipped.id, skipped.version, QueueCommand.SKIP)).orFail()
+        val canceled = service.enqueue(caller, Enqueue("/videos/3.mp4", templateOfB.id)).orFail()
+        service.execute(caller, ExecuteQueueCommand(canceled.id, canceled.version, QueueCommand.CANCEL)).orFail()
+        val last = service.enqueue(caller, Enqueue("/videos/4.mp4", templateOfB.id)).orFail()
+
+        assertEquals(listOf(first.id, last.id), service.uploadCandidates().map { it.id })
+    }
+
+    /** spec/05: the resume handle is never returned by a port meant for other adapters. */
+    @Test
+    fun theViewOfAnEntryLeavesOutTheResumeHandle() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val stored = repository.find(entry.id)!!
+        repository.update(stored.copy(resumeData = ResumeData("handle-123", 10, 100, Instant.EPOCH, Instant.EPOCH)))
+
+        val listed = service.list(caller, QueueQuery()).orFail().items.single()
+
+        assertFalse("handle-123" in listed.toString())
+        assertFalse(QueueEntryView::class.java.declaredFields.any { "resume" in it.name.lowercase() || "handle" in it.name.lowercase() })
+    }
+
+    @Test
+    fun theQueueCanBeListedForOneAccountInPages() {
+        (1..3).forEach { service.enqueue(caller, Enqueue("/videos/a$it.mp4", templateOfA.id)).orFail() }
+        service.enqueue(caller, Enqueue("/videos/b.mp4", templateOfB.id)).orFail()
+
+        val page = service.list(caller, QueueQuery(QueueFilter(accountId = TestAccounts.A.id), PageRequest(1, 1))).orFail()
+
+        assertEquals(listOf("/videos/a2.mp4"), page.items.map { it.videoFile })
+        assertEquals(3, page.total)
+    }
+
+    @Test
+    fun aReaderMayListTheQueueButNotChangeIt() {
+        val port = PermissionEnforcement.protect(QueuePort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val denied = UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE")))
+
+        assertEquals(1, port.list(reader, QueueQuery()).orFail().total)
+        assertEquals(denied, port.enqueue(reader, Enqueue("/videos/other.mp4", templateOfA.id)))
+        assertEquals(denied, port.execute(reader, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)))
+        assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
+    }
+
+    private fun subscribe(): List<Event> {
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+        return received
+    }
+}

@@ -110,12 +110,15 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] caller context and permission tags enforced in one place
   - [x] headless test client (B5) follows events through the event port (DEC Q21)
 
-- [ ] **C3 Queue, job states, archive**
+- [x] **C3a Queue and job states** (split from C3, DEC Q22h)
   Depends: C1, C2 | Read: spec/05 (resume states), spec/09 (rules 4, 7), ADD sections 3, 5, analysis/04, analysis/05 | Gate: test list
-  - [ ] job states of the old app plus resume-related states
+  - [x] job states of the old app plus resume-related states
+  - [x] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
+  - [x] explicit commands: pause, continue, cancel, retry, skip (plus unskip, reset, remove, DEC Q22c)
+
+- [ ] **C3b Archive** (split from C3, DEC Q22h)
+  Depends: C3a | Read: ADD section 3, analysis/04, analysis/05, DEC | Gate: test list
   - [ ] archive of registered jobs with its operations (delete, move back to queue)
-  - [ ] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
-  - [ ] explicit commands: pause, continue, cancel, retry, skip
 
 - [ ] **C4 Templates and template selection**
   Depends: C1 | Read: ADD section 4, analysis/05, DEC | Gate: test list
@@ -124,7 +127,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] owning account derived from the template
 
 - [ ] **C5 AutoUploader scan, readiness, duplicates**
-  Depends: C3, C4 | Read: spec/07-autouploader.md (Behavior), ADD section 3, analysis/05 | Gate: test list
+  Depends: C3b, C4 | Read: spec/07-autouploader.md (Behavior), ADD section 3, analysis/05 | Gate: test list
   - [ ] one scan routine, initial scan, debouncing, readiness and stability check, filters, hidden and recursive search, search orders
   - [ ] ignore rules (underscore prefix, ignore path, not-to-upload list)
   - [ ] duplicate protection by path against queue and archive
@@ -135,7 +138,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
 
 - [ ] **C7 Upload pipeline and retry**
-  Depends: C3 | Read: spec/05 (Uploads), spec/06 (rules 7, 8), ADD section 5, analysis/04 | Gate: test list
+  Depends: C3b | Read: spec/05 (Uploads), spec/06 (rules 7, 8), ADD section 5, analysis/04 | Gate: test list
   - [ ] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
   - [ ] per-step retry (attempts and wait as constants), progress resets the counter
   - [ ] quota-reached wait with an explicit time zone and random delay (injected clock)
@@ -165,7 +168,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] next upload suggestion, skip days, start dates, private override, daylight saving boundaries
 
 - [ ] **C12 Post-upload actions**
-  Depends: C3, C10 | Read: ADD section 3, analysis/05
+  Depends: C3b, C10 | Read: ADD section 3, analysis/05
   - [ ] move after upload with numbered name on collision, failures logged and not failing the job
   - [ ] cleanup script hook and completed-action trigger
 
@@ -200,7 +203,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 ## Phase D: Persistence
 
 - [ ] **D1 SQLite and Flyway**
-  Depends: C3, C4 | Read: spec/11-data-storage.md, spec/06 (rule 5), analysis/08 | Gate: test list
+  Depends: C3b, C4 | Read: spec/11-data-storage.md, spec/06 (rule 5), analysis/08 | Gate: test list
   - [ ] data access technology chosen and justified (record in DEC)
   - [ ] schema v1 in db/migration/sqlite covering templates, paths, jobs, archive, planned videos, settings, notification settings, playlists, categories, languages
   - [ ] repository contract tests, account scoping
@@ -286,7 +289,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] i18n quality checks (missing keys, FXML text, load every view with a test locale)
 
 - [ ] **F2 Upload queue view and custom component**
-  Depends: F1, C3 | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
+  Depends: F1, C3b | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
   - [ ] video upload item as fx:root component, view models, ListView cell factory, async thumbnails, step and state display
 
 - [ ] **F3 Sign-in and settings views**
@@ -311,7 +314,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] playlist selection per template, notification settings per template
 
 - [ ] **F8 Archive and ignore views**
-  Depends: F2, C3 | Read: ADD section 3, analysis/02
+  Depends: F2, C3b | Read: ADD section 3, analysis/02
   - [ ] archive view with delete and move back, not-to-upload list
 
 - [ ] **F9 Run control views**
