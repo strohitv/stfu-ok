@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -26,6 +27,11 @@ class ArchiveService(
         invalidPage(query.page)?.let { return it }
         val page = archive.query(query.accountId, query.page)
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
+    }
+
+    override fun delete(caller: CallerContext, command: DeleteArchiveEntry): UseCaseResult<Unit> {
+        archive.remove(command.entryId)
+        return UseCaseResult.Success(Unit)
     }
 
     /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */

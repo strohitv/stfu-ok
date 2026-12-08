@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -98,6 +99,16 @@ class ArchiveServiceTest {
 
             assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_PAGE, listOf("${page.offset}", "${page.limit}"))), result)
         }
+    }
+
+    @Test
+    fun aDeletedEntryLeavesTheArchive() {
+        val deleted = service.archiveSuccessful(queued("/videos/1.mp4", JobState.SUCCESSFUL).id).orFail()
+        val kept = service.archiveSuccessful(queued("/videos/2.mp4", JobState.SUCCESSFUL).id).orFail()
+
+        service.delete(caller, DeleteArchiveEntry(deleted.id)).orFail()
+
+        assertEquals(listOf(kept), service.list(caller, ArchiveQuery()).orFail().items)
     }
 
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {

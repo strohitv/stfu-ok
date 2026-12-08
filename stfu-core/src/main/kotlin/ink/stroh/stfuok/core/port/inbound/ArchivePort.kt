@@ -11,7 +11,13 @@ import java.time.Instant
 interface ArchivePort {
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, query: ArchiveQuery): UseCaseResult<Page<ArchiveEntryView>>
+
+    /** "Aus Archiv löschen" in the old app. */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun delete(caller: CallerContext, command: DeleteArchiveEntry): UseCaseResult<Unit>
 }
+
+data class DeleteArchiveEntry(val entryId: ArchiveEntryId)
 
 /** The entries of [accountId] (all if null), one page in archive order. */
 data class ArchiveQuery(val accountId: AccountId? = null, val page: PageRequest = PageRequest(0, 50))
