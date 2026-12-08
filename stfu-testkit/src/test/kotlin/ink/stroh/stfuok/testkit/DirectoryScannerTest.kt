@@ -117,6 +117,19 @@ class DirectoryScannerTest {
         }
     }
 
+    @Test
+    fun anUnreadableDirectoryIsSkippedAndTheRestIsScanned() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.unreadable("/videos/locked")
+        fs.directory("/videos/open")
+        fs.file("/videos/open/b.mp4")
+        fs.unreadable("/elsewhere")
+
+        assertEquals(listOf("/videos/a.mp4", "/videos/open/b.mp4"), scanner.scan(path("/videos", recursive = true)).map { it.path })
+        assertEquals(emptyList(), scanner.scan(path("/elsewhere")))
+    }
+
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(1))
             .copy(recursive = recursive, includeHidden = includeHidden, filterPatterns = filter)

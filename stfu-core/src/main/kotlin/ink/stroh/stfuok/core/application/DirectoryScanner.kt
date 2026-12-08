@@ -26,7 +26,13 @@ class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRu
     private fun skipped(directory: FileEntry, path: WatchPath) = directory.hidden && !path.includeHidden
 
     private fun scanDirectory(directory: String, path: WatchPath): List<FileEntry> {
-        val entries = (fs.list(directory) as DirectoryListing.Listed).entries
+        val entries = when (val listing = fs.list(directory)) {
+            is DirectoryListing.Listed -> listing.entries
+            is DirectoryListing.Unreadable -> {
+                LOG.log(System.Logger.Level.WARNING, "Cannot scan {0}: {1}", directory, listing.reason)
+                return emptyList()
+            }
+        }
         val files = entries.filter { !it.isDirectory && wanted(it.name, path) }.sortedWith(order(path.searchOrder))
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
@@ -34,6 +40,9 @@ class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRu
     }
 
     companion object {
+        /** JDK logging, no framework in the core (DEC Q29e). */
+        private val LOG: System.Logger = System.getLogger(DirectoryScanner::class.java.name)
+
         /** The search order of the directory over all its files (DEC Q29b), ties in name order. */
         private fun order(searchOrder: SearchOrder): Comparator<FileEntry> = when (searchOrder) {
             SearchOrder.NAME_ASCENDING -> BY_NAME
