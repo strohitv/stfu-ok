@@ -1,0 +1,11 @@
+package ink.stroh.stfuok.core.port.outbound
+
+import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.ArchiveEntryId
+
+/** Outbound port: storage of the archive, in archive order. */
+interface ArchiveRepository {
+    /** Stores a new entry with a new id; the id of [entry] is ignored. */
+    fun add(entry: ArchiveEntry): ArchiveEntry
+    fun find(id: ArchiveEntryId): ArchiveEntry?
+}

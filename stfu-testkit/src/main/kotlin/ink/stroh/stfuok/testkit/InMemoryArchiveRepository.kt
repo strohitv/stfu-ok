@@ -1,0 +1,19 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.ArchiveEntryId
+import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+
+/** In-memory fake of [ArchiveRepository]. */
+class InMemoryArchiveRepository : ArchiveRepository {
+    private val entries = mutableListOf<ArchiveEntry>()
+    private var lastId = 0L
+
+    override fun add(entry: ArchiveEntry): ArchiveEntry {
+        val stored = entry.copy(id = ArchiveEntryId(++lastId))
+        entries += stored
+        return stored
+    }
+
+    override fun find(id: ArchiveEntryId): ArchiveEntry? = entries.find { it.id == id }
+}
