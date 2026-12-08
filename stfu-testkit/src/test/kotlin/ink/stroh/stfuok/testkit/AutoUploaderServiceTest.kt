@@ -347,6 +347,21 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/hidden-ok/.cache/y.mp4"), queued().map { it.videoFile })
     }
 
+    @Test
+    fun aBurstOfEventsForOneFileLeavesOneCheckAndQueuesItOnce() {
+        fs.directory("/videos")
+        service.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        fs.file("/videos/new.mp4", lastModified = clock.instant())
+
+        listOf(FileChange.Created("/videos/new.mp4"), FileChange.Modified("/videos/new.mp4"), FileChange.Created("/videos/new.mp4"))
+            .forEach { service.fileChanged(it) }
+        val pending = scheduler.pendingTasks
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(1, pending)
+        assertEquals(listOf("/videos/new.mp4"), queued().map { it.videoFile })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

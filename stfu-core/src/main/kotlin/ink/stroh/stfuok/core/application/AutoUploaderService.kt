@@ -20,6 +20,7 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -44,6 +45,9 @@ class AutoUploaderService(
     private val selector = TemplateSelector(templates, rules)
     private var watched: List<WatchPath> = emptyList()
 
+    /** The pending readiness check of each waiting file: one per file (debouncing). */
+    private val waiting = mutableMapOf<String, ScheduledTask>()
+
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         watched = watchedIn(run)
@@ -52,8 +56,12 @@ class AutoUploaderService(
 
     /** Handles a change the file watcher reports during a run (spec/07). */
     fun fileChanged(change: FileChange) {
-        if (change !is FileChange.Created) return
-        val file = fs.stat(change.path) ?: return
+        val path = when (change) {
+            is FileChange.Created -> change.path
+            else -> return
+        }
+        if (path in waiting) return
+        val file = fs.stat(path) ?: return
         val directory = TemplateSelection(rules).closest(file.path, watched.filter { scanner.accepts(file, it) }) ?: return
         await(file, directory, watched)
     }
@@ -92,7 +100,8 @@ class AutoUploaderService(
      * meanwhile is not queued again (QL12).
      */
     private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
-        scheduler.schedule(settings.stabilityPeriod) {
+        waiting[seen.path] = scheduler.schedule(settings.stabilityPeriod) {
+            waiting -= seen.path
             val now = fs.stat(seen.path) ?: return@schedule
             val unchanged = now.size == seen.size && now.lastModified == seen.lastModified
             when {
