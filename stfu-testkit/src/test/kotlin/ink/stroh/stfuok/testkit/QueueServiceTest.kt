@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
@@ -145,5 +146,24 @@ class QueueServiceTest {
         val result = service.remove(caller, RemoveQueueEntry(QueueEntryId(99), 1))
 
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun enqueueingAnnouncesTheNewEntryOnce() {
+        val received = subscribe()
+
+        val added = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+        service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_ADDED queueEntry:${added.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=NOT_STARTED, skipped=false, version=1}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    private fun subscribe(): List<Event> {
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+        return received
     }
 }

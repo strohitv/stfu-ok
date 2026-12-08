@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
@@ -28,6 +29,7 @@ class QueueService(
         val template = templates.find(command.templateId)
             ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
         val added = queue.add(QueueEntry.forTemplate(template, command.videoFile))
+        publish(EventType.QUEUE_ENTRY_ADDED, added)
         return UseCaseResult.Success(added.toView())
     }
 
@@ -65,6 +67,16 @@ class QueueService(
             return failure(ErrorCode.VERSION_CONFLICT, expectedVersion, entry.version)
         }
         return action(entry)
+    }
+
+    private fun publish(type: EventType, entry: QueueEntry) {
+        val data = mapOf(
+            "videoFile" to entry.videoFile,
+            "state" to entry.state.name,
+            "skipped" to entry.skipped.toString(),
+            "version" to entry.version.toString(),
+        )
+        events.publish(type, "queueEntry:${entry.id.value}", entry.accountId, data)
     }
 
     private fun failure(code: ErrorCode, vararg parameters: Any) =

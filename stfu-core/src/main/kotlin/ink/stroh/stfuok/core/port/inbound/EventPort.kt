@@ -8,6 +8,7 @@ import java.time.Instant
 enum class EventType(val progress: Boolean) {
     WATCH_PATH_ADDED(false),
     UPLOAD_PROGRESS(true),
+    QUEUE_ENTRY_ADDED(false),
 }
 
 /**
