@@ -52,6 +52,10 @@
   problem is written to the log with an explanation.
 - QL15 Upload as a pipeline of steps with per-step retry and states: YES.
 - QL16 Script editor with syntax highlighting: YES, version 1.
+- Q1 StandardUploader (asked in A1): the legacy StandardUploader is a
+  non-working stub. The manual add-videos queue of the main app is enough;
+  there is no separate StandardUploader window, mode or launcher. This
+  settles QL11.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
@@ -68,4 +72,7 @@
 - spec/04 "Scripting": the scripting scope is larger, see docs/V1-ADDENDUM.md
   (placeholders, preparation and cleanup scripts, extra JARs, built-in
   functions, planned videos, editor).
+- docs/V1-ADDENDUM.md section 9 "Manual upload mode": replaced by Q1. Manual
+  upload is the add-videos dialog and queue of the main app; A9 does not
+  need to propose a separate mode or launcher.
 - Features that the spec does not mention are described in docs/V1-ADDENDUM.md.
