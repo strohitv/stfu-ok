@@ -25,4 +25,13 @@ class WatchPathServiceTest {
 
         assertEquals(listOf("/videos/a"), service.list(accountA).map { it.directory })
     }
+
+    @Test
+    fun listKeepsTheOrderInWhichDirectoriesWereAdded() {
+        service.add(AddWatchPath(accountA, "/videos/z", TemplateId(1)))
+        service.add(AddWatchPath(accountA, "/videos/a", TemplateId(1)))
+        service.add(AddWatchPath(accountA, "/videos/m", TemplateId(1)))
+
+        assertEquals(listOf("/videos/z", "/videos/a", "/videos/m"), service.list(accountA).map { it.directory })
+    }
 }
