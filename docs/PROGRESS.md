@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-08, step C3a done (tag step-C3a), merged into main.
-C3 was split (DEC Q22h): C3a queue and job states (done), C3b archive (next).
-Domain: JobState (old states + INTERRUPTED; ERROR = needs attention, Q22a),
-QueueEntry (id, version, state, skipped, ResumeData), afterRestart (busy ->
-INTERRUPTED), QueueCommand + execute (pause, continue, cancel, retry, skip,
-unskip, reset; null = not allowed), readyForUpload. ResumeData hides handle.
-QueuePort/QueueService: idempotent enqueue by exact path, paged list (1..500),
-commands and remove with expected version (VERSION_CONFLICT, category
-CONFLICT), events QUEUE_ENTRY_ADDED/_CHANGED/_REMOVED, uploadCandidates.
-Ports: QueueRepository (version-checked update), minimal TemplateRepository;
-fakes + contract tests. Queue port wired and protected in stfu-app.
-Open: Q23 (where manual archive entries go, not blocking). Repository remove
-has no version check of its own (service checks before removing).
-Last run: mvn clean verify green: 91 unit tests (72 testkit, 19 app), 7 ITs.
+Last session: 2026-12-08, step C3b done (tag step-C3b), merged into main.
+Phase C so far: C1, C2, C3a, C3b done. Next open step by plan order: C4.
+Archive: ArchiveEntry (account, path, optional template, archivedAt, no
+version, Q24e); ArchiveRepository + in-memory fake + contract test.
+ArchiveService.archiveSuccessful (internal, for C7; SUCCESSFUL only, SC7).
+ArchivePort: list (account, paged 1..500), add by hand (given account, no
+template, skips archived paths, Q24a/b), delete, move back (new NOT_STARTED
+entry for the own account, or the already queued one). Events
+ARCHIVE_ENTRY_ADDED/_REMOVED plus queue events. Archive port wired in app.
+QueueEntry.templateId is optional now (Q24c: none = empty default template).
+Shared helpers in core.application UseCaseSupport.kt (failure, page check,
+queue view and events). C5 got the W8 "mark all as uploaded" item (Q24f).
+Open: none. Repository removes have no version check of their own.
+Last run: mvn clean verify green: 116 unit tests (97 testkit, 19 app), 8 ITs.
