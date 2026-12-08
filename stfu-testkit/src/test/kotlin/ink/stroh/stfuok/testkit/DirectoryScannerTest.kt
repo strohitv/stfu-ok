@@ -142,6 +142,16 @@ class DirectoryScannerTest {
         assertEquals(listOf("/videos/a.mp4"), custom.scan(path("/videos")).map { it.path })
     }
 
+    /** DEC Q30e: hidden files are always skipped; the old app did not filter them. */
+    @Test
+    fun hiddenFilesAreSkipped() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/.b.mp4", hidden = true)
+
+        assertEquals(listOf("/videos/a.mp4"), scanner.scan(path("/videos", includeHidden = true)).map { it.path })
+    }
+
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(1))
             .copy(recursive = recursive, includeHidden = includeHidden, filterPatterns = filter)

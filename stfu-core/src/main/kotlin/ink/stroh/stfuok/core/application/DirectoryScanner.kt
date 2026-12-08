@@ -39,7 +39,7 @@ class DirectoryScanner(
                 return emptyList()
             }
         }
-        val files = entries.filter { !it.isDirectory && wanted(it.name, path) }.sortedWith(order(path.searchOrder))
+        val files = entries.filter { !it.isDirectory && !it.hidden && wanted(it.name, path) }.sortedWith(order(path.searchOrder))
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }
