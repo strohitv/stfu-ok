@@ -207,6 +207,14 @@ class ArchiveServiceTest {
         assertEquals(listOf("/videos/1.mp4", "/videos/2.mp4"), service.list(caller, ArchiveQuery()).orFail().items.map { it.videoFile })
     }
 
+    @Test
+    fun aFileListedTwiceIsAddedOnce() {
+        val added = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4", "/videos/1.mp4"))).orFail()
+
+        assertEquals(listOf("/videos/1.mp4"), added.map { it.videoFile })
+        assertEquals(1, service.list(caller, ArchiveQuery()).orFail().total)
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
