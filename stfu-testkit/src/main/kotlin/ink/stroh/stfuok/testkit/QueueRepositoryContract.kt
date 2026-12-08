@@ -119,5 +119,16 @@ abstract class QueueRepositoryContract {
         assertEquals(listOf("/videos/2.mp4", "/videos/3.mp4"), page.items.map { it.videoFile })
     }
 
+    @Test
+    fun aPageHoldsPartOfTheMatchesAndCountsAllOfThem() {
+        val repository = createRepository()
+        (1..5).forEach { repository.add(entry(accountA, "/videos/$it.mp4")) }
+
+        val page = repository.query(QueueFilter(), PageRequest(offset = 1, limit = 2))
+
+        assertEquals(listOf("/videos/2.mp4", "/videos/3.mp4"), page.items.map { it.videoFile })
+        assertEquals(5, page.total)
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }

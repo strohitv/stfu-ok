@@ -38,6 +38,6 @@ class InMemoryQueueRepository : QueueRepository {
         val matching = entries
             .filter { filter.accountId == null || it.accountId == filter.accountId }
             .filter { filter.states.isEmpty() || it.state in filter.states }
-        return Page(matching, matching.size)
+        return Page(matching.drop(page.offset).take(page.limit), matching.size)
     }
 }
