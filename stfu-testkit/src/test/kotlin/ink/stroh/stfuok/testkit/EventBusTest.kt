@@ -86,4 +86,15 @@ class EventBusTest {
 
         assertEquals(listOf("queueEntry:1", "watchPath:1", "watchPath:2"), received.map { it.entityId })
     }
+
+    @Test
+    fun throttlingCountsEachEntitySeparately() {
+        val received = mutableListOf<Event>()
+        bus.subscribe(Duration.ofSeconds(1)) { received += it }
+
+        bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id)
+        bus.publish(UPLOAD_PROGRESS, "queueEntry:2", A.id)
+
+        assertEquals(listOf("queueEntry:1", "queueEntry:2"), received.map { it.entityId })
+    }
 }

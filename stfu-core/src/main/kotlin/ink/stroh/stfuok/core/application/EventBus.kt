@@ -51,13 +51,13 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
     }
 
     private class Registration(private val subscriber: EventSubscriber, private val progressInterval: Duration) {
-        private var lastDelivery: Instant? = null
+        private val lastProgressDelivery = mutableMapOf<String, Instant>()
 
         fun deliver(event: Event) {
             if (event.type.progress) {
-                val last = lastDelivery
+                val last = lastProgressDelivery[event.entityId]
                 if (last != null && event.timestamp < last.plus(progressInterval)) return
-                lastDelivery = event.timestamp
+                lastProgressDelivery[event.entityId] = event.timestamp
             }
             subscriber.onEvent(event)
         }
