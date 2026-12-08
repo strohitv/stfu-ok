@@ -22,7 +22,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **A3 YouTube operations, accounts, playlists, Gmail**
   Depends: A1 | Read: LF, spec/05-youtube-api.md, spec/06-accounts.md, ADD sections 6, 7
-  - [ ] analysis/03-youtube-old.md: every API operation (endpoint, method, fields, scopes, errors, quota tricks, workarounds) with the matching Google client library call and what the library does not cover
+  - [x] analysis/03-youtube-old.md: every API operation (endpoint, method, fields, scopes, errors, quota tricks, workarounds) with the matching Google client library call and what the library does not cover
   - [ ] authorization flow, local HTTP receiver, token storage, expiry handling, scopes used (YouTube and Gmail)
   - [ ] playlists (list, add), categories and languages loading, thumbnail upload, video detail changes
 

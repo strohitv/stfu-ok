@@ -1,0 +1,115 @@
+# 03 YouTube, Google accounts and Gmail in the old app (step A3)
+
+Source: legacy-csharp/ (read-only). Paths relative to it; Svc =
+STFU.Lib.Youtube.Services, Steps = STFU.Lib.Youtube/Upload/Steps. Secrets are
+never quoted, only file:line. Pipeline order, retry and resume rules belong
+to A4; this document covers the calls themselves.
+
+Library names below refer to Google's Java client libraries (generated
+service `google-api-services-youtube` v3 and `google-api-services-gmail` v1,
+on top of `google-api-client`, `google-http-client` and
+`google-oauth-client`). Exact artifacts and versions are chosen and pinned in
+A9/B1; facts marked "verify" were not confirmed against current docs.
+
+## 1. API operations
+
+### 1.1 How the old app talks to Google
+
+- Every call is a hand-written HttpWebRequest, sent by Svc/WebService.cs.
+  The response body (or one header) is returned as a string; HTTP errors are
+  caught and turned into `null` or the error body. A 308 answer returns the
+  `Range` header (resume).
+- Errors are detected almost only by looking for the quota error in the body
+  (Svc/QuotaProblemReader.cs, class QuotaProblemHandler): HTTP 403 with
+  `errors[0].domain == "youtube.quota"` and `reason == "quotaExceeded"`. Any
+  other error body is not recognized (see 1.4).
+- Requests set `Proxy = null` or an empty `WebProxy`, so system proxy
+  settings are ignored (Svc/HttpWebRequestCreator.cs:19,
+  Steps/ThrottledUploadStep.cs:31). The spec wants proxies respected:
+  deliberate difference.
+- Several calls also append `key=<API key>` (YoutubeClientData) to the URL
+  although they send an OAuth token. Two calls append the OAuth client
+  secret as `key` instead (thumbnail, Gmail), which is wrong and leaks the
+  secret into URLs and logs.
+
+### 1.2 Operation table
+
+| # | Purpose | HTTP call | Request details | Response used | Errors handled | Java library call |
+|---|---|---|---|---|---|---|
+| Y1 | Auth URL | browser GET `accounts.google.com/o/oauth2/auth` | client_id, redirect_uri, scope, response_type=code, approval_prompt=force, access_type=offline (Svc/YoutubeAccountCommunicator.cs:28) | - | - | GoogleAuthorizationCodeFlow + AuthorizationCodeInstalledApp (section 2) |
+| Y2 | Code to tokens | POST `www.googleapis.com/oauth2/v4/token` (form) | code, client_id, client_secret, redirect_uri, grant_type=authorization_code (:47) | access_token, refresh_token, token_type, expires_in | quota only | same flow (`newTokenRequest`) |
+| Y3 | Refresh | POST `www.googleapis.com/oauth2/v4/token` | client_id, client_secret, refresh_token, grant_type=refresh_token (Svc/YoutubeAccountService.cs:67) | new access token | body contains "revoked" = revoked; empty token = wait 1 h | `Credential` refreshes itself; `TokenResponseException` on `invalid_grant` |
+| Y4 | Revoke | GET `accounts.google.com/o/oauth2/revoke?token=<refresh token>` (:126) | token in the URL | ignored | none | not covered by the library: POST to `oauth2.googleapis.com/revoke` through the library's HTTP transport, inside the adapter |
+| Y5 | Channel of the account | GET `youtube/v3/channels?part=snippet&mine=true&key=...` (Svc/YoutubeAccountCommunicator.cs:85) | Bearer token | `items[0].id` (account id = channel id), `snippet.title`, `snippet.country` (region) | quota only | `youtube.channels().list(listOf("snippet")).setMine(true)` |
+| Y6 | Start resumable upload | POST `upload/youtube/v3/videos?uploadType=resumable&autoLevels=..&notifySubscribers=..&stabilize=..&part=snippet,status,contentDetails` (Steps/VideoUploadStep.cs:109-123) | JSON body (1.3), headers Slug (file name with non-ASCII removed), X-Upload-Content-Length, X-Upload-Content-Type (MIME by file extension) | `Location` header = session URI | quota only; a missing Location leaves no URI | `youtube.videos().insert(parts, video, InputStreamContent)` with `setNotifySubscribers`, `setAutoLevels`, `setStabilize`; `MediaHttpUploader` (verify that the last two still exist in the current revision; they are deprecated on the API side) |
+| Y7 | Upload bytes | PUT session URI, whole remaining file in one request (no chunks), `Content-Range: bytes <from>-<last>/<size>` when resuming (Svc/HttpWebRequestCreator.cs, Steps/ThrottledUploadStep.cs) | throttled stream, 80 KB copy buffer, TCP keep-alive, infinite timeout | final body = video resource, `id` used | quota only | `MediaHttpUploader` with chunk size and progress listener |
+| Y8 | Upload status | PUT session URI, `Content-Length: 0`, `Content-Range: bytes */<size>` (Steps/VideoUploadStep.cs:152-208) | - | 308 + `Range: bytes=0-<n>` | 404 = session gone, other non-308 = error, parse failure = restart; all three restart from byte 0 | not covered for a stored session after a restart (the Java uploader starts a new session; verify, spec/05): send through the library transport inside the adapter |
+| Y9 | Thumbnail | POST `upload/youtube/v3/thumbnails/set?videoId=<id>&key=<client secret>` (Steps/ThumbnailUploadStep.cs:65-78) | raw image body, MIME by extension; skipped (counted as success) when the file does not exist | ignored except quota | quota only | `youtube.thumbnails().set(videoId, FileContent)` |
+| Y10 | Add to playlist | POST `youtube/v3/playlistItems?part=snippet` (Steps/AddToPlaylistStep.cs:27) | `{snippet:{playlistId, resourceId:{kind:"youtube#video", videoId}}}`; skipped when off or no playlist id | ignored except quota | quota only | `youtube.playlistItems().insert(listOf("snippet"), PlaylistItem)` |
+| Y11 | Change details | PUT `youtube/v3/videos?part=snippet,status` (Steps/ChangeVideoDetailsStep.cs:25) | same body as 1.3 with `id`; no prior read | ignored except quota | quota only | `youtube.videos().update(listOf("snippet","status"), video)` |
+| Y12 | List playlists | GET `youtube.googleapis.com/youtube/v3/playlists?part=snippet&maxResults=50&mine=true[&pageToken]&key=...` (Svc/YoutubePlaylistCommunicator.cs:28), all pages | Bearer token | id, snippet.title, snippet.publishedAt | quota only (throws) | `youtube.playlists().list(listOf("snippet")).setMine(true).setMaxResults(50).setPageToken(..)` |
+| Y13 | Categories | GET `youtube/v3/videoCategories?part=snippet&hl=<UI culture>&regionCode=<channel country or "de">&key=...` (Svc/YoutubeCategoryService.cs:69) | Bearer token | only `snippet.assignable == true`: id, title | quota only; missing items = empty list | `youtube.videoCategories().list(listOf("snippet")).setRegionCode(..).setHl(..)` |
+| Y14 | Languages | GET `youtube/v3/i18nLanguages?part=snippet&hl=<UI culture>&key=...` (Svc/YoutubeLanguageService.cs:63) | no auth header (API key only) | id, snippet.hl, snippet.name, sorted by name | quota only | `youtube.i18nLanguages().list(listOf("snippet")).setHl(..)` |
+| G1 | Send mail | POST `gmail/v1/users/me/messages/send?key=<client secret>` (STFU.Lib.MailSender/MailSender.cs:30-53) | `{raw: base64url(MIME)}`, MIME built by MimeKit from a MailMessage (To, Subject, HTML body; no From, Gmail fills it) | success = `labelIds` contains "SENT" | everything caught and logged | `gmail.users().messages().send("me", Message().setRaw(..))`; MIME built with Jakarta Mail or similar (A9) |
+| D1 | Updater | Google Drive v3 via the .NET client library with an API key | A7 | | | A7 |
+
+Not found in the code: no `videos.list`. The design PDF says the app "reads
+videos before edit"; the code never reads a video, it overwrites snippet and
+status with a PUT (Y11). Also no `playlists.insert`, no captions, no
+channel selection.
+
+### 1.3 Video body sent on upload (Y6) and on change (Y11)
+
+Built by STFU.Lib.Youtube.Model/Serializable/SerializableYoutubeVideo.cs,
+YoutubeSnippet.cs, YoutubeStatus.cs:
+
+| Field | Source | Default / rule |
+|---|---|---|
+| id | video id | only meaningful for Y11 |
+| snippet.title | Title | - |
+| snippet.description | Description | - |
+| snippet.tags | Tags | - |
+| snippet.categoryId | Category.Id | 20 (Gaming) if none (:22) |
+| snippet.defaultLanguage | DefaultLanguage.Hl | "de-de" if none (:24) |
+| snippet.defaultAudioLanguage | same value as defaultLanguage | always sent with it |
+| status.privacyStatus | Privacy | public, unlisted, private |
+| status.embeddable | IsEmbeddable | - |
+| status.license | License | youtube, creativeCommon |
+| status.publicStatsViewable | PublicStatsViewable | - |
+| status.publishAt | PublishAt, local time with offset, format `yyyy-MM-ddTHH:mm:ss.ffffzzz` | sent only when set (:34-35); the UI allows it only for private |
+| query notifySubscribers, autoLevels, stabilize | Video flags | Y6 only |
+
+`part` includes contentDetails but no contentDetails field is sent. Nothing
+about "made for kids" (selfDeclaredMadeForKids) is sent; the spec says not to
+add features, so A9 lists it as an open point only if the API requires it.
+
+### 1.4 Errors, quota tricks and workarounds
+
+- Quota: detected per response (403 youtube.quota/quotaExceeded). The upload
+  steps set `QuotaReached` on the job status; the services throw
+  QuotaErrorException (sign-in shows "Account kann heute nicht verbunden
+  werden!"). Waiting until the next day: A4.
+- Multi-client trick (dormant): an account holds a list of accesses, each
+  bound to an OAuth client with a `LimitReached` flag; token lookup skips
+  clients marked as limited (Svc/YoutubeAccountService.cs:20-40). Nothing
+  ever marks a client (`YoutubeClient.MarkAsReached` has no caller) and only
+  one client is registered, so this never takes effect. Not ported; quota per
+  project is spec/06 rule 8.
+- Session gone or status error: restart the upload from 0 (Y8). See A4.
+- Errors that are NOT detected: any non-quota error of Y9, Y10, Y11 counts as
+  success (only quota is checked, then `FinishedSuccessful = true`), so a
+  failed playlist add or detail change is silent. A failed Y5 or Y13 throws
+  on `items.First()` / null items. The new adapter maps every HTTP error to
+  the app's own error types (spec/05): deliberate difference.
+- No exponential backoff anywhere; retry is the fixed 90 s step retry (A4).
+- Secrets in logs (all at INFO, so in every normal log file):
+  Svc/WebService.cs:22 logs every request body, including the token request
+  bodies with auth code, client secret and refresh token; :76 and :95 log
+  every response, including access and refresh tokens; QuotaProblemReader.cs:33
+  logs full error bodies. Also at DEBUG: AccountPersistor.cs:45, :56, :64
+  (whole accounts JSON, access tokens), MailSender.cs:21, :46 (mail body).
+  The new app must not log any of these (spec, LF 2).
+- Logging bug: a sent mail is logged as error "Mail was sent successfully"
+  (MailSender.cs:69).
+- Dead code: STFU.Lib.Youtube/YoutubeClientCommunicator.cs and
+  Internal/YoutubeError.cs are not in the project file (not compiled).
