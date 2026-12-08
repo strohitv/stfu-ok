@@ -60,6 +60,22 @@ class DirectoryModesTest {
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.videoFile }
 
+    @Test
+    fun aPolledDirectoryIsScannedEveryPollingIntervalAndNotEarlier() {
+        fs.directory("/share")
+        source.refuse("/share", "network share")
+        service.start(run(directory(1, "/share")))
+        fs.file("/share/a.mp4")
+
+        scheduler.advance(Duration.ofSeconds(9))
+        val early = queued()
+        scheduler.advance(Duration.ofSeconds(1))
+        fs.file("/share/b.mp4")
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(listOf(emptyList(), listOf("/share/a.mp4", "/share/b.mp4")), listOf(early, queued()))
+    }
+
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 
     private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))

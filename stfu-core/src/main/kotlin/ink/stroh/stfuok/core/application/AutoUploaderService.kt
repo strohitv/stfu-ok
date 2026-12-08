@@ -68,7 +68,7 @@ class AutoUploaderService(
         if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE
         return when (changes.watch(directory.directory, directory.recursive, Listener(directory))) {
             is WatchRegistration.Active -> DirectoryMode.NATIVE
-            is WatchRegistration.Failed -> DirectoryMode.POLLING
+            is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
         }
     }
 
@@ -110,24 +110,33 @@ class AutoUploaderService(
 
     /** Scans every directory of the run when the upload routine starts (spec/07, analysis/05 1.1). */
     fun initialScan(run: AutoUploaderRun): ScanResult {
-        var found = 0
-        var queued = 0
         val watched = watchedIn(run)
-        for (directory in watched) {
-            val files = scanner.scan(directory)
-            found += files.size
-            val known = knownVideoFiles(files.map { it.path })
-            for (file in files) {
-                if (file.path in known || file.path in waiting) continue
-                if (isStable(file) && fs.canOpenForWriting(file.path)) {
-                    enqueue(file.path, directory, watched)
-                    queued++
-                } else {
-                    await(file, directory, watched)
-                }
+        return watched.map { scan(it, watched) }.fold(ScanResult(0, 0)) { a, b -> ScanResult(a.found + b.found, a.queued + b.queued) }
+    }
+
+    /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
+    private fun scan(directory: WatchPath, watched: List<WatchPath>): ScanResult {
+        val files = scanner.scan(directory)
+        val known = knownVideoFiles(files.map { it.path })
+        var queued = 0
+        for (file in files) {
+            if (file.path in known || file.path in waiting) continue
+            if (isStable(file) && fs.canOpenForWriting(file.path)) {
+                enqueue(file.path, directory, watched)
+                queued++
+            } else {
+                await(file, directory, watched)
             }
         }
-        return ScanResult(found, queued)
+        return ScanResult(files.size, queued)
+    }
+
+    /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
+    private fun poll(directory: WatchPath) {
+        scheduler.schedule(settings.pollingInterval) {
+            scan(directory, watched)
+            poll(directory)
+        }
     }
 
     private fun drop(path: String) {
