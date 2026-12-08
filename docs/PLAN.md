@@ -20,11 +20,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] the StandardUploader windows and features in detail (what it does, how it differs from the AutoUploader)
   - [x] table of every function the UI triggers and the inbound port that should serve it
 
-- [ ] **A3 YouTube operations, accounts, playlists, Gmail**
+- [x] **A3 YouTube operations, accounts, playlists, Gmail**
   Depends: A1 | Read: LF, spec/05-youtube-api.md, spec/06-accounts.md, ADD sections 6, 7
-  - [ ] analysis/03-youtube-old.md: every API operation (endpoint, method, fields, scopes, errors, quota tricks, workarounds) with the matching Google client library call and what the library does not cover
-  - [ ] authorization flow, local HTTP receiver, token storage, expiry handling, scopes used (YouTube and Gmail)
-  - [ ] playlists (list, add), categories and languages loading, thumbnail upload, video detail changes
+  - [x] analysis/03-youtube-old.md: every API operation (endpoint, method, fields, scopes, errors, quota tricks, workarounds) with the matching Google client library call and what the library does not cover
+  - [x] authorization flow, local HTTP receiver, token storage, expiry handling, scopes used (YouTube and Gmail)
+  - [x] playlists (list, add), categories and languages loading, thumbnail upload, video detail changes
 
 - [ ] **A4 Upload pipeline, retry, quota, throttling, resume**
   Depends: A1 | Read: LF, spec/05-youtube-api.md (Resuming), ADD section 5
