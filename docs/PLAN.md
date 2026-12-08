@@ -26,11 +26,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] authorization flow, local HTTP receiver, token storage, expiry handling, scopes used (YouTube and Gmail)
   - [x] playlists (list, add), categories and languages loading, thumbnail upload, video detail changes
 
-- [ ] **A4 Upload pipeline, retry, quota, throttling, resume**
+- [x] **A4 Upload pipeline, retry, quota, throttling, resume**
   Depends: A1 | Read: LF, spec/05-youtube-api.md (Resuming), ADD section 5
-  - [ ] analysis/04-upload-pipeline-old.md: steps, job states, per-step retry, wait and quota logic, throttling (global or per job, parallel jobs?), editing after upload
-  - [ ] resume: what is stored and where (does the session address survive a restart?), restart rules, known problems
-  - [ ] exact rules for the quota wait and the retry constants
+  - [x] analysis/04-upload-pipeline-old.md: steps, job states, per-step retry, wait and quota logic, throttling (global or per job, parallel jobs?), editing after upload
+  - [x] resume: what is stored and where (does the session address survive a restart?), restart rules, known problems
+  - [x] exact rules for the quota wait and the retry constants
 
 - [ ] **A5 AutoUploader, template selection, archive, run control, taskbar**
   Depends: A1 | Read: LF, spec/07-autouploader.md, spec/08-taskbar.md, ADD sections 3, 4, 8
