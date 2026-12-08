@@ -15,7 +15,6 @@ import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
-import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
@@ -32,14 +31,12 @@ class QueueService(
         val template = templates.find(command.templateId)
             ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
         val added = queue.add(QueueEntry.forTemplate(template, command.videoFile))
-        publish(EventType.QUEUE_ENTRY_ADDED, added)
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         return UseCaseResult.Success(added.toView())
     }
 
     override fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>> {
-        if (query.page.offset < 0 || query.page.limit !in 1..MAX_PAGE_SIZE) {
-            return failure(ErrorCode.INVALID_PAGE, query.page.offset, query.page.limit)
-        }
+        invalidPage(query.page)?.let { return it }
         val page = queue.query(query.filter, query.page)
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
     }
@@ -50,14 +47,14 @@ class QueueService(
                 ?: return failure(ErrorCode.COMMAND_NOT_ALLOWED, command.command, entry.state)
             val changed = queue.update(next)
                 ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
-            publish(EventType.QUEUE_ENTRY_CHANGED, changed)
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
             UseCaseResult.Success(changed.toView())
         }
 
     override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> =
         withEntry(command.entryId, command.expectedVersion) { entry ->
             queue.remove(command.entryId)
-            publish(EventType.QUEUE_ENTRY_REMOVED, entry)
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
         }
 
@@ -77,25 +74,5 @@ class QueueService(
             return failure(ErrorCode.VERSION_CONFLICT, expectedVersion, entry.version)
         }
         return action(entry)
-    }
-
-    private fun publish(type: EventType, entry: QueueEntry) {
-        val data = mapOf(
-            "videoFile" to entry.videoFile,
-            "state" to entry.state.name,
-            "skipped" to entry.skipped.toString(),
-            "version" to entry.version.toString(),
-        )
-        events.publish(type, "queueEntry:${entry.id.value}", entry.accountId, data)
-    }
-
-    private fun failure(code: ErrorCode, vararg parameters: Any) =
-        UseCaseResult.Failure(UseCaseError(code, parameters.map { it.toString() }))
-
-    private fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped)
-
-    companion object {
-        /** Largest page a query may ask for (DEC Q22e). */
-        const val MAX_PAGE_SIZE = 500
     }
 }
