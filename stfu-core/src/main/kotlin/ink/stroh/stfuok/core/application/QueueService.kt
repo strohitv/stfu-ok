@@ -29,6 +29,9 @@ class QueueService(
     }
 
     override fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>> {
+        if (query.page.offset < 0 || query.page.limit !in 1..MAX_PAGE_SIZE) {
+            return failure(ErrorCode.INVALID_PAGE, query.page.offset, query.page.limit)
+        }
         val page = queue.query(query.filter, query.page)
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
     }
@@ -37,4 +40,9 @@ class QueueService(
         UseCaseResult.Failure(UseCaseError(code, parameters.map { it.toString() }))
 
     private fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped)
+
+    companion object {
+        /** Largest page a query may ask for (DEC Q22e). */
+        const val MAX_PAGE_SIZE = 500
+    }
 }

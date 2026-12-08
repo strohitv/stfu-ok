@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -46,5 +47,15 @@ class QueueServiceTest {
 
         assertEquals(first, again)
         assertEquals(1, service.list(caller, QueueQuery()).orFail().total)
+    }
+
+    @Test
+    fun aPageOutsideTheLimitsIsRejected() {
+        for (page in listOf(PageRequest(-1, 10), PageRequest(0, 0), PageRequest(0, 501))) {
+            val result = service.list(caller, QueueQuery(page = page))
+
+            assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_PAGE, listOf("${page.offset}", "${page.limit}"))), result)
+        }
+        service.list(caller, QueueQuery(page = PageRequest(0, 500))).orFail()
     }
 }
