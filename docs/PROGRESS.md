@@ -1,6 +1,6 @@
 # Progress
-Last session: 2026-12-08, step C3b done (tag step-C3b), merged into main.
-Phase C so far: C1, C2, C3a, C3b done. Next open step by plan order: C4.
+Last session: 2026-12-08, C4 blocked [!] on Q25-Q27 (no code, branch removed).
+Before that: C3b done (tag step-C3b). Answer Q25-Q27, then C4 can start.
 Archive: ArchiveEntry (account, path, optional template, archivedAt, no
 version, Q24e); ArchiveRepository + in-memory fake + contract test.
 ArchiveService.archiveSuccessful (internal, for C7; SUCCESSFUL only, SC7).
