@@ -41,6 +41,25 @@ class DirectoryScannerTest {
         )
     }
 
+    /** analysis/05 1.4: hidden directories, the configured one included, only with "search hidden". */
+    @Test
+    fun hiddenDirectoriesAreSearchedOnlyWithSearchHidden() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.directory("/videos/.hidden", hidden = true)
+        fs.file("/videos/.hidden/h.mp4")
+        fs.directory("/secret", hidden = true)
+        fs.file("/secret/s.mp4")
+
+        assertEquals(listOf("/videos/a.mp4"), scanner.scan(path("/videos", recursive = true)).map { it.path })
+        assertEquals(emptyList(), scanner.scan(path("/secret", recursive = true)).map { it.path })
+        assertEquals(
+            listOf("/videos/a.mp4", "/videos/.hidden/h.mp4"),
+            scanner.scan(path("/videos", recursive = true, includeHidden = true)).map { it.path },
+        )
+        assertEquals(listOf("/secret/s.mp4"), scanner.scan(path("/secret", recursive = true, includeHidden = true)).map { it.path })
+    }
+
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(1))
             .copy(recursive = recursive, includeHidden = includeHidden, filterPatterns = filter)
