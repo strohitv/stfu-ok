@@ -131,7 +131,7 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   Both are "sensitive" scopes for Google's app verification. Decision: narrower set if possible.
 
 ## Open questions from B5
-- [ ] Q21 (B5, spec/09 rule 14) The test-only headless inbound adapter must
+- [x] Q21 (B5, spec/09 rule 14) The test-only headless inbound adapter must
   "drive use cases and follow events", but the event port only comes with
   C2 (several subscribers, ordered per entity, snapshot query, throttled
   progress), and B5 does not depend on C2. Options: (a) split: B5 builds the
@@ -141,4 +141,4 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   (subscribe, one event for an added watch directory) that C2 extends;
   (c) move the whole test adapter item from B5 to after C2.
   Recommendation: (a), so that C2 designs the event port test-first without
-  a premature shape from B5.
+  a premature shape from B5. Decision: (a)
