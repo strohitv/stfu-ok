@@ -81,7 +81,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] acceptance test: one trivial use case through an inbound port with an in-memory outbound adapter
   - [x] run mode concept (desktop only) and a main entry that forwards all arguments
 
-- [ ] **B3 Architecture tests**
+- [x] **B3 Architecture tests**
   Depends: B2 | Read: spec/04, spec/09 (rules 2, 14), spec/10 (rule 15)
   - [x] one rule per cycle: core free of frameworks; controllers only use inbound ports and view models; no UI types in ports; no console types in core; YouTube library types only in the YouTube adapter; no static holder of the current account; no secrets in logs
 
