@@ -13,7 +13,8 @@ class TemplateSelection(private val rules: PathRules) {
         if (!rules.matchesFilter(fileSegments.last(), path.filterPatterns)) return null
         val fileDirectory = fileSegments.dropLast(1)
         val directory = segments(path.directory)
-        if (fileDirectory.take(directory.size) != directory) return null
+        if (fileDirectory.size < directory.size) return null
+        if (directory.indices.any { !rules.sameName(fileDirectory[it], directory[it]) }) return null
         val steps = fileDirectory.size - directory.size
         return if (steps == 0 || path.recursive) steps else null
     }

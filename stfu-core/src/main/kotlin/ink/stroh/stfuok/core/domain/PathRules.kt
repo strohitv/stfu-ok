@@ -6,6 +6,9 @@ package ink.stroh.stfuok.core.domain
  */
 data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
 
+    /** Whether two names of files or directories are the same under this rule. */
+    fun sameName(a: String, b: String): Boolean = a.equals(b, ignoreCase = !caseSensitive)
+
     /** Whether [fileName] matches one of the ";"-separated [patterns] (DEC Q27, Q28e). */
     fun matchesFilter(fileName: String, patterns: String): Boolean =
         patterns.split(';').map { it.trim() }.filter { it.isNotEmpty() }.any { globToRegex(it).matches(fileName) }

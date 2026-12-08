@@ -48,6 +48,17 @@ class TemplateSelectionTest {
         assertEquals(1, linux.distance("/videos/a/clip.mp4", path("/videos/", recursive = true)))
     }
 
+    /** DEC Q26: directories compare case-insensitively on Windows and macOS, case-sensitively on Linux. */
+    @Test
+    fun directoryCaseAndSeparatorsFollowTheRuleOfTheOs() {
+        val windows = TemplateSelection(PathRules.WINDOWS)
+
+        assertEquals(0, windows.distance("c:\\videos\\clip.mp4", path("C:\\Videos")))
+        assertEquals(1, windows.distance("C:/Videos/a/clip.mp4", path("C:\\Videos", recursive = true)))
+        assertEquals(0, TemplateSelection(PathRules.MACOS).distance("/videos/clip.mp4", path("/Videos")))
+        assertNull(linux.distance("/videos/clip.mp4", path("/Videos")))
+    }
+
     private fun path(directory: String, recursive: Boolean = false, filter: String = "*.mp4;*.mkv", templateId: Long = 1) =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(templateId)).copy(recursive = recursive, filterPatterns = filter)
 }
