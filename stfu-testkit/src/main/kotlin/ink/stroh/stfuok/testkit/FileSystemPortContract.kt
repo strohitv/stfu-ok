@@ -23,6 +23,7 @@ abstract class FileSystemPortContract {
         val files: Map<String, Long> = emptyMap(),
         val hiddenDirectories: List<String> = emptyList(),
         val unreadableDirectories: List<String> = emptyList(),
+        val lockedFiles: List<String> = emptyList(),
     )
 
     @Test
@@ -58,5 +59,14 @@ abstract class FileSystemPortContract {
         val (fs, root) = createFileSystem(Tree(unreadableDirectories = listOf("locked")))
 
         assertTrue(fs.list("$root/locked") is DirectoryListing.Unreadable)
+    }
+
+    @Test
+    fun aFileAnotherProgramHoldsCannotBeOpenedForWriting() {
+        val (fs, root) = createFileSystem(
+            Tree(directories = listOf("videos"), files = mapOf("videos/done.mp4" to 1, "videos/busy.mp4" to 1), lockedFiles = listOf("videos/busy.mp4")),
+        )
+
+        assertEquals(listOf(true, false), listOf(fs.canOpenForWriting("$root/videos/done.mp4"), fs.canOpenForWriting("$root/videos/busy.mp4")))
     }
 }

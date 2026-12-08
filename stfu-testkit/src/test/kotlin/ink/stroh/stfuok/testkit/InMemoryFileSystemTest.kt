@@ -11,6 +11,7 @@ class InMemoryFileSystemTest : FileSystemPortContract() {
         tree.hiddenDirectories.forEach { fs.directory("$root/$it", hidden = true) }
         tree.files.forEach { (path, size) -> fs.file("$root/$path", size) }
         tree.unreadableDirectories.forEach { fs.unreadable("$root/$it") }
+        tree.lockedFiles.forEach { fs.locked("$root/$it") }
         return fs to root
     }
 }

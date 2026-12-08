@@ -9,6 +9,7 @@ import java.time.Instant
 class InMemoryFileSystem : FileSystemPort {
     private val entries = linkedMapOf<String, FileEntry>()
     private val unreadable = mutableSetOf<String>()
+    private val locked = mutableSetOf<String>()
 
     fun directory(path: String, hidden: Boolean = false): FileEntry =
         put(FileEntry(path, path.substringAfterLast('/'), isDirectory = true, hidden, 0, Instant.EPOCH, Instant.EPOCH))
@@ -27,6 +28,11 @@ class InMemoryFileSystem : FileSystemPort {
         unreadable += path
     }
 
+    /** Makes [path] a file that another program still holds open, or releases it. */
+    fun locked(path: String, isLocked: Boolean = true) {
+        if (isLocked) locked += path else locked -= path
+    }
+
     private fun put(entry: FileEntry): FileEntry {
         entries[entry.path] = entry
         return entry
@@ -36,4 +42,6 @@ class InMemoryFileSystem : FileSystemPort {
 
     override fun list(directory: String): DirectoryListing =
         if (directory in unreadable) DirectoryListing.Unreadable("no permission (fake)") else DirectoryListing.Listed(entries.values.filter { it.path.substringBeforeLast('/') == directory })
+
+    override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
 }
