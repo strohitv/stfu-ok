@@ -1,10 +1,8 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
-import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
-import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -51,16 +49,6 @@ abstract class WatchPathRepositoryContract {
         assertEquals(emptyList(), repository.findByAccount(AccountId("unknown")))
     }
 
-    private fun path(accountId: AccountId, directory: String) = WatchPath(
-        id = WatchPathId(0),
-        accountId = accountId,
-        directory = directory,
-        templateId = TemplateId(1),
-        filterPatterns = "*.mp4;*.mkv",
-        recursive = false,
-        includeHidden = false,
-        inactive = false,
-        searchOrder = SearchOrder.NAME_ASCENDING,
-        moveAfterUpload = false,
-    )
+    private fun path(accountId: AccountId, directory: String) =
+        WatchPath.newWithDefaults(accountId, directory, TemplateId(1))
 }
