@@ -105,5 +105,19 @@ abstract class QueueRepositoryContract {
         assertEquals(2, page.total)
     }
 
+    @Test
+    fun theQueueCanBeFilteredByStates() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/1.mp4"))
+        val paused = repository.add(entry(accountA, "/videos/2.mp4"))
+        repository.update(paused.copy(state = JobState.PAUSED))
+        val failed = repository.add(entry(accountA, "/videos/3.mp4"))
+        repository.update(failed.copy(state = JobState.ERROR))
+
+        val page = repository.query(QueueFilter(states = setOf(JobState.PAUSED, JobState.ERROR)), PageRequest(0, 10))
+
+        assertEquals(listOf("/videos/2.mp4", "/videos/3.mp4"), page.items.map { it.videoFile })
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }
