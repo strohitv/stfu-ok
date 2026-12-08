@@ -75,6 +75,17 @@ abstract class ArchiveRepositoryContract {
         assertEquals(2, page.total)
     }
 
+    @Test
+    fun aPageHoldsPartOfTheMatchesAndCountsAllOfThem() {
+        val repository = createRepository()
+        (1..5).forEach { repository.add(entry(accountA, "/videos/$it.mp4")) }
+
+        val page = repository.query(null, PageRequest(offset = 1, limit = 2))
+
+        assertEquals(listOf("/videos/2.mp4", "/videos/3.mp4"), page.items.map { it.videoFile })
+        assertEquals(5, page.total)
+    }
+
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
         ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
 }

@@ -28,6 +28,6 @@ class InMemoryArchiveRepository : ArchiveRepository {
 
     override fun query(accountId: AccountId?, page: PageRequest): Page<ArchiveEntry> {
         val matching = entries.filter { accountId == null || it.accountId == accountId }
-        return Page(matching, matching.size)
+        return Page(matching.drop(page.offset).take(page.limit), matching.size)
     }
 }
