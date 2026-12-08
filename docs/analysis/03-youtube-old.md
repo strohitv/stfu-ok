@@ -113,3 +113,110 @@ add features, so A9 lists it as an open point only if the API requires it.
   (MailSender.cs:69).
 - Dead code: STFU.Lib.Youtube/YoutubeClientCommunicator.cs and
   Internal/YoutubeError.cs are not in the project file (not compiled).
+
+## 2. Authorization, local receiver, tokens, scopes
+
+### 2.1 Flow in the old app
+
+1. Verwalten > Youtube-Account > "Anmelden mit Google" (W2 in 02-ui.md).
+   MainForm.ConnectToYoutube builds two auth URLs with redirect
+   `http://localhost:10801`: scope `youtube` only, and `youtube` +
+   `gmail.send` (AutoUploader/Forms/MainForm.cs:230-231). The checkbox
+   "Mailversand aktivieren" picks which one is shown and opened.
+2. AddYoutubeAccountForm starts a thread with HttpServer.ListenForRedirect
+   (STFU.Lib.GUI/Tools/HttpServer.cs): an HttpListener on the fixed prefix
+   `http://localhost:10801/`. It answers the first request with a German HTML
+   page ("Die Anmeldung wurde durchgeführt, du kannst diesen Browser-Tab nun
+   schließen.") and returns the `code` query parameter. It does not check the
+   path, a `state` value or an `error` parameter; a denied consent yields no
+   code and the dialog stays open. A timer closes the dialog when a code
+   arrived; closing the dialog stops the listener.
+3. The code is exchanged (Y2). The access is stored with
+   `HasSendMailPrivilegue = <checkbox state>`, not with the scopes Google
+   actually granted (with granular consent a user can untick Gmail).
+4. Y5 loads the channel: account id = channel id, title, country. Then
+   categories and languages are loaded and cached (section 3).
+5. A message box confirms; on quota error a German error box appears.
+
+No PKCE, no `state`, deprecated `approval_prompt=force` (today `prompt=consent`),
+fixed port 10801 (fails if the port is taken). An out-of-band redirect
+`urn:ietf:wg:oauth:2.0:oob` exists in YoutubeRedirectUri (Code) and is used
+only by the dead StandardUploader and by nothing else. Google blocked the OOB
+flow for all clients from 31 January 2023 and points desktop apps to the
+loopback flow, which stays supported for "Desktop app" clients (Google OOB
+and loopback migration guides). So a "copy the code" sign-in is not an
+option; "OAuth without a browser on this machine" stays an A9 question.
+
+Library mapping (spec/05): `GoogleAuthorizationCodeFlow` with
+`AuthorizationCodeInstalledApp` and `LocalServerReceiver` (loopback on
+127.0.0.1/localhost, free port by default), access type offline, our own
+`DataStore` on top of the credential store port. Add PKCE if the library
+supports it (verify). Revoke (Y4) is not covered by the library.
+
+Revoke (MainForm.RevokeAccess): sends Y4 for every access of the account
+(errors ignored), removes the account, saves accounts.json. Queue entries,
+templates and playlists stay.
+
+### 2.2 Token storage
+
+- File ./settings/accounts.json (AccountPersistor), plain JSON, written in
+  place. Per account: Id (channel id), Region, Title, and a list `Access`
+  with AccessToken, RefreshToken, TokenType, ExpirationDate (local time),
+  NextRefreshAllowed, HasSendMailPrivilegue, ClientId
+  (STFU.Lib.Youtube.Model/YoutubeAccount.cs, YoutubeAccountAccess.cs).
+- On load, accesses whose ClientId is not a registered client are dropped
+  (AccountPersistor.cs:60-68), so changing the built-in client id silently
+  logs the user out.
+- New app: tokens only through the credential store port, one entry per
+  account; no import of old tokens (LF 2). Channel id, title and region are
+  ordinary account data in the database.
+
+### 2.3 Expiry and refresh
+
+- `IsExpired` is `ExpirationDate + 1 minute < now`, so a token is still used
+  up to one minute AFTER it expired (YoutubeAccountAccess.cs). Bug; the
+  library refreshes ahead of expiry.
+- Every call fetches a token through GetActiveToken
+  (Svc/YoutubeAccountService.cs:20-40): first valid access, else refresh the
+  first expired one (Y3) and retry. A refresh answer containing "revoked"
+  ends the loop; an answer without a token blocks refreshing for one hour
+  (NextRefreshAllowed, :98).
+- With no valid token the calls go out with an empty Bearer value and fail.
+  There is no "authorization required" state, no message and no re-sign-in
+  prompt; 401 responses are not recognized anywhere. The spec requires a
+  clear message and a way to sign in again (spec/06): deliberate
+  improvement.
+- Upload steps fetch a fresh token right before finishing a request
+  (Steps/VideoUploadStep.cs:61, ThumbnailUploadStep.cs:46) because a long
+  upload can outlive the token.
+
+### 2.4 Scopes
+
+| Scope (GoogleScope) | Requested | Used for |
+|---|---|---|
+| `https://www.googleapis.com/auth/youtube` (Manage) | always | all YouTube calls |
+| `https://www.googleapis.com/auth/gmail.send` (SendMail) | only with the mail checkbox | G1 |
+| youtube.force-ssl, youtube.readonly, youtube.upload, youtubepartner, youtubepartner-channel-audit | never (enum values only) | - |
+
+`youtube` covers upload, thumbnails, playlists and video updates. A narrower
+set (`youtube.upload` cannot set thumbnails or playlists) is an A9 decision.
+Mail permission can only be added by revoking and signing in again (hint
+text in W6/C3). `gmail.send` is a sensitive (not restricted) scope: it needs
+Google's OAuth app verification for public use, but no annual security
+assessment. Apps left in "Testing" status reportedly get refresh tokens that
+expire after 7 days for external users (not confirmed in current docs,
+verify in A9). Impact for the owner: either verify the app with both scopes
+or accept weekly re-sign-in during testing. The same applies to the
+`youtube` scope, which is also sensitive (verify).
+
+### 2.5 Clients and secrets
+
+- One built-in OAuth client (id, secret, name) and a YouTube API key, hard
+  coded in STFU.Lib.Youtube.Model/YoutubeClientData.cs:5-15 (redacted). The
+  new app loads client id and secret from configuration (spec/05).
+- The secret is also sent to the playlist service (PlaylistServiceForm.cs:172-178,
+  together with an auth code for a second sign-in made with
+  AddYoutubeAccountForm without mail checkbox). ADD 6: never again; the
+  playlist service needs a redesign of this handover.
+- The secret is put into URLs as `key` (ThumbnailUploadStep.cs:68-71,
+  MailSender.cs:31). Not ported.
