@@ -2,9 +2,12 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
+import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -34,6 +37,13 @@ class ArchiveService(
         archive.remove(command.entryId)
         publish(EventType.ARCHIVE_ENTRY_REMOVED, entry)
         return UseCaseResult.Success(Unit)
+    }
+
+    override fun moveBack(caller: CallerContext, command: MoveBackToQueue): UseCaseResult<QueueEntryView> {
+        val entry = archive.find(command.entryId)!!
+        val queued = queue.add(QueueEntry(entry.accountId, entry.templateId!!, entry.videoFile))
+        archive.remove(entry.id)
+        return UseCaseResult.Success(queued.toView())
     }
 
     /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */

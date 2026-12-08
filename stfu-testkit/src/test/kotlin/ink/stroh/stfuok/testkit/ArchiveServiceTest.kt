@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
@@ -17,6 +18,7 @@ import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Instant
@@ -130,6 +132,18 @@ class ArchiveServiceTest {
             listOf("ARCHIVE_ENTRY_REMOVED archiveEntry:${archived.id.value} account-b {videoFile=/videos/clip.mp4}"),
             received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
         )
+    }
+
+    @Test
+    fun anEntryMovedBackIsQueuedAgainFromTheStart() {
+        queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/other.mp4"))
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+
+        val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(QueueEntry(TestAccounts.B.id, TemplateId(2), "/videos/clip.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+        assertEquals(listOf("/videos/other.mp4", "/videos/clip.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
     }
 
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
