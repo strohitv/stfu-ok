@@ -315,3 +315,36 @@ hochgeladen werden sollen" with columns Video (title) and Pfad.
 
 ADD 3 says the archive holds "finished or removed" jobs; the old app only
 archives successful ones (SC7).
+
+## 4. Taskbar progress
+
+Code: AU MainForm.UploaderPropertyChanged (MainForm.cs:406-460) with
+WindowsAPICodePack `TaskbarManager.Instance` and the main window handle.
+
+| Event | Taskbar call |
+|---|---|
+| queue runner state becomes Waiting (nothing uploading) | state Normal, value 10000 of 10000 (a FULL green bar) |
+| runner progress changed | state Normal, value = runner progress of 10000 |
+| anything else (NotRunning, cancel, error, pause, quota wait) | nothing |
+
+- Runner progress (YoutubeUploader.RecalculateProgress) = average over the
+  STARTED jobs (Running, Paused, Broke, QuotaReached) of the current step's
+  progress in percent x 100, as an integer 0..10000. It ignores queued jobs
+  that have not started, the file sizes, and the step (thumbnail progress
+  counts like video progress, so the bar jumps back to 0 when the thumbnail
+  step starts). With one upload at a time it is simply the current step's
+  progress.
+- The runner's Progress setter ignores the value 0 (`value > 0`), so the
+  value never goes back to 0 through that path (reading).
+- Only the Normal state is used: no Paused, Error or Indeterminate, and the
+  indicator is never cleared. After the queue is done it stays full while
+  the runner waits.
+- Calls are marshalled to the UI thread with Invoke;
+  InvalidOperationException (window not yet created or closing) is swallowed.
+- No throttling; every progress change event (several per second, driven
+  by the 500 ms UI timer, 04 section 1.4) calls the taskbar.
+- Windows only (the library is Windows-only). spec/08 extends it to macOS
+  and Linux, adds the paused, error and none states, clearing, throttling,
+  and a byte-based overall progress: deliberate improvements. Keeping "full
+  bar while waiting" is not required by the spec; proposal: clear instead
+  (the spec says clear when nothing is left).
