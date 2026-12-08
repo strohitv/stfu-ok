@@ -262,7 +262,7 @@ All JSON; times sent as UTC, shown as local.
 | Operation | Request | Response | Used by |
 |---|---|---|---|
 | availability | `GET /version` | any non-empty body = available | W15 "Verbinden" |
-| list accounts | `GET /accounts` | `[{id, title, channelId}]` | W15, start of the app (first account id becomes the default for templates without one, MainForm.cs:654-672) |
+| list accounts | `GET /accounts` | `[{id, title, channelId}]` | W15; the result is stored with the connection, and at app start the STORED list gives templates without a service account the first account id (MainForm.cs:653-672) |
 | add account | `POST /accounts` with `{code, clientId, clientSecret, redirectUri}` | `{id, title, channelId}` | W15 "+" |
 | delete account | `DELETE /accounts/{id}` | ignored | W15 "-" |
 | delete all accounts | `DELETE /accounts` | ignored | W15 "x" |
@@ -275,7 +275,7 @@ Task: `{id, videoId, playlistId, videoTitle, playlistTitle, addAt, state
 (Open|Done|Failed), attemptCount}`. W16 accepts a video or playlist link
 and extracts the id from the `v` / `list` query parameter; titles are
 optional ("der Service kann sich diese Daten auch selbst laden"); saving a
-Done task asks to run it again.
+Done task shows a warning that it will run again.
 
 ### 3.4 Pipeline step (SendToPlaylistServiceStep)
 
