@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -23,6 +24,17 @@ abstract class QueueRepositoryContract {
         assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id, version = 1), repository.find(first.id))
         assertEquals(listOf(1L, 1L), listOf(first.version, second.version))
         assertEquals(2, setOf(first.id, second.id).size)
+    }
+
+    @Test
+    fun anUpdateIsStoredAsTheNextVersion() {
+        val repository = createRepository()
+        val added = repository.add(entry(accountA, "/videos/1.mp4"))
+
+        val updated = repository.update(added.copy(state = JobState.PAUSED))
+
+        assertEquals(added.copy(state = JobState.PAUSED, version = 2), updated)
+        assertEquals(updated, repository.find(added.id))
     }
 
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)

@@ -16,4 +16,11 @@ class InMemoryQueueRepository : QueueRepository {
     }
 
     override fun find(id: QueueEntryId): QueueEntry? = entries.find { it.id == id }
+
+    override fun update(changed: QueueEntry): QueueEntry? {
+        val index = entries.indexOfFirst { it.id == changed.id }
+        val stored = changed.copy(version = changed.version + 1)
+        entries[index] = stored
+        return stored
+    }
 }
