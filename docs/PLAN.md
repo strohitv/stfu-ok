@@ -122,7 +122,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] successful entries archived when they finish (SC7)
   - [x] adding files to the archive by hand (DEC Q23, Q24)
 
-- [ ] **C4 Templates and template selection**
+- [x] **C4 Templates and template selection**
   Depends: C1 | Read: ADD section 4, analysis/05, analysis/06 (template model, DEC Q25), DEC | Gate: test list
   - [x] template model with all fields found in A6 (data only)
   - [x] closest-path selection with the old distance rule, per-directory settings, empty default template when none matches
