@@ -1,0 +1,150 @@
+# 01 Features, classes, dependencies (step A1)
+
+Source: legacy-csharp/ (read-only). Paths are relative to it. Line numbers
+refer to the files with \r stripped. Secrets are never quoted, only file:line.
+
+## 1. Verification of LF section 1 (solution layout)
+
+| LF statement | Result | Evidence |
+|---|---|---|
+| Three executables: AutoUploader, StandardUploader, Updater | Correct, with a big caveat: the StandardUploader and STFU.Lib.Interfaces are NOT in STFU.sln. Only 15 projects are in the solution. | STFU.sln |
+| StandardUploader is "a separate, simple window" | It is an unfinished stub that does not compile against the current libraries: it uses a class AddAccountForm that does not exist (the GUI library has AddYoutubeAccountForm), its PropertyChanged handler throws NotImplementedException, and the window has no control to add videos. Last touched in May 2020 (file dates). Detail in A2. | StandardUploader/MainForm.cs:60, :69 |
+| Library list | Correct, plus: STFU.Lib.Interfaces (3 interfaces, targets .NET 4.5.2, referenced by no project, dead code) and STFU.Lib.Youtube.Utils (empty folder, no project file). | csproj files |
+| Packages: Roslyn 1.3.2, Newtonsoft.Json, log4net, WindowsAPICodePack, FastColoredTextBox, ImageProcessor (+WebP), MimeKit + BouncyCastle, CoreTweet | Correct. Exact versions in section 4. Also the "OAuth" 1.0.3 package (Twitter) and the Microsoft.IdentityModel/JWT packages pulled in by Google.Apis. | packages.config |
+| Google.Apis (Gmail, Drive) | WRONG for Gmail. Google.Apis (1.54.0) is used only for Drive v3, only by STFU.Lib.Updater (version check and download). Gmail is sent through a hand-written HTTP call to the Gmail REST API; MimeKit only builds the MIME message. | Lib.Updater/packages.config, Lib.MailSender/MailSender.cs:31 |
+| .NET Framework 4.6.1, Windows Forms | Correct. AutoUploader also references PresentationFramework (WPF) and System.Web. Visual Studio 2017 solution. | csproj, STFU.sln |
+| STFU-Design.pdf is a design document | It is a 10-slide user guide and data-privacy sheet for v0.7.0, not an architecture document. See section 5. | STFU-Design.pdf |
+
+Corrections to other LF sections found on the way (details belong to later
+steps, which must still verify them):
+- LF 3: JobState has nine values: NotStarted, Initializing, Running,
+  Successful, Error, Canceled, Paused, Broke, QuotaReached. The six states
+  listed in LF are those of UploadStepState (Interfaces/Model/JobState.cs,
+  Interfaces/Model/Enums/UploadStepState.cs). (A4)
+- LF 7 Twitter: posting code exists. The "disconnect Twitter" menu handler
+  posts a fixed German test tweet and calls the Twitter Ads API to list
+  scheduled tweets (AutoUploader/Forms/MainForm.cs:1290-1300,
+  Lib.Twitter/CoreTweetTest.cs:12, Lib.Twitter/TwitterAccountConnector.cs:113).
+  The whole Twitter menu is hidden (MainForm.Designer.cs:269). Twitter is
+  dropped (DEC), so this is informational only.
+- LF 7 main menu: the visible menu is Datei (Beenden), Verwalten
+  (Youtube-Account, Templates, Pfade, Playlists, Playlistservice) and
+  Hilfe / Support. "Twitter-Account" is hidden. Queue and archive are tabs,
+  not menus. (A2)
+- LF 7 thumbnails: ThumbnailLoader is used only for display (queue entries)
+  and for inline images in notification mails (192x108, PNG, base64). The
+  thumbnail upload sends the file unchanged (Lib.Common/ThumbnailLoader.cs,
+  Lib.Youtube/Upload/Steps/ThumbnailUploadStep.cs). A missing thumbnail shows
+  the embedded image Kein-Thumbnail.png.
+- LF 7 logging: the log is logs\stfu.log (log4net, daily roll, 14 backups,
+  level INFO, also to console). The "14 days" deletion is a separate cleanup
+  of an old errors\ folder (exception files from older versions); the
+  folder is removed when it is empty (AutoUploader/Program.cs:25,
+  log4net-stfu.config). The Updater logs to updaterlogs\updater.log.
+- LF 5 bandwidth: the UI offers kByte/s, MByte/s, GByte/s, TByte/s; the
+  value is multiplied by 1000^(index+1) and stored in UploadLimitKByte
+  (MainForm.cs:1159-1164). The unit naming needs checking in A4.
+
+## 2. Feature inventory
+
+Main app = STFU.AutoUploader.exe, window title "Strohis Toolset Für Uploads -
+AutoUploader v0.7.0 [BETA]" (AssemblyVersion 0.7.0). v1 column: status per
+docs/DECISIONS.md. Step: analysis step that documents the details.
+
+| # | Feature | Main legacy classes | v1 | Step |
+|---|---|---|---|---|
+| F1 | Google sign-in (OAuth, browser + local HTTP receiver), revoke access, channel link in the status bar, single account | AddYoutubeAccountForm, HttpServer, YoutubeAccountCommunicator, YoutubeAccountService, AccountPersistor | yes | A3 |
+| F2 | Optional Gmail permission at sign-in (checkbox "Mailversand aktivieren") | AddYoutubeAccountForm, GoogleScope.SendMail | yes | A3 |
+| F3 | Upload queue: add videos manually (multi-select, per-video form with tabs general / notifications / playlists), reorder, start, pause, resume, skip, reset, cancel, edit details, remove | AddVideosForm, EditVideoForm, EditVideoGrid, JobQueue, JobControl, YoutubeUploader, YoutubeJobContainer | yes | A2, A4 |
+| F4 | Upload pipeline per job: video upload (resumable), thumbnail, add to playlist, send to playlist service, change details; retry, quota wait, throttling | JobUploader, *UploadStep, RetryingUploadStep, ThrottledUploadStep, ThrottledReadStream, QuotaProblemHandler | yes (playlist-service step disabled) | A4 |
+| F5 | Edit a job's details during or after upload; changes are applied after the upload ends (tags are not watched, see 7) | JobUploader, ChangeVideoDetailsStep, EditVideoForm | yes | A4 |
+| F6 | Upload speed limit per job, with unit selector | YoutubeUploader.LimitUploadSpeed / UploadLimitKByte | yes | A4 |
+| F7 | AutoUploader: watched paths with filter, recursive, hidden, inactive, search order, move after upload; initial scan + FileSystemWatcher; underscore ignore | AutomationUploader, PathContainer, Path, PathForm, FileSearcher, DirectoryWatcher, IsVideoAnalyzer | yes | A5 |
+| F8 | Template selection by closest path, default template (id 0) | ObservationConfiguration, Path, TemplateContainer | yes | A5 |
+| F9 | Archive of uploaded jobs (tab), "videos that should not be uploaded" (tab), remove from archive, move back to queue | MainForm, JobPersistor (archive.json) | yes | A5 |
+| F10 | Start AutoUploader now, or "set times and start" (per-path start dates) | MainForm, ChooseStartTimesForm, ChooseSingleStartTimeControl, ChooseMultipleStartTimesScrollControl | yes | A5, A6 |
+| F11 | End action after the queue: do nothing, close app, shut down PC (shutdown.exe -s -t 60) | MainForm.watchingTimer_Tick | yes, all OS | A5 |
+| F12 | Wait for chosen programs to end before the end action | ProcessList, ProcessForm | yes, all OS | A5 |
+| F13 | Templates: metadata fields, <field> placeholders, <<< C# >>> blocks, preparation and cleanup scripts, extra assemblies, standard functions, script editor (FastColoredTextBox) | Template, TemplateForm, TemplateVideoCreator, ExpressionEvaluator, StandardFunctions, AssemblyNameResolver, ScriptType | yes (Kotlin) | A6 |
+| F14 | Planned videos per template | PlannedVideo, AddPlannedVideoForm | yes | A6 |
+| F15 | Publish scheduling: weekday/time slots, skip days, next upload suggestion, private override | PublishTime, PublishTimeCalculator | yes | A6 |
+| F16 | Notifications: video found, upload started, finished, failed; desktop balloon and/or Gmail mail; receiver per template | MainForm (notifyIcon), MailSender, *MailGenerator, NotificationSettings | yes | A7 |
+| F17 | Playlists: load the channel's playlists ("Playlists aktualisieren!"), also reloaded at every start; add video to playlist | RefreshPlaylistsForm, YoutubePlaylistCommunicator, PlaylistPersistor, AddToPlaylistStep | yes | A3 |
+| F18 | External playlist service: connection, accounts, tasks | Lib.Playlistservice, PlaylistServiceForm, AddOrUpdateTaskForm, SendToPlaylistServiceStep | design only | A7 |
+| F19 | Categories and languages loaded from YouTube and cached | LanguageCategoryLoader, YoutubeCategoryService, YoutubeLanguageService, Category/LanguagePersistor | yes | A3 |
+| F20 | Updater (Automatic Update): check on every start, download zip from a public Google Drive folder, separate stfu-updater.exe replaces files and restarts the app | Lib.Updater, AutoUploader/Forms/UpdateForm, Executable.Updater | yes | A7 |
+| F21 | Release notes window (ReleaseNotes.rtf) after an update or on request, "show again" setting | ReleaseNotesForm, AutoUploaderSettings | yes | A7 |
+| F22 | Taskbar progress | MainForm (TaskbarManager) | yes | A5 |
+| F23 | Help menu: links to forum threads, Discord, download page, tutorial playlist, privacy policy, "Neue Funktionen" (release notes), open log directory | MainForm | yes (texts and links: A8) | A2 |
+| F24 | Logging and old exception file cleanup | Program, log4net configs | yes | A9 |
+| F25 | Close confirmation while uploading; on close: successful jobs move to the archive, running jobs are reset, everything is saved | MainForm.MainFormFormClosing | yes | A4, A5 |
+| F26 | Twitter account link (hidden menu) | Lib.Twitter, AddTwitterAccountForm | dropped | - |
+| F27 | StandardUploader | Executable.StandardUploader | see Q1 | A2 |
+
+Data files, all relative to the working directory (./settings/): paths,
+templates, accounts, categories, languages, autouploader (only the
+ShowReleaseNotes flag), queue, archive, playlists, playlistservice,
+twitter-account (.json each). The end action and the speed limit are not
+saved; they reset at every start (MainForm.cs:737, :739). (A8)
+
+## 3. Classes per project
+
+Lines = C# lines without designer files.
+
+| Project | Lines | Role | Types |
+|---|---|---|---|
+| Executable.AutoUploader | 4746 | WinForms main app | Program, MainForm, TemplateForm, PathForm, AddPlannedVideoForm, ChooseStartTimesForm, ProcessForm, PlaylistServiceForm, AddOrUpdateTaskForm, RefreshPlaylistsForm, ReleaseNotesForm, UpdateForm; controls UploaderControl, ChooseSingleStartTimeControl, ChooseMultipleStartTimesScrollControl |
+| Executable.StandardUploader | 223 | stub, not in solution | Program, MainForm |
+| Executable.Updater | 314 | stfu-updater.exe | Program, UpdateForm, Updater |
+| Lib.Common | 158 | helpers | IsVideoAnalyzer, ThumbnailLoader |
+| Lib.GUI | 1999 | shared WinForms parts | JobQueue, JobControl, JobChangedArgs, JobChangedType, EditVideoGrid, MenuButton, AddVideosForm, EditVideoForm, SelectTemplateDialog, AddYoutubeAccountForm, AddTwitterAccountForm, HttpServer (OAuth redirect receiver) |
+| Lib.Interfaces | 24 | dead, not in solution | IUploader, IAccount, IVideo |
+| Lib.MailSender | 516 | Gmail notifications | MailSender, RawMail, IMailGenerator, NewVideoFound/UploadStarted/UploadFinished/UploadFailedMailGenerator |
+| Lib.Playlistservice | 498 | external playlist service client | AbstractClient, AccountClient, TaskClient, VersionClient, Utils, PlaylistServiceConnection(Container), Account, AuthCode, Task, TaskOrder, TaskOrderDirection, TaskState |
+| Lib.Twitter | 249 | Twitter link | TwitterAccountConnector, TwitterAccount(Container), CoreTweetTest |
+| Lib.Updater | 311 | update check and download | Updater, IUpdater, VersionChecker, Downloader, UpdateInformation |
+| Lib.Youtube | 2464 | uploader and containers | YoutubeUploader, YoutubeJob, YoutubeJobContainer, JobUploader, steps (Abstract, VideoUpload, ThumbnailUpload, AddToPlaylist, SendToPlaylistService, ChangeVideoDetails, Retrying<T>, Throttled), ThrottledReadStream, YoutubeError, LanguageCategoryLoader, Youtube{Account,Category,Client,Language,Playlist}Container, YoutubeClientCommunicator |
+| Lib.Youtube.Automation | 2590 | AutoUploader core, templates, scripting | AutomationUploader, PathContainer, Path, TemplateContainer, Template, ObservationConfiguration, PlannedVideo, PublishTime, PublishTimeCalculator, TemplateVideoCreator, VideoInformation, FileSearcher, DirectoryWatcher, ProcessList, ExpressionEvaluator, StandardFunctions, ScriptType, AssemblyNameResolver |
+| Lib.Youtube.Automation.Interfaces | 243 | interfaces | IAutomationUploader, IPathContainer, IProcessList, ITemplateContainer, IObservationConfiguration, IPath, IPlannedVideo, IPublishTime, ITemplate, FoundFilesOrderByFilter, JobEventArgs |
+| Lib.Youtube.Interfaces | 1365 | interfaces, enums, events | IYoutube* interfaces, UploadStatus, JobState, enums (FailureReason, GoogleScope, License, PrivacyStatus, RunningState, UploaderState, UploadObject, UploadProgress, UploadStepState, YoutubeRedirectUri), event args and handlers |
+| Lib.Youtube.Model | 1278 | models, JSON DTOs | YoutubeAccount, YoutubeAccountAccess, YoutubeClient, YoutubeClientData (secrets, redacted), YoutubeVideo, YoutubePlaylist, YoutubeCategory, YoutubeLanguage, NotificationSettings, Serializable/* DTOs, ConcreteTypeConverter, EnumConverter, EnumHelper |
+| Lib.Youtube.Persistor | 1248 | JSON persistence | one *Persistor per data file, AutoUploaderSettings |
+| Lib.Youtube.Services | 1372 | hand-written HTTP to Google | WebService, HttpWebRequestCreator, YoutubeAccountCommunicator, YoutubeAccountService, YoutubeCategoryService, YoutubeLanguageService, YoutubePlaylistCommunicator, QuotaProblemHandler, QuotaError*, YoutubeAccountAccessExtension |
+| Lib.Youtube.Utils | 0 | empty folder | - |
+
+Total: 19,598 lines of C# without designer files.
+
+## 4. External dependencies
+
+NuGet packages (packages.config):
+
+| Package | Version | Used by | Purpose |
+|---|---|---|---|
+| log4net | 2.0.12 | almost all | logging |
+| Newtonsoft.Json | 13.0.1 | most libraries | JSON persistence and API DTOs |
+| Microsoft.CodeAnalysis.CSharp.Scripting (+ Common, Scripting.Common, Analyzers, System.* facades) | 1.3.2 | Lib.Youtube.Automation | user C# scripts |
+| FCTB (FastColoredTextBox) | 2.16.21.0 | AutoUploader | script editor with highlighting |
+| Microsoft-WindowsAPICodePack-Core / -Shell | 1.1.3.3 | AutoUploader | taskbar progress |
+| ImageProcessor / .Plugins.WebP | 2.7.0.100 / 1.2.0.100 | Lib.Common | load and scale thumbnails (incl. WebP) |
+| MimeKit / BouncyCastle | 2.3.1 / 1.8.5 | Lib.MailSender | build MIME mails |
+| Google.Apis, .Auth, .Core, .Drive.v3 (+ IdentityModel, JWT, Cryptography.Pkcs) | 1.54.0 | Lib.Updater | list and download update files from a public Drive folder with an API key |
+| CoreTweet / OAuth | 1.0.0.483 / 1.0.3 | Lib.Twitter | Twitter (dropped) |
+
+.NET framework and OS APIs that matter for porting: Windows Forms, WPF
+PresentationFramework reference, System.Web, HttpListener (OAuth redirect),
+FileSystemWatcher, NotifyIcon balloon tips, Process (start URLs, explorer.exe
+logs, shutdown.exe, process list), fusion.dll P/Invoke for GAC assembly lookup
+(AssemblyNameResolver.cs:58, Windows only), HttpWebRequest for all Google and
+playlist-service calls.
+
+External services: YouTube Data API v3 (OAuth endpoints, channels, videos,
+resumable upload, thumbnails, playlists, playlistItems, videoCategories,
+i18nLanguages), Gmail API messages.send, Google Drive API v3 (Updater), the
+external playlist service (address from its connection settings, A7),
+Twitter API and Ads API (dropped). OAuth scopes are in
+Interfaces/Model/Enums/GoogleScope.cs (A3).
+
+Hard-coded secrets: Lib.Youtube.Model/YoutubeClientData.cs:5-15 and
+StandardUploader/MainForm.cs:38 (redacted). The Gmail call passes the
+OAuth client secret as the "key" query parameter (MailSender.cs:31); the new
+app must not do that.
