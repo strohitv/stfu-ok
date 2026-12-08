@@ -25,4 +25,16 @@ class EventBusTest {
         assertEquals(listOf(expected), first)
         assertEquals(listOf(expected), second)
     }
+
+    @Test
+    fun numbersTheEventsOfEachEntityInPublishingOrder() {
+        val received = mutableListOf<Event>()
+        bus.subscribe { received += it }
+
+        bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
+        bus.publish(WATCH_PATH_ADDED, "watchPath:2", A.id)
+        bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
+
+        assertEquals(listOf("watchPath:1#1", "watchPath:2#1", "watchPath:1#2"), received.map { "${it.entityId}#${it.sequence}" })
+    }
 }
