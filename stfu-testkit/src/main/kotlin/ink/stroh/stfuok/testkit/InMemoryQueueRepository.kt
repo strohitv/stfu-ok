@@ -28,4 +28,6 @@ class InMemoryQueueRepository : QueueRepository {
     override fun remove(id: QueueEntryId) {
         entries.removeIf { it.id == id }
     }
+
+    override fun findByVideoFile(videoFile: String): QueueEntry? = entries.find { it.videoFile == videoFile }
 }

@@ -68,5 +68,15 @@ abstract class QueueRepositoryContract {
         assertEquals(kept, repository.find(kept.id))
     }
 
+    @Test
+    fun anEntryIsFoundByItsExactVideoFile() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/1.mp4"))
+        val wanted = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        assertEquals(wanted, repository.findByVideoFile("/videos/2.mp4"))
+        assertNull(repository.findByVideoFile("/videos/3.mp4"))
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }

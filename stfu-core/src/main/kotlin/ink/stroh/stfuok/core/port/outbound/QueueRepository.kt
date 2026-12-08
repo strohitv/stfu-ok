@@ -17,4 +17,7 @@ interface QueueRepository {
     fun update(changed: QueueEntry): QueueEntry?
 
     fun remove(id: QueueEntryId)
+
+    /** The entry for exactly this path (string comparison; per-OS case rules come with C5). */
+    fun findByVideoFile(videoFile: String): QueueEntry?
 }
