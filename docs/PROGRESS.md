@@ -9,8 +9,7 @@ Scanner skips hidden files and the ignore list; accepts() applies scan rules
 to watcher paths, hidden subdirectories only with search hidden.
 AutoUploaderService.start/stop/fileChanged(FileChange): one pending check
 per waiting file, delete drops, move follows, modified after queue ignored.
-Not thread-safe yet: the watcher and scheduler adapters must call it from
-one thread, or the adapter step must add locking (open point for adapters).
+Not thread-safe: adapter steps must serialize calls or add locking.
 Production context lacks FileSystemPort, PathRules, SchedulerPort beans.
 Open questions: none. Next by plan order: C6.
 Last run: mvn clean verify green: 187 unit tests (168 testkit, 19 app), 9 ITs.
