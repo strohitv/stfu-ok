@@ -7,8 +7,11 @@ import ink.stroh.stfuok.core.domain.WatchPathId
 
 /** Inbound port for the directories watched by the AutoUploader. */
 interface WatchPathPort {
-    fun add(command: AddWatchPath): WatchPathView
-    fun list(accountId: AccountId): List<WatchPathView>
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun add(caller: CallerContext, command: AddWatchPath): UseCaseResult<WatchPathView>
+
+    @RequiresPermission(Permission.READ)
+    fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>>
 }
 
 data class AddWatchPath(

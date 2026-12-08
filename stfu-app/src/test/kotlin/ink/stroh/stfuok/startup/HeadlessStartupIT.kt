@@ -3,9 +3,15 @@ package ink.stroh.stfuok.startup
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
 import ink.stroh.stfuok.testkit.TestAccounts
+import ink.stroh.stfuok.testkit.orFail
 import org.junit.jupiter.api.BeforeAll
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
@@ -30,26 +36,52 @@ class HeadlessStartupIT {
         }
     }
 
+    private val caller = CallerContext.LOCAL_DESKTOP
+
     @Autowired
     lateinit var watchPaths: ObjectProvider<WatchPathPort>
+
+    @Autowired
+    lateinit var eventPort: EventPort
 
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
         val port = assertNotNull(watchPaths.ifAvailable, "no WatchPathPort in the application context")
 
-        val added = port.add(AddWatchPath(TestAccounts.A.id, "/videos", TemplateId(1)))
+        val added = port.add(caller, AddWatchPath(TestAccounts.A.id, "/videos", TemplateId(1))).orFail()
 
-        assertEquals(listOf(added), port.list(TestAccounts.A.id))
+        assertEquals(listOf(added), port.list(caller, TestAccounts.A.id).orFail())
     }
 
     @Test
     fun headlessTestClientDrivesTheUseCasesWithoutUi() {
-        val client = HeadlessTestClient(watchPaths.getObject())
+        val client = HeadlessTestClient(watchPaths.getObject(), eventPort, caller)
 
         client.addWatchDirectory(TestAccounts.B.id.value, "/videos/first", 1)
         client.addWatchDirectory(TestAccounts.B.id.value, "/videos/second", 2)
 
         assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories(TestAccounts.B.id.value))
+    }
+
+    @Test
+    fun theContextEnforcesThePermissionsOfTheUseCases() {
+        val readOnly = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val result = watchPaths.getObject().add(readOnly, AddWatchPath(TestAccounts.A.id, "/videos/denied", TemplateId(1)))
+
+        assertEquals(ResultCategory.PERMISSION_DENIED, result.category)
+    }
+
+    @Test
+    fun headlessTestClientFollowsTheEventsOfItsActions() {
+        val client = HeadlessTestClient(watchPaths.getObject(), eventPort, caller)
+
+        client.addWatchDirectory("account-followed", "/videos/followed", 3)
+
+        assertEquals(
+            listOf("WATCH_PATH_ADDED /videos/followed"),
+            client.receivedEvents.map { "${it.type} ${it.data["directory"]}" },
+        )
     }
 }

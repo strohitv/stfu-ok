@@ -1,15 +1,37 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.EventPublisher
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Primary
+import java.time.Clock
 
-/** Creates the use cases of the framework-free core as beans behind their inbound ports. */
+/**
+ * Creates the use cases of the framework-free core as beans behind their
+ * inbound ports. Every inbound port is wrapped by PermissionEnforcement, the
+ * one place that checks the caller's permissions.
+ */
 @Configuration(proxyBeanMethods = false)
 class UseCaseConfiguration {
 
     @Bean
-    fun watchPathPort(repository: WatchPathRepository): WatchPathPort = WatchPathService(repository)
+    fun clock(): Clock = Clock.systemUTC()
+
+    @Bean
+    fun eventBus(clock: Clock): EventBus = EventBus(clock)
+
+    /** Primary, because the unprotected event bus is an EventPort too. */
+    @Bean
+    @Primary
+    fun eventPort(eventBus: EventBus): EventPort = PermissionEnforcement.protect(EventPort::class.java, eventBus)
+
+    @Bean
+    fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
+        PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events))
 }

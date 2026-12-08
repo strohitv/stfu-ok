@@ -1,0 +1,44 @@
+package ink.stroh.stfuok.core.port.inbound
+
+/**
+ * Categories of use case results, so that an adapter can map them (for
+ * example to exit codes) later (spec/10 rule 5). PERMISSION_DENIED is for a
+ * caller without the needed permission (spec/09 rule 9). Stable: never rename.
+ */
+enum class ResultCategory {
+    SUCCESS,
+    INVALID_INPUT,
+    NOT_FOUND,
+    NEEDS_ATTENTION,
+    AUTHORIZATION_REQUIRED,
+    PERMISSION_DENIED,
+    QUOTA,
+    TEMPORARY_FAILURE,
+    INTERNAL_ERROR,
+}
+
+/** Stable error codes: the name is the code and never changes (spec/09 rule 8). */
+enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
+    PERMISSION_DENIED(ResultCategory.PERMISSION_DENIED, "error.permissionDenied"),
+}
+
+/** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */
+data class Message(val key: String, val parameters: List<String> = emptyList())
+
+data class UseCaseError(val code: ErrorCode, val parameters: List<String> = emptyList()) {
+    val category: ResultCategory get() = code.category
+    val message: Message get() = Message(code.messageKey, parameters)
+}
+
+/** Result of a use case: a value or an error with a stable code; never an exception carrying UI text (spec/09 rule 8). */
+sealed interface UseCaseResult<out T> {
+    val category: ResultCategory
+
+    data class Success<out T>(val value: T) : UseCaseResult<T> {
+        override val category get() = ResultCategory.SUCCESS
+    }
+
+    data class Failure(val error: UseCaseError) : UseCaseResult<Nothing> {
+        override val category get() = error.category
+    }
+}

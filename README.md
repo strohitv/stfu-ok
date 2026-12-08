@@ -124,8 +124,8 @@ Root package `ink.stroh.stfuok`.
 | Package | Module | Content |
 |---|---|---|
 | `core.domain` | stfu-core | domain types (for example `Account`, `SingleAccountPolicy`, `Template`, `QueueEntry`, `WatchPath`, ids) |
-| `core.application` | stfu-core | use cases implementing the inbound ports (for example `WatchPathService`) |
-| `core.port.inbound` | stfu-core | inbound ports and their transfer types (for example `WatchPathPort`, `WatchPathView`) |
+| `core.application` | stfu-core | use cases implementing the inbound ports (for example `WatchPathService`), `EventBus`, `PermissionEnforcement` |
+| `core.port.inbound` | stfu-core | inbound ports and their transfer types (for example `WatchPathPort`, `WatchPathView`, `EventPort`), results, caller context |
 | `core.port.outbound` | stfu-core | outbound ports (for example `WatchPathRepository`) |
 | `testkit` | stfu-testkit | in-memory fakes and contract test bases (for example `WatchPathRepositoryContract`) |
 | `startup` | stfu-app | `Launcher` behind `main`, `RunMode`, `RunModeResolver`, Spring configuration |
@@ -137,7 +137,7 @@ come with their slices. `HeadlessStartupIT` starts the full context with
 `java.awt.headless=true` and calls a use case through its inbound port
 (spec/10 rule 2). There, `HeadlessTestClient` (testkit), a test-only inbound
 adapter without any UI, drives the use cases through the inbound ports
-(spec/09 rule 14); following events is added with the event port in C2.
+(spec/09 rule 14) and follows the events through the event port.
 
 Tests: unit and acceptance tests of the use cases live in
 `stfu-testkit/src/test` (they need the fakes; core cannot depend on the
@@ -179,6 +179,30 @@ Single-account restriction: enforced only in `SingleAccountPolicy`
 re-authorize, a second one is rejected. To lift it, change `mayConnect`
 there; schema, ports and adapters stay multi-account. Tests use the two fake
 accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
+
+## Results, events, callers
+
+- Results (`core.port.inbound`): every use case returns `UseCaseResult`
+  (`Success` or `Failure`). A failure has a stable `ErrorCode` (the enum
+  name is the code) with a `ResultCategory` and a message key; parameters
+  travel as `Message(key, parameters)`, translated by each adapter. Codes
+  and categories are pinned by `UseCaseResultTest`: never rename them.
+- Events: `EventBus` (`core.application`) is the `EventPort` for adapters
+  and the `EventPublisher` for use cases. Events are self-contained (type,
+  entity id, account, per-entity sequence number, time from the injected
+  clock, plain data). `snapshot` returns the latest event of each entity:
+  subscribe first, then take the snapshot, and skip events whose sequence
+  is not higher. A subscriber may ask for at most one progress event per
+  interval and entity. Limits: subscribers run on the publishing thread
+  and a throwing subscriber reaches the use case; a progress value dropped
+  by throttling is only replaced by a later event.
+- Callers: every inbound port method takes a `CallerContext` and is tagged
+  with `@RequiresPermission` (`READ`, `CONTROL_QUEUE`,
+  `CHANGE_CONFIGURATION`, `EDIT_SCRIPTS`). `PermissionEnforcement.protect`
+  (`core.application`) is the one place that checks them; the wiring wraps
+  every port with it, and an architecture rule requires the tag and the
+  caller context on every method of a `*Port` interface. The local desktop
+  caller has every permission.
 
 ## Run modes
 

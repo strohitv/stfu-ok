@@ -35,4 +35,8 @@ class ArchitectureTest {
 
     @Test
     fun noSecretsInToString() = ArchitectureRules.noSecretsInToString(root).check(production)
+
+    @Test
+    fun inboundPortMethodsRequireAPermission() =
+        ArchitectureRules.inboundPortMethodsRequireAPermission(root).check(production)
 }

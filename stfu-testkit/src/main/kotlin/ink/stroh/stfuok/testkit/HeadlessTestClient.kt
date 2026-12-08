@@ -3,19 +3,33 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Test-only headless inbound adapter: drives the use cases through the
  * inbound ports, with plain input like a command line would give it, and
- * without any UI (spec/09 rule 14). Following events comes with the event
- * port in C2 (DEC Q21).
+ * without any UI (spec/09 rule 14), and follows the events through the
+ * event port (DEC Q21).
  */
-class HeadlessTestClient(private val watchPaths: WatchPathPort) {
+class HeadlessTestClient(private val watchPaths: WatchPathPort, events: EventPort, private val caller: CallerContext) {
 
-    fun addWatchDirectory(account: String, directory: String, templateId: Long) {
-        watchPaths.add(AddWatchPath(AccountId(account), directory, TemplateId(templateId)))
+    private val received = CopyOnWriteArrayList<Event>()
+
+    init {
+        events.subscribe(caller) { received += it }.orFail()
     }
 
-    fun watchDirectories(account: String): List<String> = watchPaths.list(AccountId(account)).map { it.directory }
+    /** The events received since this client was created. */
+    val receivedEvents: List<Event> get() = received.toList()
+
+
+    fun addWatchDirectory(account: String, directory: String, templateId: Long) {
+        watchPaths.add(caller, AddWatchPath(AccountId(account), directory, TemplateId(templateId))).orFail()
+    }
+
+    fun watchDirectories(account: String): List<String> = watchPaths.list(caller, AccountId(account)).orFail().map { it.directory }
 }

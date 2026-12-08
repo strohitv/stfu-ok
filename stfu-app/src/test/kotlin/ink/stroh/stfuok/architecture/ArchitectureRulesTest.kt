@@ -96,4 +96,11 @@ class ArchitectureRulesTest {
         assertReported(rule, "auth.SignInResult.toString", "auth.ClientConfig.toString", "auth.AccessToken.toString")
         assertNotReported(rule, "auth.SignInRequest.toString", "auth.UploadInfo.toString")
     }
+
+    @Test
+    fun permissionRuleReportsInboundPortMethodsWithoutTagOrCallerContext() {
+        val rule = ArchitectureRules.inboundPortMethodsRequireAPermission(root)
+        assertReported(rule, "core.port.inbound.FixturePort.find", "core.port.inbound.CallerlessFixturePort.find")
+        assertNotReported(rule, "core.port.inbound.TaggedFixturePort.find")
+    }
 }
