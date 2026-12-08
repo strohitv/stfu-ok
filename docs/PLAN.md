@@ -110,7 +110,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] caller context and permission tags enforced in one place
   - [x] headless test client (B5) follows events through the event port (DEC Q21)
 
-- [ ] **C3a Queue and job states** (split from C3, DEC Q22h)
+- [x] **C3a Queue and job states** (split from C3, DEC Q22h)
   Depends: C1, C2 | Read: spec/05 (resume states), spec/09 (rules 4, 7), ADD sections 3, 5, analysis/04, analysis/05 | Gate: test list
   - [x] job states of the old app plus resume-related states
   - [x] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
