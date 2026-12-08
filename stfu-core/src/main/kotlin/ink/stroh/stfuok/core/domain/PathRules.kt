@@ -10,8 +10,9 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
     fun matchesFilter(fileName: String, patterns: String): Boolean =
         patterns.split(';').any { globToRegex(it).matches(fileName) }
 
+    /** Only "*" (any run of characters) and "?" (one character) are wildcards. */
     private fun globToRegex(pattern: String): Regex =
-        Regex(pattern.split('*').joinToString(".*") { Regex.escape(it) })
+        Regex(pattern.split('*').joinToString(".*") { part -> part.split('?').joinToString(".") { Regex.escape(it) } })
 
     companion object {
         val WINDOWS = PathRules(caseSensitive = false, separators = setOf('\\', '/'))

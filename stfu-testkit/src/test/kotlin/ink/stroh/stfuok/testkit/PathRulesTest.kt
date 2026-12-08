@@ -17,4 +17,11 @@ class PathRulesTest {
         assertFalse(linux.matchesFilter("clip.mp4x", "*.mp4"))
         assertTrue(linux.matchesFilter("a+b (1).mp4", "a+b (1).mp4"))
     }
+
+    @Test
+    fun aQuestionMarkMatchesExactlyOneCharacter() {
+        assertTrue(linux.matchesFilter("clip1.mp4", "clip?.mp4"))
+        assertFalse(linux.matchesFilter("clip12.mp4", "clip?.mp4"))
+        assertFalse(linux.matchesFilter("clip.mp4", "clip?.mp4"))
+    }
 }
