@@ -67,7 +67,7 @@ class AutoUploaderService(
 
     /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
     private fun monitor(directory: WatchPath): DirectoryMode {
-        if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE
+        if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE.also { probe(directory) }
         return when (val registration = changes.watch(directory.directory, directory.recursive, Listener(directory))) {
             is WatchRegistration.Active -> DirectoryMode.NATIVE.also { subscriptions[directory.id] = registration.subscription }
             is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
@@ -89,6 +89,17 @@ class AutoUploaderService(
         subscriptions.remove(directory.id)?.cancel()
         waiting.filterValues { it.directory == directory.id }.keys.forEach { drop(it) }
         modes[directory.id] = DirectoryMode.UNAVAILABLE
+        probe(directory)
+    }
+
+    /** DEC Q31d: checks every polling interval whether [directory] is back, then retries native watching. */
+    private fun probe(directory: WatchPath) {
+        scheduler.schedule(settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@schedule probe(directory)
+            val mode = monitor(directory)
+            modes[directory.id] = mode
+            if (mode == DirectoryMode.NATIVE) scan(directory, watched)
+        }
     }
 
     private class Waiting(val directory: WatchPathId, val task: ScheduledTask)

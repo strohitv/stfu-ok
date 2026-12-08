@@ -106,6 +106,22 @@ class DirectoryModesTest {
         assertEquals(DirectoryMode.UNAVAILABLE, service.directoryModes()[WatchPathId(1)])
     }
 
+    /** DEC Q31d: probed every polling interval; when back, native is retried and the directory is scanned at once. */
+    @Test
+    fun anUnavailableDirectoryThatComesBackIsWatchedNativelyAndScanned() {
+        service.start(run(directory(1, "/unplugged")))
+        scheduler.advance(Duration.ofSeconds(10))
+        val stillMissing = service.directoryModes()[WatchPathId(1)]
+
+        fs.directory("/unplugged")
+        fs.file("/unplugged/a.mp4")
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(listOf(DirectoryMode.UNAVAILABLE, DirectoryMode.NATIVE), listOf(stillMissing, service.directoryModes()[WatchPathId(1)]))
+        assertEquals(setOf("/unplugged"), source.watched)
+        assertEquals(listOf("/unplugged/a.mp4"), queued())
+    }
+
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 
     private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))
