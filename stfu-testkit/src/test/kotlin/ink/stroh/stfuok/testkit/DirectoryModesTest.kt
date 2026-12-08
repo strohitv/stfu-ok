@@ -122,6 +122,32 @@ class DirectoryModesTest {
         assertEquals(listOf("/unplugged/a.mp4"), queued())
     }
 
+    @Test
+    fun aDirectoryThatComesBackButCannotBeWatchedIsPolled() {
+        source.refuse("/unplugged", "network share")
+        service.start(run(directory(1, "/unplugged")))
+        fs.directory("/unplugged")
+        scheduler.advance(Duration.ofSeconds(10))
+
+        fs.file("/unplugged/a.mp4")
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(DirectoryMode.POLLING, service.directoryModes()[WatchPathId(1)])
+        assertEquals(listOf("/unplugged/a.mp4"), queued())
+    }
+
+    /** DEC Q31d: no periodic retry of native watching while polling. */
+    @Test
+    fun aPolledDirectoryIsNotRegisteredAgainWhilePolling() {
+        fs.directory("/share")
+        source.refuse("/share", "network share")
+        service.start(run(directory(1, "/share")))
+
+        scheduler.advance(Duration.ofMinutes(5))
+
+        assertEquals(mapOf("/share" to 1), source.registrations)
+    }
+
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 
     private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))

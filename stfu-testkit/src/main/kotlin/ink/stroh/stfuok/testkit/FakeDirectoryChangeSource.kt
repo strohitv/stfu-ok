@@ -10,7 +10,11 @@ class FakeDirectoryChangeSource : DirectoryChangeSource {
     private val listeners = mutableMapOf<String, DirectoryListener>()
     private val refused = mutableMapOf<String, String>()
 
+    /** How often each directory was registered, refused or not. */
+    val registrations = mutableMapOf<String, Int>()
+
     override fun watch(directory: String, recursive: Boolean, listener: DirectoryListener): WatchRegistration {
+        registrations.merge(directory, 1, Int::plus)
         refused[directory]?.let { return WatchRegistration.Failed(it) }
         listeners[directory] = listener
         return WatchRegistration.Active { listeners.remove(directory, listener) }
