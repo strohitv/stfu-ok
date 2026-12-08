@@ -272,8 +272,10 @@ time for most of the year (CET/PST and CEST/PDT both differ by 9 hours) and
 time; the old rule then waits one hour longer than needed. On a PC in any
 other time zone the old rule is simply wrong. The new rule: next midnight in
 America/Los_Angeles plus the random delay, computed with an injected clock
-(ADD 5). The UI text "Warte bis morgen (24:00:00 Stunden)" is static and
-does not show the real wait.
+(ADD 5). The C2 status first shows the fixed text "Warte bis morgen (24:00:00
+Stunden)", then a 500 ms timer replaces it with a countdown to the real
+wait ("Warte bis morgen (h:mm:ss Stunden)", for retries "Warte mm:ss
+Minuten", JobControl.cs:225-232, :398-409).
 
 Quota detection is only `403 youtube.quota/quotaExceeded` (03 section 1.4).
 Google's current docs also describe separate daily buckets for
