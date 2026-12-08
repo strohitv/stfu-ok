@@ -78,7 +78,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **B2 Walking skeleton**
   Depends: B1 | Read: spec/04, spec/10-future-cli.md (rule 2), spec/14-tdd-method.md | Gate: test list
-  - [ ] acceptance test: one trivial use case through an inbound port with an in-memory outbound adapter
+  - [x] acceptance test: one trivial use case through an inbound port with an in-memory outbound adapter
   - [ ] run mode concept (desktop only) and a main entry that forwards all arguments
 
 - [ ] **B3 Architecture tests**
