@@ -18,7 +18,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: A1 | Read: LF, spec/04-technical-requirements.md, ADD section 9
   - [x] analysis/02-ui.md: every window, dialog and reusable UI part of the AutoUploader, each with a proposed FXML view or custom component
   - [x] the StandardUploader windows and features in detail (what it does, how it differs from the AutoUploader)
-  - [ ] table of every function the UI triggers and the inbound port that should serve it
+  - [x] table of every function the UI triggers and the inbound port that should serve it
 
 - [ ] **A3 YouTube operations, accounts, playlists, Gmail**
   Depends: A1 | Read: LF, spec/05-youtube-api.md, spec/06-accounts.md, ADD sections 6, 7
