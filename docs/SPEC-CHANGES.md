@@ -71,3 +71,42 @@ docs/DECISIONS.md.
   AutomationUploader.cs:207). Decision: implement the evident intent (global
   values for paths the user did not change; the chosen start slot is used)
   and flag it as a deliberate difference.
+
+- [ ] SC9 (A6) ADD 1 "<fieldname>: replaced by the value of that field of the
+  planned video or built-in field". In the old app simple placeholders only
+  look up planned-video fields; the built-in constants (file, filename, ...)
+  exist only inside <<< >>> code blocks, so `<file>` gives ""
+  (STFU.Lib.Youtube.Automation/Programming/ExpressionEvaluator.cs:380-396).
+  Also `fileext` includes the dot although the editor help says "mp4".
+  Options: (a) keep the old behavior exactly; (b) also resolve the built-in
+  constants as placeholders (planned-video fields win on a name clash). In
+  both cases fileext keeps the dot and the help text is corrected.
+- [ ] SC10 (A6) Standard function FindNumber
+  (Programming/StandardFunctions.cs:48-88) depends on the OS culture's decimal
+  separator and returns odd values: "Teil 3, Folge 4" gives "3,", "Folge, 4"
+  gives ",". Existing user templates may rely on it. Options: (a) port it
+  exactly, with the separator from the app's locale setting instead of the OS;
+  (b) port it exactly with a fixed "," (German); (c) fix it (a separator only
+  between digits) and flag the difference.
+- [ ] SC11 (A6) ADD 2 "keep correct behavior" for the next upload suggestion.
+  The old app advances and saves it when a video is QUEUED, not uploaded, and
+  never rolls it back (Internal/Templates/TemplateVideoCreator.cs:96-101,
+  AutoUploader MainForm.AutoUploader_FileToUploadOccured); the W3 "T" button
+  even advances it when the dialog is canceled. Options: (a) keep "advance
+  when queued" but not in a canceled dialog; (b) advance only after a
+  successful upload (then two videos queued together need the calculator's
+  in-run state to get different dates). Proposal: (a).
+- [ ] SC12 (A6) Scheduling defects found by simulation
+  (docs/analysis/06-templates-scripts-old.md 2.4): an endless loop with two
+  publish times on the same weekday and a past start date, and the same-day
+  rule reading stale values. Proposal: implement the evident intent (next
+  entry in list order at its next occurrence after previous time + skip
+  days; a past start moves forward), keep list order and skip-day semantics,
+  and flag the loop fix as a deliberate difference.
+- [ ] SC13 (A6) Script lifecycle. In the old app the cleanup script never
+  runs for a job resumed after an app restart (state only in memory), and a
+  compile error in the preparation script removes the standard functions and
+  constants for that video. Proposal: keep the per-video state (preparation,
+  fields, cleanup share variables), recreate it when a job resumes after a
+  restart (preparation runs again), and keep functions and constants when the
+  preparation script fails.
