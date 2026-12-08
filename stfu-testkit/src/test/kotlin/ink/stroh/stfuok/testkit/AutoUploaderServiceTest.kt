@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
@@ -301,6 +302,29 @@ class AutoUploaderServiceTest {
         scheduler.advance(Duration.ofSeconds(1))
 
         assertEquals(listOf(emptyList(), listOf("/videos/new.mp4 1")), listOf(early, queued().map { "${it.videoFile} ${it.templateId?.value}" }))
+    }
+
+    /** Events follow the rules of the scan: video types, filter, "_" names, hidden files, recursion, the ignore list. */
+    @Test
+    fun aCreatedFileTheScanWouldSkipIsIgnored() {
+        fs.directory("/videos")
+        fs.directory("/videos/sub")
+        fs.directory("/elsewhere")
+        val skipped = listOf("/videos/notes.txt", "/videos/_draft.mp4", "/videos/.hidden.mp4", "/videos/sub/deep.mp4", "/elsewhere/x.mp4", "/videos/x.tmp.mp4")
+        skipped.forEach { fs.file(it, hidden = it.contains("/.")) }
+        fs.file("/videos/ok.mp4")
+        val custom = AutoUploaderService(
+            fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.LINUX, watchPaths,
+            ArchiveService(queue, archive, events, clock), scheduler, clock, AutoUploaderSettings(ignoredFiles = "*.tmp.mp4"),
+        )
+        custom.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        val scanned = queued().map { it.videoFile }
+
+        (skipped + "/videos/ok.mp4").forEach { custom.fileChanged(FileChange.Created(it)) }
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(listOf("/videos/ok.mp4"), scanned)
+        assertEquals(listOf("/videos/ok.mp4"), queued().map { it.videoFile })
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items

@@ -53,8 +53,8 @@ class AutoUploaderService(
     /** Handles a change the file watcher reports during a run (spec/07). */
     fun fileChanged(change: FileChange) {
         if (change !is FileChange.Created) return
-        val directory = TemplateSelection(rules).closest(change.path, watched) ?: return
         val file = fs.stat(change.path) ?: return
+        val directory = TemplateSelection(rules).closest(file.path, watched.filter { scanner.accepts(file, it) }) ?: return
         await(file, directory, watched)
     }
 

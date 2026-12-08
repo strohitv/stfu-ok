@@ -24,6 +24,11 @@ class DirectoryScanner(
         return if (skipped(top, path)) emptyList() else scanDirectory(path.directory, path)
     }
 
+    /** Whether a file reported by the watcher passes the rules the scan applies to the files it lists. */
+    fun accepts(file: FileEntry, path: WatchPath): Boolean = isWanted(file, path)
+
+    private fun isWanted(file: FileEntry, path: WatchPath) = !file.isDirectory && !file.hidden && wanted(file.name, path)
+
     /** A video the filter lists, not on the ignore list (DEC Q30a) and not starting with "_" (analysis/05 1.3, SC7). */
     private fun wanted(name: String, path: WatchPath) =
         !name.startsWith("_") && !rules.matchesFilter(name, settings.ignoredFiles) &&
@@ -39,7 +44,7 @@ class DirectoryScanner(
                 return emptyList()
             }
         }
-        val files = entries.filter { !it.isDirectory && !it.hidden && wanted(it.name, path) }.sortedWith(order(path.searchOrder))
+        val files = entries.filter { isWanted(it, path) }.sortedWith(order(path.searchOrder))
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }
