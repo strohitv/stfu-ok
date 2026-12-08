@@ -408,6 +408,23 @@ class AutoUploaderServiceTest {
         assertEquals(setOf("/videos/final.mp4", "/videos/arrived.mp4"), queued().map { it.videoFile }.toSet())
     }
 
+    /** DEC Q30g and QL12: the path alone counts, so a change after queueing or archiving causes nothing. */
+    @Test
+    fun aChangeToAQueuedOrArchivedFileCausesNothing() {
+        fs.directory("/videos")
+        fs.file("/videos/queued.mp4", lastModified = clock.instant())
+        fs.file("/videos/archived.mp4", lastModified = clock.instant())
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/queued.mp4"))
+        archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/archived.mp4", null, Instant.EPOCH))
+        service.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        listOf("/videos/queued.mp4", "/videos/archived.mp4").forEach { service.fileChanged(FileChange.Modified(it)) }
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(0, scheduler.pendingTasks)
+        assertEquals(listOf("/videos/queued.mp4"), queued().map { it.videoFile })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
