@@ -388,6 +388,26 @@ class AutoUploaderServiceTest {
         assertEquals(0, scheduler.pendingTasks)
     }
 
+    @Test
+    fun aMovedFileIsDroppedAtItsOldPathAndWaitsAtItsNewOne() {
+        fs.directory("/videos")
+        fs.directory("/downloads")
+        service.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+        fs.file("/videos/renamed.mp4", lastModified = clock.instant())
+        service.fileChanged(FileChange.Created("/videos/renamed.mp4"))
+
+        fs.delete("/videos/renamed.mp4")
+        fs.file("/videos/final.mp4", lastModified = clock.instant())
+        service.fileChanged(FileChange.Moved("/videos/renamed.mp4", "/videos/final.mp4"))
+        fs.file("/videos/arrived.mp4", lastModified = clock.instant())
+        service.fileChanged(FileChange.Moved("/downloads/arrived.mp4", "/videos/arrived.mp4"))
+        val pending = scheduler.pendingTasks
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(2, pending)
+        assertEquals(setOf("/videos/final.mp4", "/videos/arrived.mp4"), queued().map { it.videoFile }.toSet())
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

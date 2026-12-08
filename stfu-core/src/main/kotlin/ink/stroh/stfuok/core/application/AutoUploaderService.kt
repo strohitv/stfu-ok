@@ -59,6 +59,7 @@ class AutoUploaderService(
         val path = when (change) {
             is FileChange.Created -> change.path
             is FileChange.Deleted -> return drop(change.path)
+            is FileChange.Moved -> change.to.also { drop(change.from) }
             else -> return
         }
         if (path in waiting) return
