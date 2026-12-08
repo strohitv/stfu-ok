@@ -10,6 +10,7 @@ enum class EventType(val progress: Boolean) {
     UPLOAD_PROGRESS(true),
     QUEUE_ENTRY_ADDED(false),
     QUEUE_ENTRY_CHANGED(false),
+    QUEUE_ENTRY_REMOVED(false),
 }
 
 /**

@@ -52,8 +52,9 @@ class QueueService(
         }
 
     override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> =
-        withEntry(command.entryId, command.expectedVersion) {
+        withEntry(command.entryId, command.expectedVersion) { entry ->
             queue.remove(command.entryId)
+            publish(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
         }
 

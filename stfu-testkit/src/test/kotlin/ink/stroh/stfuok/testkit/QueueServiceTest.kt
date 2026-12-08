@@ -175,6 +175,19 @@ class QueueServiceTest {
         )
     }
 
+    @Test
+    fun removingAnnouncesTheRemovedEntry() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+        val received = subscribe()
+
+        service.remove(caller, RemoveQueueEntry(entry.id, entry.version)).orFail()
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_REMOVED queueEntry:${entry.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=NOT_STARTED, skipped=false, version=1}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
     private fun subscribe(): List<Event> {
         val received = mutableListOf<Event>()
         events.subscribe(caller) { received += it }
