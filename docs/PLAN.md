@@ -97,7 +97,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase C: Core (fakes only, no real I/O)
 
-- [ ] **C1 Account model and single-account policy**
+- [x] **C1 Account model and single-account policy**
   Depends: B3 | Read: spec/06-accounts.md
   - [x] Account with identifier, single-account policy in exactly one component
   - [x] templates and queue entries carry the account identifier
