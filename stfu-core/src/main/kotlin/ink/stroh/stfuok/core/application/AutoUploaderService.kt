@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -53,7 +54,8 @@ class AutoUploaderService(
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */
     override fun markAllAsUploaded(caller: CallerContext, command: MarkAllAsUploaded): UseCaseResult<List<ArchiveEntryView>> {
-        val directory = watchPaths.find(command.watchPathId)!!
+        val directory = watchPaths.find(command.watchPathId)
+            ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.watchPathId.value)
         val paths = scanner.scan(directory).map { it.path }
         val queued = queue.findVideoFiles(paths, rules.caseSensitive)
         return archiveService.add(caller, AddToArchive(directory.accountId, paths - queued))

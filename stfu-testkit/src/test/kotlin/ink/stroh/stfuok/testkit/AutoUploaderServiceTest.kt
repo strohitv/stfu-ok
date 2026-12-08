@@ -15,8 +15,11 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -174,6 +177,13 @@ class AutoUploaderServiceTest {
     private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
     )
+
+    @Test
+    fun markingAnUnknownDirectoryIsNotFound() {
+        val result = service.markAllAsUploaded(CallerContext.LOCAL_DESKTOP, MarkAllAsUploaded(WatchPathId(99)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_NOT_FOUND, listOf("99"))), result)
+    }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
