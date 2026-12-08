@@ -268,3 +268,50 @@ queue time (old) or only after a successful upload is listed as SC11.
 - Add-videos dialog: start = suggestion of the nearest path's template;
   files without a path get a calculator for the empty template (no
   scheduling).
+
+## 3. What scripts receive, and errors today
+
+### 3.1 Information available to scripts
+
+| Available | How |
+|---|---|
+| file path parts and template name | the 7 constants (1.3) |
+| planned-video values | only through simple placeholders in the four text fields, not as variables in code |
+| own variables | the shared script state: preparation script, earlier code blocks and fields, then the cleanup script |
+| helper functions | ReadFile, FindNumber, RemoveLeadingZeros (1.7) |
+| everything .NET offers | full trust, in the app process: file system, network, processes, environment, reflection, plus extra assemblies |
+
+Not passed: the account (no channel name or id), other template settings
+(category, privacy, schedule), the computed publishAt, the queue, and for
+the cleanup script the upload result (video id or URL) or success details.
+There is no sandbox: a script could read ./settings/accounts.json, which
+holds the tokens (03 section 2.2), so "scripts never receive credentials"
+(spec/06 rule 10, ADD 1) is not true for the old app in practice. A9 must
+describe the sandbox approach (spec/04).
+
+### 3.2 Errors today
+
+| Case | What happens (Prog/ExpressionEvaluator.cs) |
+|---|---|
+| compile error in a code block | CompilationErrorException caught, logged at ERROR with the script text; the block becomes "" (:340-343) |
+| runtime exception in a code block | the task is awaited inside the try, but only CompilationErrorException is caught, so the AggregateException leaves Evaluate. Called from the watcher or scan thread it is unhandled (the process may end); in the add-videos dialog it ends the background worker (reading). LF 6 ("runtime errors are swallowed") is corrected by this. |
+| compile error in the preparation script | logged; the state is REPLACED by a fresh `using System;` script (:142-146), so the standard functions and the constants are gone for every code block of this video; those blocks then fail to compile and become "" |
+| runtime exception in the preparation script | not caught; the evaluator constructor (`.Wait()`) throws and no video is created (reading) |
+| error in a constant (template name with `"`) | compile exception not caught (reading) |
+| cleanup script compile error | logged, ignored (:162-165) |
+| cleanup script runtime exception | not caught; thrown from the completion action on the upload thread (reading) |
+| endless loop or long work | no timeout anywhere; the calling thread (watcher, scan, add-videos worker, upload thread for cleanup) blocks forever |
+| extra assembly not loadable | three error log entries, entry skipped (1.6) |
+| unclosed placeholder or block | left as text, then `<` `>` stripped; W6 refuses to save such a template (1.8) |
+| unknown placeholder | "" |
+| result too long | cut to 100/5000/500 characters (title, description, tags) |
+
+Logging: Evaluate logs the input text, every script source, every result
+and the final text at INFO (:284-354), and CreateVideo logs the whole video
+as JSON (including the playlist-service password, A5 notes). The new app
+logs script problems with template, field, script and reason (ADD 1,
+DEC QL14) but never secrets.
+
+DEC QL14 (empty result plus an explaining log entry, never crash, no
+"needs attention") replaces all "not caught" rows above; a timeout is new
+(spec/07).
