@@ -22,6 +22,14 @@ class QueueEntryTest {
         assertEquals(B.id, entry.accountId)
     }
 
+    /** DEC Q24c: no template means the empty default template; it is never stored as a template id. */
+    @Test
+    fun anEntryForTheEmptyTemplateHasNoTemplateButItsAccount() {
+        val entry = QueueEntry.forTemplate(Template.empty(B.id), "/videos/clip.mp4")
+
+        assertEquals(listOf(null, B.id), listOf(entry.templateId, entry.accountId))
+    }
+
     @Test
     fun aNewQueueEntryWaitsUnskippedForItsUpload() {
         val entry = QueueEntry.forTemplate(Template(TemplateId(7), B.id), "/videos/clip.mp4")
