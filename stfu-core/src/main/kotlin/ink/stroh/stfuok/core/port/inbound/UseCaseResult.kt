@@ -1,9 +1,20 @@
 package ink.stroh.stfuok.core.port.inbound
 
-/** Categories of use case results, so that an adapter can map them (for example to exit codes) later (spec/10 rule 5). */
+/**
+ * Categories of use case results, so that an adapter can map them (for
+ * example to exit codes) later (spec/10 rule 5). PERMISSION_DENIED is for a
+ * caller without the needed permission (spec/09 rule 9). Stable: never rename.
+ */
 enum class ResultCategory {
     SUCCESS,
+    INVALID_INPUT,
+    NOT_FOUND,
+    NEEDS_ATTENTION,
+    AUTHORIZATION_REQUIRED,
     PERMISSION_DENIED,
+    QUOTA,
+    TEMPORARY_FAILURE,
+    INTERNAL_ERROR,
 }
 
 /** Stable error codes: the name is the code and never changes (spec/09 rule 8). */
