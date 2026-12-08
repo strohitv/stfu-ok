@@ -47,6 +47,7 @@ class QueueService(
                 ?: return failure(ErrorCode.COMMAND_NOT_ALLOWED, command.command, entry.state)
             val changed = queue.update(next)
                 ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
+            publish(EventType.QUEUE_ENTRY_CHANGED, changed)
             UseCaseResult.Success(changed.toView())
         }
 

@@ -161,6 +161,20 @@ class QueueServiceTest {
         )
     }
 
+    @Test
+    fun aCommandAnnouncesTheChangedEntry() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()
+        val received = subscribe()
+
+        service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL)).orFail()
+        service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP))
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_CHANGED queueEntry:${entry.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=CANCELED, skipped=false, version=2}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
     private fun subscribe(): List<Event> {
         val received = mutableListOf<Event>()
         events.subscribe(caller) { received += it }
