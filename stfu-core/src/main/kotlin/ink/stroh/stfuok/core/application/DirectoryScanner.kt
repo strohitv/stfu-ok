@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
@@ -12,16 +13,21 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
  * The one scan routine of the AutoUploader (spec/07): lists the video files
  * of a watched directory in queue order (analysis/05 1.3, 1.4).
  */
-class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRules) {
+class DirectoryScanner(
+    private val fs: FileSystemPort,
+    private val rules: PathRules,
+    private val settings: AutoUploaderSettings = AutoUploaderSettings(),
+) {
 
     fun scan(path: WatchPath): List<FileEntry> {
         val top = fs.stat(path.directory) ?: return emptyList()
         return if (skipped(top, path)) emptyList() else scanDirectory(path.directory, path)
     }
 
-    /** A video the filter lists and whose name does not start with "_" (analysis/05 1.3, SC7). */
+    /** A video the filter lists, not on the ignore list (DEC Q30a) and not starting with "_" (analysis/05 1.3, SC7). */
     private fun wanted(name: String, path: WatchPath) =
-        !name.startsWith("_") && VideoFiles.isVideo(name) && rules.matchesFilter(name, path.filterPatterns)
+        !name.startsWith("_") && !rules.matchesFilter(name, settings.ignoredFiles) &&
+            VideoFiles.isVideo(name) && rules.matchesFilter(name, path.filterPatterns)
 
     private fun skipped(directory: FileEntry, path: WatchPath) = directory.hidden && !path.includeHidden
 
