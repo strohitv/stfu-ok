@@ -275,6 +275,19 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/a.mp4 null"), queued().map { "${it.videoFile} ${it.templateId}" })
     }
 
+    /** DEC Q30b: a file unchanged for the whole stability period when first seen is ready at once. */
+    @Test
+    fun aFileUnchangedForTheStabilityPeriodWhenFoundIsQueuedAtOnce() {
+        fs.directory("/videos")
+        fs.file("/videos/old.mp4", lastModified = clock.instant().minusSeconds(5))
+        fs.file("/videos/recent.mp4", lastModified = clock.instant().minusSeconds(4))
+
+        val result = service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(listOf("/videos/old.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 2, queued = 1), result)
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
