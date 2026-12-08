@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Contract every [QueueRepository] implementation must fulfil (the fake and the real adapters). */
 abstract class QueueRepositoryContract {
@@ -35,6 +36,16 @@ abstract class QueueRepositoryContract {
 
         assertEquals(added.copy(state = JobState.PAUSED, version = 2), updated)
         assertEquals(updated, repository.find(added.id))
+    }
+
+    @Test
+    fun anUpdateBasedOnAnOutdatedVersionIsRejected() {
+        val repository = createRepository()
+        val added = repository.add(entry(accountA, "/videos/1.mp4"))
+        val current = repository.update(added.copy(state = JobState.PAUSED))
+
+        assertNull(repository.update(added.copy(state = JobState.CANCELED)))
+        assertEquals(current, repository.find(added.id))
     }
 
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
