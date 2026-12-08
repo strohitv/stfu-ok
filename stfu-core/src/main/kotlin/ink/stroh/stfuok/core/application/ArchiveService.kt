@@ -1,7 +1,9 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
@@ -18,6 +20,7 @@ class ArchiveService(
     /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */
     fun archiveSuccessful(entryId: QueueEntryId): UseCaseResult<ArchiveEntryView> {
         val entry = queue.find(entryId)!!
+        if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
         val archived = archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant()))
         queue.remove(entry.id)
         return UseCaseResult.Success(archived.toView())

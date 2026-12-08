@@ -8,6 +8,9 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +34,20 @@ class ArchiveServiceTest {
         assertEquals(ArchiveEntryView(archived.id, TestAccounts.B.id, "/videos/clip.mp4", TemplateId(2), clock.instant()), archived)
         assertNull(queue.find(entry.id))
         assertEquals(listOf(archived.id), archive.query(null, PageRequest(0, 10)).items.map { it.id })
+    }
+
+    /** The old app never archived failed, canceled or removed jobs (SC7). */
+    @Test
+    fun anEntryThatIsNotSuccessfulIsNotArchived() {
+        for (state in JobState.entries - JobState.SUCCESSFUL) {
+            val entry = queued("/videos/$state.mp4", state)
+
+            val result = service.archiveSuccessful(entry.id)
+
+            assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("ARCHIVE", "$state"))), result)
+            assertEquals(entry, queue.find(entry.id))
+        }
+        assertEquals(0, archive.query(null, PageRequest(0, 10)).total)
     }
 
     private fun queued(videoFile: String, state: JobState): QueueEntry {
