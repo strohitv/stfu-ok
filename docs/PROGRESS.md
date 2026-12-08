@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-08, step B1 done (tag step-B1), merged into main.
-Recorded the owner's Q2-Q20 answers in docs/DECISIONS.md first.
-Build: parent pom (Spring Boot 4.2.0 parent, Java 25, Kotlin 2.5.0) with
-modules stfu-core, stfu-testkit (both still empty) and stfu-app (main class,
-context test renamed StfuOkApplicationIT, run by Failsafe in mvn verify).
-devtools and empty metadata removed; .gitattributes; README with commands,
-versions checked on JDK 25 (spike in the scratchpad, not committed) and the
-native-access flags (--enable-native-access=ALL-UNNAMED for sqlite-jdbc and
-JavaFX). No LICENSE (DEC Q5).
-Last run: mvn clean verify green (0 unit tests, 1 IT).
-Findings for later: java-keyring found no backend on this Linux (E2),
-java.awt.Taskbar unsupported here (E11), JNA versions to align, Mockito to
-exclude (B4). Next step: B2 (walking skeleton, Gate: test list).
+Last session: 2026-12-08, step B2 done (tag step-B2), merged into main.
+Walking skeleton: WatchPathPort (add, list per account) implemented by
+WatchPathService over the WatchPathRepository port; in-memory fake and an
+abstract repository contract in stfu-testkit (contract proven able to fail
+by a temporary mutation). Old-app defaults for a new directory live in
+WatchPath.newWithDefaults. Run mode: Launcher behind main forwards all
+arguments, RunModeResolver gives DESKTOP, RunMode bean in the context.
+Tests: use-case and acceptance tests are in stfu-testkit/src/test (core
+cannot depend on testkit). Last run: mvn clean verify green: 12 unit tests
+(9 testkit, 3 app) and 2 integration tests.
+Deferred as agreed: duplicate-directory rejection (C4/C5), versions and
+error codes (C2), default template (C4). README updated.
+Next step: B3 (architecture tests, Gate: test list).
