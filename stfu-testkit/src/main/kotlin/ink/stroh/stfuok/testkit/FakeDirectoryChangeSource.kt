@@ -28,4 +28,14 @@ class FakeDirectoryChangeSource : DirectoryChangeSource {
     fun send(directory: String, change: FileChange) {
         listeners[directory]?.changed(change)
     }
+
+    /** Signals lost events for [directory]. */
+    fun overflow(directory: String) {
+        listeners[directory]?.overflow()
+    }
+
+    /** Signals that [directory] went away. */
+    fun unavailable(directory: String) {
+        listeners[directory]?.unavailable("gone (fake)")
+    }
 }

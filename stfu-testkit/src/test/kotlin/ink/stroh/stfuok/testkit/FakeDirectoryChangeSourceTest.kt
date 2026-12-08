@@ -56,4 +56,14 @@ class FakeDirectoryChangeSourceTest {
         assertEquals(emptyList(), received)
         assertEquals(emptySet(), source.watched)
     }
+
+    @Test
+    fun overflowAndUnavailableSignalsReachTheListener() {
+        source.watch("/videos", recursive = false, listener)
+
+        source.overflow("/videos")
+        source.unavailable("/videos")
+
+        assertEquals(listOf("overflow", "unavailable"), received)
+    }
 }
