@@ -65,6 +65,9 @@ class AutoUploaderService(
     private val scanAgain = mutableSetOf<WatchPathId>()
     private val misses = mutableMapOf<WatchPathId, Int>()
 
+    /** Changes when the routine stops, so that a scan running at that moment ends without effect (spec/07 Lifecycle). */
+    private var runNumber = 0
+
     /** When the recent misses of each directory happened, for the switch to polling (DEC Q16). */
     private val recentMisses = mutableMapOf<WatchPathId, MutableList<Instant>>()
 
@@ -140,6 +143,7 @@ class AutoUploaderService(
 
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
+        runNumber++
         watched = emptyList()
         subscriptions.values.forEach { it.cancel() }
         subscriptions.clear()
@@ -194,7 +198,9 @@ class AutoUploaderService(
 
     /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
     private fun scanOnce(directory: WatchPath, watched: List<WatchPath>, safetyRescan: Boolean): ScanResult {
+        val run = runNumber
         val files = scanner.scan(directory)
+        if (run != runNumber) return ScanResult(files.size, 0)
         val known = knownVideoFiles(files.map { it.path })
         var queued = 0
         for (file in files) {

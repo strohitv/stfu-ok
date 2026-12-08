@@ -188,6 +188,21 @@ class SafetyRescanTest {
         assertEquals("/native/later.mp4", queued().last())
     }
 
+    /** spec/07 Lifecycle: a rescan running when the routine stops ends without queueing or scheduling anything. */
+    @Test
+    fun aRescanThatIsRunningWhenTheRoutineStopsEndsCleanly() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        fs.file("/native/old.mp4")
+        fs.file("/native/new.mp4", lastModified = clock.instant().plus(Duration.ofMinutes(10)))
+        fs.onList = { service.stop() }
+
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(emptyList(), queued())
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
