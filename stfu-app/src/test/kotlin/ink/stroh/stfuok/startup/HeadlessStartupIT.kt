@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.testkit.HeadlessTestClient
 import org.junit.jupiter.api.BeforeAll
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
@@ -40,5 +41,15 @@ class HeadlessStartupIT {
         val added = port.add(AddWatchPath(AccountId("account-a"), "/videos", TemplateId(1)))
 
         assertEquals(listOf(added), port.list(AccountId("account-a")))
+    }
+
+    @Test
+    fun headlessTestClientDrivesTheUseCasesWithoutUi() {
+        val client = HeadlessTestClient(watchPaths.getObject())
+
+        client.addWatchDirectory("account-b", "/videos/first", 1)
+        client.addWatchDirectory("account-b", "/videos/second", 2)
+
+        assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories("account-b"))
     }
 }
