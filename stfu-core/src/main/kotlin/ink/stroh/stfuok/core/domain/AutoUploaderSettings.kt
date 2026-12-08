@@ -10,4 +10,12 @@ import java.time.Duration
 data class AutoUploaderSettings(
     val stabilityPeriod: Duration = Duration.ofSeconds(5),
     val ignoredFiles: String = "*.part;*.tmp;*.crdownload",
-)
+) {
+    init {
+        require(stabilityPeriod >= MIN_STABILITY_PERIOD) { "stability period below $MIN_STABILITY_PERIOD: $stabilityPeriod" }
+    }
+
+    companion object {
+        val MIN_STABILITY_PERIOD: Duration = Duration.ofSeconds(1)
+    }
+}
