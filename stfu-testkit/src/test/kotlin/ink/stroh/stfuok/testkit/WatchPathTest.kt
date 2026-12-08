@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Per-directory settings of the AutoUploader (analysis/05 1.5). */
 class WatchPathTest {
@@ -39,5 +40,15 @@ class WatchPathTest {
         val changed = path.withIncludeHidden(true)
 
         assertEquals(path.copy(recursive = true, includeHidden = true), changed)
+    }
+
+    @Test
+    fun aNewDirectoryHasTheDefaultsOfTheOldApp() {
+        val path = WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", TemplateId(1))
+
+        assertEquals("*.mp4;*.mkv", path.filterPatterns)
+        assertEquals(SearchOrder.NAME_ASCENDING, path.searchOrder)
+        assertEquals(listOf(false, false, false, false), listOf(path.recursive, path.includeHidden, path.inactive, path.moveAfterUpload))
+        assertNull(path.moveTarget)
     }
 }
