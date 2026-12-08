@@ -135,10 +135,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] duplicate protection by path against queue and archive
   - [x] mark all videos of a directory as uploaded (old W8, DEC Q24f)
 
-- [ ] **C5b Readiness and change events** (split from C5, DEC Q29a)
+- [x] **C5b Readiness and change events** (split from C5, DEC Q29a)
   Depends: C5a | Read: spec/07-autouploader.md (Behavior), analysis/05, DEC | Gate: test list
-  - [ ] readiness and stability check (injected clock and scheduler), ignore list for temporary and partial files
-  - [ ] change events (created, modified, moved, deleted) and debouncing, each file processed once
+  - [x] readiness and stability check (injected clock and scheduler), ignore list for temporary and partial files
+  - [x] change events (created, modified, moved, deleted) and debouncing, each file processed once
 
 - [ ] **C6 Directory modes and safety rescan**
   Depends: C5b | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list

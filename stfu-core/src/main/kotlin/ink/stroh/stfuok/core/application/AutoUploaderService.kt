@@ -1,9 +1,14 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.FileChange
+import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.domain.TemplateSelection
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
@@ -15,8 +20,12 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ScheduledTask
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import java.time.Clock
+import java.time.Duration
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -28,28 +37,99 @@ class AutoUploaderService(
     private val rules: PathRules,
     private val watchPaths: WatchPathRepository,
     private val archiveService: ArchiveService,
+    private val scheduler: SchedulerPort,
+    private val clock: Clock,
+    private val settings: AutoUploaderSettings = AutoUploaderSettings(),
 ) : AutoUploaderPort {
-    private val scanner = DirectoryScanner(fs, rules)
+    private val scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
+    private val selection = TemplateSelection(rules)
+    private var watched: List<WatchPath> = emptyList()
+
+    /** The pending readiness check of each waiting file: one per file (debouncing). */
+    private val waiting = mutableMapOf<String, ScheduledTask>()
+
+    /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
+    fun start(run: AutoUploaderRun): ScanResult {
+        watched = watchedIn(run)
+        return initialScan(run)
+    }
+
+    /** Ends the run (DEC Q30f); full run control follows with C13. */
+    fun stop() {
+        watched = emptyList()
+        waiting.values.forEach { it.cancel() }
+        waiting.clear()
+    }
+
+    /** Handles a change the file watcher reports during a run (spec/07). */
+    fun fileChanged(change: FileChange) {
+        val path = when (change) {
+            is FileChange.Created -> change.path
+            is FileChange.Deleted -> return drop(change.path)
+            is FileChange.Moved -> change.to.also { drop(change.from) }
+            // A waiting file's next check sees the change; a queued or archived one stays as it is (DEC Q30g).
+            is FileChange.Modified -> return
+        }
+        if (path in waiting) return
+        val file = fs.stat(path) ?: return
+        val directory = selection.closest(file.path, watched.filter { scanner.accepts(file, it) }) ?: return
+        await(file, directory, watched)
+    }
 
     /** Scans every directory of the run when the upload routine starts (spec/07, analysis/05 1.1). */
     fun initialScan(run: AutoUploaderRun): ScanResult {
         var found = 0
         var queued = 0
-        val watched = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
+        val watched = watchedIn(run)
         for (directory in watched) {
             val files = scanner.scan(directory)
             found += files.size
             val known = knownVideoFiles(files.map { it.path })
             for (file in files) {
-                if (file.path in known) continue
-                val template = selector.select(file.path, watched, directory.accountId)
-                val added = queue.add(QueueEntry.forTemplate(template, file.path))
-                events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
-                queued++
+                if (file.path in known || file.path in waiting) continue
+                if (isStable(file) && fs.canOpenForWriting(file.path)) {
+                    enqueue(file.path, directory, watched)
+                    queued++
+                } else {
+                    await(file, directory, watched)
+                }
             }
         }
         return ScanResult(found, queued)
+    }
+
+    private fun drop(path: String) {
+        waiting.remove(path)?.cancel()
+    }
+
+    private fun watchedIn(run: AutoUploaderRun) = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
+
+    /** DEC Q30b: unchanged for the whole stability period already when first seen. */
+    private fun isStable(file: FileEntry) =
+        Duration.between(file.lastModified, clock.instant()) >= settings.stabilityPeriod
+
+    /**
+     * Checks again after the stability period; a changed size or modification time starts the wait anew, and a
+     * file that cannot be opened for writing is checked again (spec/07, DEC Q30c). A file queued or archived
+     * meanwhile is not queued again (QL12).
+     */
+    private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
+        waiting[seen.path] = scheduler.schedule(settings.stabilityPeriod) {
+            waiting -= seen.path
+            val now = fs.stat(seen.path) ?: return@schedule
+            val unchanged = now.size == seen.size && now.lastModified == seen.lastModified
+            when {
+                !unchanged || !fs.canOpenForWriting(now.path) -> await(now, directory, watched)
+                now.path !in knownVideoFiles(listOf(now.path)) -> enqueue(now.path, directory, watched)
+            }
+        }
+    }
+
+    private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
+        val template = selector.select(path, watched, directory.accountId)
+        val added = queue.add(QueueEntry.forTemplate(template, path))
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
     }
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */

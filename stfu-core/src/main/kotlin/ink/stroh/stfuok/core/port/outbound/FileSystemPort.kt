@@ -9,6 +9,12 @@ interface FileSystemPort {
 
     /** The direct children of [directory], in no particular order. */
     fun list(directory: String): DirectoryListing
+
+    /**
+     * Whether the file at [path] can be opened for writing right now; false
+     * while another program still writes it (spec/07 readiness check).
+     */
+    fun canOpenForWriting(path: String): Boolean
 }
 
 sealed interface DirectoryListing {

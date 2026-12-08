@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
@@ -12,16 +13,36 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
  * The one scan routine of the AutoUploader (spec/07): lists the video files
  * of a watched directory in queue order (analysis/05 1.3, 1.4).
  */
-class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRules) {
+class DirectoryScanner(
+    private val fs: FileSystemPort,
+    private val rules: PathRules,
+    private val settings: AutoUploaderSettings = AutoUploaderSettings(),
+) {
 
     fun scan(path: WatchPath): List<FileEntry> {
         val top = fs.stat(path.directory) ?: return emptyList()
         return if (skipped(top, path)) emptyList() else scanDirectory(path.directory, path)
     }
 
-    /** A video the filter lists and whose name does not start with "_" (analysis/05 1.3, SC7). */
+    /**
+     * Whether a file reported by the watcher passes the rules the scan applies to the files it lists,
+     * including the hidden directories on its way from [path] (DEC Q30e).
+     */
+    fun accepts(file: FileEntry, path: WatchPath): Boolean =
+        isWanted(file, path) && parents(file.path, path.directory).none { directory -> fs.stat(directory)?.let { skipped(it, path) } == true }
+
+    /** The directories from the parent of [file] up to [top], both included. */
+    private fun parents(file: String, top: String): List<String> =
+        generateSequence(parentOf(file)) { parentOf(it) }.takeWhile { it.length >= top.length }.toList()
+
+    private fun parentOf(path: String): String? = path.lastIndexOfAny(rules.separators.toCharArray()).takeIf { it > 0 }?.let { path.substring(0, it) }
+
+    private fun isWanted(file: FileEntry, path: WatchPath) = !file.isDirectory && !file.hidden && wanted(file.name, path)
+
+    /** A video the filter lists, not on the ignore list (DEC Q30a) and not starting with "_" (analysis/05 1.3, SC7). */
     private fun wanted(name: String, path: WatchPath) =
-        !name.startsWith("_") && VideoFiles.isVideo(name) && rules.matchesFilter(name, path.filterPatterns)
+        !name.startsWith("_") && !rules.matchesFilter(name, settings.ignoredFiles) &&
+            VideoFiles.isVideo(name) && rules.matchesFilter(name, path.filterPatterns)
 
     private fun skipped(directory: FileEntry, path: WatchPath) = directory.hidden && !path.includeHidden
 
@@ -33,7 +54,7 @@ class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRu
                 return emptyList()
             }
         }
-        val files = entries.filter { !it.isDirectory && wanted(it.name, path) }.sortedWith(order(path.searchOrder))
+        val files = entries.filter { isWanted(it, path) }.sortedWith(order(path.searchOrder))
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }

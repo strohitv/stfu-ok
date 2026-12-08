@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.DirectoryScanner
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -128,6 +129,27 @@ class DirectoryScannerTest {
 
         assertEquals(listOf("/videos/a.mp4", "/videos/open/b.mp4"), scanner.scan(path("/videos", recursive = true)).map { it.path })
         assertEquals(emptyList(), scanner.scan(path("/elsewhere")))
+    }
+
+    /** spec/07: temporary and partial files are ignored; the list is a setting (DEC Q30a). */
+    @Test
+    fun filesOnTheIgnoreListAreSkipped() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/b.partial.mp4")
+        val custom = DirectoryScanner(fs, PathRules.LINUX, AutoUploaderSettings(ignoredFiles = "*.partial.mp4"))
+
+        assertEquals(listOf("/videos/a.mp4"), custom.scan(path("/videos")).map { it.path })
+    }
+
+    /** DEC Q30e: hidden files are always skipped; the old app did not filter them. */
+    @Test
+    fun hiddenFilesAreSkipped() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/.b.mp4", hidden = true)
+
+        assertEquals(listOf("/videos/a.mp4"), scanner.scan(path("/videos", includeHidden = true)).map { it.path })
     }
 
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =
