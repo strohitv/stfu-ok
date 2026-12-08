@@ -64,21 +64,25 @@ class AutoUploaderService(
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         watched = watchedIn(run)
-        watched.forEach { setMode(it, monitor(it)) }
+        watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
     }
 
     /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
-    private fun monitor(directory: WatchPath): DirectoryMode {
+    private fun monitor(directory: WatchPath, offset: Duration = Duration.ZERO): DirectoryMode {
         if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE.also { probe(directory) }
         return when (val registration = changes.watch(directory.directory, directory.recursive, Listener(directory))) {
             is WatchRegistration.Active -> DirectoryMode.NATIVE.also {
                 subscriptions[directory.id] = registration.subscription
-                settings.safetyRescanInterval?.let { rescan(directory, it) }
+                settings.safetyRescanInterval?.let { rescan(directory, it + offset) }
             }
             is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
         }
     }
+
+    /** DEC Q31f: directory [index] of [count] waits index/count of an interval more for its first rescan. */
+    private fun stagger(index: Int, count: Int): Duration =
+        settings.safetyRescanInterval?.multipliedBy(index.toLong())?.dividedBy(count.toLong()) ?: Duration.ZERO
 
     /** Receives the native notifications of one directory. */
     private inner class Listener(private val directory: WatchPath) : DirectoryListener {

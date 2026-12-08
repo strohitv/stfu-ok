@@ -99,6 +99,20 @@ class SafetyRescanTest {
         assertEquals(listOf("/native/lost.mp4"), queued())
     }
 
+    /** DEC Q31f: directory i of n is first rescanned at interval * (1 + i/n). */
+    @Test
+    fun theRescansOfSeveralDirectoriesAreStaggered() {
+        listOf("/a", "/b").forEach { fs.directory(it) }
+        service.start(run(directory(1, "/a"), directory(2, "/b")))
+        val start = clock.instant()
+        val scans = mutableListOf<String>()
+        fs.onList = { scans += "$it ${Duration.between(start, clock.instant()).toMinutes()}" }
+
+        scheduler.advance(Duration.ofMinutes(26))
+
+        assertEquals(listOf("/a 10", "/b 15", "/a 20", "/b 25"), scans)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
