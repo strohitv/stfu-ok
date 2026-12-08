@@ -362,6 +362,19 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/new.mp4"), queued().map { it.videoFile })
     }
 
+    @Test
+    fun aFileAScanFindsWhileItWaitsIsTrackedOnce() {
+        fs.directory("/videos")
+        val run = AutoUploaderRun(listOf(directory(1, "/videos", gaming.id)))
+        service.start(run)
+        fs.file("/videos/new.mp4", lastModified = clock.instant())
+        service.fileChanged(FileChange.Created("/videos/new.mp4"))
+
+        service.initialScan(run)
+
+        assertEquals(1, scheduler.pendingTasks)
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

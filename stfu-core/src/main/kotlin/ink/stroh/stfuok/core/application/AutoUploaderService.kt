@@ -76,7 +76,7 @@ class AutoUploaderService(
             found += files.size
             val known = knownVideoFiles(files.map { it.path })
             for (file in files) {
-                if (file.path in known) continue
+                if (file.path in known || file.path in waiting) continue
                 if (isStable(file) && fs.canOpenForWriting(file.path)) {
                     enqueue(file.path, directory, watched)
                     queued++
