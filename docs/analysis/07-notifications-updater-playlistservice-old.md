@@ -225,3 +225,80 @@ update. Gaps the spec requires to close (ADD 10): integrity check of the
 download, a release source without committed keys (A9 open question), per-OS
 installation that works with the packaged builds, failures never affect
 uploads, rollback on a failed install (proposal).
+
+## 3. Playlist service (design only in v1)
+
+### 3.1 What it is
+
+An external HTTP service run by the user (or by strohi) that adds YouTube
+videos to playlists at a given time on behalf of a channel. Its server code
+is not in legacy-csharp/; the old app contains only the client
+(STFU.Lib.Playlistservice) and the UI W15/W16. Purpose, as far as the
+client shows: a scheduled (private, publishAt) video should appear in a
+playlist only when it is published, which YouTube cannot do by itself; the
+service performs the playlist add at `addAt`.
+
+### 3.2 Connection and authentication
+
+- Connection: Host, Port, optional Username and Password
+  (PlaylistServiceConnection, saved in ./settings/playlistservice.json in
+  plain text, together with the list of service accounts). Always plain
+  `http://host:port`, no TLS (AU Forms/PlaylistServiceForm.cs:56-99).
+- HTTP basic auth when user and password are set
+  (STFU.Lib.Playlistservice/Utils.cs:12-16, ISO-8859-1).
+- The password is logged at INFO (Utils.cs:14, AbstractClient.cs:23) and,
+  through the video JSON, by TemplateVideoCreator.cs:131.
+- Linking a channel to the service: W15 "+" opens the sign-in dialog
+  (without mail checkbox), gets an OAuth code for the app's client, and
+  POSTs the code together with the app's client id, CLIENT SECRET and
+  redirect URI to the service (PlaylistServiceForm.cs:161-193). The service
+  then holds its own tokens for the channel. ADD 6 forbids handing over the
+  secret; a new design would let the service run its own OAuth client.
+
+### 3.3 API used by the client
+
+All JSON; times sent as UTC, shown as local.
+
+| Operation | Request | Response | Used by |
+|---|---|---|---|
+| availability | `GET /version` | any non-empty body = available | W15 "Verbinden" |
+| list accounts | `GET /accounts` | `[{id, title, channelId}]` | W15, start of the app (first account id becomes the default for templates without one, MainForm.cs:654-672) |
+| add account | `POST /accounts` with `{code, clientId, clientSecret, redirectUri}` | `{id, title, channelId}` | W15 "+" |
+| delete account | `DELETE /accounts/{id}` | ignored | W15 "-" |
+| delete all accounts | `DELETE /accounts` | ignored | W15 "x" |
+| list tasks | `GET /accounts/{accountId}/tasks?` with optional `id` (repeatable), `addAtAfter`, `addAtBefore` (`yyyy-MM-ddTHH:mm`), `attemptCount`, `minAttemptCount`, `maxAttemptCount`, `playlistId`, `playlistTitle`, `videoId`, `videoTitle`, `state` (repeatable: Open, Done, Failed), `orderby` (id, addAt, attemptCount, playlistId, playlistTitle, videoId, videoTitle, state), `direction` (ASC, DESC); query values are NOT URL-encoded | `[Task]` | W15 search |
+| create task | `POST /accounts/{accountId}/tasks` with Task | Task with id | W16, pipeline step |
+| update task | `PUT /accounts/{accountId}/tasks/{id}` with Task | Task | W16, pipeline step (when the job already has a task id) |
+| delete task | `DELETE /accounts/{accountId}/tasks/{id}` | success unless the body contains "error" | W15 "-"/"x" |
+
+Task: `{id, videoId, playlistId, videoTitle, playlistTitle, addAt, state
+(Open|Done|Failed), attemptCount}`. W16 accepts a video or playlist link
+and extracts the id from the `v` / `list` query parameter; titles are
+optional ("der Service kann sich diese Daten auch selbst laden"); saving a
+Done task asks to run it again.
+
+### 3.4 Pipeline step (SendToPlaylistServiceStep)
+
+Runs after the playlist step when the job's PlaylistServiceSettings say
+ShouldSend and host and port are set (04 section 1.2). Creates (or updates,
+if a task id is stored on the video) a task with `addAt` = publishAt for a
+private scheduled video, otherwise now + 5 minutes; the playlist id and
+title come from the template ("Playlist-Id oder -Link selbst eingeben" or a
+loaded playlist), the account id from the template (AccountId). Errors are
+not checked: the step always reports success (reading). Changing
+publishAt, privacy or the service settings after the upload queues the
+step again (update of the same task).
+
+### 3.5 Port sketch for v1 (no implementation, ADD 6)
+
+- Outbound port `PlaylistScheduleService` (name for A9) with plain types:
+  `isAvailable()`, `listAccounts()`, `scheduleAdd(accountRef, videoId,
+  playlistId, playlistTitle?, videoTitle?, addAt: Instant) -> taskRef`,
+  `updateScheduledAdd(taskRef, ...)`, `cancel(taskRef)`, `listTasks(filter)`.
+- Account linking is NOT part of the port in v1: the old handover of the
+  client secret is dropped; a redesign must let the service authorize
+  itself.
+- Settings placeholder without UI: host, port, user, password (password in
+  the credential store), enabled flag; per template: send flag, service
+  account, playlist id/title.
+- Disabled pipeline step that is skipped as "not configured".

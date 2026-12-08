@@ -49,7 +49,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: A1 | Read: LF, ADD sections 6, 7, 10
   - [x] analysis/07-notifications-updater-playlistservice-old.md: notification events and settings per template, desktop and mail behavior, German mail texts
   - [x] Updater (Automatic Update): how it works in detail (release source, version check, download, install, helper executable, release notes, settings, error handling)
-  - [ ] playlist service: what it does, so a port can be designed (no implementation)
+  - [x] playlist service: what it does, so a port can be designed (no implementation)
 
 - [ ] **A8 Data and German texts**
   Depends: A1 | Read: LF, spec/11-data-storage.md, spec/12-i18n.md
