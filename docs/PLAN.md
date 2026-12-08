@@ -99,7 +99,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C1 Account model and single-account policy**
   Depends: B3 | Read: spec/06-accounts.md
-  - [ ] Account with identifier, single-account policy in exactly one component
+  - [x] Account with identifier, single-account policy in exactly one component
   - [ ] templates and queue entries carry the account identifier
   - [ ] test fixtures with TWO fake accounts
 

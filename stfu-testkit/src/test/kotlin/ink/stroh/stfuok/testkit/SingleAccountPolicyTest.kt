@@ -20,4 +20,9 @@ class SingleAccountPolicyTest {
     fun rejectsASecondAccount() {
         assertFalse(policy.mayConnect(listOf(A), B))
     }
+
+    @Test
+    fun allowsReauthorizingTheConnectedAccount() {
+        assertTrue(policy.mayConnect(listOf(A), A))
+    }
 }
