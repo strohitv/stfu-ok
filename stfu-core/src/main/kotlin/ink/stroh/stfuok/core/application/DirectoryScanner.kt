@@ -12,8 +12,18 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
  */
 class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRules) {
 
-    fun scan(path: WatchPath): List<FileEntry> {
-        val listing = fs.list(path.directory) as DirectoryListing.Listed
-        return listing.entries.filter { !it.isDirectory && rules.matchesFilter(it.name, path.filterPatterns) }
+    fun scan(path: WatchPath): List<FileEntry> = scanDirectory(path.directory, path)
+
+    private fun scanDirectory(directory: String, path: WatchPath): List<FileEntry> {
+        val entries = (fs.list(directory) as DirectoryListing.Listed).entries
+        val files = entries.filter { !it.isDirectory && rules.matchesFilter(it.name, path.filterPatterns) }
+        if (!path.recursive) return files
+        val subdirectories = entries.filter { it.isDirectory }.sortedWith(BY_NAME)
+        return files + subdirectories.flatMap { scanDirectory(it.path, path) }
+    }
+
+    companion object {
+        /** Name order ignoring case, ties in plain character order (DEC Q29d). */
+        private val BY_NAME: Comparator<FileEntry> = compareBy<FileEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.name }
     }
 }
