@@ -111,7 +111,7 @@ docs/DECISIONS.md.
   restart (preparation runs again), and keep functions and constants when the
   preparation script fails. Decision: yes, do that.
 
-- [ ] SC14 (A7) ADD 10 "Settings as in the old app (for example check at
+- [x] SC14 (A7) ADD 10 "Settings as in the old app (for example check at
   startup and an interval)". The old app has no Updater settings: it checks
   once at every start, always, and never periodically
   (STFU.Executable.AutoUploader/Forms/UpdateForm.cs, MainForm.cs). The only
@@ -120,8 +120,8 @@ docs/DECISIONS.md.
   check at every start, no settings; (b) add a setting to turn the check at
   start off (a new setting); (c) (b) plus a periodic check while running.
   Release-notes setting: keep, but default it to "show once after an update"?
-  (yes/no).
-- [ ] SC15 (A7) ADD 7 "Four events as in the old app". Legacy effects
+  (yes/no). Decision: (a) and Release-notes setting stays exactly as is.
+- [x] SC15 (A7) ADD 7 "Four events as in the old app". Legacy effects
   (docs/analysis/07-notifications-updater-playlistservice-old.md 1.2, 1.4):
   the "found" mail goes out for every queued job (also manual adds), the
   "found" desktop note only for AutoUploader finds; the "started" mail is
@@ -133,4 +133,4 @@ docs/DECISIONS.md.
   per job, "finished" once per job, consistent with SC5), German privacy
   text, escape all values, replace the "errors" hint with the error reason
   and the log folder. Owner decides whether the "found" rule should be
-  AutoUploader-only instead.
+  AutoUploader-only instead. Desicion: proposal accepted.
