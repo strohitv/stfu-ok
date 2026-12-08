@@ -226,7 +226,10 @@ class AutoUploaderService(
     private fun rescan(directory: WatchPath, delay: Duration) {
         after(directory, delay) {
             scan(directory, watched, safetyRescan = true)
-            if (modes[directory.id] == DirectoryMode.NATIVE) rescan(directory, settings.safetyRescanInterval!!)
+            when {
+                fs.stat(directory.directory) == null -> becomeUnavailable(directory)
+                modes[directory.id] == DirectoryMode.NATIVE -> rescan(directory, settings.safetyRescanInterval!!)
+            }
         }
     }
 

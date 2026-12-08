@@ -203,6 +203,17 @@ class SafetyRescanTest {
         assertEquals(0, scheduler.pendingTasks)
     }
 
+    @Test
+    fun aDirectoryThatDisappearsDuringARescanBecomesUnavailable() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        fs.onList = { fs.delete("/native") }
+
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(DirectoryMode.UNAVAILABLE, service.directoryModes()[WatchPathId(1)])
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
