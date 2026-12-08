@@ -30,4 +30,13 @@ class AutoUploaderSettingsTest {
         assertFailsWith<IllegalArgumentException> { AutoUploaderSettings(pollingInterval = Duration.ofMillis(1999)) }
         AutoUploaderSettings(pollingInterval = Duration.ofSeconds(2))
     }
+
+    /** DEC Q31b: null turns the safety rescan off. */
+    @Test
+    fun theSafetyRescanRunsEveryTenMinutesByDefaultNotMoreOftenThanEveryMinuteAndCanBeOff() {
+        assertEquals(Duration.ofMinutes(10), AutoUploaderSettings().safetyRescanInterval)
+        assertFailsWith<IllegalArgumentException> { AutoUploaderSettings(safetyRescanInterval = Duration.ofSeconds(59)) }
+        AutoUploaderSettings(safetyRescanInterval = Duration.ofMinutes(1))
+        AutoUploaderSettings(safetyRescanInterval = null)
+    }
 }
