@@ -11,6 +11,12 @@ class InMemoryFileSystem : FileSystemPort {
     private val unreadable = mutableSetOf<String>()
     private val locked = mutableSetOf<String>()
 
+    /** Every directory listed, in order. */
+    val listings = mutableListOf<String>()
+
+    /** Runs while a directory is listed, before the listing is taken; lets tests act in the middle of a scan. */
+    var onList: (String) -> Unit = {}
+
     fun directory(path: String, hidden: Boolean = false): FileEntry =
         put(FileEntry(path, path.substringAfterLast('/'), isDirectory = true, hidden, 0, Instant.EPOCH, Instant.EPOCH))
 
@@ -45,8 +51,11 @@ class InMemoryFileSystem : FileSystemPort {
 
     override fun stat(path: String): FileEntry? = entries[path]
 
-    override fun list(directory: String): DirectoryListing =
-        if (directory in unreadable) DirectoryListing.Unreadable("no permission (fake)") else DirectoryListing.Listed(entries.values.filter { it.path.substringBeforeLast('/') == directory })
+    override fun list(directory: String): DirectoryListing {
+        listings += directory
+        onList(directory)
+        return if (directory in unreadable) DirectoryListing.Unreadable("no permission (fake)") else DirectoryListing.Listed(entries.values.filter { it.path.substringBeforeLast('/') == directory })
+    }
 
     override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
 }

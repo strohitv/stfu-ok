@@ -54,6 +54,24 @@ class SafetyRescanTest {
         assertEquals(0, scheduler.pendingTasks)
     }
 
+    /** DEC Q31d: an unavailable directory is not rescanned; back in native mode it is scanned at once and rescanned again. */
+    @Test
+    fun aDirectoryIsRescannedOnlyWhileNativeAndAgainAfterItsReturn() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        scheduler.advance(Duration.ofMinutes(1))
+        fs.delete("/native")
+        source.unavailable("/native")
+        fs.directory("/native")
+        fs.listings.clear()
+
+        scheduler.advance(Duration.ofMinutes(10))
+        val returnScanOnly = fs.listings.toList()
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(listOf(listOf("/native"), listOf("/native", "/native")), listOf(returnScanOnly, fs.listings))
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,

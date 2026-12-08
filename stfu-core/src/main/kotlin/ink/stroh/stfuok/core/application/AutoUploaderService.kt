@@ -100,8 +100,8 @@ class AutoUploaderService(
 
     /** DEC Q31d: checks every polling interval whether [directory] is back, then retries native watching. */
     private fun probe(directory: WatchPath) {
-        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
-            if (fs.stat(directory.directory) == null) return@schedule probe(directory)
+        after(directory, settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@after probe(directory)
             val mode = monitor(directory)
             setMode(directory, mode)
             if (mode == DirectoryMode.NATIVE) scan(directory, watched)
@@ -172,9 +172,15 @@ class AutoUploaderService(
         return ScanResult(files.size, queued)
     }
 
+    /** Runs [task] for [directory] after [delay]; each directory has one timer (poll, probe or rescan), a new one replaces the old. */
+    private fun after(directory: WatchPath, delay: Duration, task: () -> Unit) {
+        timers.remove(directory.id)?.cancel()
+        timers[directory.id] = scheduler.schedule(delay, task)
+    }
+
     /** spec/07 Safety rescan: scans a natively watched directory again after [delay], then every interval. */
     private fun rescan(directory: WatchPath, delay: Duration) {
-        timers[directory.id] = scheduler.schedule(delay) {
+        after(directory, delay) {
             scan(directory, watched)
             rescan(directory, settings.safetyRescanInterval!!)
         }
@@ -182,8 +188,8 @@ class AutoUploaderService(
 
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
     private fun poll(directory: WatchPath) {
-        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
-            if (fs.stat(directory.directory) == null) return@schedule becomeUnavailable(directory)
+        after(directory, settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@after becomeUnavailable(directory)
             scan(directory, watched)
             poll(directory)
         }
