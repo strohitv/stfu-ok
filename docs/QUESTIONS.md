@@ -149,7 +149,7 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   in C3. Which step should get it (C3b, C5 or a UI step)? Not blocking. Decision: C3b
 
 ## Open questions from C4
-- [ ] Q25 (C4, plan) The item "template model with all fields found in A6"
+- [x] Q25 (C4, plan) The item "template model with all fields found in A6"
   needs docs/analysis/06, but C4's Read list has only ADD section 4,
   analysis/05 and DEC. analysis/05 2.2 lists only the defaults of the empty
   template (title, description, tags, thumbnail, category, privacy, license,
@@ -158,18 +158,18 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   (template model section) to C4's Read list; (b) C4 builds the model from
   the analysis/05 2.2 list, and C10/C11 (which read analysis/06) add the
   rest; (c) move the model item out of C4 into a step that reads
-  analysis/06. Recommendation: (a), so the model is complete once.
-- [ ] Q26 (C4, analysis/05 2.1, 1.5) Case rules for paths. The old app
+  analysis/06. Recommendation: (a), so the model is complete once. Decision: (a)
+- [x] Q26 (C4, analysis/05 2.1, 1.5) Case rules for paths. The old app
   compares directory and file paths case-insensitively on every OS (also
   in the selection distance walk), and A9 proposed for duplicates:
   case-insensitive on Windows and macOS, case-sensitive on Linux. No
   decision exists. Options: (a) like the old app, case-insensitive on every
   OS; (b) per OS as proposed in A9, with the rule injected into the core by
   the adapter; (c) per file system, detected by the adapter. The same rule
-  would then apply to duplicates in C5. Recommendation: (b).
-- [ ] Q27 (C4, analysis/05 1.3) Filter patterns ("*.mp4;*.mkv") were
+  would then apply to duplicates in C5. Recommendation: (b). Decision: (b)
+- [x] Q27 (C4, analysis/05 1.3) Filter patterns ("*.mp4;*.mkv") were
   matched by .NET rules, including the quirk that a 3-letter extension
   pattern also matches longer extensions ("*.mp4" matches "x.mp4x"). The
   selection rule needs the filter to match. Options: (a) port the quirk;
   (b) match the pattern exactly (only "*" and "?" wildcards), with the case
-  rule of Q26. Recommendation: (b), flagged as a deliberate difference.
+  rule of Q26. Recommendation: (b), flagged as a deliberate difference. Decision: (b)

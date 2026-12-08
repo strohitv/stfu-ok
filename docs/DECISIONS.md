@@ -130,6 +130,16 @@
 - Q24f "Alle Videos als hochgeladen markieren" (old W8): C3b provides the
   adding, C5 the scan that archives every found file not in the queue.
 
+## Answers during C4
+- Q25 C4 reads the template model section of docs/analysis/06 and builds the
+  template model with all fields found there.
+- Q26 Path case rules per OS: case-insensitive on Windows and macOS,
+  case-sensitive on Linux. The adapter injects the rule into the core. The
+  same rule applies to duplicates (C5).
+- Q27 Filter patterns match exactly, with only "*" and "?" as wildcards and
+  the case rule of Q26. The .NET quirk ("*.mp4" matching "x.mp4x") is not
+  ported (deliberate difference).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
