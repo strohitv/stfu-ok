@@ -72,6 +72,19 @@ class SafetyRescanTest {
         assertEquals(listOf(listOf("/native"), listOf("/native", "/native")), listOf(returnScanOnly, fs.listings))
     }
 
+    /** Polling scans already; a polled directory gets its polls and nothing more. */
+    @Test
+    fun aPolledDirectoryGetsNoRescanOnTopOfItsPolls() {
+        fs.directory("/share")
+        source.refuse("/share", "network share")
+        service.start(run(directory(1, "/share")))
+        fs.listings.clear()
+
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(60, fs.listings.size)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
