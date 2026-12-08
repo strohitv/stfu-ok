@@ -110,3 +110,27 @@ docs/DECISIONS.md.
   fields, cleanup share variables), recreate it when a job resumes after a
   restart (preparation runs again), and keep functions and constants when the
   preparation script fails. Decision: yes, do that.
+
+- [ ] SC14 (A7) ADD 10 "Settings as in the old app (for example check at
+  startup and an interval)". The old app has no Updater settings: it checks
+  once at every start, always, and never periodically
+  (STFU.Executable.AutoUploader/Forms/UpdateForm.cs, MainForm.cs). The only
+  related setting is "show release notes at next start" (default on, so the
+  notes appear at every start until unticked). Options: (a) port exactly:
+  check at every start, no settings; (b) add a setting to turn the check at
+  start off (a new setting); (c) (b) plus a periodic check while running.
+  Release-notes setting: keep, but default it to "show once after an update"?
+  (yes/no).
+- [ ] SC15 (A7) ADD 7 "Four events as in the old app". Legacy effects
+  (docs/analysis/07-notifications-updater-playlistservice-old.md 1.2, 1.4):
+  the "found" mail goes out for every queued job (also manual adds), the
+  "found" desktop note only for AutoUploader finds; the "started" mail is
+  sent again on every restart of a job; a "finished" mail is sent again after
+  post-upload edits; the mail shows the English privacy name; description and
+  tags are not HTML-escaped; the failed mail points to a no longer existing
+  "errors" folder and gives no reason. Proposal: same event rules for desktop
+  and mail ("found" = queued by the AutoUploader or by hand, "started" once
+  per job, "finished" once per job, consistent with SC5), German privacy
+  text, escape all values, replace the "errors" hint with the error reason
+  and the log folder. Owner decides whether the "found" rule should be
+  AutoUploader-only instead.
