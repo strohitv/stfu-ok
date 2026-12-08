@@ -12,6 +12,9 @@ Technical notes about the source:
   log credentials. If you find one, report only file:line.
 
 ## 1. Solution layout
+(A1: verified and corrected in analysis/01-features.md sections 1-4. Gmail does
+not use Google.Apis; the StandardUploader and Lib.Interfaces are not in the
+solution.)
 - Executables: STFU.Executable.AutoUploader (the main app),
   STFU.Executable.StandardUploader (a separate, simple window, one MainForm),
   STFU.Executable.Updater (the Updater, automatic update).

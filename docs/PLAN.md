@@ -7,12 +7,12 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase A: Analysis (no application code; output goes to docs/analysis/)
 
-- [ ] **A1 Features, classes, dependencies, design PDF**
+- [x] **A1 Features, classes, dependencies, design PDF**
   Depends: none | Read: LF, spec/02-context.md, spec/03-goal.md
-  - [ ] analysis/01-features.md: verify LF section 1, inventory of features, classes, external dependencies
-  - [ ] read legacy-csharp/STFU-Design.pdf and note what it adds
-  - [ ] command line arguments, startup parameters, unattended modes (verify the single argument found)
-  - [ ] TODO/FIXME comments and known problems in the code
+  - [x] analysis/01-features.md: verify LF section 1, inventory of features, classes, external dependencies
+  - [x] read legacy-csharp/STFU-Design.pdf and note what it adds
+  - [x] command line arguments, startup parameters, unattended modes (verify the single argument found)
+  - [x] TODO/FIXME comments and known problems in the code
 
 - [ ] **A2 UI inventory, StandardUploader, function-to-port table**
   Depends: A1 | Read: LF, spec/04-technical-requirements.md, ADD section 9
