@@ -226,7 +226,24 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   appears in `toString` or in a port view.
 - Ports: `QueueRepository` (version-checked `update`) and a minimal
   `TemplateRepository`, each with an in-memory fake and a contract test in
-  the testkit. The archive follows in C3b.
+  the testkit. A queue entry's template is optional (DEC Q24c): without
+  one, the empty default template applies.
+
+## Archive
+
+- The archive holds the videos that must not be uploaded (again): uploads
+  that succeeded and files added by hand (SC7, DEC Q23, Q24).
+  `ArchiveEntry` has no version; it never changes.
+- `ArchiveService.archiveSuccessful` (not on a port, called by the upload
+  routine in C7) moves a `SUCCESSFUL` queue entry into the archive right
+  away; other states give `COMMAND_NOT_ALLOWED`.
+- `ArchivePort`: list (by account, paged), add by hand (for the given
+  account, without template, paths already archived are skipped), delete,
+  and move back to the queue (a new `NOT_STARTED` entry for the entry's own
+  account, or the entry already queued for that path). Changes are
+  announced as `ARCHIVE_ENTRY_ADDED` / `_REMOVED` plus the queue events.
+- `ArchiveRepository` with an in-memory fake and a contract test. The
+  directory scan that marks all videos as uploaded comes with C5 (Q24f).
 
 ## Run modes
 
