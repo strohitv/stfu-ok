@@ -327,6 +327,26 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/ok.mp4"), queued().map { it.videoFile })
     }
 
+    /** DEC Q30e: the old watcher took events from hidden subdirectories; now only with "search hidden". */
+    @Test
+    fun aFileCreatedInAHiddenSubdirectoryCountsOnlyWhenHiddenDirectoriesAreSearched() {
+        fs.directory("/videos")
+        fs.directory("/videos/.cache", hidden = true)
+        fs.directory("/hidden-ok")
+        fs.directory("/hidden-ok/.cache", hidden = true)
+        val videos = directory(1, "/videos", gaming.id, recursive = true)
+        val hiddenOk = directory(2, "/hidden-ok", gaming.id, recursive = true).withIncludeHidden(true)
+        service.start(AutoUploaderRun(listOf(videos, hiddenOk)))
+        listOf("/videos/.cache/x.mp4", "/hidden-ok/.cache/y.mp4").forEach {
+            fs.file(it)
+            service.fileChanged(FileChange.Created(it))
+        }
+
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(listOf("/hidden-ok/.cache/y.mp4"), queued().map { it.videoFile })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

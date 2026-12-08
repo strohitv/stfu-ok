@@ -24,8 +24,18 @@ class DirectoryScanner(
         return if (skipped(top, path)) emptyList() else scanDirectory(path.directory, path)
     }
 
-    /** Whether a file reported by the watcher passes the rules the scan applies to the files it lists. */
-    fun accepts(file: FileEntry, path: WatchPath): Boolean = isWanted(file, path)
+    /**
+     * Whether a file reported by the watcher passes the rules the scan applies to the files it lists,
+     * including the hidden directories on its way from [path] (DEC Q30e).
+     */
+    fun accepts(file: FileEntry, path: WatchPath): Boolean =
+        isWanted(file, path) && parents(file.path, path.directory).none { directory -> fs.stat(directory)?.let { skipped(it, path) } == true }
+
+    /** The directories from the parent of [file] up to [top], both included. */
+    private fun parents(file: String, top: String): List<String> =
+        generateSequence(parentOf(file)) { parentOf(it) }.takeWhile { it.length >= top.length }.toList()
+
+    private fun parentOf(path: String): String? = path.lastIndexOfAny(rules.separators.toCharArray()).takeIf { it > 0 }?.let { path.substring(0, it) }
 
     private fun isWanted(file: FileEntry, path: WatchPath) = !file.isDirectory && !file.hidden && wanted(file.name, path)
 
