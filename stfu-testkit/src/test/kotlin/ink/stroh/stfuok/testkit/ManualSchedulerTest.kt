@@ -31,4 +31,21 @@ class ManualSchedulerTest {
 
         assertEquals(emptyList(), ran)
     }
+
+    /** The clock shows each task its own due time, and tasks scheduled while running also run when due. */
+    @Test
+    fun tasksRunInDueOrderAtTheirDueTimeIncludingTasksTheyScheduled() {
+        val start = clock.instant()
+        fun record(name: String) { ran += "$name ${Duration.between(start, clock.instant()).seconds}" }
+        scheduler.schedule(Duration.ofSeconds(3)) {
+            record("a")
+            scheduler.schedule(Duration.ofSeconds(3)) { record("b") }
+        }
+        scheduler.schedule(Duration.ofSeconds(5)) { record("c") }
+
+        scheduler.advance(Duration.ofSeconds(10))
+
+        assertEquals(listOf("a 3", "c 5", "b 6"), ran)
+        assertEquals(start.plusSeconds(10), clock.instant())
+    }
 }

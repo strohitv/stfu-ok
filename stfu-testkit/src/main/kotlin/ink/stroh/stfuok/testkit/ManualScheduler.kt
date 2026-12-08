@@ -17,10 +17,15 @@ class ManualScheduler(private val clock: MutableClock) : SchedulerPort {
         return ScheduledTask { pending -= entry }
     }
 
+    /** Moves the clock to each due task in turn, runs it, and ends at the old time plus [duration]. */
     fun advance(duration: Duration) {
-        clock.advance(duration)
-        val due = pending.filter { !it.due.isAfter(clock.instant()) }
-        pending -= due.toSet()
-        due.forEach { it.task() }
+        val end = clock.instant().plus(duration)
+        while (true) {
+            val next = pending.filter { !it.due.isAfter(end) }.minByOrNull { it.due } ?: break
+            pending -= next
+            clock.advance(Duration.between(clock.instant(), next.due))
+            next.task()
+        }
+        clock.advance(Duration.between(clock.instant(), end))
     }
 }
