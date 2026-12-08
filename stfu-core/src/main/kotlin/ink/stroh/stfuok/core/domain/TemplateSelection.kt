@@ -11,7 +11,9 @@ class TemplateSelection(private val rules: PathRules) {
     fun distance(file: String, path: WatchPath): Int? {
         val fileSegments = segments(file)
         if (!rules.matchesFilter(fileSegments.last(), path.filterPatterns)) return null
-        return if (fileSegments.dropLast(1) == segments(path.directory)) 0 else null
+        val fileDirectory = fileSegments.dropLast(1)
+        val directory = segments(path.directory)
+        return if (fileDirectory.take(directory.size) == directory) fileDirectory.size - directory.size else null
     }
 
     private fun segments(path: String): List<String> =

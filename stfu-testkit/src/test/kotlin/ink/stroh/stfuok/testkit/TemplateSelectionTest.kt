@@ -23,6 +23,12 @@ class TemplateSelectionTest {
         assertNull(linux.distance("/videos/clip.avi", path("/videos")))
     }
 
+    @Test
+    fun aFileInASubdirectoryOfARecursiveDirectoryIsAsFarAsTheStepsUp() {
+        assertEquals(1, linux.distance("/videos/a/clip.mp4", path("/videos", recursive = true)))
+        assertEquals(3, linux.distance("/videos/a/b/c/clip.mp4", path("/videos", recursive = true)))
+    }
+
     private fun path(directory: String, recursive: Boolean = false, filter: String = "*.mp4;*.mkv", templateId: Long = 1) =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(templateId)).copy(recursive = recursive, filterPatterns = filter)
 }
