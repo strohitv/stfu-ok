@@ -297,8 +297,22 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   drops it, move follows it, changes after queueing cause nothing.
 - `SchedulerPort` (outbound) runs delayed checks; the testkit's
   `ManualScheduler` runs them on the test clock.
-- The production context has no `FileSystemPort`, `PathRules` and
-  `SchedulerPort` beans yet; the adapters bring them.
+- Directory modes (spec/07 Fallback, Q31): at start each directory is
+  NATIVE (registered with the outbound `DirectoryChangeSource`), POLLING
+  (registration failed; scanned with the same routine every polling
+  interval, default 10 s, at least 2 s) or UNAVAILABLE (missing). An
+  "unavailable" signal or a polled directory found missing makes it
+  UNAVAILABLE: its subscription ends and its waiting files are dropped. It
+  is probed every polling interval; when back, native watching is retried
+  (NATIVE plus an immediate scan, else POLLING). A polled directory is not
+  registered again during the run. Every mode change is logged and
+  announced (`DIRECTORY_MODE_CHANGED`); `AutoUploaderPort.directoryModes`
+  shows them. The testkit's `FakeDirectoryChangeSource` sends events and
+  signals by hand; its contract test comes with the first real adapter.
+- The adapters call the core on one single-thread executor (Q31h).
+- The production context has no `FileSystemPort`, `PathRules`,
+  `SchedulerPort` and `DirectoryChangeSource` beans yet; the adapters bring
+  them. Safety rescan: C6b.
 
 ## Run modes
 
