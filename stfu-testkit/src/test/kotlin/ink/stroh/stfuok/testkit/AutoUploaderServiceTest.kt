@@ -1,0 +1,206 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.AutoUploaderService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class AutoUploaderServiceTest {
+
+    private val fs = InMemoryFileSystem()
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val watchPaths = InMemoryWatchPathRepository()
+    private val gaming = Template(TemplateId(1), TestAccounts.A.id, name = "Gaming")
+    private val series = Template(TemplateId(2), TestAccounts.B.id, name = "Series")
+    private val service = service(PathRules.LINUX, gaming, series)
+
+    @Test
+    fun theInitialScanQueuesTheFoundFilesWithTheClosestTemplateAndItsAccount() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.directory("/videos/series")
+        fs.file("/videos/series/s1.mp4")
+        val videos = directory(1, "/videos", gaming.id, recursive = true)
+        val seriesDirectory = directory(2, "/videos/series", series.id)
+
+        val result = service.initialScan(AutoUploaderRun(listOf(videos, seriesDirectory)))
+
+        assertEquals(
+            listOf("/videos/a.mp4 1 account-a", "/videos/series/s1.mp4 2 account-b"),
+            queued().map { "${it.videoFile} ${it.templateId?.value} ${it.accountId.value}" },
+        )
+        assertEquals(2, result.queued)
+    }
+
+    @Test
+    fun inactiveDirectoriesAreNotScanned() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id).copy(inactive = true))))
+
+        assertEquals(emptyList(), queued())
+    }
+
+    /** analysis/05 1.1: a directory ignored this time is neither scanned nor a template candidate. */
+    @Test
+    fun aDirectoryIgnoredThisTimeIsNotScannedAndGivesNoTemplate() {
+        fs.directory("/videos")
+        fs.directory("/videos/series")
+        fs.file("/videos/series/s1.mp4")
+        fs.directory("/other")
+        fs.file("/other/o.mp4")
+        val videos = directory(1, "/videos", gaming.id, recursive = true)
+        val seriesDirectory = directory(2, "/videos/series", series.id)
+        val other = directory(3, "/other", series.id)
+
+        service.initialScan(AutoUploaderRun(listOf(videos, seriesDirectory, other), ignoredThisTime = setOf(WatchPathId(2), WatchPathId(3))))
+
+        assertEquals(listOf("/videos/series/s1.mp4 1"), queued().map { "${it.videoFile} ${it.templateId?.value}" })
+    }
+
+    /** QL12 and DEC Q26: a path in the queue or the archive is not queued again, compared with the OS case rule. */
+    @Test
+    fun aPathInTheQueueOrTheArchiveIsNotQueuedAgain() {
+        fs.directory("/videos")
+        listOf("a.mp4", "B.mp4", "c.mp4").forEach { fs.file("/videos/$it") }
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/A.mp4"))
+        archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/b.mp4", null, Instant.EPOCH))
+        val run = AutoUploaderRun(listOf(directory(1, "/videos", gaming.id)))
+        val macos = service(PathRules.MACOS, gaming)
+
+        val result = macos.initialScan(run)
+
+        assertEquals(listOf("/videos/A.mp4", "/videos/c.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 3, queued = 1), result)
+    }
+
+    @Test
+    fun onLinuxPathsThatDifferInCaseAreDifferentFiles() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/A.mp4"))
+
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(listOf("/videos/A.mp4", "/videos/a.mp4"), queued().map { it.videoFile })
+    }
+
+    @Test
+    fun eachQueuedVideoIsAnnounced() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/b.mp4")
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(
+            listOf("QUEUE_ENTRY_ADDED /videos/a.mp4", "QUEUE_ENTRY_ADDED /videos/b.mp4"),
+            received.map { "${it.type} ${it.data["videoFile"]}" },
+        )
+    }
+
+    /** analysis/05 1.1: a directory missing at the start is skipped for this run; coming back is C6. */
+    @Test
+    fun aMissingDirectoryIsSkippedAndTheOthersAreScanned() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+
+        val result = service.initialScan(AutoUploaderRun(listOf(directory(1, "/gone", gaming.id), directory(2, "/videos", gaming.id))))
+
+        assertEquals(listOf("/videos/a.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 1, queued = 1), result)
+    }
+
+    /** DEC Q28d, Q29f: the template is gone, so the empty template applies for the directory's account. */
+    @Test
+    fun aVideoWhoseTemplateIsGoneIsQueuedWithoutTemplateForTheDirectorysAccount() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val orphan = directory(1, "/videos", TemplateId(99)).copy(accountId = TestAccounts.B.id)
+
+        service.initialScan(AutoUploaderRun(listOf(orphan)))
+
+        assertEquals(listOf("/videos/a.mp4 null account-b"), queued().map { "${it.videoFile} ${it.templateId} ${it.accountId.value}" })
+    }
+
+    @Test
+    fun aVideoInNestedWatchedDirectoriesIsQueuedOnce() {
+        fs.directory("/videos")
+        fs.directory("/videos/series")
+        fs.file("/videos/series/s1.mp4")
+        val run = AutoUploaderRun(listOf(directory(1, "/videos", gaming.id, recursive = true), directory(2, "/videos/series", series.id)))
+
+        val result = service.initialScan(run)
+
+        assertEquals(listOf("/videos/series/s1.mp4"), queued().map { it.videoFile })
+        assertEquals(ScanResult(found = 2, queued = 1), result)
+    }
+
+    @Test
+    fun markingAllAsUploadedArchivesTheVideosOfTheDirectoryThatAreNotQueued() {
+        fs.directory("/videos")
+        listOf("a.mp4", "b.mp4", "c.mp4").forEach { fs.file("/videos/$it") }
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/videos/b.mp4"))
+        val inactive = watchPaths.add(directory(0, "/videos", gaming.id).copy(accountId = TestAccounts.B.id, inactive = true))
+
+        val archived = service.markAllAsUploaded(CallerContext.LOCAL_DESKTOP, MarkAllAsUploaded(inactive.id)).orFail()
+
+        assertEquals(listOf("/videos/a.mp4 account-b", "/videos/c.mp4 account-b"), archived.map { "${it.videoFile} ${it.accountId.value}" })
+        assertEquals(listOf("/videos/b.mp4"), queued().map { it.videoFile })
+    }
+
+    private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
+        fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
+    )
+
+    @Test
+    fun markingAnUnknownDirectoryIsNotFound() {
+        val result = service.markAllAsUploaded(CallerContext.LOCAL_DESKTOP, MarkAllAsUploaded(WatchPathId(99)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_NOT_FOUND, listOf("99"))), result)
+    }
+
+    @Test
+    fun aReaderMayNotMarkVideosAsUploaded() {
+        val port = PermissionEnforcement.protect(AutoUploaderPort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val result = port.markAllAsUploaded(reader, MarkAllAsUploaded(WatchPathId(1)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE"))), result)
+    }
+
+    private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
+
+    private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
+        WatchPath.newWithDefaults(TestAccounts.A.id, path, templateId).copy(id = WatchPathId(id), recursive = recursive)
+}

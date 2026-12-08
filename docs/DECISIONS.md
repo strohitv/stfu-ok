@@ -149,6 +149,23 @@
   PathRules holds case sensitivity and separators. (g) Saving and deleting
   templates is not in C4; the template repository stays find-only.
 
+## Answers during C5 (test list accepted)
+- Q29a C5 is split into C5a (scan routine, filters, ignore rules,
+  duplicates, mark all as uploaded) and C5b (readiness, ignore list for
+  temporary files, change events, debouncing).
+- Q29b The search order applies to all files of a directory (old app: per
+  filter pattern). Q29c Subdirectories are visited in name order. Q29d Name
+  order ignores case, ties in plain character order.
+- Q29e The core logs through the JDK System.Logger (no framework).
+- Q29f The empty template's fallback account in a scan is the scanned
+  directory's account.
+- Q29g The video extension check ignores case on every OS.
+- Q29h "Mark all as uploaded" is a port operation (CONTROL_QUEUE), also for
+  inactive directories, without readiness check, for the directory's account.
+- Q29i Duplicates are checked in batches per directory.
+- Q29j A file the user removed from the queue is found again by the next
+  scan (old behavior, QL12).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -130,5 +130,16 @@ abstract class QueueRepositoryContract {
         assertEquals(5, page.total)
     }
 
+    @Test
+    fun storedVideoFilesAreFoundInOneLookupWithTheCaseRule() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/A.mp4"))
+        repository.add(entry(accountA, "/videos/b.mp4"))
+        val candidates = listOf("/videos/a.mp4", "/videos/b.mp4", "/videos/c.mp4")
+
+        assertEquals(setOf("/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = true))
+        assertEquals(setOf("/videos/a.mp4", "/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = false))
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }

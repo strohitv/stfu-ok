@@ -6,16 +6,20 @@ import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
+import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
+import ink.stroh.stfuok.testkit.InMemoryFileSystem
 import ink.stroh.stfuok.testkit.TestAccounts
 import ink.stroh.stfuok.testkit.orFail
 import org.junit.jupiter.api.BeforeAll
@@ -56,6 +60,12 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var archives: ObjectProvider<ArchivePort>
 
+    @Autowired
+    lateinit var autoUploaders: ObjectProvider<AutoUploaderPort>
+
+    @Autowired
+    lateinit var fileSystem: FileSystemPort
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -82,6 +92,19 @@ class HeadlessStartupIT {
         val added = port.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/archived-in-context.mp4"))).orFail()
 
         assertTrue(added.single() in port.list(caller, ArchiveQuery()).orFail().items)
+    }
+
+    @Test
+    fun theAutoUploaderCanBeUsedInTheContext() {
+        val port = assertNotNull(autoUploaders.ifAvailable, "no AutoUploaderPort in the application context")
+        val fs = fileSystem as InMemoryFileSystem
+        fs.directory("/marked")
+        fs.file("/marked/old.mp4")
+        val directory = watchPaths.getObject().add(caller, AddWatchPath(TestAccounts.A.id, "/marked", TemplateId(1))).orFail()
+
+        val archived = port.markAllAsUploaded(caller, MarkAllAsUploaded(directory.id)).orFail()
+
+        assertEquals(listOf("/marked/old.mp4"), archived.map { it.videoFile })
     }
 
     @Test

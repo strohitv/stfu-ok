@@ -267,6 +267,26 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   coupling (recursion off switches "search hidden" off, "search hidden" on
   switches recursion on).
 
+## AutoUploader scan
+
+- `FileSystemPort` (outbound) stats and lists directories; the testkit has
+  `InMemoryFileSystem` and a contract test. The core does no file I/O.
+- `DirectoryScanner` is the one scan routine (spec/07): filter (C4 rules)
+  plus the old video extension list (case ignored, Q29g), no "_" file
+  names (SC7, also in subdirectories), hidden directories only with
+  "search hidden", recursion depth-first with subdirectories in name order,
+  and the directory's search order over all its files (Q29b-d). An
+  unreadable directory is skipped and logged through `System.Logger` (Q29e).
+- `AutoUploaderService.initialScan(run)` scans the active directories that
+  are not ignored this time, skips paths already in the queue or archive
+  (one lookup each per directory, OS case rule, Q26/Q29i), and queues the
+  rest with the template of the closest directory (fallback: the
+  directory's account, Q29f), announcing each entry.
+- `AutoUploaderPort.markAllAsUploaded` archives every found video of one
+  directory that is not queued (old W8, Q24f/Q29h).
+- The production context has no `FileSystemPort` and `PathRules` beans yet;
+  the file-system adapter brings them. Readiness and change events: C5b.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

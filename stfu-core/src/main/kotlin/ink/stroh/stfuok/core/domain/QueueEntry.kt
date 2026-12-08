@@ -39,7 +39,11 @@ data class QueueEntry(
         private val RETRYABLE = setOf(JobState.ERROR, JobState.CANCELED)
         private val CANCELABLE = JobState.entries.toSet() - setOf(JobState.SUCCESSFUL, JobState.CANCELED)
 
-        /** The entry takes the account of its template when it is created and keeps it (spec/06 rule 1). */
-        fun forTemplate(template: Template, videoFile: String) = QueueEntry(template.accountId, template.id, videoFile)
+        /**
+         * The entry takes the account of its template when it is created and keeps it (spec/06 rule 1).
+         * The empty default template is not stored, so its entry has no template (DEC Q24c).
+         */
+        fun forTemplate(template: Template, videoFile: String) =
+            QueueEntry(template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, videoFile)
     }
 }

@@ -1,16 +1,20 @@
 package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
+import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -47,6 +51,26 @@ class UseCaseConfiguration {
         PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events))
 
     @Bean
-    fun archivePort(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchivePort =
-        PermissionEnforcement.protect(ArchivePort::class.java, ArchiveService(queue, archive, events, clock))
+    fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchiveService =
+        ArchiveService(queue, archive, events, clock)
+
+    /** Primary, because the unprotected archive service is an ArchivePort too. */
+    @Bean
+    @Primary
+    fun archivePort(archiveService: ArchiveService): ArchivePort = PermissionEnforcement.protect(ArchivePort::class.java, archiveService)
+
+    @Bean
+    fun autoUploaderPort(
+        fs: FileSystemPort,
+        queue: QueueRepository,
+        archive: ArchiveRepository,
+        templates: TemplateRepository,
+        events: EventPublisher,
+        rules: PathRules,
+        watchPaths: WatchPathRepository,
+        archiveService: ArchiveService,
+    ): AutoUploaderPort = PermissionEnforcement.protect(
+        AutoUploaderPort::class.java,
+        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService),
+    )
 }

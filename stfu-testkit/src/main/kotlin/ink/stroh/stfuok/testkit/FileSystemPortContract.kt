@@ -1,0 +1,62 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.port.outbound.DirectoryListing
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Contract every [FileSystemPort] implementation must fulfil. A real
+ * adapter builds the given tree on disk in a temporary directory; paths are
+ * given relative to [root].
+ */
+abstract class FileSystemPortContract {
+
+    /** Builds the tree and returns the port plus the root that the relative paths start from. */
+    protected abstract fun createFileSystem(tree: Tree): Pair<FileSystemPort, String>
+
+    /** Directories, files (with size) and hidden directories relative to the root, "/"-separated. */
+    data class Tree(
+        val directories: List<String> = emptyList(),
+        val files: Map<String, Long> = emptyMap(),
+        val hiddenDirectories: List<String> = emptyList(),
+        val unreadableDirectories: List<String> = emptyList(),
+    )
+
+    @Test
+    fun anExistingFileIsReportedWithNameAndSizeAndAMissingOneIsNot() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos"), files = mapOf("videos/clip.mp4" to 42)))
+
+        val entry = fs.stat("$root/videos/clip.mp4")
+
+        assertEquals(listOf<Any?>("clip.mp4", false, 42L), listOf(entry?.name, entry?.isDirectory, entry?.size))
+        assertNull(fs.stat("$root/videos/other.mp4"))
+    }
+
+    @Test
+    fun aListingHoldsTheDirectChildrenWithTheirKindAndHiddenFlag() {
+        val (fs, root) = createFileSystem(
+            Tree(
+                directories = listOf("videos", "videos/sub"),
+                hiddenDirectories = listOf("videos/.secret"),
+                files = mapOf("videos/a.mp4" to 1, "videos/sub/b.mp4" to 2),
+            ),
+        )
+
+        val listing = fs.list("$root/videos") as DirectoryListing.Listed
+
+        assertEquals(
+            setOf("a.mp4 file visible", "sub directory visible", ".secret directory hidden"),
+            listing.entries.map { "${it.name} ${if (it.isDirectory) "directory" else "file"} ${if (it.hidden) "hidden" else "visible"}" }.toSet(),
+        )
+    }
+
+    @Test
+    fun aDirectoryThatCannotBeReadIsReportedAsUnreadable() {
+        val (fs, root) = createFileSystem(Tree(unreadableDirectories = listOf("locked")))
+
+        assertTrue(fs.list("$root/locked") is DirectoryListing.Unreadable)
+    }
+}
