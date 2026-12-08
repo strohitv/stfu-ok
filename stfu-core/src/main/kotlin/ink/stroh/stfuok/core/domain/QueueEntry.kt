@@ -9,6 +9,9 @@ data class QueueEntry(
     val skipped: Boolean = false,
     val resumeData: ResumeData? = null,
 ) {
+    /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
+    val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)
+
     /** A job that was busy when the app stopped can resume (spec/05); in the old app it blocked the queue (analysis/04 R5). */
     fun afterRestart(): QueueEntry =
         if (state in BUSY) copy(state = JobState.INTERRUPTED) else this

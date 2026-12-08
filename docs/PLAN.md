@@ -112,7 +112,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C3a Queue and job states** (split from C3, DEC Q22h)
   Depends: C1, C2 | Read: spec/05 (resume states), spec/09 (rules 4, 7), ADD sections 3, 5, analysis/04, analysis/05 | Gate: test list
-  - [ ] job states of the old app plus resume-related states
+  - [x] job states of the old app plus resume-related states
   - [ ] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
   - [ ] explicit commands: pause, continue, cancel, retry, skip (plus unskip, reset, remove, DEC Q22c)
 

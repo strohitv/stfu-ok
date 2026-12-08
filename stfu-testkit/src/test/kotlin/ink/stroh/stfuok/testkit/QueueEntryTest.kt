@@ -50,6 +50,15 @@ class QueueEntryTest {
         }
     }
 
+    /** The upload routine (C7) takes only these; a skipped entry is never offered. */
+    @Test
+    fun onlyANotStartedOrInterruptedEntryThatIsNotSkippedIsReadyForUpload() {
+        val ready = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)
+
+        assertEquals(ready, JobState.entries.filter { entry(it).readyForUpload }.toSet())
+        assertEquals(emptySet(), JobState.entries.filter { entry(it).copy(skipped = true).readyForUpload }.toSet())
+    }
+
     private val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
 
     private fun entry(state: JobState) =
