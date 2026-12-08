@@ -54,9 +54,11 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
         private var lastDelivery: Instant? = null
 
         fun deliver(event: Event) {
-            val last = lastDelivery
-            if (last != null && event.timestamp < last.plus(progressInterval)) return
-            lastDelivery = event.timestamp
+            if (event.type.progress) {
+                val last = lastDelivery
+                if (last != null && event.timestamp < last.plus(progressInterval)) return
+                lastDelivery = event.timestamp
+            }
             subscriber.onEvent(event)
         }
     }
