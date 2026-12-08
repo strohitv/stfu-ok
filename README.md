@@ -245,6 +245,28 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - `ArchiveRepository` with an in-memory fake and a contract test. The
   directory scan that marks all videos as uploaded comes with C5 (Q24f).
 
+## Templates and template selection
+
+- `Template` (`core.domain`) holds the fields of the old template
+  (analysis/06 1.1) as data, with the old defaults; `Template.empty(account)`
+  is the empty default template (id 0, never stored). Notification settings
+  follow in C14 (DEC Q28a).
+- `PathRules` is the case and separator rule of the running OS (DEC Q26):
+  `WINDOWS`, `MACOS` (case-insensitive) and `LINUX` (case-sensitive); the
+  adapter injects it. Filters are ";"-separated patterns with only `*` and
+  `?` as wildcards, matched exactly (DEC Q27: "*.mp4" does not match
+  "x.mp4x").
+- `TemplateSelection` is the old closest-directory rule: distance 0 in the
+  directory itself, steps up for subdirectories of a recursive directory,
+  the earlier directory on a tie; a file outside never matches (SC6).
+- `TemplateSelector` (`core.application`) gives the template of the
+  closest directory, or the empty template for the caller's fallback
+  account when nothing matches or the template is gone. The entry belongs
+  to the template's account (spec/06).
+- Watched directories: all eight search orders, a move target, and the old
+  coupling (recursion off switches "search hidden" off, "search hidden" on
+  switches recursion on).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
