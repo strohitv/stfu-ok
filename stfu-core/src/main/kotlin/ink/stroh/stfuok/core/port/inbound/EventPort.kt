@@ -12,6 +12,7 @@ enum class EventType(val progress: Boolean) {
     QUEUE_ENTRY_CHANGED(false),
     QUEUE_ENTRY_REMOVED(false),
     ARCHIVE_ENTRY_ADDED(false),
+    ARCHIVE_ENTRY_REMOVED(false),
 }
 
 /**

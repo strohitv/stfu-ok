@@ -119,6 +119,19 @@ class ArchiveServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("99"))), result)
     }
 
+    @Test
+    fun deletingAnnouncesTheRemovedArchiveEntry() {
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val received = subscribe()
+
+        service.delete(caller, DeleteArchiveEntry(archived.id)).orFail()
+
+        assertEquals(
+            listOf("ARCHIVE_ENTRY_REMOVED archiveEntry:${archived.id.value} account-b {videoFile=/videos/clip.mp4}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
