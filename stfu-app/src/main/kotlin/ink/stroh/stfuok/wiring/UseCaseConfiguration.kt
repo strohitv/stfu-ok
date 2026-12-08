@@ -1,13 +1,16 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -42,4 +45,8 @@ class UseCaseConfiguration {
     @Bean
     fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher): QueuePort =
         PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events))
+
+    @Bean
+    fun archivePort(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchivePort =
+        PermissionEnforcement.protect(ArchivePort::class.java, ArchiveService(queue, archive, events, clock))
 }
