@@ -80,4 +80,15 @@ class QueueServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("PAUSE", "NOT_STARTED"))), result)
         assertEquals(listOf(entry), service.list(caller, QueueQuery()).orFail().items)
     }
+
+    @Test
+    fun aCommandBasedOnAnOutdatedVersionChangesNothing() {
+        val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+        val current = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)).orFail()
+
+        val result = service.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${entry.version}", "${current.version}"))), result)
+        assertEquals(listOf(current), service.list(caller, QueueQuery()).orFail().items)
+    }
 }

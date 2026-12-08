@@ -39,6 +39,9 @@ class QueueService(
 
     override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> {
         val entry = queue.find(command.entryId)!!
+        if (entry.version != command.expectedVersion) {
+            return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, entry.version)
+        }
         val next = entry.execute(command.command)
             ?: return failure(ErrorCode.COMMAND_NOT_ALLOWED, command.command, entry.state)
         val changed = queue.update(next)!!
