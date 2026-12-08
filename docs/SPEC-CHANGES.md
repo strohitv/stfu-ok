@@ -135,32 +135,32 @@ docs/DECISIONS.md.
   and the log folder. Owner decides whether the "found" rule should be
   AutoUploader-only instead. Desicion: proposal accepted.
 
-- [ ] SC16 (A9) Unconditional details update after every upload. The old
+- [x] SC16 (A9) Unconditional details update after every upload. The old
   pipeline always runs a videos.update with the same snippet and status right
   after the thumbnail step (STFU.Lib.Youtube/Upload/JobUploader.cs:60-64),
   which costs quota on every upload; no comment explains why (A3 3.4, A4
   1.2). SC4 kept the order and left this open. Options: (a) keep it (safe,
   costs quota); (b) run the details step only when the job was edited after
   the insert or when a field is known to be ignored by insert (to be
-  verified in the YouTube adapter tests); (c) drop it.
-- [ ] SC17 (A9) "Local data wins" on edits after the upload. The old app
+  verified in the YouTube adapter tests); (c) drop it. Decision: The reason was because insert didn't always fill all fields. If you can ensure it's running correctly, then (b). Otherwise (a)
+- [x] SC17 (A9) "Local data wins" on edits after the upload. The old app
   overwrites snippet and status completely from local data without reading
   the video first, so changes made in YouTube Studio meanwhile are lost
   (A3 3.4). The design PDF claims the app reads videos before editing; the
   code does not. Options: (a) keep "local data wins"; (b) read the video and
-  send only the fields the user changed in the app.
-- [ ] SC18 (A9) End-action conditions. The old app waits for the chosen
+  send only the fields the user changed in the app. Decision: (b)
+- [x] SC18 (A9) End-action conditions. The old app waits for the chosen
   programs only when the AutoUploader runs, not for a queue-only run, and
   runs the end action also after failed uploads
   (docs/analysis/05-autouploader-old.md 3.1). Proposal: one rule for both
   kinds of run: the end action runs when no job is waiting or running and
-  all chosen programs have ended; failed jobs do not prevent it (as before).
-- [ ] SC19 (A9) Duplicate path comparison per OS (ADD 3 "case rules from the
+  all chosen programs have ended; failed jobs do not prevent it (as before). Decision: proposal accepted.
+- [x] SC19 (A9) Duplicate path comparison per OS (ADD 3 "case rules from the
   old app, verify per OS"). The old app lowercases paths on every OS
   (Automation/AutomationUploader.cs:351-353). Options: (a) case-insensitive
   everywhere (old behavior; on Linux two files that differ only in case
   count as one); (b) case-insensitive on Windows and macOS, case-sensitive
-  on Linux (proposal).
+  on Linux (proposal). Decision: (b)
 
 ### Differences already decided by docs/spec or docs/DECISIONS.md (no action)
 
