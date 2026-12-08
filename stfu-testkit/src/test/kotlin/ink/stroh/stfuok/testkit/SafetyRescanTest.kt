@@ -113,6 +113,26 @@ class SafetyRescanTest {
         assertEquals(listOf("/a 10", "/b 15", "/a 20", "/b 25"), scans)
     }
 
+    /** DEC Q31f: requests during a scan of the same directory become one follow-up scan, never a second scan at the same time. */
+    @Test
+    fun requestsDuringAScanBecomeOneFollowUpScan() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        fs.listings.clear()
+        var first = true
+        fs.onList = {
+            if (first) {
+                first = false
+                source.overflow("/native")
+                source.overflow("/native")
+            }
+        }
+
+        source.overflow("/native")
+
+        assertEquals(listOf("/native", "/native"), fs.listings)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,

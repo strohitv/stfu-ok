@@ -60,6 +60,8 @@ class AutoUploaderService(
     /** The pending poll or probe of each directory. */
     private val timers = mutableMapOf<WatchPathId, ScheduledTask>()
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
+    private val scanning = mutableSetOf<WatchPathId>()
+    private val scanAgain = mutableSetOf<WatchPathId>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
@@ -161,8 +163,29 @@ class AutoUploaderService(
         return watched.map { scan(it, watched) }.fold(ScanResult(0, 0)) { a, b -> ScanResult(a.found + b.found, a.queued + b.queued) }
     }
 
-    /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
+    /**
+     * The one guard for all scans (spec/07, DEC Q31f): a directory is never scanned twice at the same time; requests
+     * that come in during a scan lead to one follow-up scan.
+     */
     private fun scan(directory: WatchPath, watched: List<WatchPath>): ScanResult {
+        if (!scanning.add(directory.id)) {
+            scanAgain += directory.id
+            return ScanResult(0, 0)
+        }
+        try {
+            var result = scanOnce(directory, watched)
+            while (scanAgain.remove(directory.id)) {
+                val again = scanOnce(directory, watched)
+                result = ScanResult(result.found + again.found, result.queued + again.queued)
+            }
+            return result
+        } finally {
+            scanning -= directory.id
+        }
+    }
+
+    /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
+    private fun scanOnce(directory: WatchPath, watched: List<WatchPath>): ScanResult {
         val files = scanner.scan(directory)
         val known = knownVideoFiles(files.map { it.path })
         var queued = 0
