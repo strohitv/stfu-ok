@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.VideoFiles
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -21,7 +22,7 @@ class DirectoryScanner(private val fs: FileSystemPort, private val rules: PathRu
 
     private fun scanDirectory(directory: String, path: WatchPath): List<FileEntry> {
         val entries = (fs.list(directory) as DirectoryListing.Listed).entries
-        val files = entries.filter { !it.isDirectory && rules.matchesFilter(it.name, path.filterPatterns) }
+        val files = entries.filter { !it.isDirectory && VideoFiles.isVideo(it.name) && rules.matchesFilter(it.name, path.filterPatterns) }
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }

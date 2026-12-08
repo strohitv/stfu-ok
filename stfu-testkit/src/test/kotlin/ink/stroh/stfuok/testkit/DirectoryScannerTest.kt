@@ -60,6 +60,19 @@ class DirectoryScannerTest {
         assertEquals(listOf("/secret/s.mp4"), scanner.scan(path("/secret", recursive = true, includeHidden = true)).map { it.path })
     }
 
+    /** The old extension list (IsVideoAnalyzer) applies on top of the filter, ignoring case (DEC Q29g). */
+    @Test
+    fun onlyVideoFilesAreFoundEvenWithAWideFilter() {
+        fs.directory("/videos")
+        listOf("a.mkv", "b.MOV", "c.mp4", "d.avi", "e.wmv", "f.mpegps", "g.flv", "h.3gp", "i.webm", "j.ogv", "k.mpg", "l.mpeg", "m.m2v", "n.3g2", "o.ogg")
+            .forEach { fs.file("/videos/$it") }
+        fs.file("/videos/notes.txt")
+        fs.file("/videos/clip.mp4.part")
+
+        assertEquals(15, scanner.scan(path("/videos", filter = "*")).size)
+        assertEquals(emptyList(), scanner.scan(path("/videos", filter = "*")).filter { it.name == "notes.txt" || it.name.endsWith(".part") })
+    }
+
     private fun path(directory: String, recursive: Boolean = false, includeHidden: Boolean = false, filter: String = "*.mp4;*.mkv") =
         WatchPath.newWithDefaults(TestAccounts.A.id, directory, TemplateId(1))
             .copy(recursive = recursive, includeHidden = includeHidden, filterPatterns = filter)
