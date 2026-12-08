@@ -62,6 +62,7 @@ class AutoUploaderService(
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
     private val scanning = mutableSetOf<WatchPathId>()
     private val scanAgain = mutableSetOf<WatchPathId>()
+    private val misses = mutableMapOf<WatchPathId, Int>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
@@ -92,7 +93,7 @@ class AutoUploaderService(
 
         /** spec/07: lost events are caught by one rescan of the directory right away. */
         override fun overflow() {
-            scan(directory, watched)
+            scan(directory, watched, safetyRescan = true)
         }
 
         override fun unavailable(reason: String) = becomeUnavailable(directory)
@@ -129,6 +130,9 @@ class AutoUploaderService(
     fun directoryModes(): Map<WatchPathId, DirectoryMode> = modes.toMap()
 
     override fun directoryModes(caller: CallerContext): UseCaseResult<Map<WatchPathId, DirectoryMode>> = UseCaseResult.Success(directoryModes())
+
+    /** How many files each directory's safety rescans found that no event reported (spec/07 Diagnostics). */
+    fun missCounts(): Map<WatchPathId, Int> = misses.toMap()
 
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
@@ -167,15 +171,15 @@ class AutoUploaderService(
      * The one guard for all scans (spec/07, DEC Q31f): a directory is never scanned twice at the same time; requests
      * that come in during a scan lead to one follow-up scan.
      */
-    private fun scan(directory: WatchPath, watched: List<WatchPath>): ScanResult {
+    private fun scan(directory: WatchPath, watched: List<WatchPath>, safetyRescan: Boolean = false): ScanResult {
         if (!scanning.add(directory.id)) {
             scanAgain += directory.id
             return ScanResult(0, 0)
         }
         try {
-            var result = scanOnce(directory, watched)
+            var result = scanOnce(directory, watched, safetyRescan)
             while (scanAgain.remove(directory.id)) {
-                val again = scanOnce(directory, watched)
+                val again = scanOnce(directory, watched, safetyRescan)
                 result = ScanResult(result.found + again.found, result.queued + again.queued)
             }
             return result
@@ -185,12 +189,13 @@ class AutoUploaderService(
     }
 
     /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
-    private fun scanOnce(directory: WatchPath, watched: List<WatchPath>): ScanResult {
+    private fun scanOnce(directory: WatchPath, watched: List<WatchPath>, safetyRescan: Boolean): ScanResult {
         val files = scanner.scan(directory)
         val known = knownVideoFiles(files.map { it.path })
         var queued = 0
         for (file in files) {
             if (file.path in known || file.path in waiting) continue
+            if (safetyRescan) missed(directory, file)
             if (isStable(file) && fs.canOpenForWriting(file.path)) {
                 enqueue(file.path, directory, watched)
                 queued++
@@ -210,9 +215,15 @@ class AutoUploaderService(
     /** spec/07 Safety rescan: scans a natively watched directory again after [delay], then every interval. */
     private fun rescan(directory: WatchPath, delay: Duration) {
         after(directory, delay) {
-            scan(directory, watched)
+            scan(directory, watched, safetyRescan = true)
             rescan(directory, settings.safetyRescanInterval!!)
         }
+    }
+
+    /** spec/07 Diagnostics: a file the safety rescan found but no event reported. */
+    private fun missed(directory: WatchPath, file: FileEntry) {
+        misses.merge(directory.id, 1, Int::plus)
+        LOG.log(System.Logger.Level.WARNING, "Safety rescan of {0} found {1}, which no event reported", directory.directory, file.name)
     }
 
     /** Scans a directory without native watching every polling interval (spec/07 Fallback). */

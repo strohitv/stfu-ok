@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueFilter
@@ -131,6 +132,25 @@ class SafetyRescanTest {
         source.overflow("/native")
 
         assertEquals(listOf("/native", "/native"), fs.listings)
+    }
+
+    /** spec/07: a file no event reported is found by the rescan, counted as a miss and queued once when ready. */
+    @Test
+    fun aRescanCountsAndQueuesAFileNoEventReportedButNotOneThatWaits() {
+        fs.directory("/native")
+        fs.directory("/other")
+        service.start(run(directory(1, "/native"), directory(2, "/other")))
+        scheduler.advance(Duration.ofMinutes(10).minusSeconds(2))
+        fs.file("/native/reported.mp4", lastModified = clock.instant())
+        source.send("/native", FileChange.Created("/native/reported.mp4"))
+        fs.file("/native/missed.mp4", lastModified = clock.instant())
+
+        scheduler.advance(Duration.ofSeconds(2))
+        val misses = service.missCounts()
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(mapOf(WatchPathId(1) to 1), misses)
+        assertEquals(listOf("/native/reported.mp4", "/native/missed.mp4"), queued())
     }
 
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
