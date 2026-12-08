@@ -180,7 +180,7 @@ Observations for the bundles:
   argument.
 - Plurals are not handled anywhere ("Zeichen" is used for 1 too). Use
   MessageFormat choice/plural patterns where a count is shown.
-- Duplicates: the same text appears in several places ("Abbrechen" 9  times, "Kein Account verbunden!", "Wirklich löschen?"). Use shared keys
+- Duplicates: the same text appears in several places ("Abbrechen" 9 times, "Kein Account verbunden!", "Wirklich löschen?"). Use shared keys
   under `common.` for generic button texts, but keep view keys for
   sentences so translators see context.
 - Inconsistent texts to fix while porting: privacy "Nicht sichtbar" (W6)
