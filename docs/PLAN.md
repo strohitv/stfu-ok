@@ -14,7 +14,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] command line arguments, startup parameters, unattended modes (verify the single argument found)
   - [x] TODO/FIXME comments and known problems in the code
 
-- [ ] **A2 UI inventory, StandardUploader, function-to-port table**
+- [x] **A2 UI inventory, StandardUploader, function-to-port table**
   Depends: A1 | Read: LF, spec/04-technical-requirements.md, ADD section 9
   - [x] analysis/02-ui.md: every window, dialog and reusable UI part of the AutoUploader, each with a proposed FXML view or custom component
   - [x] the StandardUploader windows and features in detail (what it does, how it differs from the AutoUploader)
