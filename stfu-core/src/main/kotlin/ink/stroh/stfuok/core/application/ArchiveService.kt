@@ -45,7 +45,7 @@ class ArchiveService(
         archive.remove(entry.id)
         publish(EventType.ARCHIVE_ENTRY_REMOVED, entry)
         val queued = queue.findByVideoFile(entry.videoFile)
-            ?: queue.add(QueueEntry(entry.accountId, entry.templateId!!, entry.videoFile))
+            ?: queue.add(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
                 .also { events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, it) }
         return UseCaseResult.Success(queued.toView())
     }

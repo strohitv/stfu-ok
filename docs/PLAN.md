@@ -120,7 +120,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C3a | Read: ADD section 3, analysis/04, analysis/05, DEC | Gate: test list
   - [x] archive of registered jobs with its operations (delete, move back to queue)
   - [x] successful entries archived when they finish (SC7)
-  - [ ] adding files to the archive by hand (DEC Q23, Q24)
+  - [x] adding files to the archive by hand (DEC Q23, Q24)
 
 - [ ] **C4 Templates and template selection**
   Depends: C1 | Read: ADD section 4, analysis/05, DEC | Gate: test list

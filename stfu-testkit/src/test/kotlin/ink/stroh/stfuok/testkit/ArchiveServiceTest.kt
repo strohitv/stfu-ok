@@ -227,6 +227,16 @@ class ArchiveServiceTest {
         )
     }
 
+    /** A manual entry has no template; queued again it gets none, so the empty default template applies (DEC Q24c, QL13). */
+    @Test
+    fun aFileAddedByHandIsQueuedWithoutTemplateWhenMovedBack() {
+        val manual = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
+
+        val requeued = service.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
+
+        assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+    }
+
     private fun queued(videoFile: String, state: JobState, accountId: AccountId = TestAccounts.B.id): QueueEntry {
         val added = queue.add(QueueEntry(accountId, TemplateId(2), videoFile))
         val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
