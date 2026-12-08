@@ -199,7 +199,8 @@ templates and playlists stay.
 | youtube.force-ssl, youtube.readonly, youtube.upload, youtubepartner, youtubepartner-channel-audit | never (enum values only) | - |
 
 `youtube` covers upload, thumbnails, playlists and video updates. A narrower
-set (`youtube.upload` cannot set thumbnails or playlists) is an A9 decision.
+set (for example `youtube.upload` plus what playlist items need; check the
+scopes accepted per method) is an A9 decision.
 Mail permission can only be added by revoking and signing in again (hint
 text in W6/C3). `gmail.send` is a sensitive (not restricted) scope: it needs
 Google's OAuth app verification for public use, but no annual security
@@ -220,3 +221,76 @@ or accept weekly re-sign-in during testing. The same applies to the
   playlist service needs a redesign of this handover.
 - The secret is put into URLs as `key` (ThumbnailUploadStep.cs:68-71,
   MailSender.cs:31). Not ported.
+
+## 3. Playlists, categories, languages, thumbnail, detail changes
+
+### 3.1 Playlists
+
+- List (Y12): all pages of the channel's own playlists (mine=true), stored
+  as id, title, publishedAt in ./settings/playlists.json (PlaylistPersistor)
+  and in the playlist container.
+- When: at every app start if an account exists (MainForm.cs:648, the whole
+  list is replaced; a quota error here is not caught), and on "Playlists
+  aktualisieren!" in W11 (RefreshPlaylistsForm.cs:30-41, also not caught).
+  Not after sign-in. No create, rename or delete (the W11 text says these
+  are planned).
+- Choice: templates and the video editor offer the cached playlists by title
+  (EditVideoGrid.RefreshPlaylists); the video stores AddToPlaylist and
+  PlaylistId.
+- Add (Y10): pipeline step after the details change, skipped when
+  AddToPlaylist is off or PlaylistId is empty. Errors other than quota are
+  ignored. Changing AddToPlaylist or PlaylistId after the upload queues the
+  step again (JobUploader.cs VideoPropertyChanged), which adds the video to
+  the new playlist without removing it from the old one, and a second add to
+  the same playlist creates a duplicate entry. A4 decides whether the new
+  pipeline keeps that.
+
+### 3.2 Categories and languages
+
+- Loaded only right after a successful sign-in (MainForm.ConnectToYoutube:
+  LanguageCategoryLoader), then saved to ./settings/categories.json and
+  languages.json and loaded from there at every start. Never refreshed
+  afterwards; a static `loaded` flag also prevents a second load in the same
+  process (Svc/YoutubeCategoryService.cs, YoutubeLanguageService.cs).
+- Categories (Y13): region = the channel's country, "de" when unknown; `hl` =
+  current Windows UI culture, so names come in the OS language; only
+  assignable categories. Languages (Y14): `hl` = UI culture, sorted by name.
+- Fallbacks without an account: 14 hard-coded categories with German names
+  (ids 1, 2, 10, 15, 17, 19, 20, 22-28) and about 80 hard-coded languages
+  with German names (same files, StandardCategories, StandardLanguages).
+- Defaults when a video has none: category 20, language "de-de" (1.3).
+- New app (spec/12 i18n is later): `hl` should follow the app's UI
+  language, not the OS (A9). The cache becomes account-scoped data.
+
+### 3.3 Thumbnail upload
+
+- Step order: video, thumbnail, details, playlist, playlist service
+  (JobUploader.cs:60-64). Thumbnail path comes from the template (may contain
+  placeholders, A6) or the editor.
+- Y9 sends the file unchanged with a MIME type from its extension; no check
+  of size, format or dimensions (YouTube accepts JPEG, PNG, GIF, BMP up to
+  2 MB, verify in A9). WebP thumbnails can be chosen in the UI
+  (ImageProcessor WebP plugin) but YouTube may reject them; the error would
+  not be noticed (1.4).
+- Missing file: the step is skipped and counts as success.
+- Changing the thumbnail path after the upload queues the thumbnail step
+  again.
+
+### 3.4 Video detail changes
+
+- Y11 always runs once right after the upload and thumbnail, even without
+  edits: it sends the same snippet and status again (JobUploader.cs:62). This
+  costs quota (videos.update) on every upload. Why it was done is not
+  documented in the code; A4 checks whether it repairs fields the insert
+  ignores (for example publishAt) before the new pipeline drops it.
+- Editing a job (W5) changes the video object; a change of title,
+  description, category, language, embeddable, license, privacy, public
+  stats, publishAt or thumbnail path queues the details or thumbnail step.
+  Tags are not watched (TODO in JobUploader.cs:36). notifySubscribers,
+  autoLevels and stabilize cannot be changed after the upload (insert
+  parameters only).
+- Y11 overwrites snippet and status completely from local data, with no
+  read first. Anything the user changed in YouTube Studio in the meantime
+  (for example tags or description) is overwritten. The new adapter should
+  keep this "local data wins" rule unless the owner decides otherwise
+  (listed for A9).
