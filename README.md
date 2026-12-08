@@ -204,6 +204,30 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   caller context on every method of a `*Port` interface. The local desktop
   caller has every permission.
 
+## Queue
+
+- Job states (`core.domain.JobState`): the states of the old app without
+  the unused Initializing, plus `INTERRUPTED` (resumable). `ERROR` is the
+  "needs attention" state (DEC Q22a). After a restart, entries that were
+  `RUNNING`, `BROKE` or `QUOTA_REACHED` become `INTERRUPTED` and keep their
+  resume data (`QueueEntry.afterRestart`), so they no longer block the
+  queue as in the old app.
+- Commands (`QueueCommand`): pause, continue, cancel, retry, skip, unskip,
+  reset; `QueueEntry.execute` returns null when the state does not allow
+  one. Removing is a separate use case.
+- `QueuePort` / `QueueService`: enqueue (idempotent by exact path; the
+  entry takes the account of its template), filtered and paged listing
+  (limit 1..500), commands and remove with the expected version. An
+  outdated version gives `VERSION_CONFLICT` (category `CONFLICT`). Changes
+  are announced as `QUEUE_ENTRY_ADDED`, `_CHANGED`, `_REMOVED` events.
+  `uploadCandidates` (not on the port) gives the upload routine the ready
+  entries in queue order.
+- Resume data (`ResumeData`) holds the opaque resume handle; it never
+  appears in `toString` or in a port view.
+- Ports: `QueueRepository` (version-checked `update`) and a minimal
+  `TemplateRepository`, each with an in-memory fake and a contract test in
+  the testkit. The archive follows in C3b.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
