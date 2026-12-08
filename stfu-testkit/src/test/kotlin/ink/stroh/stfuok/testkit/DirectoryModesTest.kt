@@ -5,10 +5,14 @@ import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.DirectoryMode
+import ink.stroh.stfuok.core.domain.FileChange
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,6 +45,20 @@ class DirectoryModesTest {
         )
         assertEquals(setOf("/native"), source.watched)
     }
+
+    @Test
+    fun aNativeNotificationLeadsToTheReadinessCheck() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+        fs.file("/native/new.mp4", lastModified = clock.instant())
+
+        source.send("/native", FileChange.Created("/native/new.mp4"))
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(listOf("/native/new.mp4"), queued())
+    }
+
+    private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.videoFile }
 
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 

@@ -74,8 +74,7 @@ class AutoUploaderService(
 
     /** Receives the native notifications of one directory. */
     private inner class Listener(private val directory: WatchPath) : DirectoryListener {
-        override fun changed(change: FileChange) {
-        }
+        override fun changed(change: FileChange) = fileChanged(change)
 
         override fun overflow() {
         }
