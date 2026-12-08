@@ -24,4 +24,13 @@ class PathRulesTest {
         assertFalse(linux.matchesFilter("clip12.mp4", "clip?.mp4"))
         assertFalse(linux.matchesFilter("clip.mp4", "clip?.mp4"))
     }
+
+    /** DEC Q28e: parts are trimmed and empty parts ignored. */
+    @Test
+    fun patternsAreSeparatedBySemicolonsAndTrimmed() {
+        assertTrue(linux.matchesFilter("x.mp4", " *.mp4 ; ;*.mkv"))
+        assertTrue(linux.matchesFilter("x.mkv", " *.mp4 ; ;*.mkv"))
+        assertFalse(linux.matchesFilter("x.avi", " *.mp4 ; ;*.mkv"))
+        assertFalse(linux.matchesFilter("x.mp4", " ; "))
+    }
 }

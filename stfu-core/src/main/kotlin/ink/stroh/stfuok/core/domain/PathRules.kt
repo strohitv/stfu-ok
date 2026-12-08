@@ -8,7 +8,7 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
 
     /** Whether [fileName] matches one of the ";"-separated [patterns] (DEC Q27, Q28e). */
     fun matchesFilter(fileName: String, patterns: String): Boolean =
-        patterns.split(';').any { globToRegex(it).matches(fileName) }
+        patterns.split(';').map { it.trim() }.filter { it.isNotEmpty() }.any { globToRegex(it).matches(fileName) }
 
     /** Only "*" (any run of characters) and "?" (one character) are wildcards. */
     private fun globToRegex(pattern: String): Regex =
