@@ -198,7 +198,7 @@ class AutoUploaderServiceTest {
 
     private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
-        scheduler, clock,
+        scheduler, clock, FakeDirectoryChangeSource(),
     )
 
     @Test
@@ -315,7 +315,8 @@ class AutoUploaderServiceTest {
         fs.file("/videos/ok.mp4")
         val custom = AutoUploaderService(
             fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.LINUX, watchPaths,
-            ArchiveService(queue, archive, events, clock), scheduler, clock, AutoUploaderSettings(ignoredFiles = "*.tmp.mp4"),
+            ArchiveService(queue, archive, events, clock), scheduler, clock, FakeDirectoryChangeSource(),
+            AutoUploaderSettings(ignoredFiles = "*.tmp.mp4"),
         )
         custom.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
         val scanned = queued().map { it.videoFile }

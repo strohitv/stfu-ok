@@ -14,6 +14,7 @@ import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -72,8 +73,9 @@ class UseCaseConfiguration {
         archiveService: ArchiveService,
         scheduler: SchedulerPort,
         clock: Clock,
+        changes: DirectoryChangeSource,
     ): AutoUploaderPort = PermissionEnforcement.protect(
         AutoUploaderPort::class.java,
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock),
+        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes),
     )
 }

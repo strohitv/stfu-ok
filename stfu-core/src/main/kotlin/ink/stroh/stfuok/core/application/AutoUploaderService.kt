@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
@@ -9,6 +10,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
 import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
@@ -18,11 +20,15 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
+import ink.stroh.stfuok.core.port.outbound.DirectoryListener
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.Subscription
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
@@ -39,6 +45,7 @@ class AutoUploaderService(
     private val archiveService: ArchiveService,
     private val scheduler: SchedulerPort,
     private val clock: Clock,
+    private val changes: DirectoryChangeSource,
     private val settings: AutoUploaderSettings = AutoUploaderSettings(),
 ) : AutoUploaderPort {
     private val scanner = DirectoryScanner(fs, rules, settings)
@@ -47,18 +54,80 @@ class AutoUploaderService(
     private var watched: List<WatchPath> = emptyList()
 
     /** The pending readiness check of each waiting file: one per file (debouncing). */
-    private val waiting = mutableMapOf<String, ScheduledTask>()
+    private val waiting = mutableMapOf<String, Waiting>()
+    private val subscriptions = mutableMapOf<WatchPathId, Subscription>()
+
+    /** The pending poll or probe of each directory. */
+    private val timers = mutableMapOf<WatchPathId, ScheduledTask>()
+    private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         watched = watchedIn(run)
+        watched.forEach { setMode(it, monitor(it)) }
         return initialScan(run)
     }
+
+    /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
+    private fun monitor(directory: WatchPath): DirectoryMode {
+        if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE.also { probe(directory) }
+        return when (val registration = changes.watch(directory.directory, directory.recursive, Listener(directory))) {
+            is WatchRegistration.Active -> DirectoryMode.NATIVE.also { subscriptions[directory.id] = registration.subscription }
+            is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
+        }
+    }
+
+    /** Receives the native notifications of one directory. */
+    private inner class Listener(private val directory: WatchPath) : DirectoryListener {
+        override fun changed(change: FileChange) = fileChanged(change)
+
+        override fun overflow() {
+        }
+
+        override fun unavailable(reason: String) = becomeUnavailable(directory)
+    }
+
+    /** spec/07 Fallback: stop watching [directory] and forget its waiting files. */
+    private fun becomeUnavailable(directory: WatchPath) {
+        subscriptions.remove(directory.id)?.cancel()
+        waiting.filterValues { it.directory == directory.id }.keys.forEach { drop(it) }
+        setMode(directory, DirectoryMode.UNAVAILABLE)
+        probe(directory)
+    }
+
+    /** DEC Q31d: checks every polling interval whether [directory] is back, then retries native watching. */
+    private fun probe(directory: WatchPath) {
+        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@schedule probe(directory)
+            val mode = monitor(directory)
+            setMode(directory, mode)
+            if (mode == DirectoryMode.NATIVE) scan(directory, watched)
+        }
+    }
+
+    /** Logs and announces every mode change (spec/07, DEC Q31e). */
+    private fun setMode(directory: WatchPath, mode: DirectoryMode) {
+        if (modes.put(directory.id, mode) == mode) return
+        LOG.log(System.Logger.Level.INFO, "Directory {0} is now {1}", directory.directory, mode)
+        events.publish(EventType.DIRECTORY_MODE_CHANGED, "watchPath:${directory.id.value}", directory.accountId, mapOf("mode" to mode.name))
+    }
+
+    private class Waiting(val directory: WatchPathId, val task: ScheduledTask)
+
+    /** The current mode of each directory of the run (DEC Q31e). */
+    fun directoryModes(): Map<WatchPathId, DirectoryMode> = modes.toMap()
+
+    override fun directoryModes(caller: CallerContext): UseCaseResult<Map<WatchPathId, DirectoryMode>> = UseCaseResult.Success(directoryModes())
 
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
         watched = emptyList()
-        waiting.values.forEach { it.cancel() }
+        subscriptions.values.forEach { it.cancel() }
+        subscriptions.clear()
+        timers.values.forEach { it.cancel() }
+        timers.clear()
+        modes.clear()
+        waiting.values.forEach { it.task.cancel() }
         waiting.clear()
     }
 
@@ -79,28 +148,38 @@ class AutoUploaderService(
 
     /** Scans every directory of the run when the upload routine starts (spec/07, analysis/05 1.1). */
     fun initialScan(run: AutoUploaderRun): ScanResult {
-        var found = 0
-        var queued = 0
         val watched = watchedIn(run)
-        for (directory in watched) {
-            val files = scanner.scan(directory)
-            found += files.size
-            val known = knownVideoFiles(files.map { it.path })
-            for (file in files) {
-                if (file.path in known || file.path in waiting) continue
-                if (isStable(file) && fs.canOpenForWriting(file.path)) {
-                    enqueue(file.path, directory, watched)
-                    queued++
-                } else {
-                    await(file, directory, watched)
-                }
+        return watched.map { scan(it, watched) }.fold(ScanResult(0, 0)) { a, b -> ScanResult(a.found + b.found, a.queued + b.queued) }
+    }
+
+    /** The one scan routine (spec/07): queues the ready files of [directory] and waits for the others. */
+    private fun scan(directory: WatchPath, watched: List<WatchPath>): ScanResult {
+        val files = scanner.scan(directory)
+        val known = knownVideoFiles(files.map { it.path })
+        var queued = 0
+        for (file in files) {
+            if (file.path in known || file.path in waiting) continue
+            if (isStable(file) && fs.canOpenForWriting(file.path)) {
+                enqueue(file.path, directory, watched)
+                queued++
+            } else {
+                await(file, directory, watched)
             }
         }
-        return ScanResult(found, queued)
+        return ScanResult(files.size, queued)
+    }
+
+    /** Scans a directory without native watching every polling interval (spec/07 Fallback). */
+    private fun poll(directory: WatchPath) {
+        timers[directory.id] = scheduler.schedule(settings.pollingInterval) {
+            if (fs.stat(directory.directory) == null) return@schedule becomeUnavailable(directory)
+            scan(directory, watched)
+            poll(directory)
+        }
     }
 
     private fun drop(path: String) {
-        waiting.remove(path)?.cancel()
+        waiting.remove(path)?.task?.cancel()
     }
 
     private fun watchedIn(run: AutoUploaderRun) = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
@@ -115,7 +194,7 @@ class AutoUploaderService(
      * meanwhile is not queued again (QL12).
      */
     private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
-        waiting[seen.path] = scheduler.schedule(settings.stabilityPeriod) {
+        waiting[seen.path] = Waiting(directory.id, scheduler.schedule(settings.stabilityPeriod) {
             waiting -= seen.path
             val now = fs.stat(seen.path) ?: return@schedule
             val unchanged = now.size == seen.size && now.lastModified == seen.lastModified
@@ -123,7 +202,7 @@ class AutoUploaderService(
                 !unchanged || !fs.canOpenForWriting(now.path) -> await(now, directory, watched)
                 now.path !in knownVideoFiles(listOf(now.path)) -> enqueue(now.path, directory, watched)
             }
-        }
+        })
     }
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
@@ -144,4 +223,8 @@ class AutoUploaderService(
     /** Paths already in the queue or the archive (QL12), one lookup each (DEC Q29i), with the OS case rule (DEC Q26). */
     private fun knownVideoFiles(paths: List<String>): Set<String> =
         queue.findVideoFiles(paths, rules.caseSensitive) + archive.findVideoFiles(paths, rules.caseSensitive)
+
+    private companion object {
+        val LOG: System.Logger = System.getLogger(AutoUploaderService::class.java.name)
+    }
 }

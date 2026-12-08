@@ -140,9 +140,12 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] readiness and stability check (injected clock and scheduler), ignore list for temporary and partial files
   - [x] change events (created, modified, moved, deleted) and debouncing, each file processed once
 
-- [ ] **C6 Directory modes and safety rescan**
+- [x] **C6a Directory modes** (split from C6, DEC Q31i)
   Depends: C5b | Read: spec/07-autouploader.md (Fallback, Safety rescan) | Gate: test list
-  - [ ] per-directory mode state machine (native, polling, unavailable) and retry of native
+  - [x] per-directory mode state machine (native, polling, unavailable) and retry of native
+
+- [ ] **C6b Safety rescan** (split from C6, DEC Q31i; test list accepted with C6a)
+  Depends: C6a | Read: spec/07-autouploader.md (Fallback, Safety rescan)
   - [ ] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
 
 - [ ] **C7 Upload pipeline and retry**
@@ -266,7 +269,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] cross-platform approach compared and justified, no-op fallback, contract tests, manual checklist in README
 
 - [ ] **E9 Polling directory source**
-  Depends: C6 | Read: spec/07-autouploader.md (Architecture, Tests)
+  Depends: C6b | Read: spec/07-autouploader.md (Architecture, Tests)
   - [ ] polling adapter, directory monitoring port contract tests with real temporary directories
 
 - [ ] **E10 Native directory sources**

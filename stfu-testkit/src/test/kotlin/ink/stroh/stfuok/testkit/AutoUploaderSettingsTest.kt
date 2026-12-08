@@ -22,4 +22,12 @@ class AutoUploaderSettingsTest {
         assertFailsWith<IllegalArgumentException> { AutoUploaderSettings(stabilityPeriod = Duration.ofMillis(999)) }
         AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(1))
     }
+
+    /** DEC Q31b. */
+    @Test
+    fun pollingRunsEveryTenSecondsByDefaultAndNotMoreOftenThanEveryTwo() {
+        assertEquals(Duration.ofSeconds(10), AutoUploaderSettings().pollingInterval)
+        assertFailsWith<IllegalArgumentException> { AutoUploaderSettings(pollingInterval = Duration.ofMillis(1999)) }
+        AutoUploaderSettings(pollingInterval = Duration.ofSeconds(2))
+    }
 }

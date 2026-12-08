@@ -4,11 +4,13 @@ import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
 import ink.stroh.stfuok.testkit.InMemoryQueueRepository
@@ -43,6 +45,9 @@ class FakeOutboundAdapters {
     /** Runs nothing unless a test advances it; the production clock stays untouched. */
     @Bean
     fun scheduler(): SchedulerPort = ManualScheduler(MutableClock())
+
+    @Bean
+    fun directoryChangeSource(): DirectoryChangeSource = FakeDirectoryChangeSource()
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
