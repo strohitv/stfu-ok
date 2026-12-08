@@ -129,3 +129,18 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   (plus optional `gmail.send`), or request a narrower set (for example
   `youtube.upload` plus what thumbnails, playlists and video updates need)?
   Both are "sensitive" scopes for Google's app verification.
+
+- [ ] Q21 (B1) B1 "Depends: A9 and its questions answered", but Q2-Q20 are
+  open, so B1 is marked [!]. Which step needs which answer (from
+  docs/analysis/09-architecture.md): Q5 license: B1 (only the LICENSE item,
+  which is skipped while no license is named); Q2 account vs channel: C1,
+  E3; Q3 language default: F1/D3; Q4, Q20 sign-in and scopes: E3; Q7
+  sandbox: C10/E1; Q9 macOS watching: E10; Q10 Updater: C18/E13; Q11
+  credential store: E2; Q12 dependencies: E6, E7, F5; Q13 Linux taskbar:
+  E11; Q14 process selection: C13/E12; Q15 import of old templates: D3 or
+  a later import step; Q16 rescan misses: C6; Q19 help links and release
+  notes: C18/F11/F12; Q6, Q8, Q17, Q18: later versions (CLI, remote), no v1
+  step. Options: (a) answer all of Q2-Q20 first, as the plan says; (b)
+  change B1's dependency to "A9" and let each later step depend on its own
+  questions (I would add them to the Depends lines in PLAN.md); (c) answer
+  Q5 now and start B1, the rest later.
