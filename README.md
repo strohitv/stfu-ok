@@ -5,8 +5,9 @@ with a template engine for user scripts and an AutoUploader that watches
 directories. The old C#/.NET source is kept locally as a read-only reference
 (`legacy-csharp/`, not in git).
 
-Status: build skeleton (step B1 of [docs/PLAN.md](docs/PLAN.md)). No
-features yet.
+Status: walking skeleton (step B2 of [docs/PLAN.md](docs/PLAN.md)): one
+trivial use case (register and list watch directories) through an inbound
+port with an in-memory outbound adapter, and the run mode concept.
 
 ## Requirements
 
@@ -104,6 +105,32 @@ Flags:
 Adapter and UI modules are added by the steps that need them (see
 [docs/analysis/09-architecture.md](docs/analysis/09-architecture.md)
 section 2.4).
+
+## Code structure
+
+Root package `ink.stroh.stfuok`.
+
+| Package | Module | Content |
+|---|---|---|
+| `core.domain` | stfu-core | domain types (for example `WatchPath`, ids) |
+| `core.application` | stfu-core | use cases implementing the inbound ports (for example `WatchPathService`) |
+| `core.port.inbound` | stfu-core | inbound ports and their transfer types (for example `WatchPathPort`, `WatchPathView`) |
+| `core.port.outbound` | stfu-core | outbound ports (for example `WatchPathRepository`) |
+| `testkit` | stfu-testkit | in-memory fakes and contract test bases (for example `WatchPathRepositoryContract`) |
+| `startup` | stfu-app | `Launcher` behind `main`, `RunMode`, `RunModeResolver`, Spring configuration |
+
+Tests: unit and acceptance tests of the use cases live in
+`stfu-testkit/src/test` (they need the fakes; core cannot depend on the
+testkit without a module cycle). Every implementation of an outbound port
+extends the port's contract test base.
+
+## Run modes
+
+`main` forwards all command line arguments unchanged to Spring Boot
+(non-web). `RunModeResolver` derives the run mode from them; there is only
+`DESKTOP` for now (the desktop UI itself comes later). Later modes
+(automated CLI, interactive CLI, background) decide which inbound adapters
+start (spec/10 rule 2).
 
 ## Project documents
 

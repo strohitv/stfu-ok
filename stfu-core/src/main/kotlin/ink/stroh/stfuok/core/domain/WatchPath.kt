@@ -1,0 +1,34 @@
+package ink.stroh.stfuok.core.domain
+
+/** A directory watched by the AutoUploader (old app: Path). */
+data class WatchPath(
+    val id: WatchPathId,
+    val accountId: AccountId,
+    val directory: String,
+    val templateId: TemplateId,
+    val filterPatterns: String,
+    val recursive: Boolean,
+    val includeHidden: Boolean,
+    val inactive: Boolean,
+    val searchOrder: SearchOrder,
+    val moveAfterUpload: Boolean,
+) {
+    companion object {
+        /** Id of an entry that is not stored yet; the repository assigns the real one. */
+        val UNSAVED_ID = WatchPathId(0)
+
+        /** A new entry with the defaults of the old app (PathForm: filter "*.mp4;*.mkv", nothing else enabled). */
+        fun newWithDefaults(accountId: AccountId, directory: String, templateId: TemplateId) = WatchPath(
+            id = UNSAVED_ID,
+            accountId = accountId,
+            directory = directory,
+            templateId = templateId,
+            filterPatterns = "*.mp4;*.mkv",
+            recursive = false,
+            includeHidden = false,
+            inactive = false,
+            searchOrder = SearchOrder.NAME_ASCENDING,
+            moveAfterUpload = false,
+        )
+    }
+}
