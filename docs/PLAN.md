@@ -103,7 +103,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] templates and queue entries carry the account identifier
   - [x] test fixtures with TWO fake accounts
 
-- [ ] **C2 Results, errors, events, caller context**
+- [x] **C2 Results, errors, events, caller context**
   Depends: B3 | Read: spec/09 (rules 2-4, 6, 8, 9), spec/10 (rules 5, 9)
   - [x] result and error types with stable codes, categories and message keys
   - [x] event port: several subscribers, ordered per entity, snapshot query, throttled progress
