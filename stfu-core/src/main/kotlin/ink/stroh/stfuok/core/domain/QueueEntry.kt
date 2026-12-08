@@ -15,7 +15,7 @@ data class QueueEntry(
 
     /** The entry after [command], or null if the command is not allowed in the current state. */
     fun execute(command: QueueCommand): QueueEntry? = when (command) {
-        QueueCommand.PAUSE -> copy(state = JobState.PAUSED)
+        QueueCommand.PAUSE -> if (state in BUSY) copy(state = JobState.PAUSED) else null
     }
 
     companion object {

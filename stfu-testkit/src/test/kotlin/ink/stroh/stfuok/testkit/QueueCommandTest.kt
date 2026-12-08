@@ -9,16 +9,30 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Commands on a single queue entry, derived from the job commands of the old app (analysis/04). */
 class QueueCommandTest {
 
+    private val BUSY = listOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+
     @Test
     fun pauseStopsABusyEntryAndKeepsItsResumeData() {
-        for (state in listOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)) {
+        for (state in BUSY) {
             val entry = entry(state)
 
             assertEquals(entry.copy(state = JobState.PAUSED), entry.execute(QueueCommand.PAUSE), "$state")
+        }
+    }
+
+    @Test
+    fun pauseIsNotAllowedForAnEntryThatIsNotBusy() {
+        assertNotAllowed(QueueCommand.PAUSE, JobState.entries - BUSY)
+    }
+
+    private fun assertNotAllowed(command: QueueCommand, states: Collection<JobState>) {
+        for (state in states) {
+            assertNull(entry(state).execute(command), "$command in $state")
         }
     }
 
