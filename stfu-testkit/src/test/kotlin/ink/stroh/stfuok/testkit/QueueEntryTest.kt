@@ -40,6 +40,16 @@ class QueueEntryTest {
         }
     }
 
+    @Test
+    fun anEntryThatWasNotBusyKeepsItsStateAfterARestart() {
+        val notBusy = JobState.entries - listOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+        for (state in notBusy) {
+            val entry = entry(state).copy(resumeData = resumeData)
+
+            assertEquals(entry, entry.afterRestart(), "$state")
+        }
+    }
+
     private val resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)
 
     private fun entry(state: JobState) =

@@ -10,9 +10,12 @@ data class QueueEntry(
     val resumeData: ResumeData? = null,
 ) {
     /** A job that was busy when the app stopped can resume (spec/05); in the old app it blocked the queue (analysis/04 R5). */
-    fun afterRestart(): QueueEntry = copy(state = JobState.INTERRUPTED)
+    fun afterRestart(): QueueEntry =
+        if (state in BUSY) copy(state = JobState.INTERRUPTED) else this
 
     companion object {
+        private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+
         /** The entry takes the account of its template when it is created and keeps it (spec/06 rule 1). */
         fun forTemplate(template: Template, videoFile: String) = QueueEntry(template.accountId, template.id, videoFile)
     }
