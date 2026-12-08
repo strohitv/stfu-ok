@@ -26,6 +26,7 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.Subscription
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -53,7 +54,8 @@ class AutoUploaderService(
     private var watched: List<WatchPath> = emptyList()
 
     /** The pending readiness check of each waiting file: one per file (debouncing). */
-    private val waiting = mutableMapOf<String, ScheduledTask>()
+    private val waiting = mutableMapOf<String, Waiting>()
+    private val subscriptions = mutableMapOf<WatchPathId, Subscription>()
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
@@ -66,8 +68,8 @@ class AutoUploaderService(
     /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
     private fun monitor(directory: WatchPath): DirectoryMode {
         if (fs.stat(directory.directory) == null) return DirectoryMode.UNAVAILABLE
-        return when (changes.watch(directory.directory, directory.recursive, Listener(directory))) {
-            is WatchRegistration.Active -> DirectoryMode.NATIVE
+        return when (val registration = changes.watch(directory.directory, directory.recursive, Listener(directory))) {
+            is WatchRegistration.Active -> DirectoryMode.NATIVE.also { subscriptions[directory.id] = registration.subscription }
             is WatchRegistration.Failed -> DirectoryMode.POLLING.also { poll(directory) }
         }
     }
@@ -79,9 +81,17 @@ class AutoUploaderService(
         override fun overflow() {
         }
 
-        override fun unavailable(reason: String) {
-        }
+        override fun unavailable(reason: String) = becomeUnavailable(directory)
     }
+
+    /** spec/07 Fallback: stop watching [directory] and forget its waiting files. */
+    private fun becomeUnavailable(directory: WatchPath) {
+        subscriptions.remove(directory.id)?.cancel()
+        waiting.filterValues { it.directory == directory.id }.keys.forEach { drop(it) }
+        modes[directory.id] = DirectoryMode.UNAVAILABLE
+    }
+
+    private class Waiting(val directory: WatchPathId, val task: ScheduledTask)
 
     /** The current mode of each directory of the run (DEC Q31e). */
     fun directoryModes(): Map<WatchPathId, DirectoryMode> = modes.toMap()
@@ -89,7 +99,7 @@ class AutoUploaderService(
     /** Ends the run (DEC Q30f); full run control follows with C13. */
     fun stop() {
         watched = emptyList()
-        waiting.values.forEach { it.cancel() }
+        waiting.values.forEach { it.task.cancel() }
         waiting.clear()
     }
 
@@ -140,7 +150,7 @@ class AutoUploaderService(
     }
 
     private fun drop(path: String) {
-        waiting.remove(path)?.cancel()
+        waiting.remove(path)?.task?.cancel()
     }
 
     private fun watchedIn(run: AutoUploaderRun) = run.directories.filter { !it.inactive && it.id !in run.ignoredThisTime }
@@ -155,7 +165,7 @@ class AutoUploaderService(
      * meanwhile is not queued again (QL12).
      */
     private fun await(seen: FileEntry, directory: WatchPath, watched: List<WatchPath>) {
-        waiting[seen.path] = scheduler.schedule(settings.stabilityPeriod) {
+        waiting[seen.path] = Waiting(directory.id, scheduler.schedule(settings.stabilityPeriod) {
             waiting -= seen.path
             val now = fs.stat(seen.path) ?: return@schedule
             val unchanged = now.size == seen.size && now.lastModified == seen.lastModified
@@ -163,7 +173,7 @@ class AutoUploaderService(
                 !unchanged || !fs.canOpenForWriting(now.path) -> await(now, directory, watched)
                 now.path !in knownVideoFiles(listOf(now.path)) -> enqueue(now.path, directory, watched)
             }
-        }
+        })
     }
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {

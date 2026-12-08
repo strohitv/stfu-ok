@@ -76,6 +76,24 @@ class DirectoryModesTest {
         assertEquals(listOf(emptyList(), listOf("/share/a.mp4", "/share/b.mp4")), listOf(early, queued()))
     }
 
+    @Test
+    fun aDirectoryThatGoesAwayBecomesUnavailableAndForgetsItsWaitingFiles() {
+        fs.directory("/native")
+        fs.directory("/other")
+        service.start(run(directory(1, "/native"), directory(2, "/other")))
+        listOf("/native/a.mp4", "/other/b.mp4").forEach {
+            fs.file(it, lastModified = clock.instant())
+            service.fileChanged(FileChange.Created(it))
+        }
+
+        source.unavailable("/native")
+        scheduler.advance(Duration.ofSeconds(5))
+
+        assertEquals(DirectoryMode.UNAVAILABLE, service.directoryModes()[WatchPathId(1)])
+        assertEquals(setOf("/other"), source.watched)
+        assertEquals(listOf("/other/b.mp4"), queued())
+    }
+
     private fun run(vararg directories: WatchPath) = AutoUploaderRun(directories.toList())
 
     private fun directory(id: Long, path: String) = WatchPath.newWithDefaults(TestAccounts.A.id, path, TemplateId(1)).copy(id = WatchPathId(id))
