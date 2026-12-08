@@ -32,4 +32,7 @@ class ArchitectureTest {
     @Test
     fun noStaticHolderOfTheCurrentAccount() =
         ArchitectureRules.noStaticHolderOfTheCurrentAccount(root).check(production)
+
+    @Test
+    fun noSecretsInToString() = ArchitectureRules.noSecretsInToString(root).check(production)
 }

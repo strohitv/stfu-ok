@@ -4,12 +4,18 @@ import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaField
+import com.tngtech.archunit.core.domain.JavaFieldAccess
+import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.domain.JavaModifier
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.PackageMatcher
+import com.tngtech.archunit.lang.ArchCondition
 import com.tngtech.archunit.lang.ArchRule
+import com.tngtech.archunit.lang.ConditionEvents
+import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
 import java.nio.file.WatchEvent
@@ -128,6 +134,35 @@ object ArchitectureRules {
             val names = listOf(field.name, field.owner.simpleName) + field.type.allInvolvedRawTypes.map { it.simpleName }
             mutable && names.any { it.contains("account", ignoreCase = true) }
         }
+
+    /**
+     * Secrets never reach a log through toString: no toString method reads a
+     * field or getter whose name suggests a secret, and the toString of a
+     * value class named like a secret (for example AccessToken) does not read
+     * its value. This catches Kotlin data classes, whose generated toString
+     * prints every property. It cannot see secrets passed to a log call
+     * directly; those need review and, later, a redacting secret type.
+     */
+    fun noSecretsInToString(root: String): ArchRule =
+        methods().that().haveName("toString")
+            .and().areDeclaredInClassesThat().resideInAPackage("$root..")
+            .should(notReadSecrets)
+
+    private val secretName = Regex("token|secret|password|passphrase|credential|apikey|resumehandle", RegexOption.IGNORE_CASE)
+
+    private val notReadSecrets = object : ArchCondition<JavaMethod>("not read secrets") {
+        override fun check(method: JavaMethod, events: ConditionEvents) {
+            val secretValueClass = method.owner.isAnnotatedWith("kotlin.jvm.JvmInline") &&
+                secretName.containsMatchIn(method.owner.simpleName)
+            method.fieldAccesses
+                .filter { it.accessType == JavaFieldAccess.AccessType.GET }
+                .filter { secretValueClass || secretName.containsMatchIn(it.target.name) }
+                .forEach { events.add(SimpleConditionEvent.violated(method, "${method.fullName} reads secret ${it.target.fullName} in ${it.sourceCodeLocation}")) }
+            method.methodCallsFromSelf
+                .filter { it.target.name.startsWith("get") && secretName.containsMatchIn(it.target.name) }
+                .forEach { events.add(SimpleConditionEvent.violated(method, "${method.fullName} calls secret getter ${it.target.fullName} in ${it.sourceCodeLocation}")) }
+        }
+    }
 
     private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
         "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",
