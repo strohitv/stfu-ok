@@ -39,4 +39,14 @@ class PermissionEnforcementTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))), result)
         assertEquals(emptyList(), useCase.edited)
     }
+
+    @Test
+    fun aCallerWithThePermissionReachesTheUseCase() {
+        val cli = CallerContext(CallerKind.LOCAL_CLI, setOf(Permission.EDIT_SCRIPTS))
+
+        val result = port.editScript(cli, "println()")
+
+        assertEquals(UseCaseResult.Success("println()"), result)
+        assertEquals(listOf("println()"), useCase.edited)
+    }
 }
