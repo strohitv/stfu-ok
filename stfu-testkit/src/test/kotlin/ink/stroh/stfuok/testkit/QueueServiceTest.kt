@@ -37,4 +37,14 @@ class QueueServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("9"))), result)
         assertEquals(0, service.list(caller, QueueQuery()).orFail().total)
     }
+
+    @Test
+    fun enqueueingAQueuedVideoAgainReturnsTheQueuedEntry() {
+        val first = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        val again = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        assertEquals(first, again)
+        assertEquals(1, service.list(caller, QueueQuery()).orFail().total)
+    }
 }

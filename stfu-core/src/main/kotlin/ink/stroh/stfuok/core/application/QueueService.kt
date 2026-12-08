@@ -19,7 +19,9 @@ class QueueService(
     private val events: EventPublisher,
 ) : QueuePort {
 
+    /** Idempotent: a video that is already queued is not queued twice (spec/09 rule 4). */
     override fun enqueue(caller: CallerContext, command: Enqueue): UseCaseResult<QueueEntryView> {
+        queue.findByVideoFile(command.videoFile)?.let { return UseCaseResult.Success(it.toView()) }
         val template = templates.find(command.templateId)
             ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
         val added = queue.add(QueueEntry.forTemplate(template, command.videoFile))
