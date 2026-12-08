@@ -32,7 +32,6 @@ import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -63,13 +62,10 @@ class AutoUploaderService(
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
     private val scanning = mutableSetOf<WatchPathId>()
     private val scanAgain = mutableSetOf<WatchPathId>()
-    private val misses = mutableMapOf<WatchPathId, Int>()
+    private val misses = MissTracker(settings, clock)
 
     /** Changes when the routine stops, so that a scan running at that moment ends without effect (spec/07 Lifecycle). */
     private var runNumber = 0
-
-    /** When the recent misses of each directory happened, for the switch to polling (DEC Q16). */
-    private val recentMisses = mutableMapOf<WatchPathId, MutableList<Instant>>()
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
@@ -139,7 +135,7 @@ class AutoUploaderService(
     override fun directoryModes(caller: CallerContext): UseCaseResult<Map<WatchPathId, DirectoryMode>> = UseCaseResult.Success(directoryModes())
 
     /** How many files each directory's safety rescans found that no event reported (spec/07 Diagnostics). */
-    fun missCounts(): Map<WatchPathId, Int> = misses.toMap()
+    fun missCounts(): Map<WatchPathId, Int> = misses.counts()
 
     /**
      * The system woke up from sleep, when native watching may have missed events (spec/07, DEC Q31g). The JDK has no
@@ -244,13 +240,8 @@ class AutoUploaderService(
 
     /** spec/07 Diagnostics: a file the safety rescan found but no event reported. */
     private fun missed(directory: WatchPath, file: FileEntry) {
-        misses.merge(directory.id, 1, Int::plus)
         LOG.log(System.Logger.Level.WARNING, "Safety rescan of {0} found {1}, which no event reported", directory.directory, file.name)
-        val now = clock.instant()
-        val recent = recentMisses.getOrPut(directory.id) { mutableListOf() }
-        recent += now
-        recent.removeIf { Duration.between(it, now) >= settings.missWindow }
-        if (recent.size >= settings.missesForPolling && modes[directory.id] == DirectoryMode.NATIVE) {
+        if (misses.record(directory.id) && modes[directory.id] == DirectoryMode.NATIVE) {
             subscriptions.remove(directory.id)?.cancel()
             setMode(directory, DirectoryMode.POLLING)
             poll(directory)
