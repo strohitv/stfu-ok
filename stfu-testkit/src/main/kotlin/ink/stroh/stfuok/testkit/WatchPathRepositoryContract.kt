@@ -3,9 +3,11 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Contract every [WatchPathRepository] implementation must fulfil (the fake and the real adapters). */
 abstract class WatchPathRepositoryContract {
@@ -47,6 +49,16 @@ abstract class WatchPathRepositoryContract {
         repository.add(path(accountA, "/videos/a"))
 
         assertEquals(emptyList(), repository.findByAccount(AccountId("unknown")))
+    }
+
+    @Test
+    fun anEntryIsFoundByItsIdAndAnUnknownIdFindsNothing() {
+        val repository = createRepository()
+        repository.add(path(accountA, "/videos/a"))
+        val wanted = repository.add(path(accountB, "/videos/b"))
+
+        assertEquals(wanted, repository.find(wanted.id))
+        assertNull(repository.find(WatchPathId(99)))
     }
 
     private fun path(accountId: AccountId, directory: String) =
