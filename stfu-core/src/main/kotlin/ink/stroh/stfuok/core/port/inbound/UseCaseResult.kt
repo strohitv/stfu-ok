@@ -27,6 +27,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     VERSION_CONFLICT(ResultCategory.CONFLICT, "error.versionConflict"),
     COMMAND_NOT_ALLOWED(ResultCategory.INVALID_INPUT, "error.commandNotAllowed"),
     INVALID_PAGE(ResultCategory.INVALID_INPUT, "error.invalidPage"),
+    ARCHIVE_ENTRY_NOT_FOUND(ResultCategory.NOT_FOUND, "error.archiveEntryNotFound"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */
