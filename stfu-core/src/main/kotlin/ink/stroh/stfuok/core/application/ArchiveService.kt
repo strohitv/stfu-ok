@@ -19,7 +19,7 @@ class ArchiveService(
 
     /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */
     fun archiveSuccessful(entryId: QueueEntryId): UseCaseResult<ArchiveEntryView> {
-        val entry = queue.find(entryId)!!
+        val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
         if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
         val archived = archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant()))
         queue.remove(entry.id)

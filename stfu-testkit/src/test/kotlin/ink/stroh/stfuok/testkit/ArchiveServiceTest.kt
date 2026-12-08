@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
@@ -48,6 +49,13 @@ class ArchiveServiceTest {
             assertEquals(entry, queue.find(entry.id))
         }
         assertEquals(0, archive.query(null, PageRequest(0, 10)).total)
+    }
+
+    @Test
+    fun archivingAnUnknownQueueEntryIsNotFound() {
+        val result = service.archiveSuccessful(QueueEntryId(99))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
     }
 
     private fun queued(videoFile: String, state: JobState): QueueEntry {
