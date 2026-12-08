@@ -116,7 +116,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] versions for optimistic concurrency, idempotent queueing, filtered and paged queries
   - [x] explicit commands: pause, continue, cancel, retry, skip (plus unskip, reset, remove, DEC Q22c)
 
-- [ ] **C3b Archive** (split from C3, DEC Q22h)
+- [x] **C3b Archive** (split from C3, DEC Q22h)
   Depends: C3a | Read: ADD section 3, analysis/04, analysis/05, DEC | Gate: test list
   - [x] archive of registered jobs with its operations (delete, move back to queue)
   - [x] successful entries archived when they finish (SC7)
