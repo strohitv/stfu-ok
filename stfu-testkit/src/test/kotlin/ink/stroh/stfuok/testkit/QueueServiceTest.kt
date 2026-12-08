@@ -139,4 +139,11 @@ class QueueServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${entry.version}", "${current.version}"))), result)
         assertEquals(listOf(current), service.list(caller, QueueQuery()).orFail().items)
     }
+
+    @Test
+    fun removingAnUnknownEntryIsNotFound() {
+        val result = service.remove(caller, RemoveQueueEntry(QueueEntryId(99), 1))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
+    }
 }
