@@ -2,8 +2,10 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType.UPLOAD_PROGRESS
 import ink.stroh.stfuok.core.port.inbound.EventType.WATCH_PATH_ADDED
 import ink.stroh.stfuok.testkit.TestAccounts.A
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -57,5 +59,19 @@ class EventBusTest {
         bus.publish(WATCH_PATH_ADDED, "watchPath:1", A.id)
 
         assertEquals(listOf("watchPath:1#2", "watchPath:2#1"), bus.snapshot().map { "${it.entityId}#${it.sequence}" })
+    }
+
+    @Test
+    fun aThrottledSubscriberGetsAtMostOneProgressEventPerInterval() {
+        val received = mutableListOf<Event>()
+        bus.subscribe(Duration.ofSeconds(1)) { received += it }
+
+        bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id, mapOf("percent" to "10"))
+        clock.advance(Duration.ofMillis(500))
+        bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id, mapOf("percent" to "20"))
+        clock.advance(Duration.ofMillis(500))
+        bus.publish(UPLOAD_PROGRESS, "queueEntry:1", A.id, mapOf("percent" to "30"))
+
+        assertEquals(listOf("10", "30"), received.map { it.data["percent"] })
     }
 }

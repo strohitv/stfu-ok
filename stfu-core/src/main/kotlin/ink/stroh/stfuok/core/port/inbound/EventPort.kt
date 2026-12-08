@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.port.inbound
 
 import ink.stroh.stfuok.core.domain.AccountId
+import java.time.Duration
 import java.time.Instant
 
 /** Types of events; progress events can be throttled per subscriber (spec/10 rule 9). Stable: never rename. */
@@ -34,7 +35,12 @@ fun interface Subscription {
 
 /** Inbound port to follow events; several subscribers at the same time (spec/09 rule 3). */
 interface EventPort {
-    fun subscribe(subscriber: EventSubscriber): Subscription
+    /**
+     * Follows all events. With a [progressInterval] above zero, progress
+     * events reach this subscriber at most once per interval and entity, so
+     * that a terminal or web client is not flooded (spec/10 rule 9).
+     */
+    fun subscribe(progressInterval: Duration = Duration.ZERO, subscriber: EventSubscriber): Subscription
 
     /**
      * Snapshot query for clients that connect late: the latest event of each

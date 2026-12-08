@@ -7,6 +7,8 @@ import ink.stroh.stfuok.core.port.inbound.EventSubscriber
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.Subscription
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 
 /** What use cases use to announce changes. */
 interface EventPublisher {
@@ -22,18 +24,19 @@ interface EventPublisher {
  */
 class EventBus(private val clock: Clock) : EventPort, EventPublisher {
 
-    private val subscribers = mutableListOf<EventSubscriber>()
+    private val registrations = mutableListOf<Registration>()
     private val latest = linkedMapOf<String, Event>()
 
     @Synchronized
-    override fun subscribe(subscriber: EventSubscriber): Subscription {
-        subscribers += subscriber
-        return Subscription { unsubscribe(subscriber) }
+    override fun subscribe(progressInterval: Duration, subscriber: EventSubscriber): Subscription {
+        val registration = Registration(subscriber, progressInterval)
+        registrations += registration
+        return Subscription { unsubscribe(registration) }
     }
 
     @Synchronized
-    private fun unsubscribe(subscriber: EventSubscriber) {
-        subscribers -= subscriber
+    private fun unsubscribe(registration: Registration) {
+        registrations -= registration
     }
 
     @Synchronized
@@ -44,6 +47,17 @@ class EventBus(private val clock: Clock) : EventPort, EventPublisher {
         val sequence = (latest[entityId]?.sequence ?: 0) + 1
         val event = Event(type, entityId, accountId, sequence, clock.instant(), data)
         latest[entityId] = event
-        subscribers.forEach { it.onEvent(event) }
+        registrations.forEach { it.deliver(event) }
+    }
+
+    private class Registration(private val subscriber: EventSubscriber, private val progressInterval: Duration) {
+        private var lastDelivery: Instant? = null
+
+        fun deliver(event: Event) {
+            val last = lastDelivery
+            if (last != null && event.timestamp < last.plus(progressInterval)) return
+            lastDelivery = event.timestamp
+            subscriber.onEvent(event)
+        }
     }
 }
