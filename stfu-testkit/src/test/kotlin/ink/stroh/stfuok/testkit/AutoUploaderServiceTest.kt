@@ -41,6 +41,16 @@ class AutoUploaderServiceTest {
         assertEquals(2, result.queued)
     }
 
+    @Test
+    fun inactiveDirectoriesAreNotScanned() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+
+        service.initialScan(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id).copy(inactive = true))))
+
+        assertEquals(emptyList(), queued())
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =

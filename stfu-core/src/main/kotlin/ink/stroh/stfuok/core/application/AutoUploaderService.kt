@@ -25,11 +25,12 @@ class AutoUploaderService(
     fun initialScan(run: AutoUploaderRun): ScanResult {
         var found = 0
         var queued = 0
-        for (directory in run.directories) {
+        val watched = run.directories.filter { !it.inactive }
+        for (directory in watched) {
             for (file in scanner.scan(directory)) {
                 found++
                 if (queue.findByVideoFile(file.path) != null) continue
-                val template = selector.select(file.path, run.directories, directory.accountId)
+                val template = selector.select(file.path, watched, directory.accountId)
                 queue.add(QueueEntry.forTemplate(template, file.path))
                 queued++
             }
