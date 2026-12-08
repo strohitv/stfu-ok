@@ -28,4 +28,8 @@ class ArchitectureTest {
     @Test
     fun youTubeTypesOnlyInTheYouTubeAdapter() =
         ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root).check(production)
+
+    @Test
+    fun noStaticHolderOfTheCurrentAccount() =
+        ArchitectureRules.noStaticHolderOfTheCurrentAccount(root).check(production)
 }

@@ -3,12 +3,15 @@ package ink.stroh.stfuok.architecture
 import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaField
+import com.tngtech.archunit.core.domain.JavaModifier
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.PackageMatcher
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
 import java.nio.file.WatchEvent
 import java.nio.file.WatchKey
 import java.nio.file.WatchService
@@ -102,6 +105,29 @@ object ArchitectureRules {
         noClasses().that().resideInAPackage("$root..")
             .and().resideOutsideOfPackage("$root..youtube..")
             .should().dependOnClassesThat().resideInAPackage(youTubeLibrary)
+
+    /**
+     * The current account is always passed explicitly, never kept in static
+     * state (spec/06). A field holds an account when it can change (not
+     * final, or an atomic reference or thread local) and its name, its
+     * owner or its type mentions "account". The name matters because a
+     * Kotlin value class such as AccountId erases to its underlying type.
+     * Constants and stateless singletons are fine.
+     */
+    fun noStaticHolderOfTheCurrentAccount(root: String): ArchRule =
+        noFields().that().areDeclaredInClassesThat().resideInAPackage("$root..")
+            .and(holdAnAccount)
+            .should().beStatic()
+            .allowEmptyShould(true)
+
+    private val holdAnAccount: DescribedPredicate<JavaField> =
+        DescribedPredicate.describe("hold an account") { field ->
+            val mutable = JavaModifier.FINAL !in field.modifiers ||
+                field.rawType.isAssignableTo(ThreadLocal::class.java) ||
+                field.rawType.packageName == "java.util.concurrent.atomic"
+            val names = listOf(field.name, field.owner.simpleName) + field.type.allInvolvedRawTypes.map { it.simpleName }
+            mutable && names.any { it.contains("account", ignoreCase = true) }
+        }
 
     private val persistence: DescribedPredicate<JavaClass> = resideInAnyPackage(
         "java.sql..", "javax.sql..", "org.springframework.jdbc..", "org.flywaydb..", "org.sqlite..", "org.postgresql..",

@@ -71,4 +71,22 @@ class ArchitectureRulesTest {
         assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
         assertNotReported(rule, "adapter.youtube.YouTubeUploadAdapter")
     }
+
+    @Test
+    fun accountHolderRuleReportsStaticFieldsThatHoldAnAccount() {
+        val rule = ArchitectureRules.noStaticHolderOfTheCurrentAccount(root)
+        assertReported(
+            rule,
+            "session.CurrentAccount.value",
+            "session.ActiveSession.user",
+            "session.SessionStateKt.currentAccountId",
+        )
+        assertNotReported(
+            rule,
+            "session.CompliantAccountsKt.ACCOUNT_KEY",
+            "session.FixtureAccount.NONE",
+            "session.AccountRules.INSTANCE",
+            "session.AccountSelection.selected",
+        )
+    }
 }
