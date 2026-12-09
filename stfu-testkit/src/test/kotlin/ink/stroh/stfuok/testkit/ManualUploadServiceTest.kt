@@ -20,9 +20,11 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.Instant
@@ -180,6 +182,18 @@ class ManualUploadServiceTest {
         assertEquals(false, scripts.sessions.single().closed)
         assertEquals(listOf("/videos/a.mp4"), added)
         assertEquals(listOf("VIDEO_FOUND /videos/a.mp4"), desktop.shown.map { "${it.event} ${it.videoFile}" })
+    }
+
+    /** C17 test list: an unknown draft refuses the whole confirm, so nothing is queued; a confirmed draft is gone. */
+    @Test
+    fun anUnknownDraftRefusesTheWholeConfirm() {
+        val (a, b) = prepare("/videos/a.mp4", "/videos/b.mp4").drafts
+        service.confirm(caller, listOf(ConfirmDraft(a.id, a.details, a.notifications))).orFail()
+
+        val result = service.confirm(caller, listOf(ConfirmDraft(b.id, b.details, b.notifications), ConfirmDraft(a.id, a.details, a.notifications)))
+
+        assertEquals(ErrorCode.DRAFT_NOT_FOUND, (result as UseCaseResult.Failure).error.code)
+        assertEquals(listOf("/videos/a.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
     }
 
     private fun prepare(vararg files: String): PreparedVideos {

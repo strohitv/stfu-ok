@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
@@ -98,6 +99,7 @@ class ManualUploadService(
     override fun applyTemplate(caller: CallerContext, command: ApplyTemplate): UseCaseResult<List<VideoDraft>> = TODO()
 
     override fun confirm(caller: CallerContext, drafts: List<ConfirmDraft>): UseCaseResult<List<QueueEntryView>> {
+        drafts.firstOrNull { it.draftId !in prepared }?.let { return failure(ErrorCode.DRAFT_NOT_FOUND, it.draftId.value) }
         val queued = drafts.map { draft ->
             val kept = prepared.remove(draft.draftId)!!
             videos.addEvaluated(kept.template, kept.videoFile, draft.details, draft.notifications, kept.moveTarget, kept.session)
