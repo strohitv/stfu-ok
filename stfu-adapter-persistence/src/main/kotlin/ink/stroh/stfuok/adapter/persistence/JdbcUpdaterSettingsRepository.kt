@@ -4,11 +4,14 @@ import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 
 /** [UpdaterSettingsRepository] on the app_setting table, keys "updater.*" (DEC Q77). */
-class JdbcUpdaterSettingsRepository(database: Database) : UpdaterSettingsRepository {
+class JdbcUpdaterSettingsRepository(
+    database: Database,
+    private val log: System.Logger = System.getLogger(JdbcUpdaterSettingsRepository::class.java.name),
+) : UpdaterSettingsRepository {
     private val settings = AppSettings(database)
 
     override fun load(): UpdaterSettings {
-        val values = SettingValues(settings.read(PREFIX))
+        val values = SettingValues(PREFIX, settings.read(PREFIX), log)
         val defaults = UpdaterSettings()
         return UpdaterSettings(
             showReleaseNotes = values.boolean("showReleaseNotes", defaults.showReleaseNotes),
