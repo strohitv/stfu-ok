@@ -10,6 +10,13 @@ interface UpdatePort {
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation>
 
+    /**
+     * Called once per start: the release notes to show, or null. They show at every start while the setting is on
+     * (as in the old app, SC14) and once after an update (DEC Q65); the started version is remembered.
+     */
+    @RequiresPermission(Permission.READ)
+    fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?>
+
     /** Drops an update waiting for the run to end; it is never installed (DEC Q62). */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit>

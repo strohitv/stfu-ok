@@ -61,6 +61,6 @@ sealed interface UpdateStepResult {
 }
 
 /** The release notes of the installed version, as HTML in the UI language (DEC Q19), if there are any. */
-interface InstalledReleaseNotes {
+fun interface InstalledReleaseNotes {
     fun releaseNotes(): String?
 }

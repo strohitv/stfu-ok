@@ -14,6 +14,7 @@ import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.DownloadResult
+import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.Release
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
@@ -34,6 +35,7 @@ class UpdateService(
     private val installer: UpdateInstaller,
     private val events: EventBus,
     private val runs: RunControlPort,
+    private val notes: InstalledReleaseNotes,
     private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
@@ -87,6 +89,12 @@ class UpdateService(
             runs.stop(CallerContext.LOCAL_DESKTOP)
         }
         return handOver(version, file)
+    }
+
+    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?> {
+        val stored = settings.load()
+        settings.save(stored.copy(lastStartedVersion = installed.toString()))
+        return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes })
     }
 
     override fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit> {

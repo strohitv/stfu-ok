@@ -35,7 +35,7 @@ class UpdateServiceTest {
     private val adapters = FakeUpdateAdapters()
     private val events = EventBus(MutableClock())
     private val runs = FakeRunControl(events)
-    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, log)
+    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, { "<h1>0.8.0</h1>" }, log)
 
     private fun offered(tag: String) {
         source.releases += release(tag)
@@ -337,5 +337,14 @@ class UpdateServiceTest {
 
         assertEquals(mapOf("version" to "0.9.0", "code" to "UPDATE_INSTALL_FAILED"), lastEvent(EventType.UPDATE_FAILED)?.data)
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
+    }
+
+    /** analysis/07 2.5, SC14: with the setting on (the default) the notes show at every start; the version is kept. */
+    @Test
+    fun theReleaseNotesShowAtEveryStartWhileTheSettingIsOn() {
+        val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
+
+        assertEquals(List(2) { "<h1>0.8.0</h1>" }, starts)
+        assertEquals("0.8.0", settings.load().lastStartedVersion)
     }
 }
