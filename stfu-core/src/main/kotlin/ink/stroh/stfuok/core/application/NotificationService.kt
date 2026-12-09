@@ -17,7 +17,7 @@ class NotificationService(
     private val log: System.Logger = System.getLogger(NotificationService::class.java.name),
 ) {
     fun notify(event: NotificationEvent, entry: QueueEntry) {
-        val notification = VideoNotification(event, entry.accountId, entry.videoFile, entry.details)
+        val notification = VideoNotification(event, entry.accountId, entry.videoFile, entry.details, entry.error)
         val settings = entry.notifications
         if (event in settings.desktop) safely("Desktop", notification) { desktop.show(notification) }
         if (event in settings.mail && settings.mailReceiver.isNotBlank()) safely("Mail", notification) { mail.send(notification, settings.mailReceiver) }

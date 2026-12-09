@@ -317,6 +317,7 @@ class UploadRoutine(
         val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
         current = null
         attempts -= entry.id
+        notifications.notify(NotificationEvent.UPLOAD_FAILED, failed)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
         next()
     }

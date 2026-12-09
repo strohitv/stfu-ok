@@ -81,6 +81,19 @@ class UploadNotificationsTest {
         assertEquals(listOf(listOf("UPLOAD_STARTED /videos/a.mp4", "UPLOAD_FINISHED /videos/a.mp4")), shownAtCompletion)
     }
 
+    /** analysis/07 1.2, SC15: "failed" with the reason when the job becomes ERROR, before that change may end the run. */
+    @Test
+    fun aFailedJobNotifiesWithItsErrorBeforeTheRunMayEnd() {
+        queued("/videos/a.mp4")
+        val shownAtError = mutableListOf<List<String>>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { if (it.data["state"] == "ERROR") shownAtError += desktop.shown.map { "${it.event} ${it.error}" } }
+        routine.start()
+
+        uploads.finish(StepOutcome.AuthorizationFailed("revoked"))
+
+        assertEquals(listOf(listOf("UPLOAD_STARTED null", "UPLOAD_FAILED AUTHORIZATION_FAILED")), shownAtError)
+    }
+
     private fun shown() = desktop.shown.map { "${it.event} ${it.videoFile}" }
 
     private fun queued(path: String): QueueEntry {
