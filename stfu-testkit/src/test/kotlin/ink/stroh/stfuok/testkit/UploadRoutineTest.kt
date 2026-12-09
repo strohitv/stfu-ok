@@ -625,6 +625,21 @@ class UploadRoutineTest {
         assertEquals(listOf<Long?>(500_000, 500_000, null), uploads.requests.map { it.bandwidthLimit })
     }
 
+    /** DEC Q36: off with 1,000,000 B/s at every start; switching it off keeps the value. */
+    @Test
+    fun theLimitStartsOffAndKeepsItsValueWhenSwitchedOff() {
+        val caller = CallerContext.LOCAL_DESKTOP
+        val initial = routine.bandwidthLimit(caller).orFail()
+
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = false, bytesPerSecond = 250_000)).orFail()
+        queued("/videos/a.mp4")
+        routine.start()
+
+        assertEquals(BandwidthLimit(enabled = false, bytesPerSecond = 1_000_000), initial)
+        assertEquals(BandwidthLimit(enabled = false, bytesPerSecond = 250_000), routine.bandwidthLimit(caller).orFail())
+        assertNull(uploads.requests.single().bandwidthLimit)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 

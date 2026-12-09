@@ -83,7 +83,7 @@ class UploadRoutine(
     /** In memory only, reset at every start like in the old app (DEC Q36). */
     private var limit = BandwidthLimit()
 
-    override fun bandwidthLimit(caller: CallerContext): UseCaseResult<BandwidthLimit> = UseCaseResult.Success(BandwidthLimit())
+    override fun bandwidthLimit(caller: CallerContext): UseCaseResult<BandwidthLimit> = UseCaseResult.Success(limit)
 
     override fun setBandwidthLimit(caller: CallerContext, limit: BandwidthLimit): UseCaseResult<BandwidthLimit> {
         this.limit = limit
