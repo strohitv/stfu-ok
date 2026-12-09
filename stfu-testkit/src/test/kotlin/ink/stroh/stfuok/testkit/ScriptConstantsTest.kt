@@ -23,4 +23,14 @@ class ScriptConstantsTest {
             ScriptConstants.of("/videos/Let's Play/Folge 12.mp4", "LP", PathRules.LINUX),
         )
     }
+
+    /** analysis/06 1.3: the Windows example of the old app; a name without extension has an empty fileext. */
+    @Test
+    fun windowsPathsAndNamesWithoutExtensionAreSplitToo() {
+        val windows = ScriptConstants.of("C:\\video\\test.mp4", "LP", PathRules.WINDOWS)
+        val plain = ScriptConstants.of("/videos/clip", "", PathRules.LINUX)
+
+        assertEquals(listOf("test", ".mp4", "C:\\video", "video"), listOf("filename", "fileext", "folder", "foldername").map { windows[it] })
+        assertEquals(listOf("clip", "", "clip"), listOf("filename", "fileext", "filenameext").map { plain[it] })
+    }
 }
