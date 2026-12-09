@@ -36,4 +36,14 @@ class UpdateServiceTest {
 
         assertEquals(false to "https://example.org/releases/v0.9.0", offer.installable to offer.link)
     }
+
+
+    /** DEC Q61: drafts are skipped; a tag that is no version is skipped and logged. */
+    @Test
+    fun draftsAndTagsThatAreNoVersionAreSkipped() {
+        source.releases += listOf(release("v1.0.0", draft = true), release("nightly"), release("v0.8.1"))
+
+        assertEquals("0.8.1", service.check(caller).orFail()?.version)
+        assertEquals(listOf("INFO Release tag nightly is no version, skipped"), log.entries.filter { "nightly" in it })
+    }
 }

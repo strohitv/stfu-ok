@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.Release
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
@@ -17,10 +18,15 @@ class UpdateService(
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
 
+    private fun versionOf(release: Release): Version? = Version.parse(release.tag).also {
+        if (it == null) log.log(System.Logger.Level.INFO, "Release tag {0} is no version, skipped", release.tag)
+    }
+
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
         val listing = source.releases() as ReleaseListing.Listed
         val newest = listing.releases
-            .mapNotNull { release -> Version.parse(release.tag)?.let { it to release } }
+            .filterNot { it.draft }
+            .mapNotNull { release -> versionOf(release)?.let { it to release } }
             .filter { (version, _) -> version > installed }
             .maxByOrNull { (version, _) -> version }
             ?: return UseCaseResult.Success(null)
