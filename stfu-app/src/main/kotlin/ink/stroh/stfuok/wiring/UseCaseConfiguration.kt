@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.application.PlaylistService
 import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.RunControlService
@@ -21,6 +22,7 @@ import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
@@ -30,6 +32,8 @@ import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
+import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
+import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -61,6 +65,10 @@ class UseCaseConfiguration {
     @Bean
     @Primary
     fun eventPort(eventBus: EventBus): EventPort = PermissionEnforcement.protect(EventPort::class.java, eventBus)
+
+    @Bean
+    fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =
+        PermissionEnforcement.protect(PlaylistPort::class.java, PlaylistService(source, repository))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =

@@ -338,6 +338,24 @@
   archive with its template gets the template's current settings. Per-video
   editing comes with the queue UI.
 
+## Answers after C15 was blocked
+- Q50 (b) The channel's playlists (id, title, publishedAt) are cached per
+  account and replaced as a whole only by a successful refresh; a failed
+  refresh (quota, authorization, other) keeps the old list and returns an
+  error code. Outbound: a "list playlists" port for the YouTube adapter and
+  an account-scoped repository. Inbound: playlists of an account (READ, in
+  YouTube's order) and refresh (CHANGE_CONFIGURATION). Refreshed at start
+  for every account, on demand, and right after a sign-in (new).
+- Q51 (a) Changing the playlist of a queued video whose playlist step ran
+  adds it to the new playlist; it stays in the old one, and the same
+  playlist twice gives a duplicate entry, as in the old app.
+- Q52 (a) Playlist service: core only, no adapter, UI or wiring. The
+  outbound port of analysis/07 3.5 without account linking; a settings
+  value (enabled = false, host, port, user) stored and edited later, the
+  password going to the credential store; the template keeps its service
+  fields; the step stays always skipped, pinned by a test. The README notes
+  that the old authorization handover needs a redesign.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

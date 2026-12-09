@@ -469,6 +469,28 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   end the run and close the program. Real adapters come with E7/E8; the
   test context uses fakes.
 
+## Playlists
+
+- `PlaylistPort` (DEC Q50): the cached playlists of an account (`Playlist`:
+  id, title, publishedAt; READ, in YouTube's order) and a refresh
+  (CHANGE_CONFIGURATION) through the outbound `PlaylistSourcePort`
+  (YouTube adapter later). Only a successful refresh replaces the cached
+  list (`PlaylistRepository`, account-scoped, in memory until the database
+  adapters); a failure keeps it, is logged and returns
+  YOUTUBE_QUOTA_EXCEEDED, ACCOUNT_AUTHORIZATION_REQUIRED or
+  PLAYLISTS_NOT_LOADED. The refresh at start for every account and right
+  after a sign-in is wired when accounts and sign-in exist.
+- The PLAYLIST step runs after the details step and is skipped without a
+  playlist id or with an empty one. A playlist changed while the video is
+  queued adds it to the new playlist; it stays in the old one (DEC Q51).
+- Playlist service (ADD 6, DEC Q52): design only. The outbound
+  `PlaylistScheduleService` port, `PlaylistServiceSettings` (off by
+  default; the password will go to the credential store) and the
+  template's service fields exist; there is no adapter, UI or wiring, and
+  the PLAYLIST_SERVICE step is always skipped. The old app linked a channel
+  by sending the app's OAuth client secret to the service; that handover
+  needs a redesign in which the service authorizes itself.
+
 ## Run control
 
 - `RunControlPort` (start, stop, finish-then-stop, cancel end action:
