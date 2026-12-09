@@ -107,9 +107,9 @@ class FakeOutboundAdapters {
     @Bean
     fun seededData(accounts: AccountRepository, templates: TemplateRepository): SeededData {
         listOf(TestAccounts.A, TestAccounts.B, Account(FOLLOWED_ACCOUNT)).forEach(accounts::save)
-        listOf(TEMPLATE_OF_A, Template(TemplateId(2), TestAccounts.B.id), Template(TemplateId(3), FOLLOWED_ACCOUNT)).forEach {
-            check(templates.add(it).id == it.id) { "template ${it.id} got another id" }
-        }
+        listOf(TEMPLATE_OF_A, Template(TemplateId(2), TestAccounts.B.id), Template(TemplateId(3), FOLLOWED_ACCOUNT))
+            .filter { templates.find(it.id) == null } // already there when a test restarts on the same file
+            .forEach { check(templates.add(it).id == it.id) { "template ${it.id} got another id" } }
         return SeededData
     }
 
