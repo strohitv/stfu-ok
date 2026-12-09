@@ -149,7 +149,8 @@ class UploadRoutine(
     /** A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). */
     private fun succeeded(entry: QueueEntry, step: UploadStep, sent: VideoDetails, videoId: String?): QueueEntry {
         val done = if (step in sent.stepsAffectedBy(entry.details)) entry.doneSteps else entry.doneSteps + step
-        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId))!!
+        val resumeData = if (step == UploadStep.VIDEO) null else entry.resumeData
+        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId, resumeData = resumeData))!!
     }
 
     /** Runs the next step the job needs after [done], or completes the job. */

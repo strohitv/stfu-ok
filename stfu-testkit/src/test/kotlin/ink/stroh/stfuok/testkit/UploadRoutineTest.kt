@@ -446,6 +446,18 @@ class UploadRoutineTest {
         assertFalse("session-1" in received.toString())
     }
 
+    /** analysis/04, DEC Q34h: a finished video upload leaves no handle that could be resumed again. */
+    @Test
+    fun aFinishedVideoStepClearsTheResumeData() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertNull(queue.find(a.id)!!.resumeData)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
