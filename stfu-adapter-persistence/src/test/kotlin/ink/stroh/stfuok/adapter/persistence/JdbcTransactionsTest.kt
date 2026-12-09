@@ -46,4 +46,18 @@ class JdbcTransactionsTest {
         assertEquals(1, changedInside)
         assertEquals(queued to 0, queue.find(queued.id) to archived())
     }
+
+
+    /** A transaction inside another joins it: the inner changes go when the outer one fails. */
+    @Test
+    fun aNestedTransactionJoinsTheOuterOne() {
+        val failure = assertFails {
+            transactions.inTransaction {
+                transactions.inTransaction { archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/a.mp4", null, Instant.EPOCH)) }
+                error("crash after the inner transaction")
+            }
+        }
+
+        assertEquals("crash after the inner transaction" to 0, failure.message to archived())
+    }
 }
