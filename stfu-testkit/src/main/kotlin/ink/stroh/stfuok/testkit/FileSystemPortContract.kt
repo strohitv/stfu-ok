@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
+import ink.stroh.stfuok.core.port.outbound.FileChange
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -68,5 +69,17 @@ abstract class FileSystemPortContract {
         )
 
         assertEquals(listOf(true, false), listOf(fs.canOpenForWriting("$root/videos/done.mp4"), fs.canOpenForWriting("$root/videos/busy.mp4")))
+    }
+
+    /** DEC Q46: the file is at the target with its size and gone from the source. */
+    @Test
+    fun aMovedFileIsAtTheTargetAndNoLongerAtTheSource() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos", "done"), files = mapOf("videos/clip.mp4" to 42)))
+
+        val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
+
+        assertEquals(FileChange.Done, change)
+        assertEquals(42L, fs.stat("$root/done/clip.mp4")?.size)
+        assertNull(fs.stat("$root/videos/clip.mp4"))
     }
 }
