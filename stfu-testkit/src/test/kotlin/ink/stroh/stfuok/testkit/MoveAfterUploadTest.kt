@@ -80,5 +80,4 @@ class MoveAfterUploadTest {
         assertEquals(listOf("WARNING Move after upload of /videos/clip.mp4 to /done failed: no permission"), log.entries)
         assertEquals(true, fs.stat("/videos/clip.mp4") != null)
     }
-
 }
