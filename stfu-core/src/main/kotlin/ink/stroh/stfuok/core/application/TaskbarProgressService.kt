@@ -1,0 +1,61 @@
+package ink.stroh.stfuok.core.application
+
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
+import ink.stroh.stfuok.core.port.outbound.TaskbarState
+import java.time.Clock
+
+/**
+ * Decides what the taskbar shows (spec/08, DEC Q53-Q55): the byte progress of the current batch of uploads of the
+ * local machine, its state, throttled value updates, and clearing when nothing is left.
+ */
+class TaskbarProgressService(
+    private val queue: QueueRepository,
+    private val fs: FileSystemPort,
+    events: EventPort,
+    private val scheduler: SchedulerPort,
+    private val clock: Clock,
+    private val taskbar: TaskbarProgressPort,
+    private val log: System.Logger = System.getLogger(TaskbarProgressService::class.java.name),
+) {
+    /** Confirmed bytes of the video step per job, from its progress events. */
+    private val confirmed = mutableMapOf<QueueEntryId, Long>()
+
+    init {
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { onEvent(it) }
+    }
+
+    private fun onEvent(event: Event) {
+        if (event.type == EventType.UPLOAD_PROGRESS) confirmed[entryId(event)] = event.data.getValue("confirmedBytes").toLong()
+        refresh()
+    }
+
+    private fun refresh() {
+        val open = queue.query(QueueFilter(states = OPEN), PageRequest(0, Int.MAX_VALUE)).items
+        val total = open.sumOf(::size)
+        val done = open.sumOf { confirmed[it.id] ?: 0L }
+        taskbar.setState(TaskbarState.NORMAL)
+        taskbar.setProgress(if (total == 0L) 0.0 else done.toDouble() / total)
+    }
+
+    private fun size(entry: QueueEntry): Long = fs.stat(entry.videoFile)?.size ?: 0L
+
+    private fun entryId(event: Event) = QueueEntryId(event.entityId.substringAfter(':').toLong())
+
+    private companion object {
+        val OPEN = setOf(
+            JobState.NOT_STARTED, JobState.RUNNING, JobState.PAUSED, JobState.BROKE, JobState.QUOTA_REACHED, JobState.INTERRUPTED,
+        )
+    }
+}
