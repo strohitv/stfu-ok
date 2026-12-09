@@ -111,6 +111,32 @@ class PublishSchedulingTest {
         assertEquals(listOf("2026-12-14T16:45:00Z"), publishTimes())
     }
 
+    /** SC8: the chosen start slot of the run is used (the old app never applied it). */
+    @Test
+    fun theChosenStartSlotIsUsed() {
+        videos("/videos/a.mp4")
+        val options = StartOptions(startIndex = 1)
+
+        service().start(AutoUploaderRun(listOf(directory(1, "/videos")), startOptions = mapOf(WatchPathId(1) to options)))
+
+        assertEquals(listOf("2026-12-09T17:00:00Z"), publishTimes())
+    }
+
+    /** SC8, DEC Q42e: the global values apply to the directories the user did not set, not to the others. */
+    @Test
+    fun theGlobalValuesApplyToDirectoriesWithoutOwnOptions() {
+        videos("/own/a.mp4", "/global/b.mp4")
+        val run = AutoUploaderRun(
+            listOf(directory(1, "/own"), directory(2, "/global")),
+            startOptions = mapOf(WatchPathId(1) to StartOptions()),
+            defaultStartOptions = StartOptions(startDate = LocalDateTime.parse("2026-12-08T10:00")),
+        )
+
+        service().start(run)
+
+        assertEquals(listOf("2026-12-07T17:00:00Z", "2026-12-09T17:00:00Z"), publishTimes())
+    }
+
     private fun videos(vararg paths: String) {
         paths.forEach { fs.directory(it.substringBeforeLast('/')); fs.file(it) }
     }
