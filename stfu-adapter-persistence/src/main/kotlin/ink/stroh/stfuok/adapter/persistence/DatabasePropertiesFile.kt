@@ -15,6 +15,7 @@ import java.util.Properties
 class DatabasePropertiesFile : EnvironmentPostProcessor {
     override fun postProcessEnvironment(environment: ConfigurableEnvironment, application: SpringApplication) {
         val file = databaseFile(environment).toAbsolutePath().resolveSibling(FILE_NAME)
+        if (!Files.isRegularFile(file)) return
         val properties = Properties().apply { Files.newBufferedReader(file).use(::load) }
         environment.propertySources.addLast(PropertiesPropertySource("$FILE_NAME [$file]", properties))
     }

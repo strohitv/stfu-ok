@@ -38,4 +38,15 @@ class DatabasePropertiesFileTest {
             listOf(environment.getProperty("stfu.database.vendor"), environment.getProperty("stfu.database.postgresql.host")),
         )
     }
+
+    /** The file is optional: without it SQLite stays the default. */
+    @Test
+    fun withoutTheFileNothingIsAdded() {
+        val environment = environment()
+        val before = environment.propertySources.map { it.name }
+
+        DatabasePropertiesFile().postProcessEnvironment(environment, SpringApplication())
+
+        assertEquals(before, environment.propertySources.map { it.name })
+    }
 }
