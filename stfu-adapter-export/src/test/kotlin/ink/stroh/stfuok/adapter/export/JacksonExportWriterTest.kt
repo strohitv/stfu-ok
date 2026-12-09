@@ -39,6 +39,7 @@ import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /** DEC Q81: the export file, UTF-8, pretty-printed, camelCase keys in a fixed order, ISO times, enums by name. */
 class JacksonExportWriterTest {
@@ -146,6 +147,16 @@ class JacksonExportWriterTest {
         assertFailsWith<IOException> { writer.write(target.toString(), DataExport(1, Instant.EPOCH, "1.2.3", emptyList(), settings)) }
 
         assertEquals("old export" to listOf("export.json"), Files.readString(target) to Files.list(directory).use { it.map { f -> f.fileName.toString() }.toList() })
+    }
+
+    @Test
+    fun anOldExportFileIsReplacedAndNoTempFileStays() {
+        Files.writeString(target, "old export")
+
+        written(DataExport(1, Instant.EPOCH, "1.2.3", emptyList(), settings))
+
+        assertEquals(listOf("export.json"), Files.list(directory).use { it.map { f -> f.fileName.toString() }.toList() })
+        assertTrue(Files.readString(target).startsWith("{"))
     }
 
     private fun golden(name: String): String = requireNotNull(javaClass.getResource("/$name")).readText()
