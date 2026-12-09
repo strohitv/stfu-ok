@@ -1,0 +1,207 @@
+package ink.stroh.stfuok.core.application
+
+import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.EndAction
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.RunState
+import ink.stroh.stfuok.core.domain.RunStatus
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.RunControlPort
+import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
+import ink.stroh.stfuok.core.port.inbound.StartQueue
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.EndActionPort
+import ink.stroh.stfuok.core.port.outbound.EndActionResult
+import ink.stroh.stfuok.core.port.outbound.ProcessInfo
+import ink.stroh.stfuok.core.port.outbound.ProcessWatch
+import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ScheduledTask
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.Subscription
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import java.time.Clock
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+
+/** Run control (ADD 8, analysis/05 1.1, 3.1, 3.2, DEC Q47): start, stop, finish-then-stop, end actions. */
+class RunControlService(
+    private val autoUploader: AutoUploaderService,
+    private val routine: UploadRoutine,
+    private val watchPaths: WatchPathRepository,
+    private val events: EventBus,
+    private val queue: QueueRepository,
+    private val endActions: EndActionPort,
+    private val scheduler: SchedulerPort,
+    private val clock: Clock,
+    private val processes: ProcessWatcherPort,
+    private val templates: TemplateRepository,
+    private val log: System.Logger = System.getLogger(RunControlService::class.java.name),
+) : RunControlPort {
+    private var status = RunStatus(RunState.STOPPED)
+
+    private var pendingShutdown: ScheduledTask? = null
+
+    /** The chosen programs that still run (analysis/05 3.2). */
+    private val programWatches = mutableMapOf<Long, Subscription>()
+
+    /** While the initial scan runs, the run cannot end (analysis/05 3.1). */
+    private var starting = false
+
+    init {
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { if (it.mayEndTheRun()) checkEnd() }
+    }
+
+    override fun startAutoUploader(caller: CallerContext, command: StartAutoUploader): UseCaseResult<RunStatus> {
+        val directories = watchPaths.findAll()
+        if (directories.none { !it.inactive && it.id !in command.ignoredThisTime }) return failure(ErrorCode.NO_ACTIVE_DIRECTORY)
+        change(RunStatus(RunState.AUTO_UPLOADER, command.endAction))
+        waitFor(command.programs)
+        starting = true
+        try {
+            autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
+            routine.start()
+        } finally {
+            starting = false
+        }
+        checkEnd()
+        return UseCaseResult.Success(status)
+    }
+
+    override fun startQueue(caller: CallerContext, command: StartQueue): UseCaseResult<RunStatus> {
+        change(RunStatus(RunState.QUEUE_ONLY, command.endAction))
+        waitFor(command.programs)
+        routine.start()
+        checkEnd()
+        return UseCaseResult.Success(status)
+    }
+
+    override fun stop(caller: CallerContext): UseCaseResult<RunStatus> {
+        stopEverything()
+        return UseCaseResult.Success(status)
+    }
+
+    /** By process id (DEC Q14): a program that has ended already counts as ended; each end checks the run again. */
+    private fun waitFor(programs: Set<Long>) {
+        for (pid in programs) {
+            val watch = processes.watch(pid) {
+                programWatches.remove(pid)
+                checkEnd()
+            }
+            if (watch is ProcessWatch.Watching) programWatches[pid] = watch.subscription
+        }
+    }
+
+    /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
+    private fun stopEverything() {
+        val watching = status.state == RunState.AUTO_UPLOADER
+        change(RunStatus(RunState.STOPPED))
+        stopWatching(watching)
+        routine.stop()
+    }
+
+    /** No more programs are waited for; the AutoUploader, if it watched, stops. */
+    private fun stopWatching(autoUploaderWatches: Boolean) {
+        programWatches.values.forEach { it.cancel() }
+        programWatches.clear()
+        if (autoUploaderWatches) autoUploader.stop()
+    }
+
+    /** SC18: the run ends by itself when no job waits or runs; then its end action runs (analysis/05 3.1). */
+    private fun checkEnd() {
+        if (starting || status.state !in RUNNING || status.endAction == EndAction.NOTHING || programWatches.isNotEmpty()) return
+        if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
+        val action = status.endAction
+        stopEverything()
+        if (action == EndAction.SHUT_DOWN) announceShutdown() else perform(action)
+    }
+
+    /** A failure is logged; the run has ended anyway (ADD 8). */
+    private fun perform(action: EndAction) {
+        val result = endActions.perform(action)
+        if (result is EndActionResult.Failed) log.log(System.Logger.Level.WARNING, "End action {0} failed: {1}", action, result.reason)
+    }
+
+    /** DEC Q47b: like the old "shutdown -s -t 60", but the wait is the app's, announced and cancellable. */
+    private fun announceShutdown() {
+        val dueAt = clock.instant().plus(SHUTDOWN_DELAY)
+        change(RunStatus(RunState.STOPPED, EndAction.SHUT_DOWN, dueAt))
+        events.publish(EventType.END_ACTION_PENDING, "run", null, mapOf("endAction" to EndAction.SHUT_DOWN.name, "dueAt" to dueAt.toString()))
+        pendingShutdown = scheduler.schedule(SHUTDOWN_DELAY) {
+            pendingShutdown = null
+            change(RunStatus(RunState.STOPPED))
+            perform(EndAction.SHUT_DOWN)
+        }
+    }
+
+    /** A skipped job that has not started does not hold the end (DEC Q47c). */
+    private fun QueueEntry.holdsTheEnd() = !(skipped && state in WAITING)
+
+    /**
+     * Queue changes may end the run, except those of a job that has just succeeded: it is archived first and
+     * ends the run only with its completed event, after its post-upload actions (DEC Q45).
+     */
+    private fun Event.mayEndTheRun() = type == EventType.QUEUE_ENTRY_COMPLETED ||
+        (type in QUEUE_CHANGES && data["state"] != JobState.SUCCESSFUL.name)
+
+    override fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus> {
+        if (status.state !in RUNNING) return UseCaseResult.Success(status)
+        val watching = status.state == RunState.AUTO_UPLOADER
+        change(RunStatus(RunState.FINISHING))
+        stopWatching(watching)
+        routine.finishThenStop { change(RunStatus(RunState.STOPPED)) }
+        return UseCaseResult.Success(status)
+    }
+
+    override fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus> {
+        pendingShutdown?.let {
+            it.cancel()
+            pendingShutdown = null
+            change(RunStatus(RunState.STOPPED))
+        }
+        return UseCaseResult.Success(status)
+    }
+
+    override fun programs(caller: CallerContext): UseCaseResult<List<ProcessInfo>> =
+        UseCaseResult.Success(processes.list().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }))
+
+    override fun startTimes(caller: CallerContext): UseCaseResult<List<DirectoryStartTimes>> {
+        val now = LocalDateTime.now(clock)
+        val nextFullHour = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        return UseCaseResult.Success(
+            watchPaths.findAll().filter { !it.inactive }.mapNotNull { directory ->
+                val template = templates.find(directory.templateId) ?: return@mapNotNull null
+                val prefilled = template.nextUploadSuggestion?.takeIf { it.isAfter(now) } ?: nextFullHour
+                DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, prefilled)
+            },
+        )
+    }
+
+    override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
+
+    private companion object {
+        val SHUTDOWN_DELAY: Duration = Duration.ofSeconds(60)
+        val RUNNING = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
+        val QUEUE_CHANGES = setOf(EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED, EventType.QUEUE_ENTRY_REMOVED)
+
+        val WAITING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)
+
+        /** Jobs that wait or run (SC18); errors, cancelled and paused jobs do not hold the end (DEC Q47c). */
+        val HOLDING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED, JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+    }
+
+    private fun change(new: RunStatus) {
+        status = new
+        val data = mapOf("state" to new.state.name, "endAction" to new.endAction.name)
+        events.publish(EventType.RUN_STATE_CHANGED, "run", null, data)
+    }
+}

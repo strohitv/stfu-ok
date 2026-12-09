@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.application.RunControlService
 import ink.stroh.stfuok.core.application.ScriptSessions
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
@@ -20,10 +21,13 @@ import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
+import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
@@ -92,7 +96,7 @@ class UseCaseConfiguration {
     fun archivePort(archiveService: ArchiveService): ArchivePort = PermissionEnforcement.protect(ArchivePort::class.java, archiveService)
 
     @Bean
-    fun autoUploaderPort(
+    fun autoUploaderService(
         fs: FileSystemPort,
         queue: QueueRepository,
         archive: ArchiveRepository,
@@ -105,9 +109,30 @@ class UseCaseConfiguration {
         clock: Clock,
         changes: DirectoryChangeSource,
         videoQueuing: VideoQueuing,
-    ): AutoUploaderPort = PermissionEnforcement.protect(
-        AutoUploaderPort::class.java,
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing),
+    ): AutoUploaderService =
+        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing)
+
+    /** Primary, because the unprotected AutoUploader service is an AutoUploaderPort too; run control uses that one. */
+    @Bean
+    @Primary
+    fun autoUploaderPort(autoUploaderService: AutoUploaderService): AutoUploaderPort =
+        PermissionEnforcement.protect(AutoUploaderPort::class.java, autoUploaderService)
+
+    @Bean
+    fun runControlPort(
+        autoUploaderService: AutoUploaderService,
+        uploadRoutine: UploadRoutine,
+        watchPaths: WatchPathRepository,
+        events: EventBus,
+        queue: QueueRepository,
+        endActions: EndActionPort,
+        scheduler: SchedulerPort,
+        clock: Clock,
+        processes: ProcessWatcherPort,
+        templates: TemplateRepository,
+    ): RunControlPort = PermissionEnforcement.protect(
+        RunControlPort::class.java,
+        RunControlService(autoUploaderService, uploadRoutine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates),
     )
 
     /** For the random delay after the quota reset (analysis/04 3.2). */

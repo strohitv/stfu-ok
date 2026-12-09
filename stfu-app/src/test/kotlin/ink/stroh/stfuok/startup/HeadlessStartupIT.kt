@@ -3,6 +3,7 @@ package ink.stroh.stfuok.startup
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
@@ -19,11 +20,15 @@ import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
+import ink.stroh.stfuok.core.port.inbound.RunControlPort
+import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
@@ -82,6 +87,12 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var bandwidthLimits: ObjectProvider<BandwidthLimitPort>
 
+    @Autowired
+    lateinit var runControls: ObjectProvider<RunControlPort>
+
+    @Autowired
+    lateinit var processWatchers: ObjectProvider<ProcessWatcherPort>
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -121,6 +132,19 @@ class HeadlessStartupIT {
         val archived = port.markAllAsUploaded(caller, MarkAllAsUploaded(directory.id)).orFail()
 
         assertEquals(listOf("/marked/old.mp4"), archived.map { it.videoFile })
+    }
+
+    @Test
+    fun runControlCanBeUsedInTheContext() {
+        val port = assertNotNull(runControls.ifAvailable, "no RunControlPort in the application context")
+        (processWatchers.getObject() as FakeProcessWatcher).start(5, "obs")
+
+        val programs = port.programs(caller).orFail()
+        val started = port.startQueue(caller, StartQueue()).orFail()
+        val stopped = port.stop(caller).orFail()
+
+        assertEquals(listOf("obs"), programs.map { it.name })
+        assertEquals(listOf(RunState.QUEUE_ONLY, RunState.STOPPED), listOf(started.state, stopped.state))
     }
 
     @Test

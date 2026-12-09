@@ -61,6 +61,16 @@ abstract class WatchPathRepositoryContract {
         assertNull(repository.find(WatchPathId(99)))
     }
 
+    /** DEC Q47k: all accounts, in insertion order. */
+    @Test
+    fun allEntriesOfAllAccountsAreFoundInInsertionOrder() {
+        val repository = createRepository()
+        repository.add(path(accountB, "/videos/b"))
+        repository.add(path(accountA, "/videos/a"))
+
+        assertEquals(listOf("/videos/b", "/videos/a"), repository.findAll().map { it.directory })
+    }
+
     private fun path(accountId: AccountId, directory: String) =
         WatchPath.newWithDefaults(accountId, directory, TemplateId(1))
 }

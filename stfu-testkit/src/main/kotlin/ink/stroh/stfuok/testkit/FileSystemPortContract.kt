@@ -1,7 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
-import ink.stroh.stfuok.core.port.outbound.FileChange
+import ink.stroh.stfuok.core.port.outbound.FileOperation
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -78,7 +78,7 @@ abstract class FileSystemPortContract {
 
         val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
 
-        assertEquals(FileChange.Done, change)
+        assertEquals(FileOperation.Done, change)
         assertEquals(42L, fs.stat("$root/done/clip.mp4")?.size)
         assertNull(fs.stat("$root/videos/clip.mp4"))
     }
@@ -90,7 +90,7 @@ abstract class FileSystemPortContract {
 
         val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
 
-        assertTrue(change is FileChange.Failed)
+        assertTrue(change is FileOperation.Failed)
         assertEquals(listOf(42L, 7L), listOf(fs.stat("$root/videos/clip.mp4")?.size, fs.stat("$root/done/clip.mp4")?.size))
     }
 
@@ -101,7 +101,7 @@ abstract class FileSystemPortContract {
 
         val changes = listOf(fs.createDirectory("$root/archive/2026"), fs.createDirectory("$root/done"))
 
-        assertEquals(listOf<FileChange>(FileChange.Done, FileChange.Done), changes)
+        assertEquals(listOf<FileOperation>(FileOperation.Done, FileOperation.Done), changes)
         assertEquals(listOf(true, true), listOf(fs.stat("$root/archive")?.isDirectory, fs.stat("$root/archive/2026")?.isDirectory))
     }
 
@@ -112,7 +112,7 @@ abstract class FileSystemPortContract {
 
         val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
 
-        assertTrue(change is FileChange.Failed)
+        assertTrue(change is FileOperation.Failed)
         assertEquals(42L, fs.stat("$root/videos/clip.mp4")?.size)
     }
 }

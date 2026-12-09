@@ -101,6 +101,15 @@ class UploadRoutine(
     /** The limit for [step]: the old app throttled the video and thumbnail streams only (analysis/04 1.6). */
     private fun limitFor(step: UploadStep): Long? = activeLimit()?.takeIf { step in THROTTLED }
 
+    /** Runs once the slot is free after [finishThenStop], when the routine has stopped (DEC Q47e). */
+    private var whenFinished: (() -> Unit)? = null
+
+    /** Lets the job in the slot finish, then stops and runs [then]; at once when the slot is free (DEC Q47e). */
+    fun finishThenStop(then: () -> Unit) {
+        whenFinished = then
+        next()
+    }
+
     /** Whether the jobs a crash or quit left busy were already made resumable (DEC Q34e). */
     private var recovered = false
 
@@ -126,6 +135,7 @@ class UploadRoutine(
      */
     fun stop() {
         started = false
+        whenFinished = null
         runningStep?.cancel()
         runningStep = null
         waits.values.forEach { it.cancel() }
@@ -137,6 +147,11 @@ class UploadRoutine(
 
     /** Starts the first candidate if the routine runs and the slot is free. */
     private fun next() {
+        if (current == null) whenFinished?.let { then ->
+            stop()
+            then()
+            return
+        }
         if (!started || current != null) return
         val entry = candidates().firstOrNull() ?: return
         current = entry.id

@@ -446,6 +446,33 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s.
 - The production context has no `UploadPort` yet (YouTube adapter, E4).
 
+## Run control
+
+- `RunControlPort` (start, stop, finish-then-stop, cancel end action:
+  CONTROL_QUEUE; programs, start times, status: READ) is served by
+  `RunControlService` (ADD 8, analysis/05 1.1, 3.1-3.3, DEC Q47).
+- Start the queue only, or the AutoUploader over the active directories of
+  every account (minus "not this time"; NO_ACTIVE_DIRECTORY without one)
+  with the start-times choices of C11. Stop interrupts the running and
+  waiting jobs and runs no end action. Finish-then-stop stops the watching
+  at once, lets the job in the slot finish (with its post-upload actions)
+  and then stops; no end action (Q47e).
+- End (SC18, one rule for both kinds of run): after the initial scan, when
+  no job waits or runs (NOT_STARTED and INTERRUPTED unless skipped,
+  RUNNING, BROKE, QUOTA_REACHED) and the chosen programs have ended. Failed,
+  cancelled and paused jobs do not hold it (Q47c). A succeeded job ends
+  the run only with its QUEUE_ENTRY_COMPLETED event. The end action is per
+  run, default nothing (Q47d): close the program at once, or shut down
+  after 60 s announced by END_ACTION_PENDING and cancellable (Q47b). A
+  failure of `EndActionPort` is logged.
+- Wait for programs: `ProcessWatcherPort` by process id (Q14); the list is
+  sorted by name; a program that has ended counts as ended, a restarted one
+  has a new id. `RUN_STATE_CHANGED` follows every state change.
+- Start times (Q47g): per active directory whether its template schedules,
+  its slots, and the prefilled start (future suggestion, else the next full
+  hour). Real OS adapters for end actions and processes come later; the
+  test context uses fakes.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
