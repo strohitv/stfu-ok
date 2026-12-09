@@ -399,6 +399,18 @@ class UploadRoutineTest {
         assertNull(queue.find(entry.id))
     }
 
+    /** analysis/04 1.7: the old app ran only the edited step of an unstarted job; now the edit changes only its data. */
+    @Test
+    fun anEditOfAJobThatHasNotStartedChangesOnlyItsData() {
+        val entry = queued("/videos/a.mp4")
+
+        edit(entry.id) { it.copy(title = "New") }
+        routine.start()
+
+        assertEquals(listOf("VIDEO /videos/a.mp4 account-a"), requests())
+        assertEquals("New", uploads.requests.single().details.title)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
