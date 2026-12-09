@@ -397,7 +397,7 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - Bandwidth limit (ADD 5, Q35-Q38): `BandwidthLimitPort` (read: READ,
   set: CHANGE_CONFIGURATION) holds `BandwidthLimit(enabled, bytesPerSecond)`,
   off with 1,000,000 B/s at every start, in memory only like the old app.
-  A limit of zero or less is refused (`INVALID_BANDWIDTH_LIMIT`). The one
+  A limit below 1 B/s is set as 1 (DEC Q41). The one
   global limit goes as bytes per second (null = none) in `StepRequest` to
   video and thumbnail steps; a change reaches the running upload at once
   through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s.

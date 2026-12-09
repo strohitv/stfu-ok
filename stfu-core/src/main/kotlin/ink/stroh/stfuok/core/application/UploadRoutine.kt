@@ -15,7 +15,6 @@ import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
-import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -86,11 +85,11 @@ class UploadRoutine(
 
     override fun bandwidthLimit(caller: CallerContext): UseCaseResult<BandwidthLimit> = UseCaseResult.Success(limit)
 
+    /** A limit below 1 byte per second is set as 1 (DEC Q41). */
     override fun setBandwidthLimit(caller: CallerContext, limit: BandwidthLimit): UseCaseResult<BandwidthLimit> {
-        if (limit.bytesPerSecond <= 0) return failure(ErrorCode.INVALID_BANDWIDTH_LIMIT, limit.bytesPerSecond)
-        this.limit = limit
+        this.limit = limit.copy(bytesPerSecond = limit.bytesPerSecond.coerceAtLeast(1))
         throttledStep?.takeIf { it === runningStep }?.changeBandwidthLimit(activeLimit())
-        return UseCaseResult.Success(limit)
+        return UseCaseResult.Success(this.limit)
     }
 
     /** The running step if it uploads a file, so a new limit reaches it at once (DEC Q38). */

@@ -29,7 +29,6 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     INVALID_PAGE(ResultCategory.INVALID_INPUT, "error.invalidPage"),
     ARCHIVE_ENTRY_NOT_FOUND(ResultCategory.NOT_FOUND, "error.archiveEntryNotFound"),
     WATCH_PATH_NOT_FOUND(ResultCategory.NOT_FOUND, "error.watchPathNotFound"),
-    INVALID_BANDWIDTH_LIMIT(ResultCategory.INVALID_INPUT, "error.invalidBandwidthLimit"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

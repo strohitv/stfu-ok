@@ -181,6 +181,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C10 | Read: DEC Q40, analysis/05 (template selection)
   - [x] a manually archived video moved back gets its template by path and is queued with its details; a templated one gets none again
 
+- [x] **C9b Bandwidth limit minimum** (DEC Q41)
+  Depends: C9 | Read: DEC Q41
+  - [x] a limit below 1 byte per second is set as 1 instead of being refused
+
 - [ ] **C11 Publish scheduling**
   Depends: C4 | Read: ADD section 2, analysis/06 | Gate: test list
   - [ ] calculator with injected clock and explicit time zone, characterization tests from the examples of A6
