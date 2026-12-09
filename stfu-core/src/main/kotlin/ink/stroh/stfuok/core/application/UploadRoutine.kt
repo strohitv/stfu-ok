@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -12,8 +13,11 @@ import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.RunningStep
@@ -45,7 +49,7 @@ class UploadRoutine(
     private val events: EventBus,
     private val archive: ArchiveService,
     private val retry: UploadRetry = UploadRetry(),
-) {
+) : BandwidthLimitPort {
     /** Whether the routine runs (C13 adds full run control). */
     private var started = false
 
@@ -76,6 +80,26 @@ class UploadRoutine(
 
     /** The pending retry or quota wait of each job (analysis/04 1.5). */
     private val waits = mutableMapOf<QueueEntryId, ScheduledTask>()
+
+    /** In memory only, reset at every start like in the old app (DEC Q36). */
+    private var limit = BandwidthLimit()
+
+    override fun bandwidthLimit(caller: CallerContext): UseCaseResult<BandwidthLimit> = UseCaseResult.Success(limit)
+
+    override fun setBandwidthLimit(caller: CallerContext, limit: BandwidthLimit): UseCaseResult<BandwidthLimit> {
+        if (limit.bytesPerSecond <= 0) return failure(ErrorCode.INVALID_BANDWIDTH_LIMIT, limit.bytesPerSecond)
+        this.limit = limit
+        throttledStep?.takeIf { it === runningStep }?.changeBandwidthLimit(activeLimit())
+        return UseCaseResult.Success(limit)
+    }
+
+    /** The running step if it uploads a file, so a new limit reaches it at once (DEC Q38). */
+    private var throttledStep: RunningStep? = null
+
+    private fun activeLimit(): Long? = limit.bytesPerSecond.takeIf { limit.enabled }
+
+    /** The limit for [step]: the old app throttled the video and thumbnail streams only (analysis/04 1.6). */
+    private fun limitFor(step: UploadStep): Long? = activeLimit()?.takeIf { step in THROTTLED }
 
     /** Whether the jobs a crash or quit left busy were already made resumable (DEC Q34e). */
     private var recovered = false
@@ -133,8 +157,9 @@ class UploadRoutine(
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
         val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
-        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle)
+        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step))
         runningStep = uploads.start(request, listener)
+        throttledStep = runningStep.takeIf { step in THROTTLED }
     }
 
     /** Drops the handle of a file that changed since its session started: the upload starts over (spec/05). */
@@ -328,6 +353,9 @@ class UploadRoutine(
     private companion object {
         /** Where the YouTube Data API quota resets at midnight (ADD 5). */
         val QUOTA_ZONE: ZoneId = ZoneId.of("America/Los_Angeles")
+
+        /** The steps that upload a file and so obey the bandwidth limit (analysis/04 1.6). */
+        val THROTTLED = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL)
 
         /** States in which a job no longer holds the slot because the user acted. */
         val GIVEN_UP = setOf(JobState.PAUSED, JobState.CANCELED)

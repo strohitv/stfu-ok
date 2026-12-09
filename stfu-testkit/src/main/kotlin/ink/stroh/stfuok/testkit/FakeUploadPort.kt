@@ -17,6 +17,10 @@ class FakeUploadPort : UploadPort {
     /** The steps that were cancelled while they ran. */
     val cancelled = mutableListOf<StepRequest>()
 
+    /** The bandwidth limit the running step uses now: the one of its request, or the last change. */
+    var runningLimit: Long? = null
+        private set
+
     /** The step that runs now, if any. */
     var running: StepRequest? = null
         private set
@@ -24,12 +28,19 @@ class FakeUploadPort : UploadPort {
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
         requests += request
         running = request
+        runningLimit = request.bandwidthLimit
         this.listener = listener
-        return RunningStep {
-            if (running == request && this.listener == listener) {
-                cancelled += request
-                running = null
-                this.listener = null
+        return object : RunningStep {
+            override fun cancel() {
+                if (running == request && this@FakeUploadPort.listener == listener) {
+                    cancelled += request
+                    running = null
+                    this@FakeUploadPort.listener = null
+                }
+            }
+
+            override fun changeBandwidthLimit(bytesPerSecond: Long?) {
+                if (running == request) runningLimit = bytesPerSecond
             }
         }
     }

@@ -367,6 +367,13 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   or RESTARTED_SESSION_EXPIRED in the view; never a failure, and an expired
   session is not an attempt. A finished video step clears the handle; the
   adapter reports an upload that finished unanswered as a success.
+- Bandwidth limit (ADD 5, Q35-Q38): `BandwidthLimitPort` (read: READ,
+  set: CHANGE_CONFIGURATION) holds `BandwidthLimit(enabled, bytesPerSecond)`,
+  off with 1,000,000 B/s at every start, in memory only like the old app.
+  A limit of zero or less is refused (`INVALID_BANDWIDTH_LIMIT`). The one
+  global limit goes as bytes per second (null = none) in `StepRequest` to
+  video and thumbnail steps; a change reaches the running upload at once
+  through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s.
 - The production context has no `UploadPort` yet (YouTube adapter, E4).
 
 ## Run modes

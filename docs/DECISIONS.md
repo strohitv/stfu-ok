@@ -239,6 +239,15 @@
   on video success, a rejected handle is never offered again, cancel, reset
   and move back never carry a handle, one step of a job at a time.
 
+## Answers before C9 (bandwidth limit)
+- Q35 (a): the limit is bytes per second in the setting and the upload
+  port; the UI converts (kB/s, MB/s, decimal, like the old app).
+- Q36 (a): like the old app, a switch (off by default) and a limit
+  (default 1,000,000 B/s), kept in memory only and reset at every start.
+- Q37 (a): one global limit, passed to each video and thumbnail step.
+- Q38 (a): a change applies at once to the running step; the upload port
+  can change the limit of a running step.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

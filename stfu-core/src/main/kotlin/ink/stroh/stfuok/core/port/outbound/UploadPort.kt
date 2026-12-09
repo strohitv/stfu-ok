@@ -22,8 +22,11 @@ data class StepRequest(
     val details: VideoDetails,
     /** The video step continues the session of this handle (spec/05, DEC Q34a); never shown in text. */
     val resumeHandle: String? = null,
+    /** At most this many bytes per second for the video and thumbnail upload; null for no limit (DEC Q35, Q37). */
+    val bandwidthLimit: Long? = null,
 ) {
-    override fun toString() = "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details)"
+    override fun toString() =
+        "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details, bandwidthLimit=$bandwidthLimit)"
 }
 
 interface StepListener {
@@ -57,6 +60,9 @@ sealed interface StepOutcome {
 }
 
 /** A step that runs; cancelling stops it without an outcome. */
-fun interface RunningStep {
+interface RunningStep {
     fun cancel()
+
+    /** Applies a new limit at once, in bytes per second; null for no limit (DEC Q38). */
+    fun changeBandwidthLimit(bytesPerSecond: Long?)
 }

@@ -166,9 +166,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C6b, C8 | Read: spec/07-autouploader.md (Fallback, Safety rescan)
   - [x] files found by an overflow rescan are logged and counted for diagnostics but do not count toward the switch to polling
 
-- [!] **C9 Bandwidth limit**
+- [x] **C9 Bandwidth limit**
   Depends: C7 | Read: ADD section 5, analysis/04
-  - [ ] setting and validation, passed as a plain number through the upload port, global or per job as found in A4
+  - [x] setting and validation, passed as a plain number through the upload port, global or per job as found in A4
 
 - [ ] **C10 Template language and script use case**
   Depends: C4 | Read: ADD section 1, analysis/06 | Gate: test list

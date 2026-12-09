@@ -45,4 +45,14 @@ class FakeUploadPortTest {
         assertEquals(listOf(request), port.cancelled)
         assertNull(port.running)
     }
+
+    @Test
+    fun theRunningStepUsesTheLimitOfItsRequestUntilItIsChanged() {
+        val running = port.start(request.copy(bandwidthLimit = 500_000), listener)
+        val first = port.runningLimit
+
+        running.changeBandwidthLimit(250_000)
+
+        assertEquals(listOf<Long?>(500_000, 250_000), listOf(first, port.runningLimit))
+    }
 }

@@ -2,9 +2,11 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -18,13 +20,19 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
@@ -608,6 +616,79 @@ class UploadRoutineTest {
 
         assertFalse("secret-session" in shown, shown)
         assertEquals("secret-session-2", queue.find(a.id)!!.resumeData!!.resumeHandle)
+    }
+
+    /** analysis/04 1.6, DEC Q37: the one global limit applies to the video and thumbnail uploads. */
+    @Test
+    fun theLimitIsPassedToTheVideoAndThumbnailSteps() {
+        fs.file("/videos/a.jpg")
+        queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg"))
+        routine.setBandwidthLimit(CallerContext.LOCAL_DESKTOP, BandwidthLimit(enabled = true, bytesPerSecond = 500_000)).orFail()
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf<Long?>(500_000, 500_000, null), uploads.requests.map { it.bandwidthLimit })
+    }
+
+    /** DEC Q36: off with 1,000,000 B/s at every start; switching it off keeps the value. */
+    @Test
+    fun theLimitStartsOffAndKeepsItsValueWhenSwitchedOff() {
+        val caller = CallerContext.LOCAL_DESKTOP
+        val initial = routine.bandwidthLimit(caller).orFail()
+
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = false, bytesPerSecond = 250_000)).orFail()
+        queued("/videos/a.mp4")
+        routine.start()
+
+        assertEquals(BandwidthLimit(enabled = false, bytesPerSecond = 1_000_000), initial)
+        assertEquals(BandwidthLimit(enabled = false, bytesPerSecond = 250_000), routine.bandwidthLimit(caller).orFail())
+        assertNull(uploads.requests.single().bandwidthLimit)
+    }
+
+    /** A limit of zero or less would stop every upload; it is refused and the old limit stays. */
+    @Test
+    fun aLimitOfZeroOrLessIsRefused() {
+        val caller = CallerContext.LOCAL_DESKTOP
+
+        val results = listOf(0L, -1L).map { routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = it)) }
+
+        assertEquals(
+            listOf(0L, -1L).map { UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_BANDWIDTH_LIMIT, listOf(it.toString()))) },
+            results,
+        )
+        assertEquals(BandwidthLimit(), routine.bandwidthLimit(caller).orFail())
+    }
+
+    /** DEC Q38: like the old app, a change applies at once to the running upload, but never to other steps. */
+    @Test
+    fun aChangedLimitAppliesAtOnceToTheRunningUpload() {
+        val caller = CallerContext.LOCAL_DESKTOP
+        queued("/videos/a.mp4")
+        routine.start()
+
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = 300_000)).orFail()
+        val whileOn = uploads.runningLimit
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = false, bytesPerSecond = 300_000)).orFail()
+        val whileOff = uploads.runningLimit
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = 300_000)).orFail()
+
+        assertEquals(listOf<Long?>(300_000, null, null), listOf(whileOn, whileOff, uploads.runningLimit))
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+    }
+
+    /** spec/09: a reader may see the limit but not change it. */
+    @Test
+    fun onlyACallerWhoMayChangeTheConfigurationSetsTheLimit() {
+        val port = PermissionEnforcement.protect(BandwidthLimitPort::class.java, routine)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val denied = port.setBandwidthLimit(reader, BandwidthLimit(enabled = true, bytesPerSecond = 300_000))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))), denied)
+        assertEquals(BandwidthLimit(), port.bandwidthLimit(reader).orFail())
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
