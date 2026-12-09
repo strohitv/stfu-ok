@@ -23,10 +23,18 @@ data class StepRequest(
 )
 
 interface StepListener {
-    /** The server confirmed [confirmedBytes] of the file so far. */
-    fun progress(confirmedBytes: Long)
+    fun progress(progress: UploadProgress)
 
     fun finished(outcome: StepOutcome)
+}
+
+/**
+ * The server confirmed [confirmedBytes] of the file so far. The video step also reports the opaque
+ * [resumeHandle] that continues its session (spec/05, DEC Q34a); the core never looks inside it.
+ */
+data class UploadProgress(val confirmedBytes: Long, val resumeHandle: String? = null) {
+    /** Never shows the handle (spec/05). */
+    override fun toString() = "UploadProgress(confirmedBytes=$confirmedBytes)"
 }
 
 sealed interface StepOutcome {

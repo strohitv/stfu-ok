@@ -21,6 +21,7 @@ import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -240,8 +241,8 @@ class UploadRoutine(
         private val step: UploadStep,
         private val sent: VideoDetails,
     ) : StepListener {
-        override fun progress(confirmedBytes: Long) {
-            attempts[entryId]?.takeIf { it.step == step }?.progress(confirmedBytes)
+        override fun progress(progress: UploadProgress) {
+            attempts[entryId]?.takeIf { it.step == step }?.progress(progress.confirmedBytes)
         }
 
         override fun finished(outcome: StepOutcome) {

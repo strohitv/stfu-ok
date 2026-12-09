@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -14,8 +15,8 @@ class FakeUploadPortTest {
     private val port = FakeUploadPort()
     private val received = mutableListOf<String>()
     private val listener = object : StepListener {
-        override fun progress(confirmedBytes: Long) {
-            received += "progress $confirmedBytes"
+        override fun progress(progress: UploadProgress) {
+            received += "progress ${progress.confirmedBytes}"
         }
 
         override fun finished(outcome: StepOutcome) {
