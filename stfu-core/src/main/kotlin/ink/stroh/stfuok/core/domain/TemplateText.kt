@@ -11,13 +11,22 @@ object TemplateText {
         while (pos < text.length) {
             val start = text.indexOf('<', pos)
             if (start < 0) break
-            val end = matchingClose(text, start) ?: break
             result.append(text, pos, start)
-            result.append(field(text.substring(start + 1, end).trim().lowercase()))
-            pos = end + 1
+            if (text.startsWith(BLOCK_OPEN, start) && start + BLOCK_OPEN.length < text.length) {
+                val end = text.indexOf(BLOCK_CLOSE, start + BLOCK_OPEN.length)
+                result.append(block(text.substring(start + BLOCK_OPEN.length, end)))
+                pos = end + BLOCK_CLOSE.length
+            } else {
+                val end = matchingClose(text, start) ?: break
+                result.append(field(text.substring(start + 1, end).trim().lowercase()))
+                pos = end + 1
+            }
         }
         return result.append(text, pos, text.length).toString()
     }
+
+    private const val BLOCK_OPEN = "<<<"
+    private const val BLOCK_CLOSE = ">>>"
 
     /** The index of the `>` that closes the `<` at [open], counting nested pairs; null if it stays open. */
     private fun matchingClose(text: String, open: Int): Int? {

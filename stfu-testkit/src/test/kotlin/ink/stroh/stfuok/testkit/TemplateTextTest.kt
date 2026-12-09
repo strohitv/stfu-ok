@@ -10,7 +10,7 @@ class TemplateTextTest {
     private val blocks = mutableListOf<String>()
 
     private fun evaluate(text: String) =
-        TemplateText.evaluate(text, { fields[it] ?: "" }, { code -> blocks += code; "[$code]" })
+        TemplateText.evaluate(text, { fields[it] ?: "" }, { code -> blocks += code; "R${blocks.size}" })
 
     @Test
     fun textWithoutPlaceholdersStaysAsItIs() {
@@ -31,5 +31,12 @@ class TemplateTextTest {
         fields["a<b>c"] = "x"
 
         assertEquals("1 x 2", evaluate("1 <a<b>c> 2"))
+    }
+
+    /** analysis/06 1.2: a block runs its code and ends at the first >>>, without nesting. */
+    @Test
+    fun aCodeBlockIsReplacedByItsResult() {
+        assertEquals("Folge R1 und R2", evaluate("Folge <<<episode + 1>>> und <<<a >> b>>>"))
+        assertEquals(listOf("episode + 1", "a >> b"), blocks)
     }
 }
