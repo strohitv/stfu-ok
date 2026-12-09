@@ -757,6 +757,24 @@ class UploadRoutineTest {
         assertNull(queue.find(entry.id))
     }
 
+    /** ADD 6, DEC Q52: the playlist-service step stays skipped in version 1, even when the template asks for it. */
+    @Test
+    fun thePlaylistServiceStepIsSkippedEvenWhenTheTemplateAsksForIt() {
+        val template = Template(
+            TemplateId(7), TestAccounts.A.id, sendToPlaylistService = true, playlistServiceAccountId = 3,
+            playlistServicePlaylistId = "PL-later", playlistServicePlaylistTitle = "Später",
+        )
+        fs.file("/videos/a.mp4")
+        testVideoQueuing(queue, events, InMemoryTemplateRepository(template)).add(template, "/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
+        assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))
