@@ -23,12 +23,18 @@ class TemplateEvaluator(
         val planned = template.plannedVideoFor(constants.getValue("filename"), constants.getValue("filenameext"))
         fun text(field: String) = TemplateText.evaluate(field, { planned?.field(it) ?: "" }) { code -> (session.run(code) as? ScriptOutcome.Value)?.text ?: "" }
         val details = VideoDetails(
-            title = text(template.title),
-            description = text(template.description),
+            title = text(template.title).take(TITLE_LIMIT),
+            description = text(template.description).take(DESCRIPTION_LIMIT),
             thumbnail = text(template.thumbnailPath),
             tags = listOf(text(template.tags)),
         )
         return EvaluatedVideo(details, session)
+    }
+
+    private companion object {
+        /** The limits of the old app (analysis/06 1.1). */
+        const val TITLE_LIMIT = 100
+        const val DESCRIPTION_LIMIT = 5000
     }
 }
 

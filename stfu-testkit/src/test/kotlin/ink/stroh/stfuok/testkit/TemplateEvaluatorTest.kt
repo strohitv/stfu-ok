@@ -42,4 +42,14 @@ class TemplateEvaluatorTest {
         assertEquals("Folge 12", title)
         assertEquals(ScriptConstants.of("/videos/a.mp4", "LP", PathRules.LINUX), scripts.sessions.single().context.constants)
     }
+
+    /** analysis/06 1.1: the old limits, title 100, description 5000 characters. */
+    @Test
+    fun titleAndDescriptionAreCutToTheirLimits() {
+        val long = template.copy(title = "t".repeat(101), description = "d".repeat(5001))
+
+        val details = evaluator.evaluate(long, "/videos/a.mp4").details
+
+        assertEquals(listOf(100, 5000), listOf(details.title.length, details.description.length))
+    }
 }
