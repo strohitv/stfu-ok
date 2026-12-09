@@ -332,6 +332,32 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   rescan; a share without native watching is polled instead. Scans run on
   the adapters' single core thread (Q31h).
 
+## Upload pipeline
+
+- `UploadPort` (outbound, asynchronous): starts one step of a job for its
+  account and reports confirmed bytes and the outcome (success with video
+  id, failure, quota, authorization failure) on the core executor (Q33d).
+  The testkit's `FakeUploadPort` finishes steps by hand.
+- `UploadRoutine` runs one job at a time in queue order, only entries
+  whose file exists. Steps in the old code's order (Q33a): video,
+  thumbnail (skipped without one or when the file is missing), details,
+  playlist (skipped without playlist), playlist service (disabled in v1).
+  Finished steps and the video id are kept on the entry; a successful job
+  goes to the archive at once.
+- Retry (`UploadRetry`, ADD 5): up to 10 attempts with 90 s between them
+  (job BROKE meanwhile); progress resets the count; then ERROR with
+  `JobError.UPLOAD_FAILED`. An authorization failure is ERROR at once
+  (`AUTHORIZATION_FAILED`). Quota: QUOTA_REACHED until the next midnight in
+  America/Los_Angeles plus 1-59 random minutes; it counts as an attempt and
+  holds back only that account's jobs (Q33e, Q33f).
+- Pause, cancel or removal free the slot and stop the running step or
+  wait; a continued job goes on at the step where it stopped; cancel and
+  reset start it over. `stop()` interrupts the running and waiting jobs.
+- `QueuePort.editDetails` stores `VideoDetails` and reopens the finished
+  steps the change affects (thumbnail, details incl. tags, playlist); a
+  step that ran with the old details runs again after the pipeline (Q33b).
+- The production context has no `UploadPort` yet (YouTube adapter, E4).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
