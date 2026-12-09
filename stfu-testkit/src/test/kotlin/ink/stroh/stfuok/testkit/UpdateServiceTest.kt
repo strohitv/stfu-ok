@@ -4,16 +4,20 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import ink.stroh.stfuok.testkit.FakeReleaseSource.Companion.release
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The Updater (ADD 10, analysis/07 2, DEC Q61-Q66, SC14). */
+
+
 
 
 
@@ -125,5 +129,20 @@ class UpdateServiceTest {
             adapters.calls,
         )
         assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
+    }
+
+
+    /** ADD 10, DEC Q64, Q66: an update that fails verification is discarded, never installed, and reported. */
+    @Test
+    fun anUpdateThatFailsVerificationIsDiscardedAndNeverInstalled() {
+        offered("v0.9.0")
+        adapters.verificationFailing = "signature mismatch"
+
+        val result = service.install(caller, InstallUpdate("0.9.0"))
+
+        assertEquals(ErrorCode.UPDATE_VERIFICATION_FAILED, (result as UseCaseResult.Failure).error.code)
+        assertEquals(listOf("download", "verify", "discard /downloads/v0.9.0.msi"), adapters.calls.map { if (it.startsWith("discard")) it else it.substringBefore(" ") })
+        assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
+        assertEquals(listOf("WARNING Update 0.9.0 failed: signature mismatch"), log.entries.filter { it.startsWith("WARNING") })
     }
 }

@@ -34,6 +34,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     ACCOUNT_AUTHORIZATION_REQUIRED(ResultCategory.AUTHORIZATION_REQUIRED, "error.accountAuthorizationRequired"),
     PLAYLISTS_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.playlistsNotLoaded"),
     DRAFT_NOT_FOUND(ResultCategory.NOT_FOUND, "error.draftNotFound"),
+    UPDATE_VERIFICATION_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateVerificationFailed"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

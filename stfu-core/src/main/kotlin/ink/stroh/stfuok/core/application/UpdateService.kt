@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
@@ -15,6 +16,7 @@ import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import ink.stroh.stfuok.core.port.outbound.UpdateDownloader
 import ink.stroh.stfuok.core.port.outbound.UpdateInstaller
+import ink.stroh.stfuok.core.port.outbound.UpdateStepResult
 import ink.stroh.stfuok.core.port.outbound.UpdateVerifier
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 
@@ -30,6 +32,11 @@ class UpdateService(
     private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
+
+    private fun updateFailed(version: Version, reason: String?, code: ErrorCode): UseCaseResult.Failure {
+        log.log(System.Logger.Level.WARNING, "Update {0} failed: {1}", version, reason)
+        return failure(code, version.toString())
+    }
 
     private fun checkFailed(reason: String?): UseCaseResult<UpdateOffer?> {
         log.log(System.Logger.Level.WARNING, "Update check failed: {0}", reason)
@@ -47,7 +54,11 @@ class UpdateService(
         val (version, release) = offered!!
         val target = release.target as ReleaseTarget.Installable
         val file = (downloader.download(target.download) as DownloadResult.Downloaded).file
-        verifier.verify(file, target.checksum, target.signature)
+        val verification = verifier.verify(file, target.checksum, target.signature)
+        if (verification is UpdateStepResult.Failed) {
+            downloader.discard(file)
+            return updateFailed(version, verification.reason, ErrorCode.UPDATE_VERIFICATION_FAILED)
+        }
         installer.install(file)
         events.publish(EventType.UPDATE_HANDED_OVER, "update", null, mapOf("version" to version.toString()))
         return UseCaseResult.Success(UpdateInstallation.HANDED_OVER)
