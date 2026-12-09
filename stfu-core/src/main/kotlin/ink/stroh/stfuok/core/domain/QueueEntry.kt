@@ -43,7 +43,7 @@ data class QueueEntry(
     }
 
     /** Cancel and reset start the job over, as in the old app (analysis/04 1.3): no resume data, no finished steps. */
-    private fun startedOver() = copy(resumeData = null, videoId = null, doneSteps = emptySet())
+    private fun startedOver() = copy(resumeData = null, videoId = null, doneSteps = emptySet(), notice = null)
 
     companion object {
         private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -80,6 +81,16 @@ class QueueEntryTest {
             .map { started.execute(it)!!.let { e -> "${e.videoId} ${e.doneSteps}" } }
 
         assertEquals(listOf("null []", "null []", "vid-1 [VIDEO]"), results)
+    }
+
+    /** DEC Q34f: the notice stays until the entry leaves the queue; cancel and reset start over without it. */
+    @Test
+    fun cancelAndResetClearTheNoticeButPauseKeepsIt() {
+        val restarted = entry(JobState.RUNNING).copy(notice = JobNotice.RESTARTED_SESSION_EXPIRED)
+
+        val notices = listOf(QueueCommand.CANCEL, QueueCommand.RESET, QueueCommand.PAUSE).map { restarted.execute(it)!!.notice }
+
+        assertEquals(listOf(null, null, JobNotice.RESTARTED_SESSION_EXPIRED), notices)
     }
 
     private fun entry(state: JobState) =
