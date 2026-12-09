@@ -22,4 +22,26 @@ class DatabaseSettingsTest {
             settings(),
         )
     }
+
+    @Test
+    fun theVendorAndThePostgresqlConnectionAreReadFromTheProperties() {
+        val read = settings(
+            "stfu.database.vendor" to "PostgreSQL",
+            "stfu.database.file" to "/elsewhere/stfu.db",
+            "stfu.database.postgresql.host" to "db.local",
+            "stfu.database.postgresql.port" to "5433",
+            "stfu.database.postgresql.name" to "uploads",
+            "stfu.database.postgresql.user" to "marco",
+            "stfu.database.postgresql.password-file" to "/run/secrets/db-password",
+        )
+
+        assertEquals(
+            DatabaseSettings(
+                DatabaseVendor.POSTGRESQL,
+                Path.of("/elsewhere/stfu.db"),
+                PostgresSettings("db.local", 5433, "uploads", "marco", Path.of("/run/secrets/db-password")),
+            ),
+            read,
+        )
+    }
 }

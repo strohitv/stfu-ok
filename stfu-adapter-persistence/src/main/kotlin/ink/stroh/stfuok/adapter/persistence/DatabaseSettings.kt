@@ -10,10 +10,22 @@ data class PostgresSettings(val host: String, val port: Int, val name: String, v
 /** Where the database of this run lives; read once at startup, a change needs a restart. */
 data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, val postgres: PostgresSettings) {
     companion object {
-        fun from(property: (String) -> String?, defaultSqliteFile: Path): DatabaseSettings = DatabaseSettings(
-            DatabaseVendor.SQLITE,
-            defaultSqliteFile,
-            PostgresSettings(host = "localhost", port = 5432, name = "stfu_ok", user = "stfu_ok", passwordFile = null),
-        )
+        const val PREFIX = "stfu.database"
+
+        /** Reads the stfu.database.* keys through [property]; a blank value counts as missing. */
+        fun from(property: (String) -> String?, defaultSqliteFile: Path): DatabaseSettings {
+            fun value(key: String) = property("$PREFIX.$key")?.takeIf { it.isNotBlank() }?.trim()
+            return DatabaseSettings(
+                value("vendor")?.let { name -> DatabaseVendor.valueOf(name.uppercase()) } ?: DatabaseVendor.SQLITE,
+                value("file")?.let(Path::of) ?: defaultSqliteFile,
+                PostgresSettings(
+                    host = value("postgresql.host") ?: "localhost",
+                    port = value("postgresql.port")?.toInt() ?: 5432,
+                    name = value("postgresql.name") ?: "stfu_ok",
+                    user = value("postgresql.user") ?: "stfu_ok",
+                    passwordFile = value("postgresql.password-file")?.let(Path::of),
+                ),
+            )
+        }
     }
 }
