@@ -127,6 +127,17 @@ class UploadRoutine(
 
     private data class Fingerprint(val size: Long, val modified: Instant)
 
+    /** Announces the progress of the video step without the handle (spec/05, DEC Q34d). */
+    private fun announce(entryId: QueueEntryId, progress: UploadProgress, fingerprint: Fingerprint) {
+        val entry = queue.find(entryId) ?: return
+        val data = mapOf(
+            "videoFile" to entry.videoFile,
+            "confirmedBytes" to progress.confirmedBytes.toString(),
+            "fileSize" to fingerprint.size.toString(),
+        )
+        events.publish(EventType.UPLOAD_PROGRESS, "queueEntry:${entry.id.value}", entry.accountId, data)
+    }
+
     /** Persists the handle after each confirmed chunk, so it survives a crash (spec/05, DEC Q34c). */
     private fun storeResumeData(entryId: QueueEntryId, progress: UploadProgress, fingerprint: Fingerprint) {
         val handle = progress.resumeHandle ?: return
@@ -261,7 +272,10 @@ class UploadRoutine(
     ) : StepListener {
         override fun progress(progress: UploadProgress) {
             attempts[entryId]?.takeIf { it.step == step }?.progress(progress.confirmedBytes)
-            if (fingerprint != null) storeResumeData(entryId, progress, fingerprint)
+            if (fingerprint != null) {
+                storeResumeData(entryId, progress, fingerprint)
+                announce(entryId, progress, fingerprint)
+            }
         }
 
         override fun finished(outcome: StepOutcome) {

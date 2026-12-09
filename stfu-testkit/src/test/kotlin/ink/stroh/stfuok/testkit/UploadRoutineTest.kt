@@ -20,12 +20,15 @@ import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 /** ADD 5 and analysis/04: the upload routine runs each job as a pipeline of steps with retry. */
@@ -425,6 +428,22 @@ class UploadRoutineTest {
             ResumeData("session-1", 250, 1000, Instant.parse("2026-01-02T03:04:05Z"), clock.instant()),
             queue.find(a.id)!!.resumeData,
         )
+    }
+
+    /** DEC Q34d: progress is announced with bytes and file size, never with the handle (spec/05). */
+    @Test
+    fun progressIsAnnouncedWithoutTheHandle() {
+        queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000)
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        routine.start()
+
+        uploads.progress(250, "session-1")
+
+        val progress = received.single { it.type == EventType.UPLOAD_PROGRESS }
+        assertEquals(mapOf("videoFile" to "/videos/a.mp4", "confirmedBytes" to "250", "fileSize" to "1000"), progress.data)
+        assertFalse("session-1" in received.toString())
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
