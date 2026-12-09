@@ -76,9 +76,22 @@ class UploadRoutine(
     /** The pending retry or quota wait of each job (analysis/04 1.5). */
     private val waits = mutableMapOf<QueueEntryId, ScheduledTask>()
 
+    /** Whether the jobs a crash or quit left busy were already made resumable (DEC Q34e). */
+    private var recovered = false
+
     fun start() {
+        if (!recovered) recoverBusyJobs()
         started = true
         next()
+    }
+
+    /** Jobs saved while busy no longer block the slot after a restart; they resume with their handle (R5, spec/05). */
+    private fun recoverBusyJobs() {
+        recovered = true
+        val busy = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+        queue.query(QueueFilter(states = busy), PageRequest(0, Int.MAX_VALUE)).items.forEach { entry ->
+            queue.update(entry.afterRestart())?.let { events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, it) }
+        }
     }
 
     /**

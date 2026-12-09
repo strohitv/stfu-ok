@@ -484,6 +484,18 @@ class UploadRoutineTest {
         assertEquals(listOf(null, "session-1"), uploads.requests.map { it.resumeHandle })
     }
 
+    /** spec/05, DEC Q34e: a job left busy by a crash resumes its session when the routine runs again (R5). */
+    @Test
+    fun aJobLeftBusyByACrashResumesItsSessionOnTheFirstStart() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.RUNNING, resumeData = ResumeData("session-1", 250, 100, Instant.EPOCH, Instant.EPOCH)))
+
+        routine.start()
+
+        assertEquals(listOf("session-1"), uploads.requests.map { it.resumeHandle })
+        assertEquals(JobState.RUNNING, state(a.id))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
