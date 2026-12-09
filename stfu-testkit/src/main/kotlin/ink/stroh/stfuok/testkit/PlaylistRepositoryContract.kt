@@ -24,5 +24,20 @@ abstract class PlaylistRepositoryContract {
         assertEquals(playlists, repository.findByAccount(accountA))
     }
 
+    @Test
+    fun anAccountWithoutARefreshHasNoPlaylists() {
+        assertEquals(emptyList(), createRepository().findByAccount(accountA))
+    }
+
+    @Test
+    fun replacingDropsTheWholeOldList() {
+        val repository = createRepository()
+        repository.replace(accountA, listOf(playlist("PL-old", "Old"), playlist("PL-kept", "Kept")))
+
+        repository.replace(accountA, listOf(playlist("PL-kept", "Kept, renamed")))
+
+        assertEquals(listOf(playlist("PL-kept", "Kept, renamed")), repository.findByAccount(accountA))
+    }
+
     private fun playlist(id: String, title: String) = Playlist(id, title, Instant.parse("2026-01-02T03:04:05Z"))
 }
