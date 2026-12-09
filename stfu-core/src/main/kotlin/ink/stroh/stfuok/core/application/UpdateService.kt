@@ -1,10 +1,12 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
+import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
@@ -29,9 +31,13 @@ class UpdateService(
     private val verifier: UpdateVerifier,
     private val installer: UpdateInstaller,
     private val events: EventPublisher,
+    private val runs: RunControlPort,
     private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
+
+    private fun uploadsRun(): Boolean =
+        (runs.status(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value?.state.let { it != null && it != RunState.STOPPED }
 
     /** An adapter that throws counts as a failed step (DEC Q66): nothing of the Updater reaches the uploads. */
     private inline fun <T> guarded(failed: (String) -> T, call: () -> T): T = try {
@@ -61,6 +67,7 @@ class UpdateService(
         val (version, release) = offered?.takeIf { (version, _) -> version.toString() == command.version }
             ?: return failure(ErrorCode.NO_UPDATE, command.version)
         val target = release.target as? ReleaseTarget.Installable ?: return failure(ErrorCode.UPDATE_NOT_INSTALLABLE, command.version)
+        if (command.timing == null && uploadsRun()) return failure(ErrorCode.UPLOADS_RUNNING, command.version)
         val file = when (val download = guarded(DownloadResult::Failed) { downloader.download(target.download) }) {
             is DownloadResult.Downloaded -> download.file
             is DownloadResult.Failed -> return updateFailed(version, download.reason, ErrorCode.UPDATE_DOWNLOAD_FAILED)

@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UpdateService
+import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -30,7 +31,8 @@ class UpdateServiceTest {
     private val settings = InMemoryUpdaterSettingsRepository()
     private val adapters = FakeUpdateAdapters()
     private val events = EventBus(MutableClock())
-    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, log)
+    private val runs = FakeRunControl(events)
+    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, log)
 
     private fun offered(tag: String) {
         source.releases += release(tag)
@@ -234,5 +236,18 @@ class UpdateServiceTest {
 
         assertEquals(ErrorCode.UPDATE_NOT_INSTALLABLE, (result as UseCaseResult.Failure).error.code)
         assertEquals(emptyList(), adapters.calls)
+    }
+
+    /** ADD 10, DEC Q62: while uploads run, an install without an answer changes nothing, so the UI can ask. */
+    @Test
+    fun anInstallWhileUploadsRunNeedsAnAnswer() {
+        offered("v0.9.0")
+        runs.begin(RunState.AUTO_UPLOADER)
+
+        val result = service.install(caller, InstallUpdate("0.9.0"))
+
+        assertEquals(ErrorCode.UPLOADS_RUNNING, (result as UseCaseResult.Failure).error.code)
+        assertEquals(emptyList(), adapters.calls)
+        assertEquals(RunState.AUTO_UPLOADER to 0, runs.state to runs.stops)
     }
 }

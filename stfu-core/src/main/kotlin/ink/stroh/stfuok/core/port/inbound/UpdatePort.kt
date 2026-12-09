@@ -11,7 +11,10 @@ interface UpdatePort {
     fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation>
 }
 
-data class InstallUpdate(val version: String)
+/** [timing] answers the question asked while uploads run (DEC Q62); without it a running upload refuses the install. */
+data class InstallUpdate(val version: String, val timing: InstallTiming? = null)
+
+enum class InstallTiming { NOW, AFTER_UPLOADS }
 
 enum class UpdateInstallation { HANDED_OVER }
 
