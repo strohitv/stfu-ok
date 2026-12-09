@@ -3,10 +3,13 @@ package ink.stroh.stfuok.adapter.persistence
 import com.zaxxer.hikari.HikariDataSource
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
+import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.TransactionPort
+import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
@@ -71,4 +74,14 @@ class PersistenceConfiguration {
 
     @Bean
     fun transactionPort(database: Database): TransactionPort = JdbcTransactions(database)
+
+    @Bean
+    fun autoUploaderSettingsRepository(database: Database): AutoUploaderSettingsRepository = JdbcAutoUploaderSettingsRepository(database)
+
+    @Bean
+    fun updaterSettingsRepository(database: Database): UpdaterSettingsRepository = JdbcUpdaterSettingsRepository(database)
+
+    @Bean
+    fun playlistServiceSettingsRepository(database: Database): PlaylistServiceSettingsRepository =
+        JdbcPlaylistServiceSettingsRepository(database)
 }

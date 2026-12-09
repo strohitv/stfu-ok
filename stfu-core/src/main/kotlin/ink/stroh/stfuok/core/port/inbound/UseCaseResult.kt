@@ -40,6 +40,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     UPDATE_DOWNLOAD_FAILED(ResultCategory.TEMPORARY_FAILURE, "error.updateDownloadFailed"),
     UPDATE_VERIFICATION_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateVerificationFailed"),
     UPDATE_INSTALL_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateInstallFailed"),
+    EXPORT_FAILED(ResultCategory.NEEDS_ATTENTION, "error.exportFailed"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

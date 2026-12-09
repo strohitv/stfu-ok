@@ -1,9 +1,11 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.adapter.export.JacksonExportWriter
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
+import ink.stroh.stfuok.core.application.ExportService
 import ink.stroh.stfuok.core.application.ManualUploadService
 import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.NotificationService
@@ -25,13 +27,16 @@ import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.ExportPort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
@@ -39,6 +44,7 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
+import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -173,6 +179,27 @@ class UseCaseConfiguration {
         ArchiveService(queue, archive, events, clock, transactions, videoQueuing)
 
     /** Primary, because the unprotected archive service is an ArchivePort too. */
+    /** DEC Q79-Q81: the JSON export of all user data, written with Jackson by the export adapter. */
+    @Bean
+    fun exportPort(
+        accounts: AccountRepository,
+        templates: TemplateRepository,
+        watchPaths: WatchPathRepository,
+        queue: QueueRepository,
+        archive: ArchiveRepository,
+        autoUploaderSettings: AutoUploaderSettingsRepository,
+        updaterSettings: UpdaterSettingsRepository,
+        playlistServiceSettings: PlaylistServiceSettingsRepository,
+        clock: Clock,
+        @Value("\${stfu.version}") appVersion: String,
+    ): ExportPort = PermissionEnforcement.protect(
+        ExportPort::class.java,
+        ExportService(
+            accounts, templates, watchPaths, queue, archive, autoUploaderSettings, updaterSettings, playlistServiceSettings,
+            JacksonExportWriter(), clock, appVersion,
+        ),
+    )
+
     @Bean
     @Primary
     fun archivePort(archiveService: ArchiveService): ArchivePort = PermissionEnforcement.protect(ArchivePort::class.java, archiveService)
@@ -191,8 +218,12 @@ class UseCaseConfiguration {
         clock: Clock,
         changes: DirectoryChangeSource,
         videoQueuing: VideoQueuing,
-    ): AutoUploaderService =
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing)
+        settings: AutoUploaderSettingsRepository,
+    ): AutoUploaderService = AutoUploaderService(
+        fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing,
+        // DEC Q77: the stored settings, read at startup; editing them comes with the F views.
+        settings.load(),
+    )
 
     /** Primary, because the unprotected AutoUploader service is an AutoUploaderPort too; run control uses that one. */
     @Bean

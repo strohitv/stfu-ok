@@ -241,10 +241,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] db/migration/postgresql with an equivalent schema, same contract tests via Testcontainers
   - [x] database selection in config, clear connection errors, sample docker-compose.yml
 
-- [!] **D3 Export and settings**
+- [x] **D3 Export and settings**
   Depends: D1 | Read: spec/11-data-storage.md
-  - [ ] JSON export without secrets and resume handles, settings storage
-  - [ ] docs only: proposals for importing the old JSON files (tokens are never imported) and the SQLite to PostgreSQL move
+  - [x] JSON export without secrets and resume handles, settings storage
+  - [x] docs only: proposals for importing the old JSON files (tokens are never imported) and the SQLite to PostgreSQL move
 
 ## Phase E: Adapters
 

@@ -2,14 +2,21 @@ package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.StfuOkApplication
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.UpdaterSettings
+import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.testkit.TestAccounts
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.WebApplicationType
 import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.context.ConfigurableApplicationContext
 import java.nio.file.Path
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -33,5 +40,28 @@ class DatabaseRestartIT {
         val found = start().use { context -> context.getBean(QueueRepository::class.java).find(added.id) }
 
         assertEquals(added, found)
+    }
+
+    /** DEC Q77: the three settings groups are stored in the database too. */
+    @Test
+    fun storedSettingsAreStillThereAfterARestart() {
+        val autoUploader = AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(9), safetyRescanInterval = null)
+        val updater = UpdaterSettings(showReleaseNotes = false, includePreReleases = true, lastStartedVersion = "0.9.0")
+        val playlistService = PlaylistServiceSettings(enabled = true, host = "playlists.local", port = 8443, user = "marco")
+        start().use { context ->
+            context.getBean(AutoUploaderSettingsRepository::class.java).save(autoUploader)
+            context.getBean(UpdaterSettingsRepository::class.java).save(updater)
+            context.getBean(PlaylistServiceSettingsRepository::class.java).save(playlistService)
+        }
+
+        val loaded = start().use { context ->
+            listOf(
+                context.getBean(AutoUploaderSettingsRepository::class.java).load(),
+                context.getBean(UpdaterSettingsRepository::class.java).load(),
+                context.getBean(PlaylistServiceSettingsRepository::class.java).load(),
+            )
+        }
+
+        assertEquals(listOf(autoUploader, updater, playlistService), loaded)
     }
 }

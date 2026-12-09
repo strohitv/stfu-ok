@@ -118,7 +118,8 @@ Flags:
 |---|---|
 | `stfu-core` | domain, use cases and ports; depends on no framework |
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
-| `stfu-adapter-persistence` | persistence adapter: the repository ports on SQLite or PostgreSQL with JdbcClient and Flyway |
+| `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
+| `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -249,8 +250,8 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - Transactions (Q71): the outbound `TransactionPort.inTransaction`; moving
   a finished job into the archive and back run in one transaction; nested
   calls join. An entry and its resume data are written together.
-- Not yet: the JSON export and settings storage (D3);
-  categories, languages and app settings have tables but no repositories.
+- Not yet: repositories for the category and language caches (their
+  tables exist).
 - Choosing the database (DEC Q75): `database.properties` beside
   `stfu.db` (the folder of `stfu.database.file`), read once at startup; a
   change needs a restart. Keys: `stfu.database.vendor` = `sqlite`
@@ -295,11 +296,39 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   `PostgresPersistenceConfigurationIT` the wiring with
   `stfu.database.vendor=postgresql`, `DatabaseChoiceIT` that the app reads
   `database.properties` and reports problems in German.
-- Proposals (spec/11 open point, not implemented): moving to PostgreSQL by
-  reading every repository of the SQLite file and writing it through the
-  same repositories into an empty, migrated PostgreSQL database in one run
-  (ids kept, sequences set after); importing the old JSON files as in
-  analysis/08 1.3 (into the single default account, no tokens).
+- Settings (DEC Q77, Q78): three groups, each behind its own outbound port
+  with an in-memory fake and a contract: `AutoUploaderSettingsRepository`,
+  `UpdaterSettingsRepository`, `PlaylistServiceSettingsRepository`. Global,
+  not account-scoped, in `app_setting` with one key per field
+  (`autoUploader.stabilityPeriod` = `PT5S`; durations ISO, an empty text
+  for "none"). Load gives the defaults until something is saved. An invalid
+  stored value (unreadable, below a minimum, a port outside 1-65535) gives
+  that field's default and a warning naming the key; unknown keys are
+  ignored and kept. The AutoUploader gets the stored values at startup;
+  editing comes with the F views. The bandwidth limit stays in memory (Q36).
+- JSON export (DEC Q79-Q81): `ExportPort.exportAll` (permission
+  `EXPORT_DATA`) writes every account and the settings to a path the caller
+  gives and returns the counts; a failed write is `EXPORT_FAILED` naming the
+  target. Per account: the account, templates with every field, watch
+  paths, queue entries, archive entries; then the three settings groups.
+  Never tokens or passwords (none are in the database), never resume data,
+  no playlist, category or language caches. The module
+  `stfu-adapter-export` writes it with Jackson 3: UTF-8, pretty-printed with
+  `\n`, keys in a fixed order (`one-account.json` in its tests is the
+  reference), instants and durations ISO-8601, enums by name, sets in enum
+  order, null for a missing value. Every value is mapped by hand, so nothing
+  reaches the file by accident. The account id stands once per account; the
+  queue entry's version (optimistic concurrency only) is left out;
+  `nextUploadSuggestion` is local ISO text without a zone, as stored. The
+  file is written to a temp file in the target folder and then moved over
+  the target, so an old export stays whole if writing fails. Menu entry and
+  file dialog (default name `stfu-ok-export-<UTC time>.json`) come in an F
+  step.
+- Proposals (spec/11 open point, not implemented):
+  `docs/analysis/10-import-and-move-proposals.md` describes importing the
+  old JSON files (into the single default account, never tokens or the
+  upload session) and moving from SQLite to PostgreSQL (a table copy with
+  ids kept and sequences set after, not the export).
 
 ## Queue
 

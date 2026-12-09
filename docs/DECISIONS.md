@@ -464,6 +464,35 @@
   driver's message). No automatic backup before PostgreSQL migrations (README
   points to pg_dump). Pool size 10.
 
+## Answers after D3 was blocked
+- Q77 (a) Three settings groups are stored: AutoUploaderSettings,
+  UpdaterSettings, PlaylistServiceSettings, each with its own outbound port
+  (load gives the defaults until saved; save), global, not account-scoped,
+  in app_setting with one key per field (ISO durations, plain text); the
+  AutoUploader gets the stored values at startup; editing comes with the F
+  views; the bandwidth limit stays in memory (Q36).
+- Q78 (a) An invalid stored value gives that field's default and a log
+  warning naming the key; unknown keys are ignored and left in the table.
+- Q79 (a) A core use case behind a new inbound port exports every account
+  to a path the caller gives, with a new permission tag EXPORT_DATA (the
+  local desktop caller has it); atomic write (temp file in the target
+  folder, then move); the result holds the counts per kind; menu entry and
+  file dialog (default name "stfu-ok-export-<UTC time>.json") in an F step.
+- Q80 (a) Export content: format version, export time, app version; per
+  account the account, templates with every field, watch paths, queue
+  entries, archive entries; globally the settings groups of Q77. Never
+  tokens, passwords or any resume data; no playlist, category or language
+  caches.
+- Q81 (a) The core hands plain data types to an outbound port; a new
+  module stfu-adapter-export writes them with Jackson 3 (Boot-managed):
+  UTF-8, pretty-printed, camelCase keys in a fixed order, instants as
+  ISO-8601 UTC text, durations ISO, wall-clock times ISO plus zone id,
+  enums by name, nulls written as null. (Owner's answer: "jackson 3"; the
+  module of option (a) was assumed.)
+- Q82 (a) The proposals go to docs/analysis/10-import-and-move-proposals.md;
+  analysis/08 (1.2, 1.3) and the legacy JSON model classes may be read for
+  it; the README keeps a short pointer.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -14,6 +14,9 @@ enum class Permission {
     CONTROL_QUEUE,
     CHANGE_CONFIGURATION,
     EDIT_SCRIPTS,
+
+    /** The JSON export of all user data (DEC Q79). */
+    EXPORT_DATA,
 }
 
 /** The small caller context an inbound adapter passes to every use case. */

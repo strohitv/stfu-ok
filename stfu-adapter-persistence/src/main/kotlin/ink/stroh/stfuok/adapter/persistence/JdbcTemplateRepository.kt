@@ -95,6 +95,10 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
         jdbc.sql("SELECT * FROM template WHERE id = ?").param(id.value).query { rs, _ -> rs.toTemplate() }.optional().orElse(null)
     }
 
+    override fun findByAccount(accountId: AccountId): List<Template> = database.inTransaction {
+        jdbc.sql("SELECT * FROM template WHERE account_id = ? ORDER BY id").param(accountId.value).query { rs, _ -> rs.toTemplate() }.list()
+    }
+
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {
         jdbc.sql("UPDATE template SET next_upload_suggestion = ? WHERE id = ?").params(suggestion.toString(), id.value).update()
     }
