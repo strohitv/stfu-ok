@@ -4,7 +4,9 @@ import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
@@ -30,7 +32,7 @@ class UpdateService(
     private val downloader: UpdateDownloader,
     private val verifier: UpdateVerifier,
     private val installer: UpdateInstaller,
-    private val events: EventPublisher,
+    private val events: EventBus,
     private val runs: RunControlPort,
     private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
 ) : UpdatePort {
@@ -77,11 +79,35 @@ class UpdateService(
             downloader.discard(file)
             return updateFailed(version, verification.reason, ErrorCode.UPDATE_VERIFICATION_FAILED)
         }
-        if (uploadsRun()) runs.stop(CallerContext.LOCAL_DESKTOP)
+        if (uploadsRun()) {
+            if (command.timing == InstallTiming.AFTER_UPLOADS) {
+                pending = version to file
+                return UseCaseResult.Success(UpdateInstallation.PENDING)
+            }
+            runs.stop(CallerContext.LOCAL_DESKTOP)
+        }
+        return handOver(version, file)
+    }
+
+    private fun handOver(version: Version, file: String): UseCaseResult<UpdateInstallation> {
         val installation = guarded(UpdateStepResult::Failed) { installer.install(file) }
         if (installation is UpdateStepResult.Failed) return updateFailed(version, installation.reason, ErrorCode.UPDATE_INSTALL_FAILED)
         events.publish(EventType.UPDATE_HANDED_OVER, "update", null, mapOf("version" to version.toString()))
         return UseCaseResult.Success(UpdateInstallation.HANDED_OVER)
+    }
+
+    /** A verified update waiting for the run to end (DEC Q62), like an end action. */
+    private var pending: Pair<Version, String>? = null
+
+    init {
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { onEvent(it) }
+    }
+
+    private fun onEvent(event: Event) {
+        if (event.type != EventType.RUN_STATE_CHANGED || event.data["state"] != RunState.STOPPED.name) return
+        val (version, file) = pending ?: return
+        pending = null
+        handOver(version, file)
     }
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {

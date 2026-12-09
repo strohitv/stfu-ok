@@ -16,7 +16,8 @@ data class InstallUpdate(val version: String, val timing: InstallTiming? = null)
 
 enum class InstallTiming { NOW, AFTER_UPLOADS }
 
-enum class UpdateInstallation { HANDED_OVER }
+/** HANDED_OVER: the app must exit now; PENDING: verified, installs when the run ends (DEC Q62). */
+enum class UpdateInstallation { HANDED_OVER, PENDING }
 
 data class UpdateOffer(
     val version: String,

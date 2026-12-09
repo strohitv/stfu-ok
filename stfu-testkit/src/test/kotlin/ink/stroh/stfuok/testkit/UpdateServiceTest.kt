@@ -283,4 +283,21 @@ class UpdateServiceTest {
 
         assertEquals(RunState.QUEUE_ONLY to 0, runs.state to runs.stops)
     }
+
+    /** DEC Q62 "Nach den Uploads installieren": verified now, handed over once the run has ended, like an end action. */
+    @Test
+    fun anUpdateForAfterTheUploadsIsInstalledWhenTheRunEnds() {
+        offered("v0.9.0")
+        runs.begin()
+
+        val installation = service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail()
+        val beforeTheEnd = adapters.calls.map { it.substringBefore(" ") }
+        runs.end()
+
+        assertEquals(UpdateInstallation.PENDING, installation)
+        assertEquals(listOf("download", "verify"), beforeTheEnd)
+        assertEquals("install /downloads/v0.9.0.msi", adapters.calls.last())
+        assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
+        assertEquals(0, runs.stops)
+    }
 }
