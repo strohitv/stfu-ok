@@ -171,6 +171,21 @@ class UploadRoutineTest {
         assertEquals(listOf<Any>(JobState.QUOTA_REACHED, 1, 2, JobState.RUNNING), listOf(waiting, early, uploads.requests.size, state(entry.id)))
     }
 
+    /** Daylight saving time starts in Los Angeles on 2026-03-08, so the next midnight there is 07:00 UTC, not 08:00. */
+    @Test
+    fun theQuotaWaitFollowsDaylightSavingTimeInLosAngeles() {
+        moveClockTo("2026-03-08T12:00:00Z")
+        queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.QuotaExceeded)
+        moveClockTo("2026-03-09T07:16:59Z")
+        val early = uploads.requests.size
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(listOf(1, 2), listOf(early, uploads.requests.size))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
