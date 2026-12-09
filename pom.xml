@@ -26,6 +26,8 @@
         <java.version>25</java.version>
         <kotlin.version>2.5.0</kotlin.version>
         <archunit.version>1.5.1</archunit.version>
+        <!-- Pinned on purpose (DEC Q73); the same version Spring Boot 4.2.0 manages. -->
+        <testcontainers.version>2.0.5</testcontainers.version>
     </properties>
 
     <dependencyManagement>
