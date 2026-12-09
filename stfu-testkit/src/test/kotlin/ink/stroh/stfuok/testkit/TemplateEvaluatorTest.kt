@@ -141,4 +141,14 @@ class TemplateEvaluatorTest {
         assertEquals("ab", title)
         assertEquals(listOf("WARNING Template LP, title, block 1: runtime error: engine crashed"), log.entries)
     }
+
+    /** analysis/06 1.6, DEC Q39d: one entry per line, empty and // lines ignored, the global list first. */
+    @Test
+    fun theSessionGetsTheGlobalAndThenTheTemplateExtraJars() {
+        val withJars = TemplateEvaluator(scripts, PathRules.LINUX, log, globalExtraJars = "/libs/global.jar\r\n// comment\n\n")
+
+        withJars.evaluate(template.copy(extraJars = "  /libs/template.jar \n//old.jar"), "/videos/a.mp4")
+
+        assertEquals(listOf("/libs/global.jar", "/libs/template.jar"), scripts.sessions.single().context.extraJars)
+    }
 }

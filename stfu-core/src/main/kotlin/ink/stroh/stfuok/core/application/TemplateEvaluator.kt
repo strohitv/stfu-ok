@@ -15,10 +15,12 @@ class TemplateEvaluator(
     private val scripts: ScriptPort,
     private val rules: PathRules,
     private val log: System.Logger = System.getLogger(TemplateEvaluator::class.java.name),
+    /** The global extra-JAR list, one entry per line (DEC QL2, Q39d); stored in a later step. */
+    private val globalExtraJars: String = "",
 ) {
     fun evaluate(template: Template, videoFile: String): EvaluatedVideo {
         val constants = ScriptConstants.of(videoFile, template.name, rules)
-        val session = scripts.open(ScriptContext(constants, emptyList()))
+        val session = scripts.open(ScriptContext(constants, jarList(globalExtraJars) + jarList(template.extraJars)))
         if (template.preparationScript.isNotBlank()) {
             problem(template, "preparation script", safely(session, template.preparationScript))
         }
@@ -48,6 +50,10 @@ class TemplateEvaluator(
         )
         return EvaluatedVideo(details, session)
     }
+
+    /** One entry per line; empty lines and lines starting with // are ignored (analysis/06 1.6). */
+    private fun jarList(text: String): List<String> =
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("//") }
 
     /** An adapter that throws counts as a runtime error, so it never stops a scan or an enqueue (DEC QL14). */
     private fun safely(session: ScriptSession, code: String): ScriptOutcome =
