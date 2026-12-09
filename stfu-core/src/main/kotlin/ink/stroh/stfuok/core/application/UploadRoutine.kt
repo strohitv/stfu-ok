@@ -17,6 +17,8 @@ import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import java.time.Clock
+import java.time.Duration
+import java.time.ZoneId
 import java.util.random.RandomGenerator
 
 /**
@@ -98,6 +100,21 @@ class UploadRoutine(
         if (current.failed >= retry.maxAttempts) fail(entry, JobError.UPLOAD_FAILED) else retryLater(entry, step)
     }
 
+    /**
+     * The daily quota resets at midnight Pacific Time (analysis/04 3.2); the step runs again then plus 1 to 59
+     * random minutes. The old app used 09:00 local time.
+     */
+    private fun waitForQuota(entry: QueueEntry, step: UploadStep) {
+        changeState(entry, JobState.QUOTA_REACHED)
+        val now = clock.instant()
+        val retryAt = now.atZone(QUOTA_ZONE).toLocalDate().plusDays(1).atStartOfDay(QUOTA_ZONE)
+            .plusMinutes(random.nextInt(1, 60).toLong()).toInstant()
+        scheduler.schedule(Duration.between(now, retryAt)) {
+            val waited = queue.find(entry.id) ?: return@schedule
+            run(changeState(waited, JobState.RUNNING), step)
+        }
+    }
+
     private fun fail(entry: QueueEntry, error: JobError) {
         val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
@@ -135,8 +152,14 @@ class UploadRoutine(
             when (outcome) {
                 is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
                 is StepOutcome.Failed -> failedAttempt(entry, step)
+                is StepOutcome.QuotaExceeded -> waitForQuota(entry, step)
                 else -> Unit
             }
         }
+    }
+
+    private companion object {
+        /** Where the YouTube Data API quota resets at midnight (ADD 5). */
+        val QUOTA_ZONE: ZoneId = ZoneId.of("America/Los_Angeles")
     }
 }

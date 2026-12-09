@@ -13,6 +13,7 @@ import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -154,8 +155,27 @@ class UploadRoutineTest {
         assertEquals(listOf(JobState.RUNNING, JobState.ERROR), listOf(afterReset, state(entry.id)))
     }
 
+    /** ADD 5, analysis/04 3.2: 14:20 in Los Angeles (22:20 UTC), r = 17: the step runs again at 00:17 there (08:17 UTC). */
+    @Test
+    fun aQuotaErrorWaitsUntilTheNextMidnightInLosAngelesPlusARandomDelay() {
+        moveClockTo("2026-01-15T22:20:00Z")
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.QuotaExceeded)
+        val waiting = state(entry.id)
+        moveClockTo("2026-01-16T08:16:59Z")
+        val early = uploads.requests.size
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(listOf<Any>(JobState.QUOTA_REACHED, 1, 2, JobState.RUNNING), listOf(waiting, early, uploads.requests.size, state(entry.id)))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
+
+    /** Moves the test clock (and runs what is due on the way) to [instant]. */
+    private fun moveClockTo(instant: String) = scheduler.advance(Duration.between(clock.instant(), Instant.parse(instant)))
 
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
