@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -113,6 +114,21 @@ class UploadRoutineTest {
 
         assertEquals(listOf<Any>(JobState.BROKE, 2, JobState.RUNNING), listOf(broke, early, state(entry.id)))
         assertEquals(listOf("VIDEO", "DETAILS", "DETAILS"), uploads.requests.map { it.step.name })
+    }
+
+    /** ADD 5: up to 10 attempts with a 90 s wait, then the job needs attention. */
+    @Test
+    fun aStepThatFailsTenTimesEndsTheJobWithAnError() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        repeat(10) {
+            uploads.finish(StepOutcome.Failed("network"))
+            scheduler.advance(Duration.ofSeconds(90))
+        }
+
+        assertEquals(10, uploads.requests.size)
+        assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
     }
 
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {

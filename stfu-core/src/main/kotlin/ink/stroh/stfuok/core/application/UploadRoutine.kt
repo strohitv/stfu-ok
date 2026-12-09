@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -44,6 +45,7 @@ class UploadRoutine(
             .items.filter { it.readyForUpload }
 
     private fun run(entry: QueueEntry, step: UploadStep) {
+        if (attempts?.isFor(entry.id, step) != true) attempts = Attempts(entry.id, step)
         uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step))
     }
 
@@ -62,6 +64,27 @@ class UploadRoutine(
         UploadStep.PLAYLIST -> entry.details.playlistId != null
         UploadStep.PLAYLIST_SERVICE -> false
         else -> true
+    }
+
+    /** The attempts of the step that runs now (analysis/04 1.5). */
+    private class Attempts(val entryId: QueueEntryId, val step: UploadStep) {
+        var failed = 0
+
+        fun isFor(entryId: QueueEntryId, step: UploadStep) = this.entryId == entryId && this.step == step
+    }
+
+    private var attempts: Attempts? = null
+
+    /** After the last attempt the job needs attention at once; the old app waited once more first. */
+    private fun failedAttempt(entry: QueueEntry, step: UploadStep) {
+        val current = attempts!!
+        current.failed++
+        if (current.failed >= retry.maxAttempts) fail(entry, JobError.UPLOAD_FAILED) else retryLater(entry, step)
+    }
+
+    private fun fail(entry: QueueEntry, error: JobError) {
+        val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
     }
 
     /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
@@ -94,7 +117,7 @@ class UploadRoutine(
             val entry = queue.find(entryId) ?: return
             when (outcome) {
                 is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
-                is StepOutcome.Failed -> retryLater(entry, step)
+                is StepOutcome.Failed -> failedAttempt(entry, step)
                 else -> Unit
             }
         }
