@@ -2,9 +2,15 @@ package ink.stroh.stfuok.core.port.inbound
 
 import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.RunStatus
+import ink.stroh.stfuok.core.domain.StartOptions
+import ink.stroh.stfuok.core.domain.WatchPathId
 
 /** Inbound port: start and stop the upload routine and the AutoUploader, end actions (ADD 8, DEC Q47). */
 interface RunControlPort {
+    /** Watches the active directories of every account (DEC Q47k) except those ignored this time, then uploads. */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun startAutoUploader(caller: CallerContext, command: StartAutoUploader): UseCaseResult<RunStatus>
+
     /** Runs the upload routine without the AutoUploader. */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun startQueue(caller: CallerContext, command: StartQueue): UseCaseResult<RunStatus>
@@ -16,6 +22,14 @@ interface RunControlPort {
     @RequiresPermission(Permission.READ)
     fun status(caller: CallerContext): UseCaseResult<RunStatus>
 }
+
+/** The start-times dialog's choices (ADD 2, DEC Q42e) and the end action of this run. */
+data class StartAutoUploader(
+    val endAction: EndAction = EndAction.NOTHING,
+    val ignoredThisTime: Set<WatchPathId> = emptySet(),
+    val startOptions: Map<WatchPathId, StartOptions> = emptyMap(),
+    val defaultStartOptions: StartOptions = StartOptions(),
+)
 
 /** [endAction] runs when the run has ended by itself (DEC Q47d: per run, default nothing). */
 data class StartQueue(val endAction: EndAction = EndAction.NOTHING)

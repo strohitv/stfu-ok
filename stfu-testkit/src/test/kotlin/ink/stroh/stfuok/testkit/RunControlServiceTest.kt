@@ -1,15 +1,24 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.RunControlService
 import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,10 +34,16 @@ class RunControlServiceTest {
     private val events = EventBus(clock)
     private val scheduler = ManualScheduler(clock)
     private val uploads = FakeUploadPort()
-    private val videos = testVideoQueuing(queue, events)
+    private val templates = InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id, name = "A"), Template(TemplateId(2), TestAccounts.B.id, name = "B"))
+    private val watchPaths = InMemoryWatchPathRepository()
+    private val videos = testVideoQueuing(queue, events, templates, watchPaths = watchPaths)
     private val archiveService = ArchiveService(queue, archive, events, clock, videos)
     private val routine = UploadRoutine(queue, uploads, fs, scheduler, clock, FixedRandom(17), events, archiveService, testPostUploadActions(fs, events))
-    private val control = RunControlService(routine)
+    private val autoUploader = AutoUploaderService(
+        fs, queue, archive, templates, events, PathRules.LINUX, watchPaths, archiveService, scheduler, clock,
+        FakeDirectoryChangeSource(), videos, AutoUploaderSettings(safetyRescanInterval = null),
+    )
+    private val control = RunControlService(autoUploader, routine, watchPaths)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -51,6 +66,46 @@ class RunControlServiceTest {
         assertEquals(RunStatus(RunState.STOPPED), status)
         assertEquals(JobState.INTERRUPTED, queue.find(entry.id)?.state)
     }
+
+    /** DEC Q47k, analysis/05 1.1: active directories of every account, without those ignored this time. */
+    @Test
+    fun startingTheAutoUploaderWatchesTheActiveDirectoriesOfAllAccountsThenUploads() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        directory("/b", TestAccounts.B.id, TemplateId(2))
+        directory("/inactive", TestAccounts.A.id, TemplateId(1), inactive = true)
+        val ignored = directory("/ignored", TestAccounts.A.id, TemplateId(1))
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(ignoredThisTime = setOf(ignored.id))).orFail()
+
+        assertEquals(RunStatus(RunState.AUTO_UPLOADER), status)
+        assertEquals(listOf("/a/v.mp4", "/b/v.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
+    }
+
+    /** A watched directory holding one video "v.mp4". */
+    private fun directory(path: String, account: AccountId, template: TemplateId, inactive: Boolean = false): WatchPath {
+        fs.directory(path)
+        fs.file("$path/v.mp4")
+        return watchPaths.add(WatchPath.newWithDefaults(account, path, template).copy(inactive = inactive))
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private fun queued(path: String): QueueEntry {
         fs.directory(path.substringBeforeLast('/'))
