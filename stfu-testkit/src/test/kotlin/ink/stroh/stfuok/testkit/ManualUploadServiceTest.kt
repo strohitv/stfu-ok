@@ -234,6 +234,20 @@ class ManualUploadServiceTest {
         assertEquals(ErrorCode.DRAFT_NOT_FOUND, (service.confirm(caller, listOf(ConfirmDraft(draft.id, draft.details, draft.notifications))) as UseCaseResult.Failure).error.code)
     }
 
+    /** C17 test list: without drafts the dialog session ends; the next one starts from the stored suggestion again. */
+    @Test
+    fun aNewSessionStartsFromTheStoredSuggestion() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id))
+        val (a, b) = prepare("/videos/a.mp4", "/videos/b.mp4").drafts
+        service.discard(caller, listOf(b.id))
+        service.confirm(caller, listOf(ConfirmDraft(a.id, a.details, a.notifications))).orFail()
+        templates.saveNextUploadSuggestion(letsPlay.id, LocalDateTime.parse("2026-02-02T18:00"))
+
+        val next = prepare("/videos/c.mp4").drafts.single()
+
+        assertEquals("2026-02-02T18:00:00Z", next.details.publishAt.toString())
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()

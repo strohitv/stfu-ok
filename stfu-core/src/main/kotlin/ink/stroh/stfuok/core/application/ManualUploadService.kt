@@ -73,6 +73,11 @@ class ManualUploadService(
         return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))
     }
 
+    /** The dialog session lasts while drafts exist; then the schedules start again from the stored suggestions. */
+    private fun endSessionWhenEmpty() {
+        if (prepared.isEmpty()) schedules.clear()
+    }
+
     /** Starts at the template's suggestion, else at the next full hour (DEC Q42g, Q58). */
     private fun scheduleOf(template: Template): PublishSchedule {
         val nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
@@ -114,11 +119,13 @@ class ManualUploadService(
                 .also { if (kept.slotted) suggesting += kept.template.id }
         }
         suggesting.forEach { templates.saveNextUploadSuggestion(it, schedules.getValue(it).suggestion()) }
+        endSessionWhenEmpty()
         return UseCaseResult.Success(queued.map { it.toView() })
     }
 
     override fun discard(caller: CallerContext, draftIds: List<DraftId>): UseCaseResult<Unit> {
         draftIds.forEach { prepared.remove(it)?.session?.close() }
+        endSessionWhenEmpty()
         return UseCaseResult.Success(Unit)
     }
 }
