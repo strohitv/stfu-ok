@@ -52,6 +52,19 @@ class UploadNotificationsTest {
         assertEquals(listOf("UPLOAD_STARTED /videos/a.mp4"), shown())
     }
 
+    /** analysis/07 1.2, DEC Q45: "finished" once the job is done, after the move, with its final path. */
+    @Test
+    fun aFinishedJobNotifiesWithItsFinalPath() {
+        val entry = queued("/videos/a.mp4")
+        queue.update(entry.copy(moveTarget = "/done"))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        while (uploads.running != null) uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("UPLOAD_STARTED /videos/a.mp4", "UPLOAD_FINISHED /done/a.mp4"), shown())
+    }
+
     private fun shown() = desktop.shown.map { "${it.event} ${it.videoFile}" }
 
     private fun queued(path: String): QueueEntry {

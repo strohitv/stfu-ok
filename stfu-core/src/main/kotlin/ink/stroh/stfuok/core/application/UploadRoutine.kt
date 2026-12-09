@@ -343,6 +343,7 @@ class UploadRoutine(
         val final = if (finished.videoFile != successful.videoFile) queue.update(finished)!! else successful
         archive.archiveSuccessful(entry.id)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_COMPLETED, final)
+        notifications.notify(NotificationEvent.UPLOAD_FINISHED, final)
         next()
     }
 
