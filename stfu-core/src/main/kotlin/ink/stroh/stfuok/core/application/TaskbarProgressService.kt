@@ -32,6 +32,9 @@ class TaskbarProgressService(
     /** Confirmed bytes of the video step per job, from its progress events. */
     private val confirmed = mutableMapOf<QueueEntryId, Long>()
 
+    /** Sizes of the jobs finished in this batch; they count until the indicator is cleared (DEC Q53). */
+    private val finished = mutableMapOf<QueueEntryId, Long>()
+
     init {
         events.subscribe(CallerContext.LOCAL_DESKTOP) { onEvent(it) }
     }
@@ -42,9 +45,11 @@ class TaskbarProgressService(
     }
 
     private fun refresh() {
-        val open = queue.query(QueueFilter(states = OPEN), PageRequest(0, Int.MAX_VALUE)).items
-        val total = open.sumOf(::size)
-        val done = open.sumOf { confirmed[it.id] ?: 0L }
+        val entries = queue.query(QueueFilter(states = OPEN + JobState.SUCCESSFUL), PageRequest(0, Int.MAX_VALUE)).items
+        entries.filter { it.state == JobState.SUCCESSFUL }.forEach { finished.getOrPut(it.id) { size(it) } }
+        val open = entries.filter { it.state in OPEN }
+        val total = finished.values.sum() + open.sumOf(::size)
+        val done = finished.values.sum() + open.sumOf { confirmed[it.id] ?: 0L }
         taskbar.setState(TaskbarState.NORMAL)
         taskbar.setProgress(if (total == 0L) 0.0 else done.toDouble() / total)
     }

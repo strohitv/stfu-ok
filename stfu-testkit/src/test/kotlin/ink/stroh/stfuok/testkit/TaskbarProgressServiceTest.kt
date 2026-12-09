@@ -37,6 +37,21 @@ class TaskbarProgressServiceTest {
         assertEquals(TaskbarState.NORMAL to 0.25, taskbar.state to taskbar.progress)
     }
 
+    /** DEC Q53: a job finished in this batch keeps counting after it left the queue, so the bar never jumps back. */
+    @Test
+    fun aFinishedJobKeepsCountingAfterItLeftTheQueue() {
+        running()
+        val a = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        val b = queued("/videos/b.mp4", 600)
+        progress(a, 400)
+        changed(queue.find(a.id)!!.copy(state = JobState.SUCCESSFUL))
+        removed(a)
+
+        progress(changed(b.copy(state = JobState.RUNNING)), 300)
+
+        assertEquals(0.7, taskbar.progress)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun queued(path: String, size: Long): QueueEntry {
@@ -50,6 +65,11 @@ class TaskbarProgressServiceTest {
         val updated = queue.update(entry)!!
         publish(EventType.QUEUE_ENTRY_CHANGED, updated)
         return updated
+    }
+
+    private fun removed(entry: QueueEntry) {
+        queue.remove(entry.id)
+        publish(EventType.QUEUE_ENTRY_REMOVED, entry)
     }
 
     private fun progress(entry: QueueEntry, confirmed: Long) = events.publish(
