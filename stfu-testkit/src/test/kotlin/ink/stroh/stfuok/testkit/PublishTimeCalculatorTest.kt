@@ -6,6 +6,7 @@ import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SATURDAY
+import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -126,6 +127,17 @@ class PublishTimeCalculatorTest {
         val preview = calculator.preview(now)
 
         assertEquals(listOf("2026-12-07T18:00", "2026-12-07T18:00"), listOf(preview, calculator.next(now)).map { it.toString() })
+    }
+
+    /** ADD 2: day and week boundaries, Sunday 23:59 then Monday 00:00. */
+    @Test
+    fun slotsAroundMidnightCrossTheWeekBoundary() {
+        val at = LocalDateTime.parse("2026-12-13T23:00")
+
+        assertEquals(
+            listOf("2026-12-13T23:59", "2026-12-14T00:00", "2026-12-20T23:59", "suggestion 2026-12-21T00:00"),
+            schedule(listOf(slot(SUNDAY, "23:59"), slot(MONDAY, "00:00")), "2026-12-13T23:00", videos = 3, at = at),
+        )
     }
 
     /** The publish times of [videos] videos, then the preview saved as the next upload suggestion. */
