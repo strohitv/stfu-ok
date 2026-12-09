@@ -140,6 +140,19 @@ class RunControlServiceTest {
         assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
     }
 
+    /** DEC Q47c: a skipped job does not hold back the end. */
+    @Test
+    fun aSkippedJobDoesNotHoldBackTheEnd() {
+        queued("/videos/a.mp4")
+        val skipped = queued("/videos/b.mp4")
+        queue.update(skipped.copy(skipped = true))
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))

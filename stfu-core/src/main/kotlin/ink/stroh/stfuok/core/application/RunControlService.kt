@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
@@ -65,11 +66,14 @@ class RunControlService(
     /** SC18: the run ends by itself when no job waits or runs; then its end action runs (analysis/05 3.1). */
     private fun checkEnd() {
         if (status.state !in RUNNING || status.endAction == EndAction.NOTHING) return
-        if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, 1)).items.isNotEmpty()) return
+        if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
         val action = status.endAction
         stopEverything()
         endActions.perform(action)
     }
+
+    /** A skipped job that has not started does not hold the end (DEC Q47c). */
+    private fun QueueEntry.holdsTheEnd() = !(skipped && state in WAITING)
 
     /**
      * Queue changes may end the run, except those of a job that has just succeeded: it is archived first and
@@ -84,7 +88,9 @@ class RunControlService(
         val RUNNING = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
         val QUEUE_CHANGES = setOf(EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED, EventType.QUEUE_ENTRY_REMOVED)
 
-        /** Jobs that wait or run (SC18); errors, cancelled and paused jobs do not hold the end. */
+        val WAITING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)
+
+        /** Jobs that wait or run (SC18); errors, cancelled and paused jobs do not hold the end (DEC Q47c). */
         val HOLDING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED, JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
     }
 
