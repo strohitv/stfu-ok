@@ -15,9 +15,14 @@ internal class MissTracker(private val settings: AutoUploaderSettings, private v
     private val counts = mutableMapOf<WatchPathId, Int>()
     private val recent = mutableMapOf<WatchPathId, MutableList<Instant>>()
 
+    /** Counts one miss for diagnostics only; it never leads to polling (DEC Q32 b: overflow rescans). */
+    fun count(directory: WatchPathId) {
+        counts.merge(directory, 1, Int::plus)
+    }
+
     /** Records one miss; true when the directory should switch to polling. */
     fun record(directory: WatchPathId): Boolean {
-        counts.merge(directory, 1, Int::plus)
+        count(directory)
         val now = clock.instant()
         val times = recent.getOrPut(directory) { mutableListOf() }
         times += now

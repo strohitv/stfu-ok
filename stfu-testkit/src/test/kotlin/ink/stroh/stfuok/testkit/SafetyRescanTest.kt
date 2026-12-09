@@ -240,6 +240,22 @@ class SafetyRescanTest {
         assertEquals(listOf("/a", "/b"), fs.listings)
     }
 
+    /** DEC Q32 (b): files an overflow rescan finds are counted for diagnostics but never switch to polling. */
+    @Test
+    fun overflowRescansCountMissesButDoNotSwitchToPolling() {
+        fs.directory("/native")
+        service.start(run(directory(1, "/native")))
+
+        (1..3).forEach {
+            fs.file("/native/lost$it.mp4")
+            source.overflow("/native")
+        }
+
+        assertEquals(mapOf(WatchPathId(1) to 3), service.missCounts())
+        assertEquals(DirectoryMode.NATIVE, service.directoryModes()[WatchPathId(1)])
+        assertEquals(setOf("/native"), source.watched)
+    }
+
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,

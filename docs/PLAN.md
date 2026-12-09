@@ -162,9 +162,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
   - [x] never resume the same upload twice
 
-- [ ] **C6c Overflow rescans are not misses** (DEC Q32 b)
+- [x] **C6c Overflow rescans are not misses** (DEC Q32 b)
   Depends: C6b, C8 | Read: spec/07-autouploader.md (Fallback, Safety rescan)
-  - [ ] files found by an overflow rescan are logged and counted for diagnostics but do not count toward the switch to polling
+  - [x] files found by an overflow rescan are logged and counted for diagnostics but do not count toward the switch to polling
 
 - [ ] **C9 Bandwidth limit**
   Depends: C7 | Read: ADD section 5, analysis/04
