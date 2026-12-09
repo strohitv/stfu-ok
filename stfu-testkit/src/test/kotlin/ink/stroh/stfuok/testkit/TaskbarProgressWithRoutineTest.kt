@@ -25,7 +25,7 @@ class TaskbarProgressWithRoutineTest {
     private val taskbar = FakeTaskbarProgress()
     private val routine = UploadRoutine(
         queue, uploads, fs, scheduler, clock, FixedRandom(17), events,
-        ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
+        ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
         testNotifications(),
     )
 

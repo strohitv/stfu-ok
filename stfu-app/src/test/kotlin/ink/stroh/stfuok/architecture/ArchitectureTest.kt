@@ -34,6 +34,10 @@ class ArchitectureTest {
         ArchitectureRules.noStaticHolderOfTheCurrentAccount(root).check(production)
 
     @Test
+    fun persistenceTechnologyOnlyInThePersistenceAdapter() =
+        ArchitectureRules.persistenceTechnologyOnlyInThePersistenceAdapter(root).check(production)
+
+    @Test
     fun noSecretsInToString() = ArchitectureRules.noSecretsInToString(root).check(production)
 
     @Test

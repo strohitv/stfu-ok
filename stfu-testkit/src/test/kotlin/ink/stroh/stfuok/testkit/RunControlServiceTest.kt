@@ -56,7 +56,7 @@ class RunControlServiceTest {
     )
     private val watchPaths = InMemoryWatchPathRepository()
     private val videos = testVideoQueuing(queue, events, templates, watchPaths = watchPaths)
-    private val archiveService = ArchiveService(queue, archive, events, clock, videos)
+    private val archiveService = ArchiveService(queue, archive, events, clock, FakeTransactions(), videos)
     private val routine = UploadRoutine(queue, uploads, fs, scheduler, clock, FixedRandom(17), events, archiveService, testPostUploadActions(fs, events), testNotifications())
     private val changes = FakeDirectoryChangeSource()
     private val autoUploader = AutoUploaderService(

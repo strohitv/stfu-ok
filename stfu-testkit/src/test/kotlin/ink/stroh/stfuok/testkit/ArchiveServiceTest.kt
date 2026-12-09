@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.License
@@ -36,6 +37,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+
+
 class ArchiveServiceTest {
 
     private val caller = CallerContext.LOCAL_DESKTOP
@@ -43,7 +46,8 @@ class ArchiveServiceTest {
     private val events = EventBus(clock)
     private val queue = InMemoryQueueRepository()
     private val archive = InMemoryArchiveRepository()
-    private val service = ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events))
+    private val transactions = FakeTransactions()
+    private val service = ArchiveService(queue, archive, events, clock, transactions, testVideoQueuing(queue, events))
 
     /** SC7: a successful upload is archived right when it finishes, not when the app closes. */
     @Test
@@ -258,7 +262,7 @@ class ArchiveServiceTest {
         val gaming = Template(TemplateId(3), TestAccounts.A.id, name = "Gaming", title = "Folge")
         val watchPaths = InMemoryWatchPathRepository().apply { add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", gaming.id)) }
         val videos = testVideoQueuing(queue, events, InMemoryTemplateRepository(gaming), watchPaths = watchPaths)
-        val withTemplates = ArchiveService(queue, archive, events, clock, videos)
+        val withTemplates = ArchiveService(queue, archive, events, clock, FakeTransactions(), videos)
         val manual = withTemplates.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
 
         val requeued = withTemplates.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
@@ -271,7 +275,7 @@ class ArchiveServiceTest {
     fun aTemplatedEntryMovedBackRunsNoScripts() {
         val scripts = FakeScriptPort()
         val templated = Template(TemplateId(2), TestAccounts.B.id, title = "<<<count()>>>")
-        val withScripts = ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events, InMemoryTemplateRepository(templated), scripts))
+        val withScripts = ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events, InMemoryTemplateRepository(templated), scripts))
         val archived = withScripts.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
 
         val requeued = withScripts.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
@@ -285,7 +289,7 @@ class ArchiveServiceTest {
     fun aDirectoryOfAnotherAccountDoesNotSelectTheTemplate() {
         val series = Template(TemplateId(4), TestAccounts.B.id, title = "Serie")
         val watchPaths = InMemoryWatchPathRepository().apply { add(WatchPath.newWithDefaults(TestAccounts.B.id, "/videos", series.id)) }
-        val withTemplates = ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events, InMemoryTemplateRepository(series), watchPaths = watchPaths))
+        val withTemplates = ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events, InMemoryTemplateRepository(series), watchPaths = watchPaths))
         val manual = withTemplates.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
 
         val requeued = withTemplates.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
@@ -316,5 +320,29 @@ class ArchiveServiceTest {
         val received = mutableListOf<Event>()
         events.subscribe(caller) { received += it }
         return received
+    }
+
+    /** spec/11, DEC Q71: leaving the queue and entering the archive happen in one transaction. */
+    @Test
+    fun archivingASuccessfulUploadIsOneTransaction() {
+        val entry = queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/a.mp4", state = JobState.SUCCESSFUL))
+        val atTheEnd = mutableListOf<Pair<Boolean, Int>>()
+        transactions.atEnd = { atTheEnd += (queue.find(entry.id) == null) to archive.query(null, PageRequest(0, 10)).total }
+
+        service.archiveSuccessful(entry.id).orFail()
+
+        assertEquals(listOf(true to 1), atTheEnd)
+    }
+
+    /** spec/11, DEC Q71: leaving the archive and entering the queue happen in one transaction. */
+    @Test
+    fun movingAnEntryBackIsOneTransaction() {
+        val archived = archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/a.mp4", null, clock.instant()))
+        val atTheEnd = mutableListOf<Pair<Int, String?>>()
+        transactions.atEnd = { atTheEnd += archive.query(null, PageRequest(0, 10)).total to queue.findByVideoFile("/videos/a.mp4")?.videoFile }
+
+        service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(listOf<Pair<Int, String?>>(0 to "/videos/a.mp4"), atTheEnd)
     }
 }

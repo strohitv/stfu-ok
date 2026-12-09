@@ -18,6 +18,7 @@ import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import java.time.Clock
 
 class ArchiveService(
@@ -25,6 +26,7 @@ class ArchiveService(
     private val archive: ArchiveRepository,
     private val events: EventPublisher,
     private val clock: Clock,
+    private val transactions: TransactionPort,
     private val videos: VideoQueuing,
 ) : ArchivePort {
 
@@ -43,14 +45,19 @@ class ArchiveService(
 
     override fun moveBack(caller: CallerContext, command: MoveBackToQueue): UseCaseResult<QueueEntryView> {
         val entry = archive.find(command.entryId) ?: return failure(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, command.entryId.value)
-        archive.remove(entry.id)
+        // Announced in the old order; queued first, then removed, so that template scripts run before the first
+        // write of the transaction and no other writer waits for them (SQLite has a single writer).
         publish(EventType.ARCHIVE_ENTRY_REMOVED, entry)
-        val queued = queue.findByVideoFile(entry.videoFile)
-            ?: if (entry.templateId == null) {
-                videos.addByPath(entry.accountId, entry.videoFile)
-            } else {
-                videos.addWithoutTemplate(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
-            }
+        val queued = transactions.inTransaction {
+            val queued = queue.findByVideoFile(entry.videoFile)
+                ?: if (entry.templateId == null) {
+                    videos.addByPath(entry.accountId, entry.videoFile)
+                } else {
+                    videos.addWithoutTemplate(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
+                }
+            archive.remove(entry.id)
+            queued
+        }
         return UseCaseResult.Success(queued.toView())
     }
 
@@ -66,8 +73,9 @@ class ArchiveService(
     fun archiveSuccessful(entryId: QueueEntryId): UseCaseResult<ArchiveEntryView> {
         val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
         if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
-        val archived = archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant()))
-        queue.remove(entry.id)
+        val archived = transactions.inTransaction {
+            archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant())).also { queue.remove(entry.id) }
+        }
         events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
         publish(EventType.ARCHIVE_ENTRY_ADDED, archived)
         return UseCaseResult.Success(archived.toView())

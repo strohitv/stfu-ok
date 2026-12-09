@@ -9,6 +9,12 @@ import java.time.LocalDateTime
 class InMemoryTemplateRepository(vararg templates: Template) : TemplateRepository {
     private val templates = templates.toMutableList()
 
+    override fun add(template: Template): Template {
+        val stored = template.copy(id = TemplateId((templates.maxOfOrNull { it.id.value } ?: 0) + 1))
+        templates += stored
+        return stored
+    }
+
     override fun find(id: TemplateId): Template? = templates.find { it.id == id }
 
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {

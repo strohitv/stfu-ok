@@ -1,11 +1,20 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
+import ink.stroh.stfuok.core.domain.PlannedVideo
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 /** Contract every [TemplateRepository] implementation must fulfil (the fake and the real adapters). */
@@ -36,4 +45,37 @@ abstract class TemplateRepositoryContract {
         assertEquals(a.copy(nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00")), repository.find(TemplateId(1)))
         assertEquals(b, repository.find(TemplateId(2)))
     }
+
+    /** Every value of a template survives storing it, the order of publish times and planned videos included. */
+    @Test
+    fun anAddedTemplateGetsItsOwnIdAndKeepsAllItsValues() {
+        val repository = createRepository()
+        val full = Template(
+            TemplateId(0), TestAccounts.A.id, name = "Let's Play", title = "<<<title>>> #<<<number>>>",
+            description = "Teil <<<number>>>", tags = "lp, spiel", thumbnailPath = "/thumbs/<<<number>>>.png", categoryId = 22,
+            defaultLanguage = "en", privacy = Privacy.UNLISTED, license = License.CREATIVE_COMMONS, embeddable = false,
+            publicStatsViewable = true, notifySubscribers = false, autoLevels = true, stabilize = true, shouldPublishAt = true,
+            publishTimes = listOf(PublishTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 0), 0), PublishTime(DayOfWeek.MONDAY, LocalTime.of(17, 30), 1)),
+            nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00"), addToPlaylist = true, playlistId = "PL1",
+            sendToPlaylistService = true, playlistServiceAccountId = 7, playlistServicePlaylistId = "PL2",
+            playlistServicePlaylistTitle = "Dienst", plannedVideos = listOf(
+                PlannedVideo("Teil 2", linkedMapOf("Titel" to "Boss", "Ort" to "Höhle")),
+                PlannedVideo("Teil 1", emptyMap()),
+            ),
+            expertMode = true, preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar",
+            notifications = NotificationSettings(
+                desktop = setOf(NotificationEvent.VIDEO_FOUND),
+                mail = setOf(NotificationEvent.UPLOAD_FAILED, NotificationEvent.UPLOAD_FINISHED),
+                mailReceiver = "me@example.org",
+            ),
+        )
+
+        val added = repository.add(full)
+        val other = repository.add(Template(TemplateId(0), TestAccounts.B.id))
+
+        assertNotEquals(added.id, other.id)
+        assertEquals(full.copy(id = added.id), repository.find(added.id))
+        assertEquals(Template(other.id, TestAccounts.B.id), repository.find(other.id))
+    }
 }
+

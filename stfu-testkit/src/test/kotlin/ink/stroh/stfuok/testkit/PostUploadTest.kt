@@ -42,7 +42,7 @@ class PostUploadTest {
     private val videos = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), InMemoryWatchPathRepository(), templates, testNotifications())
     private val routine = UploadRoutine(
         queue, uploads, fs, ManualScheduler(clock), clock, FixedRandom(17), events,
-        ArchiveService(queue, archive, events, clock, videos), PostUploadActions(sessions, MoveAfterUpload(fs, PathRules.LINUX, log)), testNotifications(),
+        ArchiveService(queue, archive, events, clock, FakeTransactions(), videos), PostUploadActions(sessions, MoveAfterUpload(fs, PathRules.LINUX, log)), testNotifications(),
     )
 
     /** analysis/05 2.5 step 4, DEC Q45: the video is moved and the archive holds its new path. */
@@ -124,7 +124,7 @@ class PostUploadTest {
         watched.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", template.id).copy(moveAfterUpload = true, moveTarget = "/done"))
         val byPath = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched, templates, testNotifications())
         val manual = archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/a.mp4", null, clock.instant()))
-        ArchiveService(queue, archive, events, clock, byPath).moveBack(CallerContext.LOCAL_DESKTOP, MoveBackToQueue(manual.id)).orFail()
+        ArchiveService(queue, archive, events, clock, FakeTransactions(), byPath).moveBack(CallerContext.LOCAL_DESKTOP, MoveBackToQueue(manual.id)).orFail()
 
         upload()
 

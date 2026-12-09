@@ -177,7 +177,7 @@ class PublishSchedulingTest {
 
     private fun service(templates: InMemoryTemplateRepository = this.templates) = AutoUploaderService(
         fs, queue, archive, templates, events, PathRules.LINUX, InMemoryWatchPathRepository(),
-        ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), ManualScheduler(clock), clock,
+        ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), ManualScheduler(clock), clock,
         FakeDirectoryChangeSource(), testVideoQueuing(queue, events, templates), AutoUploaderSettings(safetyRescanInterval = null),
     )
 

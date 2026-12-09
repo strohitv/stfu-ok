@@ -1,6 +1,9 @@
 spring:
   application:
     name: stfu-ok
+  # One migration folder per database vendor (spec/11); Spring Boot fills in {vendor}, for example "sqlite".
+  flyway:
+    locations: classpath:db/migration/{vendor}
 
 # The installed version for the Updater (ADD 10), filled in from the Maven project version at build time.
 stfu:

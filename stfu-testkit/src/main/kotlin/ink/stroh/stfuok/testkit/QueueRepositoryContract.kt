@@ -1,14 +1,24 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -130,6 +140,16 @@ abstract class QueueRepositoryContract {
         assertEquals(5, page.total)
     }
 
+    /** The case rule holds for letters beyond ASCII too (umlauts in German file names). */
+    @Test
+    fun theCaseRuleHoldsForUmlauts() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/Ärger.mp4"))
+
+        assertEquals(setOf("/videos/ärger.mp4"), repository.findVideoFiles(listOf("/videos/ärger.mp4"), caseSensitive = false))
+        assertEquals(emptySet(), repository.findVideoFiles(listOf("/videos/ärger.mp4"), caseSensitive = true))
+    }
+
     @Test
     fun storedVideoFilesAreFoundInOneLookupWithTheCaseRule() {
         val repository = createRepository()
@@ -139,6 +159,62 @@ abstract class QueueRepositoryContract {
 
         assertEquals(setOf("/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = true))
         assertEquals(setOf("/videos/a.mp4", "/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = false))
+    }
+
+    /** Every value of an entry survives storing it, its resume data and the order of its tags included. */
+    @Test
+    fun everyValueOfAnEntrySurvivesStoringIt() {
+        val repository = createRepository()
+        val full = QueueEntry(
+            accountA, TemplateId(1), "/videos/Folge 1.mp4", state = JobState.PAUSED, skipped = true,
+            resumeData = ResumeData("session-1", 1_048_576, 5_000_000, Instant.parse("2026-01-01T09:00:00Z"), Instant.parse("2026-01-01T10:00:00.123Z")),
+            details = VideoDetails(
+                title = "Folge 1", description = "Beschreibung", tags = listOf("zwei", "eins"), category = "20", language = "de",
+                license = License.CREATIVE_COMMONS, privacy = Privacy.UNLISTED, publishAt = Instant.parse("2026-01-05T17:00:00Z"),
+                embeddable = false, publicStats = true, thumbnail = "/thumbs/1.png", playlistId = "PL1",
+            ),
+            videoId = "vid-1", error = JobError.UPLOAD_FAILED, doneSteps = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL),
+            notice = JobNotice.RESTARTED_FILE_CHANGED, moveTarget = "/done", runsCleanup = false,
+            notifications = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND), mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "me@example.org"),
+            uploadStarted = true,
+        )
+
+        val added = repository.add(full)
+        val updated = repository.update(added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS)))
+
+        assertEquals(full.copy(id = added.id, version = 1), added)
+        assertEquals(added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS), version = 2), repository.find(added.id))
+        assertEquals(updated, repository.find(added.id))
+    }
+
+    /** spec/11: resume data is replaced with every confirmed part and removed when cleared. */
+    @Test
+    fun resumeDataIsReplacedAndCleared() {
+        val repository = createRepository()
+        val resume = ResumeData("session-1", 256, 1024, Instant.parse("2026-01-01T09:00:00Z"), Instant.parse("2026-01-01T10:00:00Z"))
+        val added = repository.add(entry(accountA, "/videos/1.mp4").copy(resumeData = resume))
+
+        val moved = repository.update(added.copy(resumeData = resume.copy(confirmedBytes = 512)))!!
+        val movedOn = repository.find(added.id)?.resumeData
+        repository.update(moved.copy(resumeData = null))
+
+        assertEquals(512, movedOn?.confirmedBytes)
+        assertNull(repository.find(added.id)?.resumeData)
+    }
+
+    /** What add and update return is what is found later, even for times below a millisecond. */
+    @Test
+    fun anEntryIsFoundExactlyAsAddAndUpdateReturnedIt() {
+        val repository = createRepository()
+        val fine = Instant.parse("2026-01-01T10:00:00.123456789Z")
+        val resume = ResumeData("session-1", 256, 1024, fine, fine)
+
+        val added = repository.add(entry(accountA, "/videos/1.mp4").copy(resumeData = resume, details = VideoDetails(publishAt = fine)))
+        val foundAfterAdd = repository.find(added.id)
+        val updated = repository.update(added.copy(resumeData = resume.copy(updatedAt = fine.plusNanos(1))))
+
+        assertEquals(added, foundAfterAdd)
+        assertEquals(updated, repository.find(added.id))
     }
 
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)

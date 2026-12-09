@@ -86,6 +86,16 @@ abstract class ArchiveRepositoryContract {
         assertEquals(5, page.total)
     }
 
+    /** The case rule holds for letters beyond ASCII too (umlauts in German file names). */
+    @Test
+    fun theCaseRuleHoldsForUmlauts() {
+        val repository = createRepository()
+        repository.add(entry(accountA, "/videos/Ärger.mp4"))
+
+        assertEquals(setOf("/videos/ärger.mp4"), repository.findVideoFiles(listOf("/videos/ärger.mp4"), caseSensitive = false))
+        assertEquals(emptySet(), repository.findVideoFiles(listOf("/videos/ärger.mp4"), caseSensitive = true))
+    }
+
     @Test
     fun archivedVideoFilesAreFoundInOneLookupWithTheCaseRule() {
         val repository = createRepository()
@@ -95,6 +105,16 @@ abstract class ArchiveRepositoryContract {
 
         assertEquals(setOf("/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = true))
         assertEquals(setOf("/videos/a.mp4", "/videos/b.mp4"), repository.findVideoFiles(candidates, caseSensitive = false))
+    }
+
+    /** What add returns is what is found later, even for a time below a millisecond (spec/11 storage precision). */
+    @Test
+    fun anAddedEntryIsFoundExactlyAsAddReturnedIt() {
+        val repository = createRepository()
+
+        val added = repository.add(ArchiveEntry(accountA, "/videos/1.mp4", TemplateId(1), Instant.parse("2026-01-01T10:00:00.123456789Z")))
+
+        assertEquals(added, repository.find(added.id))
     }
 
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =

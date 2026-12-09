@@ -57,6 +57,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.core.env.Environment
 import java.awt.GraphicsEnvironment
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -121,6 +122,9 @@ class HeadlessStartupIT {
 
     @Autowired
     lateinit var manualUploads: ObjectProvider<ManualUploadPort>
+
+    @Autowired
+    lateinit var dataSources: ObjectProvider<DataSource>
 
     @Autowired
     lateinit var updates: ObjectProvider<UpdatePort>
@@ -194,6 +198,20 @@ class HeadlessStartupIT {
 
         assertEquals(listOf("obs"), programs.map { it.name })
         assertEquals(listOf(RunState.QUEUE_ONLY, RunState.STOPPED), listOf(started.state, stopped.state))
+    }
+
+    /** spec/11, DEC Q67-Q72: the repositories use a SQLite file, migrated from the vendor's folder. */
+    @Test
+    fun theContextUsesAMigratedSqliteFile() {
+        val dataSource = assertNotNull(dataSources.ifAvailable, "no DataSource in the application context")
+        val (url, version) = dataSource.connection.use { connection ->
+            connection.metaData.url to connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT MAX(version) FROM flyway_schema_history WHERE success = 1").use { it.next(); it.getString(1) }
+            }
+        }
+
+        assertTrue(url.startsWith("jdbc:sqlite:") && "target/it-db/" in url, "unexpected database $url")
+        assertEquals("1", version)
     }
 
     /** ADD 10, DEC Q61-Q66: the Updater checks against the version of the build and hands an update over. */
