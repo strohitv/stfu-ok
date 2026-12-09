@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
@@ -48,6 +49,7 @@ class UploadRoutine(
     private val events: EventBus,
     private val archive: ArchiveService,
     private val postUpload: PostUploadActions,
+    private val notifications: NotificationService,
     private val retry: UploadRetry = UploadRetry(),
 ) : BandwidthLimitPort {
     /** Whether the routine runs (C13 adds full run control). */
@@ -157,6 +159,7 @@ class UploadRoutine(
         if (fs.stat(entry.videoFile) == null) return fail(entry, JobError.VIDEO_FILE_MISSING)
         current = entry.id
         val running = changeState(entry, JobState.RUNNING)
+        notifications.notify(NotificationEvent.UPLOAD_STARTED, running)
         val step = stepAfter(running, null)
         if (step == null) complete(running) else run(running, step)
     }

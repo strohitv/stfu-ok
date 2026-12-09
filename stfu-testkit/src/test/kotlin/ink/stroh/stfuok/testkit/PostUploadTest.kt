@@ -42,7 +42,7 @@ class PostUploadTest {
     private val videos = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), InMemoryWatchPathRepository(), templates, testNotifications())
     private val routine = UploadRoutine(
         queue, uploads, fs, ManualScheduler(clock), clock, FixedRandom(17), events,
-        ArchiveService(queue, archive, events, clock, videos), PostUploadActions(sessions, MoveAfterUpload(fs, PathRules.LINUX, log)),
+        ArchiveService(queue, archive, events, clock, videos), PostUploadActions(sessions, MoveAfterUpload(fs, PathRules.LINUX, log)), testNotifications(),
     )
 
     /** analysis/05 2.5 step 4, DEC Q45: the video is moved and the archive holds its new path. */

@@ -158,7 +158,8 @@ class UseCaseConfiguration {
         events: EventBus,
         archiveService: ArchiveService,
         postUploadActions: PostUploadActions,
-    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService, postUploadActions)
+        notifications: NotificationService,
+    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService, postUploadActions, notifications)
 
     @Bean
     fun postUploadActions(sessions: ScriptSessions, fs: FileSystemPort, rules: PathRules): PostUploadActions =
