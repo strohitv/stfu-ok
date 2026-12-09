@@ -14,8 +14,9 @@ import java.time.format.DateTimeFormatter
 class BackupBeforeMigration(private val backups: Path, private val clock: Clock, private val keep: Int = 10) {
 
     fun migrate(flyway: Flyway) {
-        val current = flyway.info().current()
-        copy(flyway, current.version.toString())
+        val info = flyway.info()
+        val current = info.current()
+        if (current != null && info.pending().isNotEmpty()) copy(flyway, current.version.toString())
         flyway.migrate()
     }
 

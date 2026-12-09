@@ -46,4 +46,17 @@ class BackupBeforeMigrationTest {
             assertEquals("de", jdbc.sql("SELECT setting_value FROM app_setting").query(String::class.java).single())
         }
     }
+
+
+    /** An empty database has nothing to save, and a database without pending migrations is not copied. */
+    @Test
+    fun anEmptyOrCurrentDatabaseIsNotCopied() {
+        SqliteDataSource.create(directory.resolve("stfu.db")).use { dataSource ->
+            backup.migrate(Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION).load())
+            backup.migrate(Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION).load())
+
+            assertEquals("1", schemaVersion(JdbcClient.create(dataSource)))
+        }
+        assertEquals(false, backups.exists())
+    }
 }
