@@ -17,6 +17,9 @@ enum class EventType(val progress: Boolean) {
 
     /** Once per job after its post-upload actions and the archive, with the final path (DEC Q45; for C13, C14). */
     QUEUE_ENTRY_COMPLETED(false),
+
+    /** The run's state or end action changed (DEC Q47); entity "run". */
+    RUN_STATE_CHANGED(false),
 }
 
 /**

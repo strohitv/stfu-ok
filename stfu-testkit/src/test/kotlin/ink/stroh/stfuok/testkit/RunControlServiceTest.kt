@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.application.RunControlService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
@@ -19,6 +20,7 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
@@ -47,7 +49,7 @@ class RunControlServiceTest {
         fs, queue, archive, templates, events, PathRules.LINUX, watchPaths, archiveService, scheduler, clock,
         changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
     )
-    private val control = RunControlService(autoUploader, routine, watchPaths)
+    private val control = RunControlService(autoUploader, routine, watchPaths, events)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -111,12 +113,28 @@ class RunControlServiceTest {
         assertEquals(listOf(setOf("/a"), emptySet()), listOf(watchedWhileRunning, changes.watched))
     }
 
+    /** DEC Q47: the UI follows the run through its events. */
+    @Test
+    fun everyStateChangeIsPublished() {
+        val seen = mutableListOf<String>()
+        events.subscribe(caller) { if (it.type == EventType.RUN_STATE_CHANGED) seen += "${it.entityId} ${it.data["state"]} ${it.data["endAction"]}" }
+
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+        control.stop(caller).orFail()
+
+        assertEquals(listOf("run QUEUE_ONLY CLOSE_PROGRAM", "run STOPPED NOTHING"), seen)
+    }
+
     /** A watched directory holding one video "v.mp4". */
     private fun directory(path: String, account: AccountId, template: TemplateId, inactive: Boolean = false): WatchPath {
         fs.directory(path)
         fs.file("$path/v.mp4")
         return watchPaths.add(WatchPath.newWithDefaults(account, path, template).copy(inactive = inactive))
     }
+
+
+
+
 
 
 
