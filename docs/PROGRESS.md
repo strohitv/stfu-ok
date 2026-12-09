@@ -1,7 +1,7 @@
 # Progress
 Last session: 2026-12-09, step C8 done (tag step-C8), merged into main.
-Q34a-h recorded (C8 test list answers). Q32 (overflow rescans as misses)
-is still open in QUESTIONS.md, not blocking; C6b behaves as option (a).
+Q34a-h recorded (C8 test list answers). Q32 answered (b) but not built:
+overflow rescans still count as misses (C6b code behaves as (a)).
 UploadProgress(confirmedBytes, resumeHandle) replaces the byte-only progress;
 StepRequest.resumeHandle; StepOutcome.SessionExpired. UploadRoutine stores
 ResumeData per progress report (fingerprint from session start), publishes

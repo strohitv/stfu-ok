@@ -196,6 +196,12 @@
   core stays single-threaded. Q31i C6 is split into C6a (modes) and C6b
   (safety rescan); C6b needs no new test-list gate.
 
+## Answer after C6b
+- Q32 (b): files found by an overflow rescan are logged and counted for
+  diagnostics, but do not count toward the switch to polling; only safety
+  rescans and rescans after a resume count as misses. Not yet implemented
+  (C6b behaves as (a)).
+
 ## Answers during C7 (test list accepted)
 - Q33a Step order as in the old code: video, thumbnail, change details,
   playlist, playlist service (disabled in v1). Q33b Editing re-runs steps
