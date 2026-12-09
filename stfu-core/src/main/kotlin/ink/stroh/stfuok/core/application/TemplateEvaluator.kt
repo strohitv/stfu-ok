@@ -20,14 +20,14 @@ class TemplateEvaluator(
         val constants = ScriptConstants.of(videoFile, template.name, rules)
         val session = scripts.open(ScriptContext(constants, emptyList()))
         if (template.preparationScript.isNotBlank()) {
-            problem(template, "preparation script", session.run(template.preparationScript))
+            problem(template, "preparation script", safely(session, template.preparationScript))
         }
         val planned = template.plannedVideoFor(constants.getValue("filename"), constants.getValue("filenameext"))
         fun text(name: String, field: String): String {
             var block = 0
             return TemplateText.evaluate(field, { planned?.field(it) ?: "" }) { code ->
                 block++
-                when (val outcome = session.run(code)) {
+                when (val outcome = safely(session, code)) {
                     is ScriptOutcome.Value -> outcome.text
                     else -> "".also { problem(template, "$name, block $block", outcome) }
                 }
@@ -48,6 +48,14 @@ class TemplateEvaluator(
         )
         return EvaluatedVideo(details, session)
     }
+
+    /** An adapter that throws counts as a runtime error, so it never stops a scan or an enqueue (DEC QL14). */
+    private fun safely(session: ScriptSession, code: String): ScriptOutcome =
+        try {
+            session.run(code)
+        } catch (e: RuntimeException) {
+            ScriptOutcome.RuntimeError(e.message ?: e.javaClass.simpleName)
+        }
 
     /** One entry that explains the problem, never with the code or results (DEC QL14, Q39c). */
     private fun problem(template: Template, where: String, outcome: ScriptOutcome) {

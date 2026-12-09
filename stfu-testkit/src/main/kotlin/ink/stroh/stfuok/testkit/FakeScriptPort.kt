@@ -11,6 +11,9 @@ class FakeScriptPort : ScriptPort {
     /** The outcome for a piece of code. */
     val outcomes = mutableMapOf<String, ScriptOutcome>()
 
+    /** Code whose run throws, like a broken adapter would. */
+    val throwing = mutableMapOf<String, RuntimeException>()
+
     /** Every session opened, in order. */
     val sessions = mutableListOf<Session>()
 
@@ -24,6 +27,7 @@ class FakeScriptPort : ScriptPort {
 
         override fun run(code: String): ScriptOutcome {
             ran += code
+            throwing[code]?.let { throw it }
             return outcomes[code] ?: ScriptOutcome.Value("$code!")
         }
 

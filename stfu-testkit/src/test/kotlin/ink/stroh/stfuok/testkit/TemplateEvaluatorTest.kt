@@ -130,4 +130,15 @@ class TemplateEvaluatorTest {
         assertEquals(listOf("WARNING Template LP, preparation script: runtime error: file not found"), log.entries)
         assertEquals(listOf("prepare", "filename"), scripts.sessions.single().ran)
     }
+
+    /** DEC QL14: even an engine that throws never stops the evaluation; it counts as a runtime error. */
+    @Test
+    fun anEngineThatThrowsCountsAsARuntimeError() {
+        scripts.throwing["broken"] = IllegalStateException("engine crashed")
+
+        val title = evaluator.evaluate(template.copy(title = "a<<<broken>>>b"), "/videos/a.mp4").details.title
+
+        assertEquals("ab", title)
+        assertEquals(listOf("WARNING Template LP, title, block 1: runtime error: engine crashed"), log.entries)
+    }
 }
