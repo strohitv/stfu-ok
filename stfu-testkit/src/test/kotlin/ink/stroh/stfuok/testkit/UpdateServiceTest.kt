@@ -173,4 +173,17 @@ class UpdateServiceTest {
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
         assertEquals(listOf("WARNING Update 0.9.0 failed: installer did not start"), log.entries.filter { it.startsWith("WARNING") })
     }
+
+
+    /** DEC Q66 (b): after a failure the offer stays, so "try again" installs it; nothing retries by itself. */
+    @Test
+    fun aFailedUpdateCanBeTriedAgain() {
+        offered("v0.9.0")
+        adapters.downloadFailing = "connection lost"
+        service.install(caller, InstallUpdate("0.9.0"))
+        adapters.downloadFailing = null
+
+        assertEquals(UpdateInstallation.HANDED_OVER, service.install(caller, InstallUpdate("0.9.0")).orFail())
+        assertEquals(2, adapters.calls.count { it.startsWith("download") })
+    }
 }
