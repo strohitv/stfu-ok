@@ -23,7 +23,7 @@ fun testVideoQueuing(
 ): VideoQueuing {
     val evaluator = TemplateEvaluator(scripts, PathRules.LINUX, log)
     val sessions = ScriptSessions(evaluator, templates, events)
-    return VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watchPaths)
+    return VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watchPaths, templates)
 }
 
 /** PostUploadActions on a fake script engine, for upload tests that are not about them. */

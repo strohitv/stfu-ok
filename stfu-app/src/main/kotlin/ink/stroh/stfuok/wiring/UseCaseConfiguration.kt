@@ -80,7 +80,7 @@ class UseCaseConfiguration {
         templates: TemplateRepository,
         rules: PathRules,
         watchPaths: WatchPathRepository,
-    ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths)
+    ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths, templates)
 
     @Bean
     fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =

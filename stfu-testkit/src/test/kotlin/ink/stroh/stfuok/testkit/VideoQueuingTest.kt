@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
+import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
@@ -56,6 +57,17 @@ class VideoQueuingTest {
         val settings = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND), mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "me@example.org")
 
         val added = videos.add(template.copy(notifications = settings), "/videos/a.mp4")
+
+        assertEquals(settings, queue.find(added.id)!!.notifications)
+    }
+
+    /** DEC Q49: a video moved back with its template (no template applied, Q44) gets the template's current settings. */
+    @Test
+    fun aVideoQueuedWithoutApplyingItsTemplateGetsTheCurrentNotificationSettingsOfIt() {
+        val settings = NotificationSettings(mail = setOf(NotificationEvent.UPLOAD_FINISHED), mailReceiver = "me@example.org")
+        val videos = testVideoQueuing(queue, events, InMemoryTemplateRepository(template.copy(notifications = settings)))
+
+        val added = videos.addWithoutTemplate(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4"))
 
         assertEquals(settings, queue.find(added.id)!!.notifications)
     }
