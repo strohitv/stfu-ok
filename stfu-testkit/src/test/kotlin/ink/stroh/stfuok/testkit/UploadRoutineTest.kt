@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
@@ -19,13 +20,16 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -673,6 +677,18 @@ class UploadRoutineTest {
 
         assertEquals(listOf<Long?>(300_000, null, null), listOf(whileOn, whileOff, uploads.runningLimit))
         assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+    }
+
+    /** spec/09: a reader may see the limit but not change it. */
+    @Test
+    fun onlyACallerWhoMayChangeTheConfigurationSetsTheLimit() {
+        val port = PermissionEnforcement.protect(BandwidthLimitPort::class.java, routine)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val denied = port.setBandwidthLimit(reader, BandwidthLimit(enabled = true, bytesPerSecond = 300_000))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))), denied)
+        assertEquals(BandwidthLimit(), port.bandwidthLimit(reader).orFail())
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
