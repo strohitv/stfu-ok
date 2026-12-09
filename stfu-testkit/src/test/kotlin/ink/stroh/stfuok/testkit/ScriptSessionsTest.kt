@@ -31,4 +31,14 @@ class ScriptSessionsTest {
         assertEquals(listOf("prepare", "title", "clean"), session.ran)
         assertTrue(session.closed)
     }
+
+    /** SC13, DEC Q39e: after a restart the session is gone; preparation and fields run again before the cleanup. */
+    @Test
+    fun withoutAKeptSessionTheSessionIsRecreatedBeforeTheCleanup() {
+        sessions.cleanup(entry)
+
+        val session = scripts.sessions.single()
+        assertEquals(listOf("prepare", "title", "clean"), session.ran)
+        assertTrue(session.closed)
+    }
 }

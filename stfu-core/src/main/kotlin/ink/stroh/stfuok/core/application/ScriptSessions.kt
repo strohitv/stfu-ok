@@ -22,8 +22,9 @@ class ScriptSessions(
 
     /** Runs the cleanup script of [entry]'s template on its session and closes it. */
     fun cleanup(entry: QueueEntry) {
-        val session = sessions.remove(entry.id) ?: return
-        entry.templateId?.let(templates::find)?.let { evaluator.cleanup(it, session) }
+        val template = entry.templateId?.let(templates::find) ?: Template.empty(entry.accountId)
+        val session = sessions.remove(entry.id) ?: evaluator.evaluate(template, entry.videoFile).session
+        evaluator.cleanup(template, session)
         session.close()
     }
 }
