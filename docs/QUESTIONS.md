@@ -209,3 +209,12 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   Options: (a) same: the port gets a way to change the limit of a running
   step; (b) the new limit applies from the next step or retry.
   Recommendation: (a), as in the old app. Decision: (a)
+
+## Open questions from C10
+- [ ] Q40 (C10, DEC Q24c, Q33c) Moving a video back from the archive
+  (ArchiveService.moveBack) queues it directly, so it gets no details from
+  its template (empty title and description) and no script session. The
+  queue port and the AutoUploader go through VideoQueuing. Options: (a)
+  move back through VideoQueuing with the entry's template (empty default
+  template when it has none or it is gone); (b) leave it, the user edits
+  the details. Recommendation: (a). Not blocking.
