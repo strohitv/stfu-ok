@@ -196,6 +196,27 @@
   core stays single-threaded. Q31i C6 is split into C6a (modes) and C6b
   (safety rescan); C6b needs no new test-list gate.
 
+## Answers during C7 (test list accepted)
+- Q33a Step order as in the old code: video, thumbnail, change details,
+  playlist, playlist service (disabled in v1). Q33b Editing re-runs steps
+  only while the entry is in the queue (edits during the run re-run the
+  affected steps after the pipeline); a successful entry is archived at
+  once (Q22h) and cannot be edited in v1. Q33c The queue entry gets a
+  VideoDetails value (title, description, tags, category, language,
+  license, privacy, publish time, embeddable, public stats, thumbnail path,
+  playlist id), empty at first; C10 fills it from the template, E4 adds
+  fields, C15 the playlist model. Q33d The upload port is asynchronous: a
+  started step returns a cancel handle, progress and the result (success
+  with video id, failure, quota, authorization failure) arrive on the core
+  executor; its contract test comes with the YouTube adapter. Q33e Progress
+  (confirmed bytes grew) resets the attempt counter; quota waits count as
+  attempts; authorization failures are not retried. Q33f A quota wait
+  holds back only the same account's jobs. Q33g Error codes on the entry:
+  UPLOAD_FAILED, AUTHORIZATION_FAILED. Q33h The minimal runner starts only
+  entries whose file exists, a paused job frees the slot, finished steps
+  are remembered on the entry. Q33i Changed tags re-run the details step
+  (the old app ignored them). Q33j C7 is not split.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
