@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
@@ -16,7 +17,10 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
+import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.WEDNESDAY
 import java.time.Instant
+import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,16 +30,21 @@ class ManualUploadServiceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val fs = InMemoryFileSystem()
     private val scripts = FakeScriptPort()
-    private val letsPlay = Template(TemplateId(1), TestAccounts.A.id, name = "LP", title = "Folge <<<episode>>>", preparationScript = "prepare")
+    /** Publishes Mondays and Wednesdays at 18:00; the clock starts on Thursday 2026-01-01 10:00 UTC. */
+    private val letsPlay = Template(
+        TemplateId(1), TestAccounts.A.id, name = "LP", title = "Folge <<<episode>>>", preparationScript = "prepare",
+        shouldPublishAt = true, publishTimes = listOf(PublishTime(MONDAY, LocalTime.parse("18:00"), 0), PublishTime(WEDNESDAY, LocalTime.parse("18:00"), 0)),
+    )
     private val shortsSettings = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND))
     private val shorts = Template(TemplateId(2), TestAccounts.A.id, name = "Shorts", title = "Short <<<clip>>>", notifications = shortsSettings)
     private val templates = InMemoryTemplateRepository(letsPlay, shorts)
     private val watchPaths = InMemoryWatchPathRepository()
     private val log = RecordingLogger()
+    private val clock = MutableClock()
     private val queue = InMemoryQueueRepository()
     private val archive = InMemoryArchiveRepository()
     private val service = ManualUploadService(
-        watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log), fs, queue, archive,
+        watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log), fs, queue, archive, templates, clock,
     )
 
     /** analysis/02 W3, QL13: each file gets the template of its nearest directory, evaluated with its scripts. */
@@ -103,6 +112,18 @@ class ManualUploadServiceTest {
         val drafts = prepare("/videos/queued.mp4", "/videos/uploaded.mp4", "/videos/new.mp4").drafts
 
         assertEquals(listOf(DraftDuplicate.QUEUED, DraftDuplicate.ARCHIVED, null), drafts.map { it.duplicate })
+    }
+
+
+
+    /** DEC Q58, Q42g: a publishing template gives consecutive slots, starting at the next full hour without a suggestion. */
+    @Test
+    fun draftsOfAPublishingTemplateGetConsecutiveSlots() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id))
+
+        val drafts = prepare("/videos/a.mp4", "/videos/b.mp4").drafts
+
+        assertEquals(listOf("2026-01-05T18:00:00Z", "2026-01-07T18:00:00Z"), drafts.map { it.details.publishAt.toString() })
     }
 
 

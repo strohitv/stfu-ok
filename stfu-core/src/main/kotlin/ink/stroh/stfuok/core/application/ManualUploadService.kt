@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.DraftId
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -18,7 +19,11 @@ import ink.stroh.stfuok.core.port.inbound.VideoDraft
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /** The add-videos dialog's use cases (analysis/02 U11-U14, DEC Q56-Q59). */
 class ManualUploadService(
@@ -28,20 +33,31 @@ class ManualUploadService(
     private val fs: FileSystemPort,
     private val queue: QueueRepository,
     private val archive: ArchiveRepository,
+    private val templates: TemplateRepository,
+    private val clock: Clock,
 ) : ManualUploadPort {
     private var lastDraftId = 0L
 
     override fun prepare(caller: CallerContext, command: PrepareVideos): UseCaseResult<PreparedVideos> {
         val directories = watchPaths.findByAccount(command.accountId)
+        val schedules = mutableMapOf<TemplateId, PublishSchedule>()
         val drafts = inPreparedOrder(command.files, directories).map { file ->
             val template = selector.select(file, directories, command.accountId)
             val evaluated = evaluator.evaluate(template, file)
+            val publishAt = if (template.publishes) schedules.getOrPut(template.id) { scheduleOf(template) }.next() else null
             VideoDraft(
-                DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, evaluated.details, template.notifications,
+                DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID },
+                evaluated.details.copy(publishAt = publishAt), template.notifications,
                 selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget, duplicate(file),
             )
         }
         return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))
+    }
+
+    /** Starts at the template's suggestion, else at the next full hour (DEC Q42g, Q58). */
+    private fun scheduleOf(template: Template): PublishSchedule {
+        val nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        return PublishSchedule(template.publishTimes, template.nextUploadSuggestion ?: nextFullHour, null, clock)
     }
 
     /** DEC Q59: marked only; the user decides. */
