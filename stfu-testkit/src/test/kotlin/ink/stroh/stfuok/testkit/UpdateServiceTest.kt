@@ -358,4 +358,13 @@ class UpdateServiceTest {
 
         assertEquals(listOf("<h1>0.8.0</h1>", null), starts)
     }
+
+    /** analysis/07 2.5: the notes can be opened at any time, whatever the setting; that is no start. */
+    @Test
+    fun theReleaseNotesCanBeOpenedAtAnyTime() {
+        settings.save(UpdaterSettings(showReleaseNotes = false, lastStartedVersion = "0.7.0"))
+
+        assertEquals("<h1>0.8.0</h1>", service.releaseNotes(caller).orFail())
+        assertEquals("0.7.0", settings.load().lastStartedVersion)
+    }
 }

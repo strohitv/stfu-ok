@@ -17,6 +17,10 @@ interface UpdatePort {
     @RequiresPermission(Permission.READ)
     fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?>
 
+    /** The release notes of the installed version at any time (Hilfe > "Neue Funktionen"), or null if there are none. */
+    @RequiresPermission(Permission.READ)
+    fun releaseNotes(caller: CallerContext): UseCaseResult<String?>
+
     /** Drops an update waiting for the run to end; it is never installed (DEC Q62). */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit>

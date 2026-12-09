@@ -98,6 +98,8 @@ class UpdateService(
         return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes || updated })
     }
 
+    override fun releaseNotes(caller: CallerContext): UseCaseResult<String?> = UseCaseResult.Success(notes.releaseNotes())
+
     override fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit> {
         pending?.let { (_, file) -> downloader.discard(file) }
         pending = null
