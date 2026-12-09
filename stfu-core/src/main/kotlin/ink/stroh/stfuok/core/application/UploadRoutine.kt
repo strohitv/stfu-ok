@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
@@ -19,6 +20,7 @@ import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import java.util.random.RandomGenerator
 
@@ -59,25 +61,36 @@ class UploadRoutine(
         if (!started || current != null) return
         val entry = candidates().firstOrNull() ?: return
         current = entry.id
-        run(changeState(entry, JobState.RUNNING), UploadStep.VIDEO)
+        val running = changeState(entry, JobState.RUNNING)
+        val step = stepAfter(running, null)
+        if (step == null) complete(running) else run(running, step)
     }
 
-    private fun candidates(): List<QueueEntry> =
-        queue.query(QueueFilter(states = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)), PageRequest(0, Int.MAX_VALUE))
-            .items.filter { it.readyForUpload && fs.stat(it.videoFile) != null }
+    /** Waiting entries whose file exists, in queue order, without the accounts that wait for quota (DEC Q33f, Q33h). */
+    private fun candidates(): List<QueueEntry> {
+        val now = clock.instant()
+        return queue.query(QueueFilter(states = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)), PageRequest(0, Int.MAX_VALUE))
+            .items.filter { it.readyForUpload && quotaUntil[it.accountId]?.isAfter(now) != true && fs.stat(it.videoFile) != null }
+    }
 
     private fun run(entry: QueueEntry, step: UploadStep) {
-        if (attempts?.isFor(entry.id, step) != true) attempts = Attempts(entry.id, step)
+        if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step))
     }
 
-    private fun withVideoId(entry: QueueEntry, videoId: String?): QueueEntry =
-        if (videoId == null) entry else queue.update(entry.copy(videoId = videoId))!!
+    private fun succeeded(entry: QueueEntry, step: UploadStep, videoId: String?): QueueEntry =
+        queue.update(entry.copy(doneSteps = entry.doneSteps + step, videoId = videoId ?: entry.videoId))!!
 
     /** Runs the next step the job needs after [done], or completes the job. */
     private fun continueAfter(entry: QueueEntry, done: UploadStep) {
-        val next = UploadStep.entries.drop(done.ordinal + 1).firstOrNull { needed(entry, it) }
+        val next = stepAfter(entry, done)
         if (next == null) complete(entry) else run(entry, next)
+    }
+
+    /** The first needed step that is not done yet, looking after [done] first and then from the start. */
+    private fun stepAfter(entry: QueueEntry, done: UploadStep?): UploadStep? {
+        val open = UploadStep.entries.filter { it !in entry.doneSteps && needed(entry, it) }
+        return open.firstOrNull { done == null || it > done } ?: open.firstOrNull()
     }
 
     /** A step without anything to do counts as done (analysis/04 1.2); the playlist service is disabled in version 1 (ADD 5). */
@@ -89,7 +102,7 @@ class UploadRoutine(
     }
 
     /** The attempts of the step that runs now (analysis/04 1.5). */
-    private class Attempts(val entryId: QueueEntryId, val step: UploadStep) {
+    private class Attempts(val step: UploadStep) {
         var failed = 0
         private var confirmed = 0L
         private var progressed = false
@@ -107,41 +120,49 @@ class UploadRoutine(
             progressed = false
             failed++
         }
-
-        fun isFor(entryId: QueueEntryId, step: UploadStep) = this.entryId == entryId && this.step == step
     }
 
-    private var attempts: Attempts? = null
+    /** The attempts of each started job's current step; kept while a job waits for quota. */
+    private val attempts = mutableMapOf<QueueEntryId, Attempts>()
+
+    /** Accounts that wait for the quota reset, and until when (DEC Q33f). */
+    private val quotaUntil = mutableMapOf<AccountId, Instant>()
 
     /** After the last attempt the job needs attention at once; the old app waited once more first. */
     private fun failedAttempt(entry: QueueEntry, step: UploadStep, quota: Boolean = false) {
-        val current = attempts!!
-        current.failure()
+        val counted = attempts.getValue(entry.id)
+        counted.failure()
         when {
-            current.failed >= retry.maxAttempts -> fail(entry, JobError.UPLOAD_FAILED)
-            quota -> waitForQuota(entry, step)
+            counted.failed >= retry.maxAttempts -> fail(entry, JobError.UPLOAD_FAILED)
+            quota -> waitForQuota(entry)
             else -> retryLater(entry, step)
         }
     }
 
     /**
      * The daily quota resets at midnight Pacific Time (analysis/04 3.2); the step runs again then plus 1 to 59
-     * random minutes. The old app used 09:00 local time.
+     * random minutes. The old app used 09:00 local time. Meanwhile the slot is free for other accounts, and the job
+     * goes on at the same step when it is resumed (DEC Q33f, Q33h).
      */
-    private fun waitForQuota(entry: QueueEntry, step: UploadStep) {
+    private fun waitForQuota(entry: QueueEntry) {
         changeState(entry, JobState.QUOTA_REACHED)
         val now = clock.instant()
         val retryAt = now.atZone(QUOTA_ZONE).toLocalDate().plusDays(1).atStartOfDay(QUOTA_ZONE)
             .plusMinutes(random.nextInt(1, 60).toLong()).toInstant()
+        quotaUntil[entry.accountId] = retryAt
+        current = null
         scheduler.schedule(Duration.between(now, retryAt)) {
-            val waited = queue.find(entry.id) ?: return@schedule
-            run(changeState(waited, JobState.RUNNING), step)
+            quotaUntil.remove(entry.accountId, retryAt)
+            queue.find(entry.id)?.let { changeState(it, JobState.INTERRUPTED) }
+            next()
         }
+        next()
     }
 
     private fun fail(entry: QueueEntry, error: JobError) {
         val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
         current = null
+        attempts -= entry.id
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
         next()
     }
@@ -159,6 +180,7 @@ class UploadRoutine(
     private fun complete(entry: QueueEntry) {
         changeState(entry, JobState.SUCCESSFUL)
         current = null
+        attempts -= entry.id
         archive.archiveSuccessful(entry.id)
         next()
     }
@@ -171,13 +193,13 @@ class UploadRoutine(
 
     private inner class Listener(private val entryId: QueueEntryId, private val step: UploadStep) : StepListener {
         override fun progress(confirmedBytes: Long) {
-            attempts?.takeIf { it.isFor(entryId, step) }?.progress(confirmedBytes)
+            attempts[entryId]?.takeIf { it.step == step }?.progress(confirmedBytes)
         }
 
         override fun finished(outcome: StepOutcome) {
             val entry = queue.find(entryId) ?: return
             when (outcome) {
-                is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
+                is StepOutcome.Succeeded -> continueAfter(succeeded(entry, step, outcome.videoId), step)
                 is StepOutcome.Failed -> failedAttempt(entry, step)
                 is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
                 is StepOutcome.AuthorizationFailed -> fail(entry, JobError.AUTHORIZATION_FAILED)

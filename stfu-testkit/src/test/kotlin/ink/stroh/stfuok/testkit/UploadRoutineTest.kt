@@ -252,6 +252,26 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO /videos/a.mp4 account-a"), requests())
     }
 
+    /** spec/06 rule 7, DEC Q33f: a quota wait holds back only the jobs of the same account. */
+    @Test
+    fun whileAnAccountWaitsForQuotaOtherAccountsUploadAndItsOwnJobsWait() {
+        moveClockTo("2026-01-15T22:20:00Z")
+        queued("/videos/a1.mp4")
+        val a2 = queued("/videos/a2.mp4")
+        queued("/videos/b1.mp4", account = TestAccounts.B.id)
+        routine.start()
+
+        uploads.finish(StepOutcome.QuotaExceeded)
+        uploads.finish(StepOutcome.Succeeded("vid-b"))
+        uploads.finish(StepOutcome.Succeeded())
+        val whileWaiting = requests()
+        moveClockTo("2026-01-16T08:17:00Z")
+
+        assertEquals(listOf("VIDEO /videos/a1.mp4 account-a", "VIDEO /videos/b1.mp4 account-b", "DETAILS /videos/b1.mp4 account-b"), whileWaiting)
+        assertEquals("VIDEO /videos/a1.mp4 account-a", requests().last())
+        assertEquals(JobState.NOT_STARTED, state(a2.id))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
