@@ -21,12 +21,21 @@ class TemplateEvaluator(
         val session = scripts.open(ScriptContext(constants, emptyList()))
         if (template.preparationScript.isNotBlank()) session.run(template.preparationScript)
         val planned = template.plannedVideoFor(constants.getValue("filename"), constants.getValue("filenameext"))
-        fun text(field: String) = TemplateText.evaluate(field, { planned?.field(it) ?: "" }) { code -> (session.run(code) as? ScriptOutcome.Value)?.text ?: "" }
+        fun text(name: String, field: String): String {
+            var block = 0
+            return TemplateText.evaluate(field, { planned?.field(it) ?: "" }) { code ->
+                block++
+                when (val outcome = session.run(code)) {
+                    is ScriptOutcome.Value -> outcome.text
+                    else -> "".also { problem(template, "$name, block $block", outcome) }
+                }
+            }
+        }
         val details = VideoDetails(
-            title = text(template.title).take(TITLE_LIMIT),
-            description = text(template.description).take(DESCRIPTION_LIMIT),
-            thumbnail = text(template.thumbnailPath),
-            tags = text(template.tags).take(TAGS_LIMIT).split(',').map { it.trim() }.filter { it.isNotEmpty() },
+            title = text("title", template.title).take(TITLE_LIMIT),
+            description = text("description", template.description).take(DESCRIPTION_LIMIT),
+            thumbnail = text("thumbnail", template.thumbnailPath),
+            tags = text("tags", template.tags).take(TAGS_LIMIT).split(',').map { it.trim() }.filter { it.isNotEmpty() },
             category = template.categoryId.toString(),
             language = template.defaultLanguage,
             license = template.license,
@@ -36,6 +45,17 @@ class TemplateEvaluator(
             playlistId = template.playlistId.takeIf { template.addToPlaylist },
         )
         return EvaluatedVideo(details, session)
+    }
+
+    /** One entry that explains the problem, never with the code or results (DEC QL14, Q39c). */
+    private fun problem(template: Template, where: String, outcome: ScriptOutcome) {
+        val reason = when (outcome) {
+            is ScriptOutcome.CompileError -> "compile error: ${outcome.reason}"
+            is ScriptOutcome.RuntimeError -> "runtime error: ${outcome.reason}"
+            is ScriptOutcome.TimedOut -> "timeout"
+            is ScriptOutcome.Value -> return
+        }
+        log.log(System.Logger.Level.WARNING, "Template {0}, {1}: {2}", template.name, where, reason)
     }
 
     private companion object {

@@ -16,7 +16,8 @@ import kotlin.test.assertEquals
 class TemplateEvaluatorTest {
 
     private val scripts = FakeScriptPort()
-    private val evaluator = TemplateEvaluator(scripts, PathRules.LINUX)
+    private val log = RecordingLogger()
+    private val evaluator = TemplateEvaluator(scripts, PathRules.LINUX, log)
     private val template = Template(TemplateId(1), TestAccounts.A.id, name = "LP")
 
     /** analysis/06 1.1: preparation, title, description, thumbnail, tags, all on one session (SC13). */
@@ -96,5 +97,25 @@ class TemplateEvaluatorTest {
         val details = evaluator.evaluate(failing, "/videos/a.mp4").details
 
         assertEquals(listOf("A  B fine!", ".", "x"), listOf(details.title, details.description, details.tags.joinToString()))
+    }
+
+    /** DEC QL14, Q39c: one entry per problem with template, field, block number and reason, never the code. */
+    @Test
+    fun eachProblemWritesOneLogEntryThatExplainsIt() {
+        scripts.outcomes["secretCode()"] = ScriptOutcome.CompileError("unresolved reference")
+        scripts.outcomes["boom"] = ScriptOutcome.RuntimeError("division by zero")
+        scripts.outcomes["slow"] = ScriptOutcome.TimedOut
+        val failing = template.copy(title = "<<<fine>>> <<<secretCode()>>>", description = "<<<boom>>>", tags = "<<<slow>>>")
+
+        evaluator.evaluate(failing, "/videos/a.mp4")
+
+        assertEquals(
+            listOf(
+                "WARNING Template LP, title, block 2: compile error: unresolved reference",
+                "WARNING Template LP, description, block 1: runtime error: division by zero",
+                "WARNING Template LP, tags, block 1: timeout",
+            ),
+            log.entries,
+        )
     }
 }
