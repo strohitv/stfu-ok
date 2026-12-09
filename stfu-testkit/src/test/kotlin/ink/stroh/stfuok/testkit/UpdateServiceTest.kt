@@ -267,4 +267,20 @@ class UpdateServiceTest {
         assertEquals(UpdateInstallation.HANDED_OVER, installation)
         assertEquals(listOf("download", "verify", "stop", "install"), adapters.calls.map { it.substringBefore(" ") })
     }
+
+
+    /** ADD 10, DEC Q62: when the download or its verification fails, the uploads keep running. */
+    @Test
+    fun aFailedUpdateNeverStopsTheRun() {
+        offered("v0.9.0")
+        runs.begin()
+
+        adapters.downloadFailing = "connection lost"
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.NOW))
+        adapters.downloadFailing = null
+        adapters.verificationFailing = "checksum mismatch"
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.NOW))
+
+        assertEquals(RunState.QUEUE_ONLY to 0, runs.state to runs.stops)
+    }
 }
