@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-10, step D3 Export and settings blocked [!], after D2.
-Waiting for answers to Q77-Q82 in docs/QUESTIONS.md:
-- Q77 which settings are stored (AutoUploader, Updater, PlaylistService?).
-- Q78 invalid or unknown stored settings.
-- Q79 export scope (all accounts?), trigger, permission tag, atomic write.
-- Q80 export content (no resume data, no caches?).
-- Q81 JSON library and module (Jackson 3 in stfu-adapter-export?).
-- Q82 where the import and move proposals go; may I read analysis/08.
-After the answers: record them in DECISIONS.md, set D3 back to [ ], then
-work through D3 (no test-list gate) on branch step/d3-export-settings,
-which holds only the question commit (merged).
-Last run (D2): mvn clean verify green: 571 unit tests, 71 ITs. No build
-was run in this session (docs only).
+Last session: 2026-12-10, step D3 Export and settings done, merged, tagged
+step-D3. Next open step: E1 Kotlin script runtime.
+D3 built: three settings ports (AutoUploader, Updater, PlaylistService) on
+app_setting with fallback to defaults plus a warning (Q77, Q78); ExportPort
+with permission EXPORT_DATA, every account plus settings, no resume data or
+caches (Q79, Q80); new module stfu-adapter-export with Jackson 3, temp file
+plus move; docs/analysis/10 holds the import and move proposals (Q82).
+Assumptions to confirm: Q81 "jackson 3" was read as option (a), the new
+module; nextUploadSuggestion is exported as local ISO text without a zone
+(it is stored without one).
+Menu entry and file dialog for the export come with the F views.
+Last run: mvn clean verify green: 491 core, 81 persistence, 5 export, 21 app
+unit tests; 63 persistence and 22 app ITs; none skipped.
