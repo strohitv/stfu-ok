@@ -469,6 +469,34 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   end the run and close the program. Real adapters come with E7/E8; the
   test context uses fakes.
 
+## Adding videos by hand
+
+- There is no separate StandardUploader (DEC Q1): the add-videos dialog and
+  the queue cover manual uploads. `ManualUploadPort` (CONTROL_QUEUE,
+  DEC Q56-Q59):
+  - `prepare(account, files)`: each file gets the template of its nearest
+    directory of the account (inactive ones too), else the empty default
+    template (Q57); files are grouped by directory in order of first
+    appearance and sorted by its search order; a draft carries the
+    evaluated details, the template's notification settings, the
+    directory's move target and a mark when the file is already queued or
+    archived (Q59); missing files are reported, not prepared;
+  - publish times: one schedule per publishing template for the dialog
+    session (all prepare rounds and `applyTemplate`), starting at the
+    template's suggestion or the next full hour; the session ends when no
+    draft is left (Q58);
+  - `applyTemplate(drafts, template)` re-evaluates with the next slot and
+    closes the old script session without cleanup;
+  - `confirm(drafts with edited details and settings)` queues them in the
+    given order (all or nothing, DRAFT_NOT_FOUND), keeps each session for
+    the cleanup script, announces them as found, and saves the suggestion
+    of each template that gave a confirmed draft a slot;
+  - `discard(drafts)` drops them without cleanup and saves nothing.
+- Editing a queued video (`QueuePort.editDetails`) also takes its
+  notification settings under the same version check; the queue view
+  shows them (DEC Q60). Starting uploads: `RunControlPort.startQueue` and
+  the job commands of `QueuePort.execute`.
+
 ## Playlists
 
 - `PlaylistPort` (DEC Q50): the cached playlists of an account (`Playlist`:
