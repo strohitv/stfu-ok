@@ -206,6 +206,19 @@ class RunControlServiceTest {
         assertEquals(emptySet(), changes.watched)
     }
 
+    /** analysis/05 3.1 (EndIfShouldEnd): the run cannot end before the initial scan has finished. */
+    @Test
+    fun theRunDoesNotEndDuringTheInitialScan() {
+        val failed = queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/old/failed.mp4", state = JobState.ERROR))
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        fs.onList = { events.publish(EventType.QUEUE_ENTRY_CHANGED, "queueEntry:${failed.id.value}", failed.accountId, mapOf("state" to "ERROR")) }
+
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM)).orFail()
+
+        assertEquals(emptyList(), endActions.performed)
+        assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))

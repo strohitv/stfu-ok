@@ -31,6 +31,9 @@ class RunControlService(
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
 
+    /** While the initial scan runs, the run cannot end (analysis/05 3.1). */
+    private var starting = false
+
     init {
         events.subscribe(CallerContext.LOCAL_DESKTOP) { if (it.mayEndTheRun()) checkEnd() }
     }
@@ -39,8 +42,13 @@ class RunControlService(
         val directories = watchPaths.findAll()
         if (directories.none { !it.inactive && it.id !in command.ignoredThisTime }) return failure(ErrorCode.NO_ACTIVE_DIRECTORY)
         change(RunStatus(RunState.AUTO_UPLOADER, command.endAction))
-        autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
-        routine.start()
+        starting = true
+        try {
+            autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
+            routine.start()
+        } finally {
+            starting = false
+        }
         return UseCaseResult.Success(status)
     }
 
@@ -65,7 +73,7 @@ class RunControlService(
 
     /** SC18: the run ends by itself when no job waits or runs; then its end action runs (analysis/05 3.1). */
     private fun checkEnd() {
-        if (status.state !in RUNNING || status.endAction == EndAction.NOTHING) return
+        if (starting || status.state !in RUNNING || status.endAction == EndAction.NOTHING) return
         if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
         val action = status.endAction
         stopEverything()
