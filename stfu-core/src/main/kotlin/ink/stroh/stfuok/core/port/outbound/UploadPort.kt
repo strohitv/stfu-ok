@@ -20,7 +20,11 @@ data class StepRequest(
     val videoFile: String,
     val videoId: String?,
     val details: VideoDetails,
-)
+    /** The video step continues the session of this handle (spec/05, DEC Q34a); never shown in text. */
+    val resumeHandle: String? = null,
+) {
+    override fun toString() = "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details)"
+}
 
 interface StepListener {
     fun progress(progress: UploadProgress)

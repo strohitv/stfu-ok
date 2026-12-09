@@ -117,7 +117,9 @@ class UploadRoutine(
     private fun run(entry: QueueEntry, step: UploadStep) {
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
-        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), listener)
+        val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
+        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle)
+        runningStep = uploads.start(request, listener)
     }
 
     /** The file as the upload session started with it: from the resume data, else from the file now (DEC Q34b). */

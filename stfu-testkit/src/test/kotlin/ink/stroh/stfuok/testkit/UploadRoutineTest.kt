@@ -458,6 +458,19 @@ class UploadRoutineTest {
         assertNull(queue.find(a.id)!!.resumeData)
     }
 
+    /** spec/05: a temporary failure continues the session instead of starting over. */
+    @Test
+    fun aRetryContinuesTheStoredSession() {
+        queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+        uploads.finish(StepOutcome.Failed("timeout"))
+
+        scheduler.advance(Duration.ofSeconds(90))
+
+        assertEquals(listOf(null, "session-1"), uploads.requests.map { it.resumeHandle })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
