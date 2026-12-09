@@ -187,7 +187,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C11 Publish scheduling**
   Depends: C4 | Read: ADD section 2, analysis/06 | Gate: test list
-  - [ ] calculator with injected clock and explicit time zone, characterization tests from the examples of A6
+  - [x] calculator with injected clock and explicit time zone, characterization tests from the examples of A6
   - [ ] next upload suggestion, skip days, start dates, private override, daylight saving boundaries
 
 - [ ] **C12 Post-upload actions**
