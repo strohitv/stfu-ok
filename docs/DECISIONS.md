@@ -276,6 +276,21 @@
 - Q41 Bandwidth limit minimum: the limit is at least 1 byte per second; a
   lower value is not refused but replaced by 1. Done in step C9b.
 
+## Answers during C11 (test list accepted)
+- Q42a Time zone: the zone of the injected clock (the app sets the system
+  zone); publish times and the suggestion are local times in it. Q42b
+  Daylight saving: a nonexistent local time moves later by the gap, a
+  doubled one takes the earlier offset. Q42c When skip days leave no list
+  entry whose next occurrence lies after the previous time plus its skip
+  days, the next entry in list order is taken. Q42d TemplateRepository gets
+  an update operation to save the suggestion. Q42e AutoUploaderRun carries
+  start options per directory (private upload, start date, start index)
+  and global defaults; the start-times dialog is UI (later). Q42f In C11
+  only AutoUploader videos get publish times; the add-videos dialog and its
+  saving rules come with that dialog. Q42g A suggestion never set is the
+  next full hour at the run start; it is stored only when a video advances
+  it.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
