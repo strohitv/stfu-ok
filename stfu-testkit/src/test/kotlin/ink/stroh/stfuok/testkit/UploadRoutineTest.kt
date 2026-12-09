@@ -560,6 +560,19 @@ class UploadRoutineTest {
         assertNull(queue.find(a.id))
     }
 
+    /** DEC Q34h: a cancelled job that is reset uploads anew; the old session is never resumed. */
+    @Test
+    fun aCancelledAndResetJobNeverResumesItsOldSession() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+
+        execute(a.id, QueueCommand.CANCEL)
+        execute(a.id, QueueCommand.RESET)
+
+        assertEquals(listOf<String?>(null, null), uploads.requests.map { it.resumeHandle })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
