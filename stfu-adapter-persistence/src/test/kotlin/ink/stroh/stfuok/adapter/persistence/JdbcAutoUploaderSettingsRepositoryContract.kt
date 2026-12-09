@@ -43,4 +43,19 @@ abstract class JdbcAutoUploaderSettingsRepositoryContract : AutoUploaderSettings
             log.entries,
         )
     }
+
+    /** DEC Q78: a key a newer version wrote is ignored and left in the table. */
+    @Test
+    fun anUnknownStoredKeyIsIgnoredAndKept() {
+        store("autoUploader.fromANewerVersion", "42")
+        val repository = createRepository()
+        val settings = AutoUploaderSettings(missesForPolling = 6)
+
+        repository.save(settings)
+
+        val kept = JdbcClient.create(dataSource).sql("SELECT setting_value FROM app_setting WHERE setting_key = 'autoUploader.fromANewerVersion'")
+            .query(String::class.java).list()
+        assertEquals(settings to listOf("42"), repository.load() to kept)
+        assertEquals(emptyList(), log.entries)
+    }
 }
