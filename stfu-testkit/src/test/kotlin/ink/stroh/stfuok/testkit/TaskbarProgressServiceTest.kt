@@ -4,10 +4,12 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.TaskbarProgressService
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -74,6 +76,17 @@ class TaskbarProgressServiceTest {
         progress(changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING)), 200)
 
         assertEquals(0.5, taskbar.progress)
+    }
+
+    /** DEC Q53: the size comes from the resume data when there is one, else from the file. */
+    @Test
+    fun theSizeComesFromTheResumeDataFirst() {
+        running()
+        val resume = ResumeData("handle", 0, 1000, Instant.EPOCH, Instant.EPOCH)
+
+        progress(changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING, resumeData = resume)), 250)
+
+        assertEquals(0.25, taskbar.progress)
     }
 
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))

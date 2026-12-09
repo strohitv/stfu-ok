@@ -58,7 +58,7 @@ class TaskbarProgressService(
     private fun doneBytes(entry: QueueEntry): Long =
         if (UploadStep.VIDEO in entry.doneSteps) size(entry) else confirmed[entry.id] ?: 0L
 
-    private fun size(entry: QueueEntry): Long = fs.stat(entry.videoFile)?.size ?: 0L
+    private fun size(entry: QueueEntry): Long = entry.resumeData?.fileSize ?: fs.stat(entry.videoFile)?.size ?: 0L
 
     private fun entryId(event: Event) = QueueEntryId(event.entityId.substringAfter(':').toLong())
 
