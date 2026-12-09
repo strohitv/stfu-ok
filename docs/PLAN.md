@@ -212,7 +212,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C7 | Read: ADD section 6, analysis/03, analysis/07
   - [x] playlist model, add-to-playlist step, playlist-service port and disabled step (no adapter)
 
-- [ ] **C16 Taskbar progress service**
+- [!] **C16 Taskbar progress service**
   Depends: C2, C7 | Read: spec/08-taskbar.md
   - [ ] overall progress, states, throttling, clearing, tested with a fake port
 
