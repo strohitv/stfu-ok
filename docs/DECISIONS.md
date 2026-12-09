@@ -356,6 +356,25 @@
   fields; the step stays always skipped, pinned by a test. The README notes
   that the old authorization handover needs a redesign.
 
+## Answers after C16 was blocked
+- Q53 (a) Taskbar progress counts bytes per batch: from the moment the
+  indicator appears until it is cleared, progress = (bytes of the jobs
+  finished in this batch + confirmed bytes of the running job) / (bytes of
+  the jobs finished in this batch + sizes of all open jobs); open = in the
+  queue, not skipped, not ERROR or CANCELED; a job whose video step is done
+  counts as fully done; sizes come from the resume data or the file.
+- Q54 (a) State by priority: "error" while any queue entry is ERROR (the
+  value stays the batch progress); "paused" while the routine is stopped
+  or waits (pause, quota wait, retry wait of a broke job) and open jobs
+  remain; "indeterminate" while a job runs before its first byte progress;
+  "normal" otherwise. Cleared when no open job and no ERROR entry is left.
+  Deliberate differences to the old app: clearing instead of a full bar,
+  and the error and paused states.
+- Q55 (a) At most 4 value updates per second (250 ms, injected scheduler);
+  state changes and clearing go out at once; the latest value is never
+  lost (trailing update); equal values are not sent again. All accounts'
+  uploads of the local machine count.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
