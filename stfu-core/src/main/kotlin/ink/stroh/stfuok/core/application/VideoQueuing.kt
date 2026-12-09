@@ -22,4 +22,11 @@ class VideoQueuing(
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         return added
     }
+
+    /** Queues a video as it is, without applying a template (DEC Q40). */
+    fun addWithoutTemplate(entry: QueueEntry): QueueEntry {
+        val added = queue.add(entry)
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        return added
+    }
 }

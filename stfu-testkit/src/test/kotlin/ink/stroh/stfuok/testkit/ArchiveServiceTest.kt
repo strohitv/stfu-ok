@@ -38,7 +38,7 @@ class ArchiveServiceTest {
     private val events = EventBus(clock)
     private val queue = InMemoryQueueRepository()
     private val archive = InMemoryArchiveRepository()
-    private val service = ArchiveService(queue, archive, events, clock)
+    private val service = ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events))
 
     /** SC7: a successful upload is archived right when it finishes, not when the app closes. */
     @Test

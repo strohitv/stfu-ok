@@ -73,8 +73,8 @@ class UseCaseConfiguration {
         PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing))
 
     @Bean
-    fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchiveService =
-        ArchiveService(queue, archive, events, clock)
+    fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock, videoQueuing: VideoQueuing): ArchiveService =
+        ArchiveService(queue, archive, events, clock, videoQueuing)
 
     /** Primary, because the unprotected archive service is an ArchivePort too. */
     @Bean
