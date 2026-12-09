@@ -52,6 +52,20 @@ class PostUploadTest {
         assertEquals(true, fs.stat("/done/a.mp4") != null)
     }
 
+    /** ADD 3, DEC Q46: a failing move is logged; the job stays successful and is archived with its old path. */
+    @Test
+    fun aFailingMoveDoesNotFailTheJob() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.failingMoves = "disk full"
+        queue.add(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4", moveTarget = "/done"))
+
+        upload()
+
+        assertEquals(listOf("/videos/a.mp4"), archived())
+        assertEquals(listOf("WARNING Move after upload of /videos/a.mp4 to /done failed: disk full"), log.entries)
+    }
+
     /** Starts the routine and lets every step of the one job succeed. */
     private fun upload() {
         routine.start()

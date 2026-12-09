@@ -192,7 +192,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C12 Post-upload actions**
   Depends: C3b, C10 | Read: ADD section 3, analysis/05
-  - [ ] move after upload with numbered name on collision, failures logged and not failing the job
+  - [x] move after upload with numbered name on collision, failures logged and not failing the job
   - [ ] cleanup script hook and completed-action trigger
 
 - [ ] **C13 Run control**
