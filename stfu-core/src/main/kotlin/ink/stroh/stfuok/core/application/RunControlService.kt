@@ -49,6 +49,7 @@ class RunControlService(
         } finally {
             starting = false
         }
+        checkEnd()
         return UseCaseResult.Success(status)
     }
 

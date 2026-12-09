@@ -219,6 +219,18 @@ class RunControlServiceTest {
         assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
     }
 
+    /** SC18: once the initial scan has found nothing to upload, the run ends at once. */
+    @Test
+    fun aRunWithNothingToUploadEndsRightAfterItsStart() {
+        fs.directory("/empty")
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/empty", TemplateId(1)))
+
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM)).orFail()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
