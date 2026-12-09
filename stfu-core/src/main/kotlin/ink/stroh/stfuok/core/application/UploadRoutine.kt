@@ -69,6 +69,22 @@ class UploadRoutine(
     /** The attempts of the step that runs now (analysis/04 1.5). */
     private class Attempts(val entryId: QueueEntryId, val step: UploadStep) {
         var failed = 0
+        private var confirmed = 0L
+        private var progressed = false
+
+        fun progress(confirmedBytes: Long) {
+            if (confirmedBytes > confirmed) {
+                confirmed = confirmedBytes
+                progressed = true
+            }
+        }
+
+        /** Counts a failed attempt; one that made progress starts the count anew (DEC Q33e). */
+        fun failure() {
+            if (progressed) failed = 0
+            progressed = false
+            failed++
+        }
 
         fun isFor(entryId: QueueEntryId, step: UploadStep) = this.entryId == entryId && this.step == step
     }
@@ -78,7 +94,7 @@ class UploadRoutine(
     /** After the last attempt the job needs attention at once; the old app waited once more first. */
     private fun failedAttempt(entry: QueueEntry, step: UploadStep) {
         val current = attempts!!
-        current.failed++
+        current.failure()
         if (current.failed >= retry.maxAttempts) fail(entry, JobError.UPLOAD_FAILED) else retryLater(entry, step)
     }
 
@@ -111,6 +127,7 @@ class UploadRoutine(
 
     private inner class Listener(private val entryId: QueueEntryId, private val step: UploadStep) : StepListener {
         override fun progress(confirmedBytes: Long) {
+            attempts?.takeIf { it.isFor(entryId, step) }?.progress(confirmedBytes)
         }
 
         override fun finished(outcome: StepOutcome) {

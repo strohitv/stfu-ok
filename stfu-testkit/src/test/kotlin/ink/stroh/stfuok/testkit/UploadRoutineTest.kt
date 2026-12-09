@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
@@ -27,7 +28,7 @@ class UploadRoutineTest {
     private val scheduler = ManualScheduler(clock)
     private val uploads = FakeUploadPort()
     private val random = FixedRandom(17)
-    private val routine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock))
+    private val routine = routine()
 
     @Test
     fun startingRunsTheVideoStepOfTheFirstJob() {
@@ -130,6 +131,31 @@ class UploadRoutineTest {
         assertEquals(10, uploads.requests.size)
         assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
     }
+
+    /** DEC Q33e, SC3: confirmed bytes that grew reset the counter; the old app meant this but never measured it. */
+    @Test
+    fun progressDuringAnAttemptResetsTheAttemptCounter() {
+        val entry = queued("/videos/a.mp4")
+        val threeAttempts = routine(UploadRetry(maxAttempts = 3))
+        threeAttempts.start()
+        fun failAndWait(progress: Long? = null) {
+            progress?.let { uploads.progress(it) }
+            uploads.finish(StepOutcome.Failed("network"))
+            scheduler.advance(Duration.ofSeconds(90))
+        }
+
+        failAndWait()
+        failAndWait()
+        failAndWait(progress = 1000)
+        failAndWait()
+        val afterReset = state(entry.id)
+        failAndWait()
+
+        assertEquals(listOf(JobState.RUNNING, JobState.ERROR), listOf(afterReset, state(entry.id)))
+    }
+
+    private fun routine(retry: UploadRetry = UploadRetry()) =
+        UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
