@@ -26,7 +26,7 @@ class TemplateEvaluator(
             title = text(template.title).take(TITLE_LIMIT),
             description = text(template.description).take(DESCRIPTION_LIMIT),
             thumbnail = text(template.thumbnailPath),
-            tags = listOf(text(template.tags)),
+            tags = text(template.tags).take(TAGS_LIMIT).split(',').map { it.trim() }.filter { it.isNotEmpty() },
         )
         return EvaluatedVideo(details, session)
     }
@@ -35,6 +35,7 @@ class TemplateEvaluator(
         /** The limits of the old app (analysis/06 1.1). */
         const val TITLE_LIMIT = 100
         const val DESCRIPTION_LIMIT = 5000
+        const val TAGS_LIMIT = 500
     }
 }
 

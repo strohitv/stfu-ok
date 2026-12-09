@@ -52,4 +52,14 @@ class TemplateEvaluatorTest {
 
         assertEquals(listOf(100, 5000), listOf(details.title.length, details.description.length))
     }
+
+    /** analysis/06 1.1, DEC Q39b: the tag text is cut to 500, split at ",", each tag trimmed, empty ones dropped. */
+    @Test
+    fun theTagTextIsCutThenSplitIntoTrimmedTags() {
+        val tagged = template.copy(tags = " Let's Play , ,Gaming," + "x".repeat(500))
+
+        val tags = evaluator.evaluate(tagged, "/videos/a.mp4").details.tags
+
+        assertEquals(listOf("Let's Play", "Gaming", "x".repeat(500 - 22)), tags)
+    }
 }
