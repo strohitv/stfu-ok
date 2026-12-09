@@ -220,7 +220,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C7, A9 | Read: ADD section 9, analysis/02, analysis/09-architecture.md | Gate: test list
   - [x] use cases for adding a video by hand, editing details and starting uploads, as found in A2
 
-- [ ] **C18 Updater use cases**
+- [!] **C18 Updater use cases**
   Depends: C2, A9 | Read: ADD section 10, analysis/07, analysis/09-architecture.md | Gate: test list
   - [ ] ports with plain types: release source (latest version, release notes, download location) and update installer
   - [ ] use cases: check for updates, download and verify, install and restart, show release notes after an update
