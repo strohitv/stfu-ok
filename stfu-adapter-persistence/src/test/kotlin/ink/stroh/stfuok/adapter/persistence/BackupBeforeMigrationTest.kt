@@ -1,19 +1,22 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import javax.sql.DataSource
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.jdbc.core.simple.JdbcClient
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import javax.sql.DataSource
 import kotlin.io.path.exists
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** spec/11 "data safety", DEC Q72. */
+
+
 class BackupBeforeMigrationTest {
 
     @TempDir
@@ -58,5 +61,19 @@ class BackupBeforeMigrationTest {
             assertEquals("1", schemaVersion(JdbcClient.create(dataSource)))
         }
         assertEquals(false, backups.exists())
+    }
+
+
+    /** DEC Q72: only the newest ten copies are kept; other files in the folder stay. */
+    @Test
+    fun onlyTheNewestTenCopiesAreKept() {
+        Files.createDirectories(backups)
+        val older = (1..10).map { day -> Files.createFile(backups.resolve("stfu-202512%02dT100000Z-v1.db".format(day))) }
+        Files.createFile(backups.resolve("notes.txt"))
+
+        TestDatabase.migrated(directory).use { dataSource -> backup.migrate(toVersionTwo(dataSource)) }
+
+        val names = Files.list(backups).use { files -> files.map { it.fileName.toString() }.sorted().toList() }
+        assertEquals((older.drop(1).map { it.fileName.toString() } + "notes.txt" + "stfu-20260101T100000Z-v1.db").sorted(), names)
     }
 }

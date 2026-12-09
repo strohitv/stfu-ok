@@ -26,6 +26,15 @@ class BackupBeforeMigration(private val backups: Path, private val clock: Clock,
         flyway.configuration.dataSource.connection.use { connection ->
             connection.createStatement().use { it.execute("VACUUM INTO '${target.toString().replace("'", "''")}'") }
         }
+        pruneOldCopies()
+    }
+
+    /** The UTC stamp in the name sorts by time. */
+    private fun pruneOldCopies() {
+        val copies = Files.list(backups).use { files ->
+            files.filter { it.fileName.toString().let { name -> name.startsWith("stfu-") && name.endsWith(".db") } }.sorted().toList()
+        }
+        copies.dropLast(keep).forEach(Files::delete)
     }
 
     private companion object {
