@@ -80,4 +80,15 @@ class MoveAfterUploadTest {
         assertEquals(listOf("WARNING Move after upload of /videos/clip.mp4 to /done failed: no permission"), log.entries)
         assertEquals(true, fs.stat("/videos/clip.mp4") != null)
     }
+
+    /** analysis/05 2.5 (.NET GetExtension): a name that starts with a dot is all extension, so the number comes first. */
+    @Test
+    fun aNameStartingWithADotGetsTheNumberBeforeIt() {
+        fs.directory("/videos")
+        fs.directory("/done")
+        fs.file("/videos/.clip")
+        fs.file("/done/.clip")
+
+        assertEquals("/done/ (2).clip", mover.move("/videos/.clip", "/done"))
+    }
 }
