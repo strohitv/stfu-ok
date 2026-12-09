@@ -423,6 +423,26 @@
   or hand-over shows an error (stable codes) and the app continues; the
   dialog offers "try again"; nothing is retried automatically.
 
+## Answers after D1 was blocked
+- Q67 (a) Data access: Spring's JdbcClient with hand-written SQL kept to
+  the portable subset and explicit row mappers in the adapter; the same
+  SQL runs in the contract tests on both vendors. No dialect layer.
+- Q68 (a) Instants as epoch milliseconds (BIGINT) on both vendors;
+  wall-clock times as ISO text plus a zone id.
+- Q69 (a) Enum columns are TEXT without CHECK constraints; the adapter
+  maps names and rejects unknown values when reading.
+- Q70 (a) An account table now (channel id, title, region, mail
+  permission; no tokens) and an AccountRepository port (save, find, list)
+  with a contract test; the sign-in steps fill it later.
+- Q71 (a) An outbound port `inTransaction { ... }` with plain types, used
+  by the core where several repositories change together; the fake runs
+  the block; a single repository call is its own transaction.
+- Q72 (a) Folder "stfu-ok" in the OS application data directory
+  (%APPDATA%, $XDG_DATA_HOME or ~/.local/share, ~/Library/Application
+  Support), file "stfu.db", both configurable; before migrating a
+  non-empty database a consistent copy (VACUUM INTO) goes to
+  backups/stfu-<UTC time>-v<schema version>.db; the newest 10 are kept.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

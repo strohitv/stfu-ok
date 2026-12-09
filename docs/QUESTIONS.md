@@ -453,7 +453,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   (b) (a) plus a "try again" in the dialog. Recommendation: (a). Decision: (b)
 
 ## Open questions from D1
-- [ ] Q67 (D1, spec/11 "propose and justify") Data access technology for
+- [x] Q67 (D1, spec/11 "propose and justify") Data access technology for
   SQLite now and PostgreSQL in D2. Options: (a) Spring's JdbcClient with
   hand-written SQL kept to the portable subset, explicit row mappers in
   the adapter, the same SQL run by the contract tests on both vendors;
@@ -463,26 +463,26 @@ the plan's "interval"); release notes as HTML per language (Q19).
   build time and one more large dependency; (c) Spring Data JDBC: no
   SQLite dialect ships with it, so a custom dialect is needed;
   (d) JPA/Hibernate: SQLite only through a community dialect, heavy for
-  this domain. Recommendation: (a).
-- [ ] Q68 (D1, analysis/08 1.2) Storing points in time. Options:
+  this domain. Recommendation: (a). Decision: (a).
+- [x] Q68 (D1, analysis/08 1.2) Storing points in time. Options:
   (a) instants as epoch milliseconds (BIGINT) on both vendors; wall-clock
   times (publish times, suggestions) as ISO text plus a zone id;
   (b) instants as ISO-8601 UTC text on both (readable in the file, sorts
   correctly with a fixed format); (c) TEXT in SQLite, TIMESTAMP WITH TIME
   ZONE in PostgreSQL (a documented difference, mapped per vendor).
-  Recommendation: (a).
-- [ ] Q69 (D1, analysis/08 1.2) Enum columns (privacy, state, search
+  Recommendation: (a). Decision: (a).
+- [x] Q69 (D1, analysis/08 1.2) Enum columns (privacy, state, search
   order, ...) are TEXT. Options: (a) no CHECK constraints; the adapter
   maps names and rejects unknown values when reading, so a new enum value
   needs no migration (SQLite cannot change a CHECK without rebuilding the
-  table); (b) CHECK constraints listing the values. Recommendation: (a).
-- [ ] Q70 (D1, spec/06 rule 5) Accounts have no repository yet, but the
+  table); (b) CHECK constraints listing the values. Recommendation: (a). Decision: (a).
+- [x] Q70 (D1, spec/06 rule 5) Accounts have no repository yet, but the
   account-owned tables need a foreign key to an account table. Options:
   (a) an account table now (channel id, title, region, mail permission;
   no tokens) and a small AccountRepository port (save, find, list) with
   a contract test, filled by the sign-in steps later; (b) the foreign
-  keys to account come in a later migration. Recommendation: (a).
-- [ ] Q71 (D1, spec/11 "wrap related changes in transactions") Changes
+  keys to account come in a later migration. Recommendation: (a). Decision: (a).
+- [x] Q71 (D1, spec/11 "wrap related changes in transactions") Changes
   over several repositories (for example a finished job moving from the
   queue to the archive). Options: (a) an outbound port with plain types,
   `inTransaction { ... }`, used by the core where several repositories
@@ -491,7 +491,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   case call in one transaction (the core stays unaware; long-running
   calls such as an upload would then hold a transaction). Recommendation:
   (a).
-- [ ] Q72 (D1, spec/11) Database file and backups. Options: (a) folder
+- [x] Q72 (D1, spec/11) Database file and backups. Options: (a) folder
   "stfu-ok" in the OS application data directory (%APPDATA%\stfu-ok,
   ~/.local/share/stfu-ok (or $XDG_DATA_HOME), ~/Library/Application
   Support/stfu-ok), file "stfu.db", both configurable as application
@@ -499,4 +499,4 @@ the plan's "interval"); release notes as HTML per language (Q19).
   copy ("VACUUM INTO") goes to backups/stfu-<UTC time>-v<schema
   version>.db; the newest 10 backups are kept; (b) as (a) but every
   backup is kept; (c) another folder name (please give it).
-  Recommendation: (a).
+  Recommendation: (a). Decision: (a). Decision: (a).
