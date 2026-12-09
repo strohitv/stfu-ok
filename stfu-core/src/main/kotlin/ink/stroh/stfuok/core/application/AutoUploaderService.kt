@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.ScanResult
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateSelection
@@ -298,8 +299,11 @@ class AutoUploaderService(
     }
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
-        val template = selector.select(path, watched, directory.accountId)
-        videos.add(template, path, publishTime(directory, template))
+        val selected = selector.select(path, watched, directory.accountId)
+        val publishAt = publishTime(directory, selected)
+        val private = run.startOptionsOf(directory.id).uploadPrivate
+        val template = if (private) selected.copy(privacy = Privacy.PRIVATE) else selected
+        videos.add(template, path, publishAt)
     }
 
     /** The next publish time of [directory]'s calculator for this run (analysis/06 2.1, 2.6). */

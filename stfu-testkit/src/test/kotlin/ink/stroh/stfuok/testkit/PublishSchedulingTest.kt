@@ -76,6 +76,17 @@ class PublishSchedulingTest {
         assertEquals(listOf(null), publishTimes())
     }
 
+    /** analysis/06 1.1: the template privacy applies "unless the start-times option privat" is chosen. */
+    @Test
+    fun uploadingADirectoryPrivateMakesItsVideosPrivate() {
+        videos("/videos/a.mp4")
+        val run = AutoUploaderRun(listOf(directory(1, "/videos")), defaultStartOptions = StartOptions(uploadPrivate = true))
+
+        service(InMemoryTemplateRepository(publishing.copy(privacy = Privacy.PUBLIC))).start(run)
+
+        assertEquals(listOf(Privacy.PRIVATE), queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.details.privacy })
+    }
+
     private fun videos(vararg paths: String) {
         paths.forEach { fs.directory(it.substringBeforeLast('/')); fs.file(it) }
     }
