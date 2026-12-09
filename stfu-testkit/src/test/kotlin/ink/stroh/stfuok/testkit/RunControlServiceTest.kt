@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
@@ -19,6 +20,7 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
@@ -26,7 +28,10 @@ import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import java.time.DayOfWeek
 import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,7 +46,14 @@ class RunControlServiceTest {
     private val events = EventBus(clock)
     private val scheduler = ManualScheduler(clock)
     private val uploads = FakeUploadPort()
-    private val templates = InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id, name = "A"), Template(TemplateId(2), TestAccounts.B.id, name = "B"))
+    private val monday = listOf(PublishTime(DayOfWeek.MONDAY, LocalTime.parse("18:00"), 0))
+    private val publishing = Template(
+        TemplateId(3), TestAccounts.A.id, name = "LP", shouldPublishAt = true, publishTimes = monday,
+        nextUploadSuggestion = LocalDateTime.parse("2026-01-05T18:00"),
+    )
+    private val templates = InMemoryTemplateRepository(
+        Template(TemplateId(1), TestAccounts.A.id, name = "A"), Template(TemplateId(2), TestAccounts.B.id, name = "B"), publishing,
+    )
     private val watchPaths = InMemoryWatchPathRepository()
     private val videos = testVideoQueuing(queue, events, templates, watchPaths = watchPaths)
     private val archiveService = ArchiveService(queue, archive, events, clock, videos)
@@ -54,7 +66,7 @@ class RunControlServiceTest {
     private val endActions = FakeEndActionPort()
     private val log = RecordingLogger()
     private val processes = FakeProcessWatcher()
-    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, log)
+    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, log)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -427,6 +439,17 @@ class RunControlServiceTest {
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
     }
 
+    /** analysis/05 3.3, DEC Q47g: an active directory whose template schedules, with its suggestion in the future. */
+    @Test
+    fun theStartTimesOfAScheduledDirectoryPrefillItsFutureSuggestion() {
+        val lp = directory("/lp", TestAccounts.A.id, publishing.id)
+        directory("/inactive", TestAccounts.A.id, publishing.id, inactive = true)
+
+        val startTimes = control.startTimes(caller).orFail()
+
+        assertEquals(listOf(DirectoryStartTimes(lp.id, "/lp", true, monday, LocalDateTime.parse("2026-01-05T18:00"))), startTimes)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
@@ -439,6 +462,16 @@ class RunControlServiceTest {
         fs.file("$path/v.mp4")
         return watchPaths.add(WatchPath.newWithDefaults(account, path, template).copy(inactive = inactive))
     }
+
+
+
+
+
+
+
+
+
+
 
 
 

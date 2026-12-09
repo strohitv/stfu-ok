@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -25,6 +26,7 @@ import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.Subscription
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
@@ -40,6 +42,7 @@ class RunControlService(
     private val scheduler: SchedulerPort,
     private val clock: Clock,
     private val processes: ProcessWatcherPort,
+    private val templates: TemplateRepository,
     private val log: System.Logger = System.getLogger(RunControlService::class.java.name),
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
@@ -168,6 +171,14 @@ class RunControlService(
 
     override fun programs(caller: CallerContext): UseCaseResult<List<ProcessInfo>> =
         UseCaseResult.Success(processes.list().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }))
+
+    override fun startTimes(caller: CallerContext): UseCaseResult<List<DirectoryStartTimes>> =
+        UseCaseResult.Success(
+            watchPaths.findAll().filter { !it.inactive }.mapNotNull { directory ->
+                val template = templates.find(directory.templateId) ?: return@mapNotNull null
+                DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, template.nextUploadSuggestion!!)
+            },
+        )
 
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
 
