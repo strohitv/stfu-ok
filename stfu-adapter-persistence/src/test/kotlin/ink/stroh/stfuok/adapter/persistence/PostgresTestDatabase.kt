@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.persistence
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.flywaydb.core.Flyway
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.DriverManager
 import java.util.UUID
@@ -40,4 +41,19 @@ object PostgresTestDatabase {
         Flyway.configure().dataSource(dataSource).locations(POSTGRESQL_LOCATION).load().migrate()
         return dataSource
     }
+}
+
+/** The JDBC contracts on PostgreSQL (spec/11 "tests", DEC Q73). */
+object PostgresVendor : TestVendor {
+    override fun migrated(): HikariDataSource = PostgresTestDatabase.migrated()
+
+    override fun refuseInserts(jdbc: JdbcClient, table: String) {
+        jdbc.sql("CREATE FUNCTION refuse_$table() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''disk full''; END'").update()
+        jdbc.sql("CREATE TRIGGER refuse_$table BEFORE INSERT ON $table FOR EACH ROW EXECUTE FUNCTION refuse_$table()").update()
+    }
+
+    override val integerType = "bigint"
+
+    override fun storedType(jdbc: JdbcClient, table: String, column: String): String =
+        jdbc.sql("SELECT pg_typeof($column)::text FROM $table").query(String::class.java).single()
 }
