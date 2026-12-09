@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
@@ -198,7 +199,7 @@ class AutoUploaderServiceTest {
 
     private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
-        scheduler, clock, FakeDirectoryChangeSource(), NO_RESCAN,
+        scheduler, clock, FakeDirectoryChangeSource(), VideoQueuing(queue, events), NO_RESCAN,
     )
 
     @Test
@@ -316,7 +317,7 @@ class AutoUploaderServiceTest {
         val custom = AutoUploaderService(
             fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.LINUX, watchPaths,
             ArchiveService(queue, archive, events, clock), scheduler, clock, FakeDirectoryChangeSource(),
-            NO_RESCAN.copy(ignoredFiles = "*.tmp.mp4"),
+            VideoQueuing(queue, events), NO_RESCAN.copy(ignoredFiles = "*.tmp.mp4"),
         )
         custom.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
         val scanned = queued().map { it.videoFile }

@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
@@ -35,7 +36,7 @@ class DirectoryModesTest {
     private val source = FakeDirectoryChangeSource()
     private val service = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
-        ArchiveService(queue, archive, events, clock), scheduler, clock, source,
+        ArchiveService(queue, archive, events, clock), scheduler, clock, source, VideoQueuing(queue, events),
     )
 
     @Test

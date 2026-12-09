@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.DirectoryMode
@@ -258,7 +259,7 @@ class SafetyRescanTest {
 
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
-        ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
+        ArchiveService(queue, archive, events, clock), scheduler, clock, source, VideoQueuing(queue, events), settings,
     )
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.videoFile }

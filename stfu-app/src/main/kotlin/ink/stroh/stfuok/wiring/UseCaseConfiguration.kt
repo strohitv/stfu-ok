@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -53,8 +54,11 @@ class UseCaseConfiguration {
         PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events))
 
     @Bean
-    fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher): QueuePort =
-        PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events))
+    fun videoQueuing(queue: QueueRepository, events: EventPublisher): VideoQueuing = VideoQueuing(queue, events)
+
+    @Bean
+    fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =
+        PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing))
 
     @Bean
     fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchiveService =
@@ -78,9 +82,10 @@ class UseCaseConfiguration {
         scheduler: SchedulerPort,
         clock: Clock,
         changes: DirectoryChangeSource,
+        videoQueuing: VideoQueuing,
     ): AutoUploaderPort = PermissionEnforcement.protect(
         AutoUploaderPort::class.java,
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes),
+        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing),
     )
 
     /** For the random delay after the quota reset (analysis/04 3.2). */

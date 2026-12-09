@@ -6,7 +6,6 @@ import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
-import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ScanResult
 import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
@@ -46,6 +45,7 @@ class AutoUploaderService(
     private val scheduler: SchedulerPort,
     private val clock: Clock,
     private val changes: DirectoryChangeSource,
+    private val videos: VideoQueuing,
     private val settings: AutoUploaderSettings = AutoUploaderSettings(),
 ) : AutoUploaderPort {
     private val scanner = DirectoryScanner(fs, rules, settings)
@@ -290,8 +290,7 @@ class AutoUploaderService(
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
         val template = selector.select(path, watched, directory.accountId)
-        val added = queue.add(QueueEntry.forTemplate(template, path))
-        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        videos.add(template, path)
     }
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */

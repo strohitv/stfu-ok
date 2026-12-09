@@ -24,6 +24,7 @@ class QueueService(
     private val queue: QueueRepository,
     private val templates: TemplateRepository,
     private val events: EventPublisher,
+    private val videos: VideoQueuing,
 ) : QueuePort {
 
     /** Idempotent: a video that is already queued is not queued twice (spec/09 rule 4). */
@@ -31,9 +32,7 @@ class QueueService(
         queue.findByVideoFile(command.videoFile)?.let { return UseCaseResult.Success(it.toView()) }
         val template = templates.find(command.templateId)
             ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
-        val added = queue.add(QueueEntry.forTemplate(template, command.videoFile))
-        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
-        return UseCaseResult.Success(added.toView())
+        return UseCaseResult.Success(videos.add(template, command.videoFile).toView())
     }
 
     override fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>> {
