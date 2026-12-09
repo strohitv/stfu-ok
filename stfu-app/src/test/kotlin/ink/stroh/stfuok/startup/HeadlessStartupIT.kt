@@ -3,6 +3,7 @@ package ink.stroh.stfuok.startup
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
@@ -17,6 +18,7 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
@@ -25,9 +27,11 @@ import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
@@ -92,6 +96,12 @@ class HeadlessStartupIT {
 
     @Autowired
     lateinit var processWatchers: ObjectProvider<ProcessWatcherPort>
+
+    @Autowired
+    lateinit var playlistPorts: ObjectProvider<PlaylistPort>
+
+    @Autowired
+    lateinit var playlistSources: ObjectProvider<PlaylistSourcePort>
 
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
@@ -160,6 +170,19 @@ class HeadlessStartupIT {
         routine.stop()
 
         assertTrue(archives.getObject().list(caller, ArchiveQuery()).orFail().items.any { it.videoFile == "/upload/a.mp4" })
+    }
+
+    @Test
+    fun playlistsCanBeRefreshedAndReadInTheContext() {
+        val port = assertNotNull(playlistPorts.ifAvailable, "no PlaylistPort in the application context")
+        val playlists = listOf(Playlist("PL-context", "Im Kontext", null))
+        (playlistSources.getObject() as FakePlaylistSource).playlists[TestAccounts.A.id] = playlists
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        port.refreshPlaylists(caller, TestAccounts.A.id).orFail()
+
+        assertEquals(playlists, port.playlists(reader, TestAccounts.A.id).orFail())
+        assertTrue(port.refreshPlaylists(reader, TestAccounts.A.id) is UseCaseResult.Failure)
     }
 
     @Test

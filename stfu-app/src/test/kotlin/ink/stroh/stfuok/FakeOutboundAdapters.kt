@@ -9,6 +9,8 @@ import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
+import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
+import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -20,11 +22,13 @@ import ink.stroh.stfuok.testkit.FakeDesktopNotificationPort
 import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
 import ink.stroh.stfuok.testkit.FakeEndActionPort
 import ink.stroh.stfuok.testkit.FakeMailNotificationPort
+import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeScriptPort
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
+import ink.stroh.stfuok.testkit.InMemoryPlaylistRepository
 import ink.stroh.stfuok.testkit.InMemoryQueueRepository
 import ink.stroh.stfuok.testkit.InMemoryTemplateRepository
 import ink.stroh.stfuok.testkit.InMemoryWatchPathRepository
@@ -78,6 +82,13 @@ class FakeOutboundAdapters {
 
     @Bean
     fun mailNotificationPort(): MailNotificationPort = FakeMailNotificationPort()
+
+    @Bean
+    fun playlistSourcePort(): PlaylistSourcePort = FakePlaylistSource()
+
+    /** Playlists are cached in memory until the database adapters come (DEC Q50). */
+    @Bean
+    fun playlistRepository(): PlaylistRepository = InMemoryPlaylistRepository()
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
