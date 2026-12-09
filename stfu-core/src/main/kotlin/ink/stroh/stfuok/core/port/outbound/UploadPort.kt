@@ -60,6 +60,9 @@ sealed interface StepOutcome {
 }
 
 /** A step that runs; cancelling stops it without an outcome. */
-fun interface RunningStep {
+interface RunningStep {
     fun cancel()
+
+    /** Applies a new limit at once, in bytes per second; null for no limit (DEC Q38). */
+    fun changeBandwidthLimit(bytesPerSecond: Long?)
 }
