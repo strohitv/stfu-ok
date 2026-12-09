@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class FakeUploadPortTest {
 
@@ -32,5 +33,15 @@ class FakeUploadPortTest {
 
         assertEquals(listOf(request), port.requests)
         assertEquals(listOf("progress 100", "Succeeded(videoId=vid-1)"), received)
+    }
+
+    @Test
+    fun aCancelledStepIsNoLongerRunning() {
+        val running = port.start(request, listener)
+
+        running.cancel()
+
+        assertEquals(listOf(request), port.cancelled)
+        assertNull(port.running)
     }
 }

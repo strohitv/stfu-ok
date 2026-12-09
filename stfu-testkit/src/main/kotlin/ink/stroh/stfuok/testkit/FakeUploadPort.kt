@@ -13,10 +13,24 @@ class FakeUploadPort : UploadPort {
     val requests = mutableListOf<StepRequest>()
     private var listener: StepListener? = null
 
+    /** The steps that were cancelled while they ran. */
+    val cancelled = mutableListOf<StepRequest>()
+
+    /** The step that runs now, if any. */
+    var running: StepRequest? = null
+        private set
+
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
         requests += request
+        running = request
         this.listener = listener
-        return RunningStep { }
+        return RunningStep {
+            if (running == request && this.listener == listener) {
+                cancelled += request
+                running = null
+                this.listener = null
+            }
+        }
     }
 
     /** Reports progress of the running step. */
@@ -28,6 +42,7 @@ class FakeUploadPort : UploadPort {
     fun finish(outcome: StepOutcome) {
         val current = listener!!
         listener = null
+        running = null
         current.finished(outcome)
     }
 }
