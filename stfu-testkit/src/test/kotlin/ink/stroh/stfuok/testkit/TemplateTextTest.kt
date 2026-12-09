@@ -16,4 +16,12 @@ class TemplateTextTest {
     fun textWithoutPlaceholdersStaysAsItIs() {
         assertEquals("Folge 12 - Let's Play", evaluate("Folge 12 - Let's Play"))
     }
+
+    /** analysis/06 1.2: the name is trimmed and lowercased; an unknown name gives "". */
+    @Test
+    fun aPlaceholderIsReplacedByItsFieldAndAnUnknownOneByNothing() {
+        fields["episode"] = "12"
+
+        assertEquals("Folge 12 von ", evaluate("Folge < Episode > von <season>"))
+    }
 }
