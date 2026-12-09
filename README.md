@@ -491,6 +491,31 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   by sending the app's OAuth client secret to the service; that handover
   needs a redesign in which the service authorizes itself.
 
+## Taskbar progress
+
+- Outbound `TaskbarProgressPort` (spec/08): `setProgress(0.0..1.0)`,
+  `setState(NONE, NORMAL, INDETERMINATE, PAUSED, ERROR)`, `clear()`. The
+  platform adapters (Windows, macOS, Linux D-Bus, no-op for headless
+  modes) and their manual verification checklist come in a later step;
+  the test context uses `FakeTaskbarProgress`.
+- `TaskbarProgressService` follows the events of the local machine (all
+  accounts) and the queue:
+  - value per batch (DEC Q53): (bytes of the jobs finished in this batch +
+    confirmed bytes of the running job) / (finished bytes + sizes of the
+    open jobs); open = in the queue, not skipped, not ERROR or CANCELED; a
+    job whose video step is done counts fully; sizes from the resume data,
+    else the file;
+  - state by priority (DEC Q54): ERROR while an entry is in error; PAUSED
+    while the run is stopped (it starts stopped) or nothing runs and a job
+    waits (paused, broke, quota); INDETERMINATE while a job runs before
+    its first progress; NORMAL otherwise; cleared when nothing open and no
+    error is left, which also starts a new batch;
+  - at most 4 value updates per second, the latest held-back value follows;
+    states and clearing go out at once; unchanged values are not resent
+    (DEC Q55). A throwing adapter is logged and never reaches the core.
+- Deliberate differences to the old app (average of the started jobs,
+  always "normal", a full bar when idle, never cleared): see DEC Q53-Q54.
+
 ## Run control
 
 - `RunControlPort` (start, stop, finish-then-stop, cancel end action:
