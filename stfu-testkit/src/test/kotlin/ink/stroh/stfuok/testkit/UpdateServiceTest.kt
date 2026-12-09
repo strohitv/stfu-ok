@@ -3,11 +3,14 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
+import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import ink.stroh.stfuok.testkit.FakeReleaseSource.Companion.release
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The Updater (ADD 10, analysis/07 2, DEC Q61-Q66, SC14). */
+
+
 class UpdateServiceTest {
 
     private val caller = CallerContext.LOCAL_DESKTOP
@@ -21,5 +24,16 @@ class UpdateServiceTest {
         source.releases += listOf(release("v0.7.0"), release("v0.9.0"), release("v0.8.5"))
 
         assertEquals(UpdateOffer("0.9.0", mapOf("de" to "Neu in v0.9.0"), installable = true), service.check(caller).orFail())
+    }
+
+
+    /** DEC Q10: where the platform cannot install (Linux), the offer only points to the release. */
+    @Test
+    fun aNotifyOnlyReleaseIsOfferedWithItsLink() {
+        source.releases += release("v0.9.0").copy(target = ReleaseTarget.NotifyOnly("https://example.org/releases/v0.9.0"))
+
+        val offer = service.check(caller).orFail()!!
+
+        assertEquals(false to "https://example.org/releases/v0.9.0", offer.installable to offer.link)
     }
 }

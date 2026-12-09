@@ -25,6 +25,9 @@ class UpdateService(
             .maxByOrNull { (version, _) -> version }
             ?: return UseCaseResult.Success(null)
         val (version, release) = newest
-        return UseCaseResult.Success(UpdateOffer(version.toString(), release.notes, release.target is ReleaseTarget.Installable))
+        return UseCaseResult.Success(UpdateOffer(
+                version.toString(), release.notes, release.target is ReleaseTarget.Installable,
+                (release.target as? ReleaseTarget.NotifyOnly)?.link,
+            ))
     }
 }
