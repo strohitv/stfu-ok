@@ -164,6 +164,20 @@ class TaskbarProgressServiceTest {
         assertEquals(null to null, taskbar.state to taskbar.progress)
     }
 
+    /** DEC Q53: after clearing, a new batch starts without the jobs finished before. */
+    @Test
+    fun aNewBatchStartsAfterClearing() {
+        running()
+        val first = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        progress(first, 400)
+        changed(queue.find(first.id)!!.copy(state = JobState.SUCCESSFUL))
+        removed(first)
+
+        progress(changed(queued("/videos/b.mp4", 400).copy(state = JobState.RUNNING)), 100)
+
+        assertEquals(0.25, taskbar.progress)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))

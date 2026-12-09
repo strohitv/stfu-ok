@@ -56,6 +56,8 @@ class TaskbarProgressService(
         val open = entries.filter { it.state in OPEN && !it.skipped }
         if (open.isEmpty() && entries.none { it.state == JobState.ERROR }) {
             taskbar.clear()
+            finished.clear()
+            confirmed.clear()
             return
         }
         val total = finished.values.sum() + open.sumOf(::size)
