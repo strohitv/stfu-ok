@@ -174,7 +174,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C4 | Read: ADD section 1, analysis/06 | Gate: test list
   - [x] parser for <field> placeholders and <<< >>> blocks (plain core logic, script execution behind a port)
   - [x] constants, planned videos, preparation and cleanup script hooks, extra JAR list as data
-  - [ ] errors and timeouts give an empty result plus a log entry that explains the problem, never stopping the watcher
+  - [x] errors and timeouts give an empty result plus a log entry that explains the problem, never stopping the watcher
   - [x] scripts receive only the defined information and never credentials
 
 - [ ] **C11 Publish scheduling**

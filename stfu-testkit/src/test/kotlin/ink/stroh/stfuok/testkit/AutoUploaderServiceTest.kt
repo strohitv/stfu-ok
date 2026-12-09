@@ -196,9 +196,9 @@ class AutoUploaderServiceTest {
         assertEquals(listOf(emptyList(), listOf("/videos/new.mp4")), listOf(early, queued().map { it.videoFile }))
     }
 
-    private fun service(rules: PathRules, vararg templates: Template) = AutoUploaderService(
+    private fun service(rules: PathRules, vararg templates: Template, scripts: FakeScriptPort = FakeScriptPort()) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
-        scheduler, clock, FakeDirectoryChangeSource(), testVideoQueuing(queue, events), NO_RESCAN,
+        scheduler, clock, FakeDirectoryChangeSource(), testVideoQueuing(queue, events, scripts = scripts), NO_RESCAN,
     )
 
     @Test
@@ -462,6 +462,20 @@ class AutoUploaderServiceTest {
         titled.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
 
         assertEquals(listOf("Clip from foldername!"), queued().map { it.details.title })
+    }
+
+    /** DEC QL14, spec/07: a broken script empties the field but never stops the scan; every video is queued. */
+    @Test
+    fun aBrokenScriptNeverStopsTheScan() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/b.mp4")
+        val scripts = FakeScriptPort().apply { throwing["boom"] = IllegalStateException("engine crashed") }
+        val broken = service(PathRules.LINUX, gaming.copy(title = "<<<boom>>>"), scripts = scripts)
+
+        broken.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(listOf("/videos/a.mp4 ", "/videos/b.mp4 "), queued().map { "${it.videoFile} ${it.details.title}" })
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
