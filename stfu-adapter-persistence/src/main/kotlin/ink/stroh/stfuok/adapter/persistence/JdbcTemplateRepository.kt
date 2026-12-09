@@ -2,8 +2,6 @@ package ink.stroh.stfuok.adapter.persistence
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
-import ink.stroh.stfuok.core.domain.NotificationEvent
-import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.PublishTime
@@ -22,6 +20,7 @@ import java.time.LocalTime
  */
 class JdbcTemplateRepository(private val database: Database) : TemplateRepository {
     private val jdbc = database.jdbc
+    private val notifications = NotificationRows(jdbc, "template_notification", "template_id")
 
     override fun add(template: Template): Template = database.inTransaction {
         val keys = GeneratedKeyHolder()
@@ -69,7 +68,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             .param("mailReceiver", template.notifications.mailReceiver)
             .update(keys, "id")
         val id = keys.generatedId()
-        insertNotifications(id, template.notifications)
+        notifications.insert(id, template.notifications)
         template.publishTimes.forEachIndexed { position, time ->
             jdbc.sql("INSERT INTO template_publish_time (template_id, position, day_of_week, time_of_day, skip_days) VALUES (?, ?, ?, ?, ?)")
                 .params(id, position, time.dayOfWeek.value, time.time.toString(), time.skipDays)
@@ -77,14 +76,6 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
         }
         template.plannedVideos.forEachIndexed { position, planned -> insertPlannedVideo(id, position, planned) }
         template.copy(id = TemplateId(id))
-    }
-
-    private fun insertNotifications(templateId: Long, settings: NotificationSettings) {
-        (settings.desktop + settings.mail).forEach { event ->
-            jdbc.sql("INSERT INTO template_notification (template_id, event, desktop, mail) VALUES (?, ?, ?, ?)")
-                .params(templateId, event.name, event in settings.desktop, event in settings.mail)
-                .update()
-        }
     }
 
     private fun insertPlannedVideo(templateId: Long, position: Int, planned: PlannedVideo) {
@@ -141,7 +132,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             preparationScript = getString("preparation_script"),
             cleanupScript = getString("cleanup_script"),
             extraJars = getString("extra_jars"),
-            notifications = notifications(id, getString("mail_receiver")),
+            notifications = notifications.read(id, getString("mail_receiver")),
         )
     }
 
@@ -164,16 +155,4 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             .query { rs, _ -> rs.getString("field_name") to rs.getString("field_value") }
             .list()
             .toMap(LinkedHashMap())
-
-    private fun notifications(templateId: Long, mailReceiver: String): NotificationSettings {
-        val rows = jdbc.sql("SELECT event, desktop, mail FROM template_notification WHERE template_id = ?")
-            .param(templateId)
-            .query { rs, _ -> Triple(enumOf<NotificationEvent>(rs.getString("event")), rs.getBoolean("desktop"), rs.getBoolean("mail")) }
-            .list()
-        return NotificationSettings(
-            desktop = rows.filter { it.second }.map { it.first }.toSet(),
-            mail = rows.filter { it.third }.map { it.first }.toSet(),
-            mailReceiver = mailReceiver,
-        )
-    }
 }
