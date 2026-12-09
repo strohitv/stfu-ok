@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.NotificationService
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -59,6 +60,16 @@ class NotificationServiceTest {
             ),
             log.entries,
         )
+    }
+
+    /** SC15: only "failed" carries a reason; a job retried after an earlier error does not pass it on. */
+    @Test
+    fun onlyAFailureCarriesTheErrorOfTheJob() {
+        val retried = entry(NotificationSettings(desktop = setOf(NotificationEvent.UPLOAD_STARTED))).copy(error = JobError.UPLOAD_FAILED)
+
+        service.notify(NotificationEvent.UPLOAD_STARTED, retried)
+
+        assertEquals(listOf(null), desktop.shown.map { it.error })
     }
 
     private fun entry(settings: NotificationSettings) =
