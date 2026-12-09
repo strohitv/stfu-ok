@@ -289,6 +289,20 @@ class UploadRoutineTest {
         assertEquals("VIDEO /videos/b.mp4 account-a", requests().last())
     }
 
+    /** DEC Q33h: a continued job goes on at the step where it stopped. */
+    @Test
+    fun aContinuedJobGoesOnAtTheStepWhereItStopped() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-a"))
+        execute(a.id, QueueCommand.PAUSE)
+
+        execute(a.id, QueueCommand.CONTINUE)
+
+        assertEquals(listOf("VIDEO", "DETAILS", "DETAILS"), uploads.requests.map { it.step.name })
+        assertEquals("vid-a", uploads.requests.last().videoId)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
