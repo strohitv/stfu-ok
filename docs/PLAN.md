@@ -243,7 +243,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **D3 Export and settings**
   Depends: D1 | Read: spec/11-data-storage.md
-  - [ ] JSON export without secrets and resume handles, settings storage
+  - [x] JSON export without secrets and resume handles, settings storage
   - [x] docs only: proposals for importing the old JSON files (tokens are never imported) and the SQLite to PostgreSQL move
 
 ## Phase E: Adapters
