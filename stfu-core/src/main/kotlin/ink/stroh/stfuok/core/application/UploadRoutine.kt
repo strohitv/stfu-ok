@@ -154,17 +154,21 @@ class UploadRoutine(
         }
         if (!started || current != null) return
         val entry = candidates().firstOrNull() ?: return
+        if (fs.stat(entry.videoFile) == null) return fail(entry, JobError.VIDEO_FILE_MISSING)
         current = entry.id
         val running = changeState(entry, JobState.RUNNING)
         val step = stepAfter(running, null)
         if (step == null) complete(running) else run(running, step)
     }
 
-    /** Waiting entries whose file exists, in queue order, without the accounts that wait for quota (DEC Q33f, Q33h). */
+    /**
+     * Waiting entries in queue order, without the accounts that wait for quota (DEC Q33f, Q33h); the first one fails
+     * when its file is missing (DEC Q48).
+     */
     private fun candidates(): List<QueueEntry> {
         val now = clock.instant()
         return queue.query(QueueFilter(states = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)), PageRequest(0, Int.MAX_VALUE))
-            .items.filter { it.readyForUpload && quotaUntil[it.accountId]?.isAfter(now) != true && fs.stat(it.videoFile) != null }
+            .items.filter { it.readyForUpload && quotaUntil[it.accountId]?.isAfter(now) != true }
     }
 
     private fun run(job: QueueEntry, step: UploadStep) {

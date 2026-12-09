@@ -322,6 +322,14 @@
   directories of all accounts. Inbound RunControlPort; outbound
   EndActionPort and ProcessWatcherPort (by process id, Q14) with fakes.
 
+## Answer after C13
+- Q48 A queued video whose file is missing when it is its turn (first
+  ready candidate of the routine) becomes ERROR with the job error
+  VIDEO_FILE_MISSING, and the next job starts; it no longer waits as
+  NOT_STARTED (changes Q33h, deliberate difference to analysis/04 1.4).
+  Jobs further back stay untouched until their turn. ERROR does not hold
+  back the end of a run (SC18); the user retries it once the file is back.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

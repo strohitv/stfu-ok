@@ -200,6 +200,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] end actions, wait-for-programs, start times, behind ports (system power, process watcher) with fakes
   - [x] use cases to start, stop, finish-then-stop the upload routine
 
+- [x] **C13b Missing video file**
+  Depends: C13 | Read: DECISIONS Q48
+  - [x] a job whose file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING) and no longer holds back the end of a run
+
 - [ ] **C14 Notifications core**
   Depends: C2, C4 | Read: ADD section 7, analysis/07
   - [ ] four events, per-template settings, notification service behind ports, failures never affect uploads
