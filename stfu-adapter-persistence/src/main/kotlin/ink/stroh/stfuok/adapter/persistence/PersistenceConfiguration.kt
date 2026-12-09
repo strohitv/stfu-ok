@@ -8,35 +8,42 @@ import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import java.nio.file.Path
+import org.springframework.core.env.Environment
 import java.time.Clock
 
 /**
- * The persistence adapter (spec/11, DEC Q67-Q72): the SQLite file (stfu.database.file, else the application data
- * directory), checked to be a file; Flyway migrates it from db/migration/{vendor} after a backup.
+ * The persistence adapter (spec/11, DEC Q67-Q76): SQLite by default (stfu.database.file, else the application data
+ * directory), checked to be a file and backed up before a migration; or the user's PostgreSQL server
+ * (stfu.database.vendor=postgresql). Flyway migrates from db/migration/{vendor}.
  */
 @Configuration(proxyBeanMethods = false)
 class PersistenceConfiguration {
 
     @Bean
-    fun databaseFile(@Value("\${stfu.database.file:}") configured: String): DatabaseFile = DatabaseFile(
-        configured.takeIf { it.isNotBlank() }?.let { Path.of(it) }
-            ?: DatabaseLocation.defaultFile(System.getProperty("os.name"), System.getProperty("user.home"), System.getenv()),
+    fun databaseSettings(environment: Environment): DatabaseSettings = DatabaseSettings.from(
+        environment::getProperty,
+        DatabaseLocation.defaultFile(System.getProperty("os.name"), System.getProperty("user.home"), System.getenv()),
     )
 
     @Bean
-    fun dataSource(file: DatabaseFile): HikariDataSource =
-        SqliteDataSource.create(file.path).also { PersistenceCheck.verify(it.jdbcUrl) }
+    fun dataSource(settings: DatabaseSettings): HikariDataSource = when (settings.vendor) {
+        DatabaseVendor.SQLITE -> SqliteDataSource.create(settings.sqliteFile).also { PersistenceCheck.verify(it.jdbcUrl) }
+        DatabaseVendor.POSTGRESQL ->
+            PostgresDataSource.open(settings.postgres, PostgresPassword.resolve(System.getenv(), settings.postgres.passwordFile))
+    }
 
+    /** DEC Q76: no automatic backup of the user's PostgreSQL server; the README points to pg_dump. */
     @Bean
-    fun flywayMigrationStrategy(file: DatabaseFile, clock: Clock): FlywayMigrationStrategy {
-        val backup = BackupBeforeMigration(file.path.toAbsolutePath().resolveSibling("backups"), clock)
-        return FlywayMigrationStrategy { backup.migrate(it) }
+    fun flywayMigrationStrategy(settings: DatabaseSettings, clock: Clock): FlywayMigrationStrategy = when (settings.vendor) {
+        DatabaseVendor.SQLITE -> {
+            val backup = BackupBeforeMigration(settings.sqliteFile.toAbsolutePath().resolveSibling("backups"), clock)
+            FlywayMigrationStrategy { backup.migrate(it) }
+        }
+        DatabaseVendor.POSTGRESQL -> FlywayMigrationStrategy { it.migrate() }
     }
 
     /** Used only after Flyway has migrated the file. */
@@ -65,6 +72,3 @@ class PersistenceConfiguration {
     @Bean
     fun transactionPort(database: Database): TransactionPort = JdbcTransactions(database)
 }
-
-/** Where the database of this run lives. */
-data class DatabaseFile(val path: Path)
