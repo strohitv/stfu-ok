@@ -17,15 +17,18 @@ import tools.jackson.core.util.DefaultIndenter
 import tools.jackson.core.util.DefaultPrettyPrinter
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ObjectNode
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
 /**
  * [ExportWriter] with Jackson 3 (DEC Q81): UTF-8, pretty-printed with "\n" on every OS, camelCase keys in the order
  * written here, instants and durations as ISO-8601 text, enums by name, missing values as null. Every value is
- * mapped by hand, so nothing reaches the file by accident (no resume data, DEC Q80).
+ * mapped by hand, so nothing reaches the file by accident (no resume data, DEC Q80). The text goes to a temp file
+ * in the target folder first, which then replaces the target (DEC Q79): an old export stays whole if writing fails.
  */
-class JacksonExportWriter : ExportWriter {
+class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : ExportWriter {
     private val mapper = JsonMapper.builder().build()
     private val printer = DefaultPrettyPrinter().apply {
         indentObjectsWith(DefaultIndenter("  ", "\n"))
@@ -34,7 +37,14 @@ class JacksonExportWriter : ExportWriter {
 
     override fun write(target: String, export: DataExport) {
         val json = mapper.writer().with(printer).writeValueAsString(document(export)) + "\n"
-        Files.writeString(Path.of(target), json)
+        val file = Path.of(target).toAbsolutePath()
+        val temp = Files.createTempFile(file.parent, ".${file.fileName}-", ".tmp")
+        try {
+            Files.writeString(temp, json)
+            move(temp, file)
+        } finally {
+            Files.deleteIfExists(temp)
+        }
     }
 
     private fun document(export: DataExport): ObjectNode = mapper.createObjectNode().apply {
@@ -194,5 +204,14 @@ class JacksonExportWriter : ExportWriter {
         put("host", settings.host)
         put("port", settings.port)
         put("user", settings.user)
+    }
+}
+
+/** An atomic move where the file system offers one, else a plain replacing move. */
+private fun replace(source: Path, target: Path) {
+    try {
+        Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    } catch (_: AtomicMoveNotSupportedException) {
+        Files.move(source, target, StandardCopyOption.REPLACE_EXISTING)
     }
 }

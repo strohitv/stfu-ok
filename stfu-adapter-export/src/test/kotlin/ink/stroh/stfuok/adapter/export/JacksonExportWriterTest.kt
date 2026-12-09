@@ -29,6 +29,7 @@ import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import org.junit.jupiter.api.io.TempDir
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.DayOfWeek
@@ -37,6 +38,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** DEC Q81: the export file, UTF-8, pretty-printed, camelCase keys in a fixed order, ISO times, enums by name. */
 class JacksonExportWriterTest {
@@ -133,6 +135,17 @@ class JacksonExportWriterTest {
         val export = DataExport(1, Instant.parse("2026-12-10T08:30:00Z"), "1.2.3", listOf(accountData), settings)
 
         assertEquals(golden("one-account.json"), written(export))
+    }
+
+    /** DEC Q79: written to a temp file in the target folder and moved over the target, so it is all or nothing. */
+    @Test
+    fun aFailedWriteLeavesAnOldFileAsItWasAndNoTempFile() {
+        Files.writeString(target, "old export")
+        val writer = JacksonExportWriter(move = { _, _ -> throw IOException("disk full") })
+
+        assertFailsWith<IOException> { writer.write(target.toString(), DataExport(1, Instant.EPOCH, "1.2.3", emptyList(), settings)) }
+
+        assertEquals("old export" to listOf("export.json"), Files.readString(target) to Files.list(directory).use { it.map { f -> f.fileName.toString() }.toList() })
     }
 
     private fun golden(name: String): String = requireNotNull(javaClass.getResource("/$name")).readText()
