@@ -8,6 +8,8 @@ import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,6 +65,20 @@ class UploadNotificationsTest {
         while (uploads.running != null) uploads.finish(StepOutcome.Succeeded())
 
         assertEquals(listOf("UPLOAD_STARTED /videos/a.mp4", "UPLOAD_FINISHED /done/a.mp4"), shown())
+    }
+
+    /** The completed event may end the run and close the program (C13), so "finished" has gone out before it. */
+    @Test
+    fun theFinishedNotificationGoesOutBeforeTheCompletedEvent() {
+        queued("/videos/a.mp4")
+        val shownAtCompletion = mutableListOf<List<String>>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { if (it.type == EventType.QUEUE_ENTRY_COMPLETED) shownAtCompletion += shown() }
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        while (uploads.running != null) uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf(listOf("UPLOAD_STARTED /videos/a.mp4", "UPLOAD_FINISHED /videos/a.mp4")), shownAtCompletion)
     }
 
     private fun shown() = desktop.shown.map { "${it.event} ${it.videoFile}" }

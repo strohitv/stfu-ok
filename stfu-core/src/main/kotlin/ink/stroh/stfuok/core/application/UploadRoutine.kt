@@ -332,8 +332,8 @@ class UploadRoutine(
     }
 
     /**
-     * A successful job runs its post-upload actions, then goes to the archive with its final path, then one
-     * completed event follows (DEC Q22h, Q33b, Q45); then the next job starts.
+     * A successful job runs its post-upload actions, then goes to the archive with its final path; "finished" is
+     * notified before the completed event, which may end the run (DEC Q22h, Q33b, Q45); then the next job starts.
      */
     private fun complete(entry: QueueEntry) {
         val successful = changeState(entry, JobState.SUCCESSFUL)
@@ -342,8 +342,8 @@ class UploadRoutine(
         val finished = postUpload.afterSuccess(successful)
         val final = if (finished.videoFile != successful.videoFile) queue.update(finished)!! else successful
         archive.archiveSuccessful(entry.id)
-        events.publishQueueEntry(EventType.QUEUE_ENTRY_COMPLETED, final)
         notifications.notify(NotificationEvent.UPLOAD_FINISHED, final)
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_COMPLETED, final)
         next()
     }
 
