@@ -471,6 +471,19 @@ class UploadRoutineTest {
         assertEquals(listOf(null, "session-1"), uploads.requests.map { it.resumeHandle })
     }
 
+    /** spec/05: pause and continue by the user resume the session. */
+    @Test
+    fun aContinuedJobContinuesTheStoredSession() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+
+        execute(a.id, QueueCommand.PAUSE)
+        execute(a.id, QueueCommand.CONTINUE)
+
+        assertEquals(listOf(null, "session-1"), uploads.requests.map { it.resumeHandle })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
