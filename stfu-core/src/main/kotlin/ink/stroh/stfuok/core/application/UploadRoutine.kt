@@ -3,6 +3,7 @@ package ink.stroh.stfuok.core.application
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -33,20 +34,49 @@ class UploadRoutine(
 ) {
     fun start() {
         val entry = candidates().firstOrNull() ?: return
-        val running = queue.update(entry.copy(state = JobState.RUNNING))!!
-        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, running)
-        uploads.start(StepRequest(running.accountId, UploadStep.VIDEO, running.videoFile, null, running.details), Listener())
+        run(changeState(entry, JobState.RUNNING), UploadStep.VIDEO)
     }
 
     private fun candidates(): List<QueueEntry> =
         queue.query(QueueFilter(states = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)), PageRequest(0, Int.MAX_VALUE))
             .items.filter { it.readyForUpload }
 
-    private inner class Listener : StepListener {
+    private fun run(entry: QueueEntry, step: UploadStep) {
+        uploads.start(StepRequest(entry.accountId, step, entry.videoFile, null, entry.details), Listener(entry.id, step))
+    }
+
+    /** Runs the next step the job needs after [done], or completes the job. */
+    private fun continueAfter(entry: QueueEntry, done: UploadStep) {
+        val next = UploadStep.entries.drop(done.ordinal + 1).firstOrNull { needed(it) }
+        if (next == null) complete(entry) else run(entry, next)
+    }
+
+    /** The playlist service is disabled in version 1 (ADD 5). */
+    private fun needed(step: UploadStep) = step != UploadStep.PLAYLIST_SERVICE
+
+    /** A successful job goes to the archive at once (DEC Q22h, Q33b); then the next job starts. */
+    private fun complete(entry: QueueEntry) {
+        changeState(entry, JobState.SUCCESSFUL)
+        archive.archiveSuccessful(entry.id)
+        start()
+    }
+
+    private fun changeState(entry: QueueEntry, state: JobState): QueueEntry {
+        val changed = queue.update(entry.copy(state = state))!!
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
+        return changed
+    }
+
+    private inner class Listener(private val entryId: QueueEntryId, private val step: UploadStep) : StepListener {
         override fun progress(confirmedBytes: Long) {
         }
 
         override fun finished(outcome: StepOutcome) {
+            val entry = queue.find(entryId) ?: return
+            when (outcome) {
+                is StepOutcome.Succeeded -> continueAfter(entry, step)
+                else -> Unit
+            }
         }
     }
 }

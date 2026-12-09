@@ -5,10 +5,14 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** ADD 5 and analysis/04: the upload routine runs each job as a pipeline of steps with retry. */
 class UploadRoutineTest {
@@ -34,9 +38,24 @@ class UploadRoutineTest {
         assertEquals(JobState.RUNNING, state(entry.id))
     }
 
-    private fun queued(file: String, account: AccountId = TestAccounts.A.id): QueueEntry {
+    /** DEC Q33a: video, thumbnail, details, playlist; the playlist service is disabled in v1. */
+    @Test
+    fun theStepsRunInOrderAndTheFinishedJobGoesToTheArchive() {
+        fs.file("/videos/a.jpg")
+        val entry = queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg", playlistId = "PL1"))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        repeat(3) { uploads.finish(StepOutcome.Succeeded()) }
+
+        assertEquals(listOf("VIDEO", "THUMBNAIL", "DETAILS", "PLAYLIST"), uploads.requests.map { it.step.name })
+        assertNull(queue.find(entry.id))
+        assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
+    private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
-        return queue.add(QueueEntry(account, null, file))
+        return queue.add(QueueEntry(account, null, file, details = details))
     }
 
     private fun requests() = uploads.requests.map { "${it.step} ${it.videoFile} ${it.accountId.value}" }
