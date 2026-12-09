@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
+import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.DownloadResult
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
@@ -99,6 +100,14 @@ class UpdateService(
     }
 
     override fun releaseNotes(caller: CallerContext): UseCaseResult<String?> = UseCaseResult.Success(notes.releaseNotes())
+
+    override fun options(caller: CallerContext): UseCaseResult<UpdaterOptions> =
+        UseCaseResult.Success(settings.load().let { UpdaterOptions(it.showReleaseNotes, it.includePreReleases) })
+
+    override fun changeOptions(caller: CallerContext, options: UpdaterOptions): UseCaseResult<UpdaterOptions> {
+        settings.save(settings.load().copy(showReleaseNotes = options.showReleaseNotes, includePreReleases = options.includePreReleases))
+        return options(caller)
+    }
 
     override fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit> {
         pending?.let { (_, file) -> downloader.discard(file) }

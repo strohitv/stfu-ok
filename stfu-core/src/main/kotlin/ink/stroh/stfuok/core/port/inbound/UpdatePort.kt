@@ -21,6 +21,13 @@ interface UpdatePort {
     @RequiresPermission(Permission.READ)
     fun releaseNotes(caller: CallerContext): UseCaseResult<String?>
 
+    @RequiresPermission(Permission.READ)
+    fun options(caller: CallerContext): UseCaseResult<UpdaterOptions>
+
+    /** "Beim nächsten Start anzeigen" and the opt-in to pre-releases (SC14, DEC Q61). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun changeOptions(caller: CallerContext, options: UpdaterOptions): UseCaseResult<UpdaterOptions>
+
     /** Drops an update waiting for the run to end; it is never installed (DEC Q62). */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit>
@@ -41,3 +48,6 @@ data class UpdateOffer(
     val installable: Boolean,
     val link: String? = null,
 )
+
+/** The Updater settings a user changes. */
+data class UpdaterOptions(val showReleaseNotes: Boolean, val includePreReleases: Boolean)

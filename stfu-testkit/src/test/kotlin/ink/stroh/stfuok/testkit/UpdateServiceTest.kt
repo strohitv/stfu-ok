@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
+import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import ink.stroh.stfuok.testkit.FakeReleaseSource.Companion.release
@@ -366,5 +367,17 @@ class UpdateServiceTest {
 
         assertEquals("<h1>0.8.0</h1>", service.releaseNotes(caller).orFail())
         assertEquals("0.7.0", settings.load().lastStartedVersion)
+    }
+
+    /** SC14, DEC Q61: both options are stored; the version of the last start stays. */
+    @Test
+    fun theOptionsAreChangedAndKeepTheLastStartedVersion() {
+        settings.save(UpdaterSettings(lastStartedVersion = "0.7.0"))
+        val options = UpdaterOptions(showReleaseNotes = false, includePreReleases = true)
+
+        val changed = service.changeOptions(caller, options).orFail()
+
+        assertEquals(listOf(options, options), listOf(changed, service.options(caller).orFail()))
+        assertEquals(UpdaterSettings(false, true, "0.7.0"), settings.load())
     }
 }

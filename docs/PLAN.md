@@ -222,10 +222,10 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C18 Updater use cases**
   Depends: C2, A9 | Read: ADD section 10, analysis/07, analysis/09-architecture.md | Gate: test list
-  - [ ] ports with plain types: release source (latest version, release notes, download location) and update installer
-  - [ ] use cases: check for updates, download and verify, install and restart, show release notes after an update
-  - [ ] version comparison, settings (check at startup, interval), error handling, all with fakes
-  - [ ] failures never affect uploads, nothing installs during a running upload unless the user chooses to
+  - [x] ports with plain types: release source (latest version, release notes, download location) and update installer
+  - [x] use cases: check for updates, download and verify, install and restart, show release notes after an update
+  - [x] version comparison, settings (check at startup, interval), error handling, all with fakes
+  - [x] failures never affect uploads, nothing installs during a running upload unless the user chooses to
 
 ## Phase D: Persistence
 
