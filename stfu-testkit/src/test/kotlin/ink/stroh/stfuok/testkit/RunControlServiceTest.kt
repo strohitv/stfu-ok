@@ -26,6 +26,7 @@ import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -51,7 +52,7 @@ class RunControlServiceTest {
         changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
     )
     private val endActions = FakeEndActionPort()
-    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions)
+    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -265,6 +266,25 @@ class RunControlServiceTest {
         assertEquals(emptyList(), endActions.performed)
     }
 
+    /** DEC Q47b: the shutdown waits 60 s, announced with its due time, like the old "shutdown -s -t 60". */
+    @Test
+    fun theShutdownWaitsSixtySecondsAnnouncedWithItsDueTime() {
+        queued("/videos/a.mp4")
+        val announced = mutableListOf<String>()
+        events.subscribe(caller) { if (it.type == EventType.END_ACTION_PENDING) announced += "${it.data["endAction"]} ${it.data["dueAt"]}" }
+        control.startQueue(caller, StartQueue(EndAction.SHUT_DOWN)).orFail()
+        val dueAt = clock.instant().plusSeconds(60)
+
+        uploadTheRunningJob()
+        val waiting = listOf(control.status(caller).orFail(), endActions.performed.toList())
+        scheduler.advance(Duration.ofSeconds(60))
+
+        assertEquals(listOf(RunStatus(RunState.STOPPED, EndAction.SHUT_DOWN, dueAt), emptyList<EndAction>()), waiting)
+        assertEquals(listOf("SHUT_DOWN $dueAt"), announced)
+        assertEquals(listOf(EndAction.SHUT_DOWN), endActions.performed)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
@@ -277,6 +297,8 @@ class RunControlServiceTest {
         fs.file("$path/v.mp4")
         return watchPaths.add(WatchPath.newWithDefaults(account, path, template).copy(inactive = inactive))
     }
+
+
 
 
 

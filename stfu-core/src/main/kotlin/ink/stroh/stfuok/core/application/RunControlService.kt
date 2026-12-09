@@ -18,7 +18,11 @@ import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ScheduledTask
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import java.time.Clock
+import java.time.Duration
 
 /** Run control (ADD 8, analysis/05 1.1, 3.1, 3.2, DEC Q47): start, stop, finish-then-stop, end actions. */
 class RunControlService(
@@ -28,8 +32,12 @@ class RunControlService(
     private val events: EventBus,
     private val queue: QueueRepository,
     private val endActions: EndActionPort,
+    private val scheduler: SchedulerPort,
+    private val clock: Clock,
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
+
+    private var pendingShutdown: ScheduledTask? = null
 
     /** While the initial scan runs, the run cannot end (analysis/05 3.1). */
     private var starting = false
@@ -79,7 +87,19 @@ class RunControlService(
         if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
         val action = status.endAction
         stopEverything()
-        endActions.perform(action)
+        if (action == EndAction.SHUT_DOWN) announceShutdown() else endActions.perform(action)
+    }
+
+    /** DEC Q47b: like the old "shutdown -s -t 60", but the wait is the app's, announced and cancellable. */
+    private fun announceShutdown() {
+        val dueAt = clock.instant().plus(SHUTDOWN_DELAY)
+        change(RunStatus(RunState.STOPPED, EndAction.SHUT_DOWN, dueAt))
+        events.publish(EventType.END_ACTION_PENDING, "run", null, mapOf("endAction" to EndAction.SHUT_DOWN.name, "dueAt" to dueAt.toString()))
+        pendingShutdown = scheduler.schedule(SHUTDOWN_DELAY) {
+            pendingShutdown = null
+            change(RunStatus(RunState.STOPPED))
+            endActions.perform(EndAction.SHUT_DOWN)
+        }
     }
 
     /** A skipped job that has not started does not hold the end (DEC Q47c). */
@@ -95,6 +115,7 @@ class RunControlService(
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
 
     private companion object {
+        val SHUTDOWN_DELAY: Duration = Duration.ofSeconds(60)
         val RUNNING = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
         val QUEUE_CHANGES = setOf(EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED, EventType.QUEUE_ENTRY_REMOVED)
 

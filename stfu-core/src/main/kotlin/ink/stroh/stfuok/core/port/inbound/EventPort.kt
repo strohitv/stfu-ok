@@ -20,6 +20,9 @@ enum class EventType(val progress: Boolean) {
 
     /** The run's state or end action changed (DEC Q47); entity "run". */
     RUN_STATE_CHANGED(false),
+
+    /** A shutdown waits until "dueAt" and can be cancelled (DEC Q47b); entity "run". */
+    END_ACTION_PENDING(false),
 }
 
 /**
