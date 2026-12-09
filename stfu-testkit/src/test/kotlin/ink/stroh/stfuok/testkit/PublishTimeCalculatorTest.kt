@@ -107,6 +107,27 @@ class PublishTimeCalculatorTest {
         )
     }
 
+    /** SC12: the old app looped forever here (R-S1); now the past start moves forward slot by slot. */
+    @Test
+    fun exampleJTwoSlotsOnOneDayFromAPastStartEnds() {
+        val at = LocalDateTime.parse("2026-12-07T08:00")
+
+        assertEquals(
+            listOf("2026-12-07T10:00", "2026-12-07T18:00", "2026-12-14T10:00", "suggestion 2026-12-14T18:00"),
+            schedule(listOf(slot(MONDAY, "10:00"), slot(MONDAY, "18:00")), "2026-11-30T08:00", videos = 3, at = at),
+        )
+    }
+
+    /** Fixes R-S4: a preview never changes the next result (the old one cleared the same-day rule). */
+    @Test
+    fun aPreviewDoesNotChangeTheNextResult() {
+        val calculator = PublishTimeCalculator(monWedFri, LocalDateTime.parse("2026-12-07T18:00"))
+
+        val preview = calculator.preview(now)
+
+        assertEquals(listOf("2026-12-07T18:00", "2026-12-07T18:00"), listOf(preview, calculator.next(now)).map { it.toString() })
+    }
+
     /** The publish times of [videos] videos, then the preview saved as the next upload suggestion. */
     private fun schedule(times: List<PublishTime>, start: String, videos: Int, startIndex: Int? = null, at: LocalDateTime = now): List<String> {
         val calculator = PublishTimeCalculator(times, LocalDateTime.parse(start), startIndex)
