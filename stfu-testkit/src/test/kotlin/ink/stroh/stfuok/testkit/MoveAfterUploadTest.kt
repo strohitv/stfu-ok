@@ -56,4 +56,16 @@ class MoveAfterUploadTest {
         assertEquals("/done/2026/clip.mp4", mover.move("/videos/clip.mp4", "/done/2026"))
         assertEquals(true, fs.stat("/done/2026/clip.mp4") != null)
     }
+
+    /** DEC Q46: a failing move is logged at WARNING with the paths; the entry keeps its path. */
+    @Test
+    fun aFailingMoveIsLoggedAndTheVideoKeepsItsPath() {
+        fs.directory("/videos")
+        fs.directory("/done")
+        fs.file("/videos/clip.mp4")
+        fs.failingChanges = "disk full"
+
+        assertEquals("/videos/clip.mp4", mover.move("/videos/clip.mp4", "/done"))
+        assertEquals(listOf("WARNING Move after upload of /videos/clip.mp4 to /done failed: disk full"), log.entries)
+    }
 }

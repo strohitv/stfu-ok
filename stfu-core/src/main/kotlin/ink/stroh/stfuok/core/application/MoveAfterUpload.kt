@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.port.outbound.FileChange
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 
 /**
@@ -12,10 +13,17 @@ class MoveAfterUpload(private val fs: FileSystemPort, private val rules: PathRul
     /** Moves [videoFile] into [targetDirectory]; returns the new path, or [videoFile] when it stayed where it was. */
     fun move(videoFile: String, targetDirectory: String): String {
         if (fs.stat(videoFile) == null) return videoFile
-        fs.createDirectory(targetDirectory)
+        val created = fs.createDirectory(targetDirectory)
+        if (created is FileChange.Failed) return failed(videoFile, targetDirectory, created)
         val target = freeTarget(targetDirectory, rules.fileName(videoFile))
-        fs.move(videoFile, target)
+        val moved = fs.move(videoFile, target)
+        if (moved is FileChange.Failed) return failed(videoFile, targetDirectory, moved)
         return target
+    }
+
+    private fun failed(videoFile: String, targetDirectory: String, failure: FileChange.Failed): String {
+        log.log(System.Logger.Level.WARNING, "Move after upload of {0} to {1} failed: {2}", videoFile, targetDirectory, failure.reason)
+        return videoFile
     }
 
     /** The name itself, else "<name> (2)<ext>", "<name> (3)<ext>", ... whichever is free first. */

@@ -12,6 +12,9 @@ class InMemoryFileSystem : FileSystemPort {
     private val unreadable = mutableSetOf<String>()
     private val locked = mutableSetOf<String>()
 
+    /** When set, every move and directory creation fails with this reason. */
+    var failingChanges: String? = null
+
     /** Every directory listed, in order. */
     val listings = mutableListOf<String>()
 
@@ -61,6 +64,7 @@ class InMemoryFileSystem : FileSystemPort {
     override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
 
     override fun createDirectory(path: String): FileChange {
+        failingChanges?.let { return FileChange.Failed(it) }
         if (path.isEmpty() || path in entries) return FileChange.Done
         createDirectory(path.substringBeforeLast('/', ""))
         directory(path)
@@ -68,6 +72,7 @@ class InMemoryFileSystem : FileSystemPort {
     }
 
     override fun move(source: String, target: String): FileChange {
+        failingChanges?.let { return FileChange.Failed(it) }
         if (target in entries) return FileChange.Failed("target exists (fake)")
         if (entries[target.substringBeforeLast('/')]?.isDirectory != true) return FileChange.Failed("no target directory (fake)")
         val entry = entries.remove(source) ?: return FileChange.Failed("no such file (fake)")
