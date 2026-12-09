@@ -98,12 +98,17 @@ class RunControlService(
 
     /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
     private fun stopEverything() {
-        programWatches.values.forEach { it.cancel() }
-        programWatches.clear()
         val watching = status.state == RunState.AUTO_UPLOADER
         change(RunStatus(RunState.STOPPED))
-        if (watching) autoUploader.stop()
+        stopWatching(watching)
         routine.stop()
+    }
+
+    /** No more programs are waited for; the AutoUploader, if it watched, stops. */
+    private fun stopWatching(autoUploaderWatches: Boolean) {
+        programWatches.values.forEach { it.cancel() }
+        programWatches.clear()
+        if (autoUploaderWatches) autoUploader.stop()
     }
 
     /** SC18: the run ends by itself when no job waits or runs; then its end action runs (analysis/05 3.1). */
@@ -145,7 +150,9 @@ class RunControlService(
 
     override fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus> {
         if (status.state !in RUNNING) return UseCaseResult.Success(status)
+        val watching = status.state == RunState.AUTO_UPLOADER
         change(RunStatus(RunState.FINISHING))
+        stopWatching(watching)
         routine.finishThenStop { change(RunStatus(RunState.STOPPED)) }
         return UseCaseResult.Success(status)
     }

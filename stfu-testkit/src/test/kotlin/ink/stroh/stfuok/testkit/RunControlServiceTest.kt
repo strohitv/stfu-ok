@@ -398,6 +398,20 @@ class RunControlServiceTest {
         assertEquals(emptyList(), endActions.performed)
     }
 
+    /** DEC Q47e: while the job finishes, the AutoUploader no longer watches and no program is waited for. */
+    @Test
+    fun finishThenStopEndsTheWatchingAtOnce() {
+        processes.start(7, "obs")
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM, programs = setOf(7))).orFail()
+
+        control.finishThenStop(caller).orFail()
+
+        assertEquals(emptySet(), changes.watched)
+        assertEquals(emptySet(), processes.watched)
+        assertEquals(RunStatus(RunState.FINISHING), control.status(caller).orFail())
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
