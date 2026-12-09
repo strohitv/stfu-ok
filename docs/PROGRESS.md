@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-09, step C14 done (tag step-C14), after C13b.
-C14 (ADD 7, SC15, DEC Q49): NotificationSettings on Template (old defaults)
-copied to QueueEntry when queued (moved back: template's current ones);
-NotificationService with outbound DesktopNotificationPort and
-MailNotificationPort (fakes only, wired in the test context); VideoQueuing
-notifies "found", UploadRoutine "started" (once, QueueEntry.uploadStarted),
-"finished" and "failed" (before the events that may end the run).
-For E7 (mail adapter): check Google's rules for the gmail.send permission
-and document the impact (ADD 7); render escaped German HTML mails.
-Persistence later must store notifications and uploadStarted on entries,
-and the settings on templates.
-Next by plan order: C15 Playlists core.
+Last session: 2026-12-09, step C15 Playlists core blocked [!], after C14.
+Waiting for answers to Q50-Q52 in docs/QUESTIONS.md:
+- Q50 playlist list: cache, refresh triggers (start, button, sign-in),
+  failure handling.
+- Q51 changing the playlist after its step ran: keep old membership?
+- Q52 scope of the playlist-service placeholder (port, settings value,
+  always-skipped step).
+Already there from C7/C10: the PLAYLIST step (skipped without a playlist
+id), re-run on change, PLAYLIST_SERVICE always skipped, the template's
+playlist fields copied by the evaluator.
+Branch step/c15-playlists-core holds only the question commit (merged).
+After the answers: record them in DECISIONS, set C15 back to [ ], go on.
 Last run: mvn clean verify green: 410 unit tests (391 testkit, 19 app), 12 ITs.
