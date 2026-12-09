@@ -35,6 +35,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -61,6 +62,9 @@ class AutoUploaderService(
     private var run = AutoUploaderRun(emptyList())
     private val schedules = mutableMapOf<WatchPathId, PublishSchedule>()
 
+    /** The start of a template whose suggestion was never set: the next full hour at the run start (DEC Q42g). */
+    private var nextFullHour = LocalDateTime.MIN
+
     /** The pending readiness check of each waiting file: one per file (debouncing). */
     private val waiting = mutableMapOf<String, Waiting>()
     private val subscriptions = mutableMapOf<WatchPathId, Subscription>()
@@ -79,6 +83,7 @@ class AutoUploaderService(
     fun start(run: AutoUploaderRun): ScanResult {
         this.run = run
         schedules.clear()
+        nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
         watched = watchedIn(run)
         watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
@@ -311,7 +316,7 @@ class AutoUploaderService(
         val options = run.startOptionsOf(directory.id)
         if (!template.publishes || options.uploadPrivate) return null
         val schedule = schedules.getOrPut(directory.id) {
-            PublishSchedule(template.publishTimes, options.startDate ?: template.nextUploadSuggestion ?: LocalDateTime.now(clock), options.startIndex, clock)
+            PublishSchedule(template.publishTimes, options.startDate ?: template.nextUploadSuggestion ?: nextFullHour, options.startIndex, clock)
         }
         return schedule.next()
     }

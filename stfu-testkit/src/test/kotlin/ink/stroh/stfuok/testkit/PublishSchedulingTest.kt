@@ -17,6 +17,7 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.WEDNESDAY
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -85,6 +86,29 @@ class PublishSchedulingTest {
         service(InMemoryTemplateRepository(publishing.copy(privacy = Privacy.PUBLIC))).start(run)
 
         assertEquals(listOf(Privacy.PRIVATE), queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.details.privacy })
+    }
+
+    /** analysis/06 2.6: a custom start date of the run replaces the template suggestion. */
+    @Test
+    fun aCustomStartDateReplacesTheSuggestion() {
+        videos("/videos/a.mp4")
+        val options = StartOptions(startDate = LocalDateTime.parse("2026-12-08T10:00"))
+
+        service().start(AutoUploaderRun(listOf(directory(1, "/videos")), startOptions = mapOf(WatchPathId(1) to options)))
+
+        assertEquals(listOf("2026-12-09T17:00:00Z"), publishTimes())
+    }
+
+    /** analysis/06 2.1, DEC Q42g: a suggestion never set is the next full hour at the run start (18:00 here). */
+    @Test
+    fun aSuggestionNeverSetStartsAtTheNextFullHour() {
+        clock.advance(Duration.ofMinutes(450))
+        videos("/videos/a.mp4")
+        val at1745 = publishing.copy(nextUploadSuggestion = null, publishTimes = listOf(PublishTime(MONDAY, LocalTime.parse("17:45"), 0)))
+
+        service(InMemoryTemplateRepository(at1745)).start(AutoUploaderRun(listOf(directory(1, "/videos"))))
+
+        assertEquals(listOf("2026-12-14T16:45:00Z"), publishTimes())
     }
 
     private fun videos(vararg paths: String) {
