@@ -263,6 +263,15 @@
   editor (F5); the core default stays empty. Q39g The timeout is enforced
   by the script adapter (E1); the core handles the timeout outcome.
 
+## Answer after C10
+- Q40 Moving a video back from the archive: an entry that was uploaded with
+  a template is queued again without applying the template (empty details,
+  no scripts; its template id stays as a reference). A manually archived
+  entry gets a template by the normal path selection (QL13) among the
+  watched directories of its account, else the empty default template, and
+  is queued like any video (details, script session). Overrides Q24c for
+  manual entries. Done in step C10b.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
