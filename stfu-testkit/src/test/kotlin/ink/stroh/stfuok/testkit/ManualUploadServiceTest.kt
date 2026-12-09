@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.DraftId
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PageRequest
@@ -217,6 +218,20 @@ class ManualUploadServiceTest {
         service.confirm(caller, listOf(ConfirmDraft(draft.id, draft.details, draft.notifications))).orFail()
 
         assertEquals(2, queue.query(QueueFilter(), PageRequest(0, 10)).items.count { it.videoFile == "/videos/a.mp4" })
+    }
+
+    /** analysis/02 W3 "Abbrechen", DEC Q56, Q58: discard closes the sessions without a cleanup script and saves nothing. */
+    @Test
+    fun discardDropsTheDraftsWithoutCleanupOrSuggestion() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id))
+        val draft = prepare("/videos/a.mp4").drafts.single()
+
+        service.discard(caller, listOf(draft.id, DraftId(999))).orFail()
+
+        val session = scripts.sessions.single()
+        assertEquals(true to listOf("prepare"), session.closed to session.ran.filter { it == "prepare" || it == "clean" })
+        assertEquals(null, templates.find(letsPlay.id)!!.nextUploadSuggestion)
+        assertEquals(ErrorCode.DRAFT_NOT_FOUND, (service.confirm(caller, listOf(ConfirmDraft(draft.id, draft.details, draft.notifications))) as UseCaseResult.Failure).error.code)
     }
 
     private fun prepare(vararg files: String): PreparedVideos {

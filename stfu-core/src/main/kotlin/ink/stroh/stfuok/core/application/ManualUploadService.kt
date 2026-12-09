@@ -117,5 +117,8 @@ class ManualUploadService(
         return UseCaseResult.Success(queued.map { it.toView() })
     }
 
-    override fun discard(caller: CallerContext, draftIds: List<DraftId>): UseCaseResult<Unit> = TODO()
+    override fun discard(caller: CallerContext, draftIds: List<DraftId>): UseCaseResult<Unit> {
+        draftIds.forEach { prepared.remove(it)?.session?.close() }
+        return UseCaseResult.Success(Unit)
+    }
 }
