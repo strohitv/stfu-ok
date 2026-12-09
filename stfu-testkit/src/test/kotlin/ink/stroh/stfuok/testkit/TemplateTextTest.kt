@@ -72,4 +72,13 @@ class TemplateTextTest {
     fun aConstantNameIsOnlyAFieldName() {
         assertEquals("Datei: ", evaluate("Datei: <file>"))
     }
+
+    /** analysis/06 1.8: the old validity check looks only at the structure, it runs no code. */
+    @Test
+    fun textIsWellFormedWhenEveryPlaceholderAndBlockIsClosed() {
+        val texts = listOf("", "a <b> <<<c >> d>>>", "a <b", "<<<c", "<a<b>", "x >")
+
+        assertEquals(listOf(true, true, false, false, false, true), texts.map { TemplateText.isWellFormed(it) })
+        assertEquals(emptyList(), blocks)
+    }
 }

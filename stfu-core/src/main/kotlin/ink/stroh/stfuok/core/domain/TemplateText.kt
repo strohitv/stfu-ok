@@ -5,7 +5,18 @@ package ink.stroh.stfuok.core.domain
  * [field] gives the value of a placeholder name, [block] runs the code of a block and gives its text.
  */
 object TemplateText {
-    fun evaluate(text: String, field: (String) -> String, block: (String) -> String): String {
+    fun evaluate(text: String, field: (String) -> String, block: (String) -> String): String =
+        scan(text, field, block) {}.filterNot { it == '<' || it == '>' }
+
+    /** The old validity check (analysis/06 1.8): every `<` has its `>` and every `<<<` a later `>>>`. */
+    fun isWellFormed(text: String): Boolean {
+        var wellFormed = true
+        scan(text, { "" }, { "" }) { wellFormed = false }
+        return wellFormed
+    }
+
+    /** Replaces placeholders and blocks once, left to right; inserted text is not scanned again (DEC Q39a). */
+    private fun scan(text: String, field: (String) -> String, block: (String) -> String, unclosed: () -> Unit): String {
         val result = StringBuilder()
         var pos = 0
         while (pos < text.length) {
@@ -28,12 +39,13 @@ object TemplateText {
                     pos = fieldEnd + 1
                 }
                 else -> { // unclosed: stays as text, the scan goes on after it
+                    unclosed()
                     result.append('<')
                     pos = start + 1
                 }
             }
         }
-        return result.append(text, pos, text.length).filterNot { it == '<' || it == '>' }.toString()
+        return result.append(text, pos, text.length).toString()
     }
 
     private const val BLOCK_OPEN = "<<<"
