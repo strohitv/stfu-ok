@@ -118,4 +118,16 @@ class TemplateEvaluatorTest {
             log.entries,
         )
     }
+
+    /** SC13, DEC QL14: a failing preparation script is logged; the fields still run on the same session. */
+    @Test
+    fun aFailingPreparationScriptIsLoggedAndTheFieldsStillRun() {
+        scripts.outcomes["prepare"] = ScriptOutcome.RuntimeError("file not found")
+
+        val title = evaluator.evaluate(template.copy(preparationScript = "prepare", title = "<<<filename>>>"), "/videos/a.mp4").details.title
+
+        assertEquals("filename!", title)
+        assertEquals(listOf("WARNING Template LP, preparation script: runtime error: file not found"), log.entries)
+        assertEquals(listOf("prepare", "filename"), scripts.sessions.single().ran)
+    }
 }
