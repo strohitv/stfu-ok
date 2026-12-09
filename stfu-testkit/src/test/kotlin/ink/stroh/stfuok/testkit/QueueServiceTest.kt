@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
@@ -265,6 +266,16 @@ class QueueServiceTest {
         assertEquals(VideoDetails(title = "New"), view.details)
         assertEquals(setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL), repository.find(entry.id)!!.doneSteps)
         assertEquals(listOf("QUEUE_ENTRY_CHANGED"), received.map { it.type.name })
+    }
+
+    /** spec/05, DEC Q34f: the UI shows why an upload started over. */
+    @Test
+    fun theViewShowsWhyTheUploadStartedOver() {
+        repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/videos/clip.mp4", notice = JobNotice.RESTARTED_FILE_CHANGED))
+
+        val view = service.list(caller, QueueQuery()).orFail().items.single()
+
+        assertEquals(JobNotice.RESTARTED_FILE_CHANGED, view.notice)
     }
 
     private fun subscribe(): List<Event> {
