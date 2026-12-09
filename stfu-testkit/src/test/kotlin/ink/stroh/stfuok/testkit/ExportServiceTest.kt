@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ExportService
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.AccountData
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
@@ -17,9 +18,12 @@ import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ExportAll
+import ink.stroh.stfuok.core.port.inbound.ExportPort
 import ink.stroh.stfuok.core.port.inbound.ExportSummary
+import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.io.IOException
@@ -108,5 +112,16 @@ class ExportServiceTest {
         val result = service.exportAll(caller, ExportAll("/backup/stfu-ok.json"))
 
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.EXPORT_FAILED, listOf("/backup/stfu-ok.json"))), result)
+    }
+
+    /** DEC Q79: exporting needs EXPORT_DATA; a caller without it writes nothing. */
+    @Test
+    fun aCallerWithoutTheExportPermissionIsDenied() {
+        val protected = PermissionEnforcement.protect(ExportPort::class.java, service)
+        val webClient = CallerContext(CallerKind.WEB_CLIENT, Permission.entries.toSet() - Permission.EXPORT_DATA)
+
+        val result = protected.exportAll(webClient, ExportAll("/backup/stfu-ok.json"))
+
+        assertEquals(ErrorCode.PERMISSION_DENIED to emptyList<Pair<String, DataExport>>(), (result as UseCaseResult.Failure).error.code to writer.written)
     }
 }
