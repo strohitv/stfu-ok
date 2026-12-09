@@ -47,6 +47,7 @@ class UploadRoutine(
     private val random: RandomGenerator,
     private val events: EventBus,
     private val archive: ArchiveService,
+    private val postUpload: PostUploadActions,
     private val retry: UploadRetry = UploadRetry(),
 ) : BandwidthLimitPort {
     /** Whether the routine runs (C13 adds full run control). */
@@ -308,11 +309,16 @@ class UploadRoutine(
         }
     }
 
-    /** A successful job goes to the archive at once (DEC Q22h, Q33b); then the next job starts. */
+    /**
+     * A successful job runs its post-upload actions, then goes to the archive with its final path (DEC Q22h,
+     * Q33b, Q45); then the next job starts.
+     */
     private fun complete(entry: QueueEntry) {
-        changeState(entry, JobState.SUCCESSFUL)
+        val successful = changeState(entry, JobState.SUCCESSFUL)
         current = null
         attempts -= entry.id
+        val finished = postUpload.afterSuccess(successful)
+        if (finished.videoFile != successful.videoFile) queue.update(finished)
         archive.archiveSuccessful(entry.id)
         next()
     }

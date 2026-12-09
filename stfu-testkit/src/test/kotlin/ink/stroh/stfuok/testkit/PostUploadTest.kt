@@ -1,0 +1,63 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.MoveAfterUpload
+import ink.stroh.stfuok.core.application.PostUploadActions
+import ink.stroh.stfuok.core.application.ScriptSessions
+import ink.stroh.stfuok.core.application.TemplateEvaluator
+import ink.stroh.stfuok.core.application.TemplateSelector
+import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.application.VideoQueuing
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** ADD 3, analysis/05 2.5, DEC Q43-Q46: what runs after a successful upload, before the archive. */
+class PostUploadTest {
+
+    private val fs = InMemoryFileSystem()
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val uploads = FakeUploadPort()
+    private val log = RecordingLogger()
+    private val scripts = FakeScriptPort()
+    private val template = Template(TemplateId(1), TestAccounts.A.id, name = "LP", cleanupScript = "clean")
+    private val templates = InMemoryTemplateRepository(template)
+    private val evaluator = TemplateEvaluator(scripts, PathRules.LINUX, log)
+    private val sessions = ScriptSessions(evaluator, templates, events)
+    private val videos = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), InMemoryWatchPathRepository())
+    private val routine = UploadRoutine(
+        queue, uploads, fs, ManualScheduler(clock), clock, FixedRandom(17), events,
+        ArchiveService(queue, archive, events, clock, videos), PostUploadActions(sessions, MoveAfterUpload(fs, PathRules.LINUX, log)),
+    )
+
+    /** analysis/05 2.5 step 4, DEC Q45: the video is moved and the archive holds its new path. */
+    @Test
+    fun aSuccessfulVideoIsMovedAndArchivedWithItsNewPath() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        queue.add(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4", moveTarget = "/done"))
+
+        upload()
+
+        assertEquals(listOf("/done/a.mp4"), archived())
+        assertEquals(true, fs.stat("/done/a.mp4") != null)
+    }
+
+    /** Starts the routine and lets every step of the one job succeed. */
+    private fun upload() {
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        while (uploads.running != null) uploads.finish(StepOutcome.Succeeded())
+    }
+
+    private fun archived() = archive.query(null, PageRequest(0, 100)).items.map { it.videoFile }
+}
