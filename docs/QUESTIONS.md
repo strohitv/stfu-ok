@@ -306,3 +306,39 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   that the old authorization handover needs a redesign. Options: (a) as
   proposed; (b) also store the settings now and copy the template's
   service fields to the queue entry. Recommendation: (a). Decision: (a)
+
+## Open questions from C16
+- [ ] Q53 (C16, spec/08) How the overall taskbar progress is computed.
+  Old app (YoutubeUploader.cs:476-487, MainForm.cs:406-458): the average
+  of the byte progress of the "started" jobs (running, paused, broke,
+  quota reached), 0 without one; when the uploader is idle the bar is set
+  to 100 % and stays; the state is always "normal"; it is never cleared.
+  The new routine runs one job at a time, and only the video step has
+  bytes (the other steps are tiny). Options: (a) batch bytes: from the
+  moment the indicator appears until it is cleared, progress = (bytes of
+  the jobs finished in this batch + confirmed bytes of the running job) /
+  (bytes of the jobs finished in this batch + sizes of all open jobs),
+  where open = in the queue, not skipped, not ERROR or CANCELED; a job
+  whose video step is done counts as fully done; sizes come from the
+  resume data or the file; so the bar never jumps back when a job is
+  archived; (b) the running job only (0 to 1 per video, then starts
+  again); (c) as in the old app, the average of the started jobs.
+  Recommendation: (a).
+- [ ] Q54 (C16, spec/08) Which state the indicator shows. Proposal, in
+  this priority: "error" while any entry in the queue is ERROR (stays
+  until it is reset, cancelled or removed; the value stays the batch
+  progress); "paused" while the routine is stopped or waits (pause, quota
+  wait, retry wait of a broke job) and open jobs remain; "indeterminate"
+  while a job runs but its first byte progress has not arrived;
+  "normal" otherwise. Cleared when no open job and no ERROR entry is left
+  (also when the queue is stopped and emptied). Deliberate differences to
+  the old app: clearing instead of a full bar, and the error and paused
+  states. Options: (a) as proposed; (b) "error" only for a moment (until
+  the next job starts), so the bar shows normal progress again;
+  (c) changes (please describe). Recommendation: (a).
+- [ ] Q55 (C16, spec/08) Throttling. Proposal: the service sends at most
+  4 updates per second (every 250 ms, on the injected scheduler); a
+  state change and the clearing go out at once; the latest value is never
+  lost (a trailing update follows a dropped one); equal values are not
+  sent again. All accounts' uploads of the local machine count. Options:
+  (a) as proposed; (b) another rate (please name it). Recommendation: (a).
