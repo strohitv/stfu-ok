@@ -31,7 +31,7 @@ class VideoQueuing(
         val evaluated = evaluator.evaluate(template, videoFile)
         val details = evaluated.details.copy(publishAt = publishAt)
         val moveTarget = directory?.takeIf { it.moveAfterUpload }?.moveTarget
-        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget))
+        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget, notifications = template.notifications))
         sessions.keep(added.id, evaluated.session)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         return added
