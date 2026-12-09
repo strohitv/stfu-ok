@@ -185,7 +185,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C9 | Read: DEC Q41
   - [x] a limit below 1 byte per second is set as 1 instead of being refused
 
-- [ ] **C11 Publish scheduling**
+- [x] **C11 Publish scheduling**
   Depends: C4 | Read: ADD section 2, analysis/06 | Gate: test list
   - [x] calculator with injected clock and explicit time zone, characterization tests from the examples of A6
   - [x] next upload suggestion, skip days, start dates, private override, daylight saving boundaries
