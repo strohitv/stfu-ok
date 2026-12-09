@@ -32,6 +32,7 @@ import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
@@ -191,8 +192,12 @@ class UseCaseConfiguration {
         clock: Clock,
         changes: DirectoryChangeSource,
         videoQueuing: VideoQueuing,
-    ): AutoUploaderService =
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing)
+        settings: AutoUploaderSettingsRepository,
+    ): AutoUploaderService = AutoUploaderService(
+        fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing,
+        // DEC Q77: the stored settings, read at startup; editing them comes with the F views.
+        settings.load(),
+    )
 
     /** Primary, because the unprotected AutoUploader service is an AutoUploaderPort too; run control uses that one. */
     @Bean
