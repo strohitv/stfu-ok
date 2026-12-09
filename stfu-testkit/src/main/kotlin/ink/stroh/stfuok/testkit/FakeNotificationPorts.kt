@@ -9,9 +9,12 @@ import ink.stroh.stfuok.core.port.outbound.VideoNotification
 class FakeDesktopNotificationPort : DesktopNotificationPort {
     val shown = mutableListOf<VideoNotification>()
 
+    /** When set, showing fails with this reason. */
+    var failing: String? = null
+
     override fun show(notification: VideoNotification): NotificationResult {
         shown += notification
-        return NotificationResult.Done
+        return failing?.let { NotificationResult.Failed(it) } ?: NotificationResult.Done
     }
 }
 
@@ -20,8 +23,12 @@ class FakeMailNotificationPort : MailNotificationPort {
     /** Receiver and notification of every mail, in order. */
     val sent = mutableListOf<Pair<String, VideoNotification>>()
 
+    /** When set, sending throws it, like a broken adapter would. */
+    var throwing: RuntimeException? = null
+
     override fun send(notification: VideoNotification, receiver: String): NotificationResult {
         sent += receiver to notification
+        throwing?.let { throw it }
         return NotificationResult.Done
     }
 }

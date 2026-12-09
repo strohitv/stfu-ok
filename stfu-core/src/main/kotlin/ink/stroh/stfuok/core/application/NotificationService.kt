@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
+import ink.stroh.stfuok.core.port.outbound.NotificationResult
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
 
 /**
@@ -18,7 +19,17 @@ class NotificationService(
     fun notify(event: NotificationEvent, entry: QueueEntry) {
         val notification = VideoNotification(event, entry.accountId, entry.videoFile, entry.details)
         val settings = entry.notifications
-        if (event in settings.desktop) desktop.show(notification)
-        if (event in settings.mail && settings.mailReceiver.isNotBlank()) mail.send(notification, settings.mailReceiver)
+        if (event in settings.desktop) safely("Desktop", notification) { desktop.show(notification) }
+        if (event in settings.mail && settings.mailReceiver.isNotBlank()) safely("Mail", notification) { mail.send(notification, settings.mailReceiver) }
+    }
+
+    /** Logs a failed or throwing adapter by event and video only, never the receiver (ADD 7). */
+    private fun safely(channel: String, notification: VideoNotification, send: () -> NotificationResult) {
+        val reason = try {
+            (send() as? NotificationResult.Failed)?.reason
+        } catch (e: RuntimeException) {
+            e.message ?: e.javaClass.simpleName
+        } ?: return
+        log.log(System.Logger.Level.WARNING, "{0} notification {1} for {2} failed: {3}", channel, notification.event, notification.videoFile, reason)
     }
 }

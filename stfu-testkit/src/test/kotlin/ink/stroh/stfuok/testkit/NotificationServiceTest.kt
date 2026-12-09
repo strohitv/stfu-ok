@@ -43,6 +43,24 @@ class NotificationServiceTest {
         assertEquals(emptyList(), desktop.shown)
     }
 
+    /** ADD 7: a failure to notify is logged (without the receiver) and never reaches the caller. */
+    @Test
+    fun failuresToNotifyAreLoggedAndSwallowed() {
+        desktop.failing = "no tray"
+        mail.throwing = IllegalStateException("gmail down")
+        val entry = entry(NotificationSettings(desktop = setOf(NotificationEvent.UPLOAD_FAILED), mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "me@example.org"))
+
+        service.notify(NotificationEvent.UPLOAD_FAILED, entry)
+
+        assertEquals(
+            listOf(
+                "WARNING Desktop notification UPLOAD_FAILED for /videos/a.mp4 failed: no tray",
+                "WARNING Mail notification UPLOAD_FAILED for /videos/a.mp4 failed: gmail down",
+            ),
+            log.entries,
+        )
+    }
+
     private fun entry(settings: NotificationSettings) =
         QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/a.mp4", details = VideoDetails(title = "Folge 1"), notifications = settings)
 }
