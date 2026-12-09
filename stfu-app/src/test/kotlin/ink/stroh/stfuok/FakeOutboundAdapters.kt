@@ -19,7 +19,6 @@ import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
-import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.testkit.FakeDesktopNotificationPort
 import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
@@ -33,7 +32,6 @@ import ink.stroh.stfuok.testkit.FakeTaskbarProgress
 import ink.stroh.stfuok.testkit.FakeUpdateAdapters
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
-import ink.stroh.stfuok.testkit.InMemoryUpdaterSettingsRepository
 import ink.stroh.stfuok.testkit.ManualScheduler
 import ink.stroh.stfuok.testkit.MutableClock
 import ink.stroh.stfuok.testkit.TestAccounts
@@ -97,9 +95,6 @@ class FakeOutboundAdapters {
 
     @Bean
     fun installedReleaseNotes(): InstalledReleaseNotes = InstalledReleaseNotes { "<h1>Neu</h1>" }
-
-    @Bean
-    fun updaterSettingsRepository(): UpdaterSettingsRepository = InMemoryUpdaterSettingsRepository()
 
 
 
