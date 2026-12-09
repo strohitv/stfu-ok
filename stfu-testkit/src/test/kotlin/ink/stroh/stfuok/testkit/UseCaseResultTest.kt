@@ -43,6 +43,12 @@ class UseCaseResultTest {
                 "ACCOUNT_AUTHORIZATION_REQUIRED AUTHORIZATION_REQUIRED error.accountAuthorizationRequired",
                 "PLAYLISTS_NOT_LOADED TEMPORARY_FAILURE error.playlistsNotLoaded",
                 "DRAFT_NOT_FOUND NOT_FOUND error.draftNotFound",
+                "NO_UPDATE NOT_FOUND error.noUpdate",
+                "UPDATE_NOT_INSTALLABLE INVALID_INPUT error.updateNotInstallable",
+                "UPLOADS_RUNNING CONFLICT error.uploadsRunning",
+                "UPDATE_DOWNLOAD_FAILED TEMPORARY_FAILURE error.updateDownloadFailed",
+                "UPDATE_VERIFICATION_FAILED NEEDS_ATTENTION error.updateVerificationFailed",
+                "UPDATE_INSTALL_FAILED NEEDS_ATTENTION error.updateInstallFailed",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

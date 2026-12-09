@@ -397,6 +397,32 @@
 - Q60 (a) EditDetails also carries the notification settings (one version
   check for both).
 
+## Answers after C18 was blocked
+- Q61 (b) Versions follow Semantic Versioning (optional leading "v");
+  pre-releases are offered only when the user opts in through a new
+  setting (default off); drafts and tags that are no valid version are
+  ignored and logged.
+- Q62 (a) Accepting an update while uploads run asks: "Jetzt installieren"
+  (stops the run; interrupted uploads resume after the restart), "Nach den
+  Uploads installieren" (installs when the run ends, like an end action),
+  or cancel.
+- Q63 (a) Headless run modes check and log "update {v} available" only;
+  they never download or install.
+- Q64 (a) Outbound ports with plain types: release source (latest release:
+  version, release notes per language if published, download, checksum
+  and signature locations for this platform, or "notify only" with a web
+  link), downloader, verifier (SHA-256 and signature in the adapter, which
+  holds the public key), installer ("started, the app must exit" or
+  failed; backup and rollback per OS in the installer or helper). The core
+  compares, asks, never installs unverified (a failed verification
+  deletes the download), hands over, then asks the app to exit through an
+  event.
+- Q65 (a) The version of the last start is stored; a start with a newer
+  version shows the release notes once, besides the old setting.
+- Q66 (b) A failed check is logged only; a failed download, verification
+  or hand-over shows an error (stable codes) and the app continues; the
+  dialog offers "try again"; nothing is retried automatically.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

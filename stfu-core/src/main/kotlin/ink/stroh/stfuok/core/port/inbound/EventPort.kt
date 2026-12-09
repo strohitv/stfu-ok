@@ -23,6 +23,12 @@ enum class EventType(val progress: Boolean) {
 
     /** A shutdown waits until "dueAt" and can be cancelled (DEC Q47b); entity "run". */
     END_ACTION_PENDING(false),
+
+    /** The installer has the update (ADD 10, DEC Q64); the app must exit now. Entity "update", data "version". */
+    UPDATE_HANDED_OVER(false),
+
+    /** An update waiting for the run's end could not be handed over (DEC Q62, Q66). Data "version" and "code". */
+    UPDATE_FAILED(false),
 }
 
 /**
