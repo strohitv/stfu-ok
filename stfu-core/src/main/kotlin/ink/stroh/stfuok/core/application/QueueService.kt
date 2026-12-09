@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -56,6 +57,15 @@ class QueueService(
             queue.remove(command.entryId)
             events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
+        }
+
+    override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> =
+        withEntry(command.entryId, command.expectedVersion) { entry ->
+            val reopened = entry.doneSteps - entry.details.stepsAffectedBy(command.details)
+            val changed = queue.update(entry.copy(details = command.details, doneSteps = reopened))
+                ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
+            UseCaseResult.Success(changed.toView())
         }
 
     /** The entries the upload routine (C7) may take, in queue order. Internal to the core, so not on the port. */
