@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.TemplateText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,5 +82,13 @@ class TemplateTextTest {
 
         assertEquals(listOf(true, true, false, false, false, true), texts.map { TemplateText.isWellFormed(it) })
         assertEquals(emptyList(), blocks)
+    }
+
+    /** analysis/06 1.8: the template names its evaluated fields that are not well formed. */
+    @Test
+    fun aTemplateNamesItsMalformedFields() {
+        val template = Template(TemplateId(1), TestAccounts.A.id, title = "<ok>", description = "<<<open", tags = "a, <b", thumbnailPath = "<x>")
+
+        assertEquals(listOf("description", "tags"), template.malformedFields())
     }
 }
