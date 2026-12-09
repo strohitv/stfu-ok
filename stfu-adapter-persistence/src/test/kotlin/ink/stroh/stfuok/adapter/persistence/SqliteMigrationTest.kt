@@ -34,4 +34,46 @@ class SqliteMigrationTest {
             tables,
         )
     }
+
+
+    private fun insertAccount(id: String) =
+        jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES (?, ?, FALSE)").params(id, "").update()
+
+    private fun insertTemplate(id: Long, accountId: String) = jdbc.sql(
+        """
+        INSERT INTO template (id, account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
+            privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, should_publish_at,
+            add_to_playlist, send_to_playlist_service, playlist_service_playlist_id, playlist_service_playlist_title,
+            expert_mode, preparation_script, cleanup_script, extra_jars, mail_receiver)
+        VALUES (?, ?, '', '', '', '', '', 20, 'de', 'PRIVATE', 'YOUTUBE', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE,
+            FALSE, FALSE, '', '', FALSE, '', '', '', '')
+        """,
+    ).params(id, accountId).update()
+
+    private fun insertWatchPath(accountId: String, directory: String) = runCatching {
+        jdbc.sql(
+            """
+            INSERT INTO watch_path (account_id, template_id, directory, filter_patterns, search_recursively, include_hidden,
+                inactive, search_order, move_after_upload)
+            VALUES (?, 1, ?, '*.mp4', FALSE, FALSE, FALSE, 'NAME_ASCENDING', FALSE)
+            """,
+        ).params(accountId, directory).update()
+    }.isSuccess
+
+    /** spec/06 rule 5: foreign keys are enforced; a directory is unique per account, not across accounts. */
+    @Test
+    fun foreignKeysAreEnforcedAndADirectoryIsUniquePerAccount() {
+        insertAccount("a")
+        insertAccount("b")
+        insertTemplate(1, "a")
+
+        val results = listOf(
+            insertWatchPath("a", "/videos"),
+            insertWatchPath("a", "/videos"),
+            insertWatchPath("b", "/videos"),
+            insertWatchPath("unknown", "/other"),
+        )
+
+        assertEquals(listOf(true, false, true, false), results)
+    }
 }
