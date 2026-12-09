@@ -20,7 +20,7 @@ internal fun failure(code: ErrorCode, vararg parameters: Any) =
 internal fun invalidPage(page: PageRequest): UseCaseResult.Failure? =
     if (page.offset < 0 || page.limit !in 1..MAX_PAGE_SIZE) failure(ErrorCode.INVALID_PAGE, page.offset, page.limit) else null
 
-internal fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped, details, notice)
+internal fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped, details, notice, notifications)
 
 private const val QUEUE_ENTRY_PREFIX = "queueEntry:"
 

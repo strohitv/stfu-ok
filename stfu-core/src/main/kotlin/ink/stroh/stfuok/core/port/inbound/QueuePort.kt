@@ -3,6 +3,7 @@ package ink.stroh.stfuok.core.port.inbound
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
@@ -39,7 +40,13 @@ data class ExecuteQueueCommand(val entryId: QueueEntryId, val expectedVersion: L
 
 data class RemoveQueueEntry(val entryId: QueueEntryId, val expectedVersion: Long)
 
-data class EditDetails(val entryId: QueueEntryId, val expectedVersion: Long, val details: VideoDetails)
+/** [notifications] null keeps the entry's settings (DEC Q60). */
+data class EditDetails(
+    val entryId: QueueEntryId,
+    val expectedVersion: Long,
+    val details: VideoDetails,
+    val notifications: NotificationSettings? = null,
+)
 
 data class QueueQuery(val filter: QueueFilter = QueueFilter(), val page: PageRequest = PageRequest(0, 50))
 
@@ -55,4 +62,6 @@ data class QueueEntryView(
     val details: VideoDetails = VideoDetails(),
     /** Why the upload started over, if it did (spec/05, DEC Q34f). */
     val notice: JobNotice? = null,
+    /** Copied from the template when queued, editable per video (DEC Q49, Q60). */
+    val notifications: NotificationSettings = NotificationSettings(),
 )

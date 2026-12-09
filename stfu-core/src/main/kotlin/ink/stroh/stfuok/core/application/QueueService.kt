@@ -61,7 +61,8 @@ class QueueService(
     override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> =
         withEntry(command.entryId, command.expectedVersion) { entry ->
             val reopened = entry.doneSteps - entry.details.stepsAffectedBy(command.details)
-            val changed = queue.update(entry.copy(details = command.details, doneSteps = reopened))
+            val settings = command.notifications ?: entry.notifications
+            val changed = queue.update(entry.copy(details = command.details, doneSteps = reopened, notifications = settings))
                 ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
             events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
             UseCaseResult.Success(changed.toView())
