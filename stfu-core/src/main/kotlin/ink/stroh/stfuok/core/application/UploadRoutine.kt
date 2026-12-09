@@ -346,9 +346,10 @@ class UploadRoutine(
         /** Where the YouTube Data API quota resets at midnight (ADD 5). */
         val QUOTA_ZONE: ZoneId = ZoneId.of("America/Los_Angeles")
 
-        /** States in which a job no longer holds the slot because the user acted. */
+        /** The steps that upload a file and so obey the bandwidth limit (analysis/04 1.6). */
         val THROTTLED = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL)
 
+        /** States in which a job no longer holds the slot because the user acted. */
         val GIVEN_UP = setOf(JobState.PAUSED, JobState.CANCELED)
     }
 }
