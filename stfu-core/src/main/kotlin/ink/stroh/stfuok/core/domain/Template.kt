@@ -47,6 +47,9 @@ data class Template(
     fun plannedVideoFor(fileName: String, fileNameWithExtension: String): PlannedVideo? =
         plannedVideos.firstOrNull { it.name.equals(fileName, ignoreCase = true) || it.name.equals(fileNameWithExtension, ignoreCase = true) }
 
+    /** Whether its videos get publish times: private, "publish at" on, and at least one time (analysis/06 2.1). */
+    val publishes: Boolean get() = privacy == Privacy.PRIVATE && shouldPublishAt && publishTimes.isNotEmpty()
+
     /** The old validity check (analysis/06 1.8): the evaluated fields with an unclosed `<` or `<<<`. */
     fun malformedFields(): List<String> =
         listOf("title" to title, "description" to description, "tags" to tags, "thumbnail" to thumbnailPath)

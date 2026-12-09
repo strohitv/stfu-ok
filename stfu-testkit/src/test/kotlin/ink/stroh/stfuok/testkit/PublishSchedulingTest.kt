@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.Template
@@ -47,13 +48,29 @@ class PublishSchedulingTest {
         assertEquals(listOf("2026-12-07T17:00:00Z", "2026-12-09T17:00:00Z"), publishTimes())
     }
 
+    /** analysis/06 2.1: a publish time only for a private template with "publish at" on and publish times. */
+    @Test
+    fun onlyAPrivateTemplateWithPublishAtOnAndPublishTimesSchedules() {
+        val unpublishing = listOf(
+            publishing.copy(id = TemplateId(2), privacy = Privacy.PUBLIC),
+            publishing.copy(id = TemplateId(3), shouldPublishAt = false),
+            publishing.copy(id = TemplateId(4), publishTimes = emptyList()),
+        )
+        unpublishing.forEach { videos("/t${it.id.value}/a.mp4") }
+        val service = service(InMemoryTemplateRepository(*unpublishing.toTypedArray()))
+
+        service.start(AutoUploaderRun(unpublishing.map { directory(it.id.value, "/t${it.id.value}", it.id) }))
+
+        assertEquals(listOf(null, null, null), publishTimes())
+    }
+
     private fun videos(vararg paths: String) {
         paths.forEach { fs.directory(it.substringBeforeLast('/')); fs.file(it) }
     }
 
     private fun publishTimes() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.details.publishAt?.toString() }
 
-    private fun service() = AutoUploaderService(
+    private fun service(templates: InMemoryTemplateRepository = this.templates) = AutoUploaderService(
         fs, queue, archive, templates, events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), ManualScheduler(clock), clock,
         FakeDirectoryChangeSource(), testVideoQueuing(queue, events, templates), AutoUploaderSettings(safetyRescanInterval = null),
