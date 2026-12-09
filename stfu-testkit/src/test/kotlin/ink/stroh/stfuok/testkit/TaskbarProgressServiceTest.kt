@@ -38,7 +38,7 @@ class TaskbarProgressServiceTest {
 
         progress(entry, 250)
 
-        assertEquals(TaskbarState.NORMAL to 0.25, taskbar.state to taskbar.progress)
+        assertEquals(TaskbarState.NORMAL to 0.25, taskbar.state to settledProgress())
     }
 
     /** DEC Q53: a job finished in this batch keeps counting after it left the queue, so the bar never jumps back. */
@@ -53,7 +53,7 @@ class TaskbarProgressServiceTest {
 
         progress(changed(b.copy(state = JobState.RUNNING)), 300)
 
-        assertEquals(0.7, taskbar.progress)
+        assertEquals(0.7, settledProgress())
     }
 
     /** DEC Q53: only the video step has bytes; once it is done, the job counts as fully done. */
@@ -64,7 +64,7 @@ class TaskbarProgressServiceTest {
 
         changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING, doneSteps = setOf(UploadStep.VIDEO)))
 
-        assertEquals(0.4, taskbar.progress)
+        assertEquals(0.4, settledProgress())
     }
 
     /** DEC Q53: skipped and cancelled jobs are not open, so they do not count. */
@@ -76,7 +76,7 @@ class TaskbarProgressServiceTest {
 
         progress(changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING)), 200)
 
-        assertEquals(0.5, taskbar.progress)
+        assertEquals(0.5, settledProgress())
     }
 
     /** DEC Q53: the size comes from the resume data when there is one, else from the file. */
@@ -87,7 +87,7 @@ class TaskbarProgressServiceTest {
 
         progress(changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING, resumeData = resume)), 250)
 
-        assertEquals(0.25, taskbar.progress)
+        assertEquals(0.25, settledProgress())
     }
 
     /** DEC Q54: a job that runs before its first byte progress shows "indeterminate", then "normal". */
@@ -112,7 +112,7 @@ class TaskbarProgressServiceTest {
         changed(queue.find(entry.id)!!.copy(state = JobState.INTERRUPTED))
         stopped()
 
-        assertEquals(TaskbarState.PAUSED to 0.25, taskbar.state to taskbar.progress)
+        assertEquals(TaskbarState.PAUSED to 0.25, taskbar.state to settledProgress())
     }
 
     /** DEC Q54, Q47: the run starts stopped, so videos queued before it starts show "paused". */
@@ -148,7 +148,7 @@ class TaskbarProgressServiceTest {
 
         changed(queued("/videos/b.mp4", 400).copy(state = JobState.ERROR))
 
-        assertEquals(TaskbarState.ERROR to 0.5, taskbar.state to taskbar.progress)
+        assertEquals(TaskbarState.ERROR to 0.5, taskbar.state to settledProgress())
     }
 
     /** DEC Q54: cleared when no open job and no entry in error is left (the old app left a full bar). */
@@ -176,7 +176,7 @@ class TaskbarProgressServiceTest {
 
         progress(changed(queued("/videos/b.mp4", 400).copy(state = JobState.RUNNING)), 100)
 
-        assertEquals(0.25, taskbar.progress)
+        assertEquals(0.25, settledProgress())
     }
 
     /** DEC Q55: an unchanged state or value is not sent again, and nothing is cleared that is not shown. */
@@ -191,6 +191,12 @@ class TaskbarProgressServiceTest {
         progress(entry, 100)
 
         assertEquals(listOf("state NORMAL", "progress 0.0", "state INDETERMINATE", "state NORMAL", "progress 0.25"), taskbar.calls)
+    }
+
+    /** The value once the throttle interval is over (DEC Q55). */
+    private fun settledProgress(): Double? {
+        scheduler.advance(Duration.ofMillis(250))
+        return taskbar.progress
     }
 
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
