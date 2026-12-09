@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-09, step C6b done (tag step-C6b), merged into main.
-Settings: safetyRescanInterval 10 min (min 1 min, null = off),
-missesForPolling 3, missWindow 60 min (application properties, Q16).
-Rescan: NATIVE only, staggered (i of n at interval*(1+i/n)), at once on
-overflow and systemResumed(); back to native = scan + rescans again.
-One timer per directory (poll, probe or rescan) via after(); one scan
-guard per directory, requests during a scan = one follow-up scan.
-Misses (rescan finds an unknown, not waiting file): WARNING log, counted
-in MissTracker; enough misses in the window switch to POLLING.
-stop() during a scan: runNumber makes the scan end without effect.
-AutoUploaderService readiness tests run with rescans off (NO_RESCAN).
-Mode/miss logs (INFO/WARNING) print to the test console.
-Open questions: none. Next by plan order: see docs/PLAN.md.
-Last run: mvn clean verify green: 219 unit tests (200 testkit, 19 app), 9 ITs.
+Last session: 2026-12-09, step C7 done (tag step-C7), merged into main.
+Q33a-j recorded (C7 test list answers; C7 not split). Q32 (overflow rescans
+as misses) is open in QUESTIONS.md, not blocking; C6b behaves as option (a).
+UploadPort (async: StepRequest, StepListener, StepOutcome, RunningStep) +
+FakeUploadPort; FixedRandom for tests. QueueEntry: details (VideoDetails),
+videoId, error (JobError), doneSteps. UploadRoutine: one slot, queue order,
+file must exist, steps video/thumbnail/details/playlist/(service off),
+UploadRetry 10 x 90 s, progress resets, quota = midnight Los Angeles +
+1-59 min (counts as attempt, blocks only its account), auth failure ERROR.
+Pause/cancel/remove free the slot (event bus subscription); stop() makes
+jobs INTERRUPTED. QueuePort.editDetails reopens affected steps.
+Production context lacks UploadPort (E4) besides the earlier adapters.
+Next by plan order: see the first [ ] step in docs/PLAN.md.
+Last run: mvn clean verify green: 251 unit tests (232 testkit, 19 app), 10 ITs.
