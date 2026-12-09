@@ -239,7 +239,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **D2 PostgreSQL**
   Depends: D1 | Read: spec/11-data-storage.md
   - [x] db/migration/postgresql with an equivalent schema, same contract tests via Testcontainers
-  - [ ] database selection in config, clear connection errors, sample docker-compose.yml
+  - [x] database selection in config, clear connection errors, sample docker-compose.yml
 
 - [ ] **D3 Export and settings**
   Depends: D1 | Read: spec/11-data-storage.md

@@ -14,13 +14,16 @@ run mode concept, and ArchUnit rules that enforce the dependency rules.
 
 - JDK 25 (LTS). Check with `mvn -v`: it must report Java version 25.
 - Maven, installed on the machine (no Maven wrapper). Tested with 3.10.2.
+- For `mvn verify`: Docker (tested with 29.9), because the PostgreSQL
+  integration tests start `postgres:18-alpine` through Testcontainers
+  (DEC Q73). They are never skipped; without Docker they fail.
 
 ## Build and test
 
 | Command | Runs |
 |---|---|
 | `mvn test` | unit tests (Surefire) |
-| `mvn verify` | unit tests and integration tests (`*IT`, Failsafe) |
+| `mvn verify` | unit tests and integration tests (`*IT`, Failsafe), including PostgreSQL through Testcontainers |
 
 Unit tests are classes whose name ends in `Test` or `Tests`; they are fast
 and use no real I/O. Integration tests are classes whose name ends in `IT`
@@ -33,7 +36,9 @@ the root `pom.xml`, so a new adapter module only has to follow the naming.
 and macOS with Temurin JDK 25 and the Maven installed on the runner image
 (no Maven wrapper). The directory monitoring integration tests and the
 packaging builds join the matrix in the steps that add them (spec/13). The
-repository has no remote yet, so the workflow has not run so far.
+repository has no remote yet, so the workflow has not run so far. A second
+job runs `mvn verify` on Linux, where the runner has Docker, so the
+integration tests, the PostgreSQL ones included, run there too (DEC Q73).
 
 ## Versions (checked on JDK 25 in step B1)
 
@@ -57,7 +62,9 @@ re-checks for newer releases then.
 | Kotlin scripting host (`kotlin-scripting-jvm-host`) | 2.5.0 | script evaluated (first run about 1.6 s) |
 | sqlite-jdbc | 3.54.1.0 | WAL and foreign keys enabled on a file database |
 | Flyway (Boot-managed) | 12.11.0 | migration applied on SQLite |
-| PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike) |
+| PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike); D2: contracts green on PostgreSQL 18 |
+| Testcontainers (`testcontainers-postgresql`) | 2.0.5, pinned in the root `pom.xml` (DEC Q73) | D2: `postgres:18-alpine` started on Docker 29.9 |
+| `flyway-database-postgresql` (Boot-managed) | 12.11.0 | D2: migration applied on PostgreSQL 18 |
 | google-api-services-youtube | v3-rev20261204-2.9.3 | client and videos.insert request built (no network) |
 | google-api-services-gmail | v1-rev20261106-2.9.2 | client built |
 | google-api-client | 2.9.3 | ok |
@@ -111,7 +118,7 @@ Flags:
 |---|---|
 | `stfu-core` | domain, use cases and ports; depends on no framework |
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
-| `stfu-adapter-persistence` | persistence adapter: the repository ports on SQLite with JdbcClient and Flyway (PostgreSQL in D2) |
+| `stfu-adapter-persistence` | persistence adapter: the repository ports on SQLite or PostgreSQL with JdbcClient and Flyway |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -208,12 +215,12 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   caller context on every method of a `*Port` interface. The local desktop
   caller has every permission.
 
-## Database (SQLite)
+## Database
 
 - Data access (DEC Q67): Spring's `JdbcClient` with hand-written SQL kept
   to the subset SQLite and PostgreSQL share, and explicit row mappers in
   `stfu-adapter-persistence`. There is no dialect layer to go wrong; the
-  same SQL runs in the contract tests (D2 adds PostgreSQL to them). Spring
+  same SQL runs in the contract tests on both vendors. Spring
   Data JDBC ships no SQLite dialect and JPA needs a community one; jOOQ
   needs code generation from a database. Domain classes carry no
   annotations; ArchUnit keeps JDBC, Flyway and the drivers inside the
@@ -225,7 +232,7 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   `:memory:`); `DatabaseRestartIT` proves data survives a restart.
 - Connections: WAL, `foreign_keys` on, a busy timeout of 5 s, a pool of 4.
 - Migrations: Flyway from `db/migration/{vendor}` (Spring Boot fills in
-  `sqlite`). Never edit an applied migration. Before migrating a
+  `sqlite` or `postgresql`). Never edit an applied migration. Before migrating a
   non-empty database a consistent copy (`VACUUM INTO`) goes to
   `backups/stfu-<UTC time>-v<version>.db` next to it; the newest 10 stay
   (Q72).
@@ -242,8 +249,52 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - Transactions (Q71): the outbound `TransactionPort.inTransaction`; moving
   a finished job into the archive and back run in one transaction; nested
   calls join. An entry and its resume data are written together.
-- Not yet: PostgreSQL (D2), the JSON export and settings storage (D3);
+- Not yet: the JSON export and settings storage (D3);
   categories, languages and app settings have tables but no repositories.
+- Choosing the database (DEC Q75): `database.properties` beside
+  `stfu.db` (the folder of `stfu.database.file`), read once at startup; a
+  change needs a restart. Keys: `stfu.database.vendor` = `sqlite`
+  (default) or `postgresql`, `stfu.database.postgresql.host` (localhost),
+  `.port` (5432), `.name` (stfu_ok), `.user` (stfu_ok), `.password-file`.
+  The same keys on the command line (`--stfu.database.vendor=...`) or in
+  the environment (`STFU_DATABASE_VENDOR`, ...) win over the file.
+- PostgreSQL password (DEC Q74): never in `database.properties`. It comes
+  from the environment variable `STFU_DATABASE_PASSWORD`, else from the
+  password file (its whole content without the final line break, like a
+  Docker secret), else there is none (a server that trusts local
+  connections). The variable wins when both are set. Why not plain text in
+  the config: the file is easy to share or back up by accident; a separate
+  password file can be locked down on its own and is what Docker secrets
+  use. Step E2 adds the OS keyring as a further source.
+- PostgreSQL server: the user runs it; stfu-ok never starts Docker. The
+  sample `docker-compose.yml` starts `postgres:18-alpine` on
+  127.0.0.1:5432 with database and user `stfu_ok` and the password from
+  `db-password.txt` (git-ignored). Pool of 10 connections. No automatic
+  backup before migrations (the server is the user's): back up with
+  `pg_dump -h localhost -U stfu_ok stfu_ok > stfu_ok.sql`.
+- Connection errors (DEC Q76): a failed connection ends the start, with no
+  fallback to SQLite, as one German message naming host, port, database and
+  user (never the password) and the kind of problem: server unreachable
+  (SQL state 08001, 08006), sign-in refused (28P01, 28000, 08004),
+  database missing (3D000), or other (with the driver's message). An
+  unknown vendor, an invalid port or an unreadable password file end the
+  start the same way. `DatabaseStartFailureAnalyzer` makes Spring Boot
+  print the message and a German hint instead of a stack trace. The texts
+  are in the bundle `i18n/persistence` of the adapter (German for now;
+  F1 sets up the app-wide message source).
+- Schema differences (`db/migration/postgresql/V1__schema.sql`): generated
+  ids are `BIGINT GENERATED BY DEFAULT AS IDENTITY` there and `INTEGER
+  PRIMARY KEY` in SQLite, both 64 bits. The adapter never writes an id
+  itself; an explicit id would not move the PostgreSQL sequence (the move
+  proposal below sets the sequences after copying).
+- Tests (spec/11 "tests"): every JDBC contract (`Jdbc*Contract`, on top of
+  the port contracts of `stfu-testkit`) and the migration contract run on a
+  SQLite file (`Sqlite*Test`, unit tests) and on PostgreSQL
+  (`Postgres*IT`): one container per test run, a fresh database per test.
+  `PostgresConnectionIT` checks the problem kinds against a real server,
+  `PostgresPersistenceConfigurationIT` the wiring with
+  `stfu.database.vendor=postgresql`, `DatabaseChoiceIT` that the app reads
+  `database.properties` and reports problems in German.
 - Proposals (spec/11 open point, not implemented): moving to PostgreSQL by
   reading every repository of the SQLite file and writing it through the
   same repositories into an empty, migrated PostgreSQL database in one run
