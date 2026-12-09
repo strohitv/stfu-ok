@@ -177,7 +177,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] errors and timeouts give an empty result plus a log entry that explains the problem, never stopping the watcher
   - [x] scripts receive only the defined information and never credentials
 
-- [ ] **C10b Move back fills the details** (DEC Q40)
+- [x] **C10b Move back fills the details** (DEC Q40)
   Depends: C10 | Read: DEC Q40, analysis/05 (template selection)
   - [x] a manually archived video moved back gets its template by path and is queued with its details; a templated one gets none again
 
