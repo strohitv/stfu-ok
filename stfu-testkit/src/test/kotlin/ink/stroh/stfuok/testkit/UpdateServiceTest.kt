@@ -83,4 +83,15 @@ class UpdateServiceTest {
         assertEquals(null, service.check(caller).orFail())
         assertEquals(listOf("WARNING Update check failed: connection reset"), log.entries)
     }
+
+
+    /** DEC Q63: an available update is logged; headless run modes only check, they never install. */
+    @Test
+    fun anAvailableUpdateIsLogged() {
+        source.releases += release("v0.9.0")
+
+        service.check(caller).orFail()
+
+        assertEquals(listOf("INFO Update 0.9.0 available"), log.entries)
+    }
 }

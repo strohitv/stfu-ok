@@ -48,6 +48,7 @@ class UpdateService(
             .maxByOrNull { (version, _) -> version }
             ?: return UseCaseResult.Success(null)
         val (version, release) = newest
+        log.log(System.Logger.Level.INFO, "Update {0} available", version)
         return UseCaseResult.Success(UpdateOffer(
                 version.toString(), release.notes, release.target is ReleaseTarget.Installable,
                 (release.target as? ReleaseTarget.NotifyOnly)?.link,
