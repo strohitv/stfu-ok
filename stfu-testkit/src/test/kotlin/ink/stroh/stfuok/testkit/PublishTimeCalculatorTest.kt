@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.PublishTimeCalculator
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -22,6 +23,69 @@ class PublishTimeCalculatorTest {
         assertEquals(
             listOf("2026-12-07T18:00", "2026-12-09T18:00", "2026-12-11T18:00", "2026-12-14T18:00", "suggestion 2026-12-16T18:00"),
             schedule(monWedFri, "2026-12-07T10:00", videos = 4),
+        )
+    }
+
+    @Test
+    fun exampleBStartExactlyAtASlot() {
+        assertEquals(listOf("2026-12-07T18:00", "2026-12-09T18:00", "suggestion 2026-12-11T18:00"), schedule(monWedFri, "2026-12-07T18:00", videos = 2))
+    }
+
+    @Test
+    fun exampleCStartAfterTheSlotOfTheDay() {
+        assertEquals(listOf("2026-12-09T18:00", "2026-12-11T18:00", "suggestion 2026-12-14T18:00"), schedule(monWedFri, "2026-12-07T19:00", videos = 2))
+    }
+
+    @Test
+    fun exampleDDailyWithASkipDayOnMonday() {
+        val daily = DayOfWeek.entries.map { slot(it, "18:00", skipDays = if (it == MONDAY) 1 else 0) }
+
+        assertEquals(
+            listOf("2026-12-07T18:00", "2026-12-09T18:00", "2026-12-10T18:00", "suggestion 2026-12-11T18:00"),
+            schedule(daily, "2026-12-07T10:00", videos = 3),
+        )
+    }
+
+    @Test
+    fun exampleEAStartAWeekAgoMovesForward() {
+        assertEquals(listOf("2026-12-07T18:00", "2026-12-09T18:00", "suggestion 2026-12-11T18:00"), schedule(monWedFri, "2026-11-30T18:00", videos = 2))
+    }
+
+    @Test
+    fun exampleGSkipSixDaysStaysWeekly() {
+        assertEquals(
+            listOf("2026-12-12T12:00", "2026-12-19T12:00", "2026-12-26T12:00", "suggestion 2027-01-02T12:00"),
+            schedule(listOf(slot(SATURDAY, "12:00", skipDays = 6)), "2026-12-07T10:00", videos = 3),
+        )
+    }
+
+    @Test
+    fun exampleHUnsortedListKeepsListOrder() {
+        assertEquals(
+            listOf("2026-12-07T18:00", "2026-12-11T18:00", "2026-12-14T18:00", "suggestion 2026-12-18T18:00"),
+            schedule(listOf(slot(FRIDAY, "18:00"), slot(MONDAY, "18:00")), "2026-12-07T10:00", videos = 3),
+        )
+    }
+
+    @Test
+    fun exampleITwoSlotsOnOneDay() {
+        val at = LocalDateTime.parse("2026-12-07T08:00")
+
+        assertEquals(
+            listOf("2026-12-07T10:00", "2026-12-07T18:00", "2026-12-14T10:00", "2026-12-14T18:00", "suggestion 2026-12-21T10:00"),
+            schedule(listOf(slot(MONDAY, "10:00"), slot(MONDAY, "18:00")), "2026-12-07T08:00", videos = 4, at = at),
+        )
+    }
+
+    /** List order, not time order: a week of 10:00 slots, then a week of 18:00 slots. */
+    @Test
+    fun exampleMDailyTwiceKeepsListOrder() {
+        val twiceDaily = DayOfWeek.entries.map { slot(it, "10:00") } + DayOfWeek.entries.map { slot(it, "18:00") }
+        val at = LocalDateTime.parse("2026-12-07T08:00")
+
+        assertEquals(
+            listOf("2026-12-07T10:00", "2026-12-08T10:00", "2026-12-09T10:00", "2026-12-10T10:00", "suggestion 2026-12-11T10:00"),
+            schedule(twiceDaily, "2026-12-07T08:00", videos = 4, at = at),
         )
     }
 
