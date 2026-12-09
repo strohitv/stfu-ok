@@ -51,9 +51,16 @@ class TaskbarProgressService(
         val open = entries.filter { it.state in OPEN && !it.skipped }
         val total = finished.values.sum() + open.sumOf(::size)
         val done = finished.values.sum() + open.sumOf(::doneBytes)
+        if (open.any(::waitsForFirstProgress)) {
+            taskbar.setState(TaskbarState.INDETERMINATE)
+            return
+        }
         taskbar.setState(TaskbarState.NORMAL)
         taskbar.setProgress(if (total == 0L) 0.0 else done.toDouble() / total)
     }
+
+    private fun waitsForFirstProgress(entry: QueueEntry) =
+        entry.state == JobState.RUNNING && UploadStep.VIDEO !in entry.doneSteps && entry.id !in confirmed
 
     private fun doneBytes(entry: QueueEntry): Long =
         if (UploadStep.VIDEO in entry.doneSteps) size(entry) else confirmed[entry.id] ?: 0L

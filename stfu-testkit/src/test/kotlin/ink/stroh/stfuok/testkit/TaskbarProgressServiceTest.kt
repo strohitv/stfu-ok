@@ -89,6 +89,18 @@ class TaskbarProgressServiceTest {
         assertEquals(0.25, taskbar.progress)
     }
 
+    /** DEC Q54: a job that runs before its first byte progress shows "indeterminate", then "normal". */
+    @Test
+    fun aRunningJobIsIndeterminateUntilItsFirstProgress() {
+        running()
+        val entry = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        val before = taskbar.state
+
+        progress(entry, 100)
+
+        assertEquals(TaskbarState.INDETERMINATE to TaskbarState.NORMAL, before to taskbar.state)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun queued(path: String, size: Long): QueueEntry {
