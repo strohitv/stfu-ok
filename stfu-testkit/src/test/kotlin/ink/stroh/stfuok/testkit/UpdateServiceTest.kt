@@ -63,4 +63,14 @@ class UpdateServiceTest {
 
         assertEquals(listOf("0.8.1", "0.9.0-beta.1"), listOf(before, after))
     }
+
+
+    /** analysis/07 2.2, DEC Q66: a failed check is logged only and offers nothing. */
+    @Test
+    fun aFailedCheckIsLoggedAndOffersNothing() {
+        source.failing = "rate limit exceeded"
+
+        assertEquals(null, service.check(caller).orFail())
+        assertEquals(listOf("WARNING Update check failed: rate limit exceeded"), log.entries)
+    }
 }

@@ -20,12 +20,20 @@ class UpdateService(
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
 
+    private fun checkFailed(reason: String?): UseCaseResult<UpdateOffer?> {
+        log.log(System.Logger.Level.WARNING, "Update check failed: {0}", reason)
+        return UseCaseResult.Success(null)
+    }
+
     private fun versionOf(release: Release): Version? = Version.parse(release.tag).also {
         if (it == null) log.log(System.Logger.Level.INFO, "Release tag {0} is no version, skipped", release.tag)
     }
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
-        val listing = source.releases() as ReleaseListing.Listed
+        val listing = when (val result = source.releases()) {
+            is ReleaseListing.Listed -> result
+            is ReleaseListing.Failed -> return checkFailed(result.reason)
+        }
         val preReleases = settings.load().includePreReleases
         val newest = listing.releases
             .filterNot { it.draft }
