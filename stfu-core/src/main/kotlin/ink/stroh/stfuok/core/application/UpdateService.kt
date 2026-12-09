@@ -9,11 +9,13 @@ import ink.stroh.stfuok.core.port.outbound.Release
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
+import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 
 /** The Updater's decisions (ADD 10, DEC Q61-Q66, SC14): compare, offer, verify before installing, release notes. */
 class UpdateService(
     installedVersion: String,
     private val source: ReleaseSource,
+    private val settings: UpdaterSettingsRepository,
     private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
@@ -24,9 +26,11 @@ class UpdateService(
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
         val listing = source.releases() as ReleaseListing.Listed
+        val preReleases = settings.load().includePreReleases
         val newest = listing.releases
             .filterNot { it.draft }
             .mapNotNull { release -> versionOf(release)?.let { it to release } }
+            .filter { (version, release) -> preReleases || !(release.preRelease || version.isPreRelease) }
             .filter { (version, _) -> version > installed }
             .maxByOrNull { (version, _) -> version }
             ?: return UseCaseResult.Success(null)

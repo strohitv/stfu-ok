@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.UpdateService
+import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
@@ -11,12 +12,15 @@ import kotlin.test.assertEquals
 /** The Updater (ADD 10, analysis/07 2, DEC Q61-Q66, SC14). */
 
 
+
+
 class UpdateServiceTest {
 
     private val caller = CallerContext.LOCAL_DESKTOP
     private val source = FakeReleaseSource()
     private val log = RecordingLogger()
-    private val service = UpdateService("0.8.0", source, log)
+    private val settings = InMemoryUpdaterSettingsRepository()
+    private val service = UpdateService("0.8.0", source, settings, log)
 
     /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes. */
     @Test
@@ -45,5 +49,18 @@ class UpdateServiceTest {
 
         assertEquals("0.8.1", service.check(caller).orFail()?.version)
         assertEquals(listOf("INFO Release tag nightly is no version, skipped"), log.entries.filter { "nightly" in it })
+    }
+
+
+    /** DEC Q61: pre-releases (by tag or flagged by the source) are offered only after the user opted in. */
+    @Test
+    fun preReleasesAreOfferedOnlyAfterOptingIn() {
+        source.releases += listOf(release("v0.9.0-beta.1", preRelease = true), release("v0.8.5", preRelease = true), release("v0.8.1"))
+
+        val before = service.check(caller).orFail()?.version
+        settings.save(UpdaterSettings(includePreReleases = true))
+        val after = service.check(caller).orFail()?.version
+
+        assertEquals(listOf("0.8.1", "0.9.0-beta.1"), listOf(before, after))
     }
 }
