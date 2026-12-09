@@ -64,6 +64,16 @@ class UploadRoutineTest {
         assertEquals("vid-1", queue.find(entry.id)!!.videoId)
     }
 
+    @Test
+    fun aJobWithoutThumbnailSkipsTheThumbnailStep() {
+        queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))

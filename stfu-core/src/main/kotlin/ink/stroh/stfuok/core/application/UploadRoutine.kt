@@ -50,12 +50,16 @@ class UploadRoutine(
 
     /** Runs the next step the job needs after [done], or completes the job. */
     private fun continueAfter(entry: QueueEntry, done: UploadStep) {
-        val next = UploadStep.entries.drop(done.ordinal + 1).firstOrNull { needed(it) }
+        val next = UploadStep.entries.drop(done.ordinal + 1).firstOrNull { needed(entry, it) }
         if (next == null) complete(entry) else run(entry, next)
     }
 
-    /** The playlist service is disabled in version 1 (ADD 5). */
-    private fun needed(step: UploadStep) = step != UploadStep.PLAYLIST_SERVICE
+    /** A step without anything to do counts as done (analysis/04 1.2); the playlist service is disabled in version 1 (ADD 5). */
+    private fun needed(entry: QueueEntry, step: UploadStep) = when (step) {
+        UploadStep.THUMBNAIL -> entry.details.thumbnail != null
+        UploadStep.PLAYLIST_SERVICE -> false
+        else -> true
+    }
 
     /** A successful job goes to the archive at once (DEC Q22h, Q33b); then the next job starts. */
     private fun complete(entry: QueueEntry) {
