@@ -356,6 +356,16 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - `QueuePort.editDetails` stores `VideoDetails` and reopens the finished
   steps the change affects (thumbnail, details incl. tags, playlist); a
   step that ran with the old details runs again after the pipeline (Q33b).
+- Resume (spec/05, Q34): the video step reports `UploadProgress` with an
+  opaque resume handle; each report stores `ResumeData` (handle, confirmed
+  bytes, file size and modification time from the session start, time) and
+  announces `UPLOAD_PROGRESS` without the handle. Retries, continue and the
+  first start after a crash (busy jobs become INTERRUPTED) pass the handle
+  back in `StepRequest`. A changed file or `StepOutcome.SessionExpired`
+  drops the handle and starts over, with `JobNotice` RESTARTED_FILE_CHANGED
+  or RESTARTED_SESSION_EXPIRED in the view; never a failure, and an expired
+  session is not an attempt. A finished video step clears the handle; the
+  adapter reports an upload that finished unanswered as a success.
 - The production context has no `UploadPort` yet (YouTube adapter, E4).
 
 ## Run modes
