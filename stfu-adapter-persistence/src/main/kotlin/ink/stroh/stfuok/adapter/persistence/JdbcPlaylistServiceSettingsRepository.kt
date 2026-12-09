@@ -8,13 +8,13 @@ class JdbcPlaylistServiceSettingsRepository(database: Database) : PlaylistServic
     private val settings = AppSettings(database)
 
     override fun load(): PlaylistServiceSettings {
-        val values = settings.read(PREFIX)
+        val values = SettingValues(settings.read(PREFIX))
         val defaults = PlaylistServiceSettings()
         return PlaylistServiceSettings(
-            enabled = values["enabled"]?.toBooleanStrict() ?: defaults.enabled,
-            host = values["host"] ?: defaults.host,
-            port = values["port"]?.let { it.ifEmpty { null }?.toInt() } ?: defaults.port,
-            user = values["user"] ?: defaults.user,
+            enabled = values.boolean("enabled", defaults.enabled),
+            host = values.text("host", defaults.host),
+            port = values.optionalInt("port", defaults.port),
+            user = values.text("user", defaults.user),
         )
     }
 

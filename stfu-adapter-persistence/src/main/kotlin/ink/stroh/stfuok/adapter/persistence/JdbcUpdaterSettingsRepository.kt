@@ -8,12 +8,12 @@ class JdbcUpdaterSettingsRepository(database: Database) : UpdaterSettingsReposit
     private val settings = AppSettings(database)
 
     override fun load(): UpdaterSettings {
-        val values = settings.read(PREFIX)
+        val values = SettingValues(settings.read(PREFIX))
         val defaults = UpdaterSettings()
         return UpdaterSettings(
-            showReleaseNotes = values["showReleaseNotes"]?.toBooleanStrict() ?: defaults.showReleaseNotes,
-            includePreReleases = values["includePreReleases"]?.toBooleanStrict() ?: defaults.includePreReleases,
-            lastStartedVersion = values["lastStartedVersion"]?.ifEmpty { null } ?: defaults.lastStartedVersion,
+            showReleaseNotes = values.boolean("showReleaseNotes", defaults.showReleaseNotes),
+            includePreReleases = values.boolean("includePreReleases", defaults.includePreReleases),
+            lastStartedVersion = values.optionalText("lastStartedVersion", defaults.lastStartedVersion),
         )
     }
 
