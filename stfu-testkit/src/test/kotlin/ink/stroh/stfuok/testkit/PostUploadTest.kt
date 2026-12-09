@@ -97,6 +97,19 @@ class PostUploadTest {
         assertEquals(listOf("/done/a.mp4"), archived())
     }
 
+    /** DEC Q44, analysis/05 3.4: an entry moved back from the archive with its template runs no script at all. */
+    @Test
+    fun anEntryMovedBackWithItsTemplateRunsNoCleanupScript() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        videos.addWithoutTemplate(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4"))
+
+        upload()
+
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("/videos/a.mp4"), archived())
+    }
+
     /** Starts the routine and lets every step of the one job succeed. */
     private fun upload() {
         routine.start()

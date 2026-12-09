@@ -10,7 +10,7 @@ class PostUploadActions(private val sessions: ScriptSessions, private val mover:
 
     /** Runs the actions of [entry]; returns it with its final video path. */
     fun afterSuccess(entry: QueueEntry): QueueEntry {
-        sessions.cleanup(entry)
+        if (entry.runsCleanup) sessions.cleanup(entry)
         val target = entry.moveTarget ?: return entry
         return entry.copy(videoFile = mover.move(entry.videoFile, target))
     }

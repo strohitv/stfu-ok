@@ -41,9 +41,9 @@ class VideoQueuing(
     fun addByPath(accountId: AccountId, videoFile: String): QueueEntry =
         add(selector.select(videoFile, watchPaths.findByAccount(accountId), accountId), videoFile)
 
-    /** Queues a video as it is, without applying a template (DEC Q40). */
+    /** Queues a video as it is, without applying a template (DEC Q40), and so without a cleanup script (DEC Q44). */
     fun addWithoutTemplate(entry: QueueEntry): QueueEntry {
-        val added = queue.add(entry)
+        val added = queue.add(entry.copy(runsCleanup = false))
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         return added
     }

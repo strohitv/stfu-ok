@@ -144,6 +144,7 @@ class ArchiveServiceTest {
         )
     }
 
+    /** DEC Q40, Q44: from the start, with its template kept as reference and without its cleanup script. */
     @Test
     fun anEntryMovedBackIsQueuedAgainFromTheStart() {
         queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/other.mp4"))
@@ -151,7 +152,8 @@ class ArchiveServiceTest {
 
         val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
 
-        assertEquals(QueueEntry(TestAccounts.B.id, TemplateId(2), "/videos/clip.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+        val expected = QueueEntry(TestAccounts.B.id, TemplateId(2), "/videos/clip.mp4", id = requeued.id, version = 1, runsCleanup = false)
+        assertEquals(expected, queue.find(requeued.id))
         assertEquals(listOf("/videos/other.mp4", "/videos/clip.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
         assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
     }
