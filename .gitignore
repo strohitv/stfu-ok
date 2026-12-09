@@ -60,3 +60,5 @@ dist/
 secrets/
 CLAUDE.local.md
 .claude/settings.local.json
+# The password file of the sample docker-compose.yml (D2): never commit it.
+db-password.txt
