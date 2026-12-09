@@ -647,18 +647,15 @@ class UploadRoutineTest {
         assertNull(uploads.requests.single().bandwidthLimit)
     }
 
-    /** A limit of zero or less would stop every upload; it is refused and the old limit stays. */
+    /** DEC Q41: a limit below 1 byte per second is set as 1, never refused (0 would stop every upload). */
     @Test
-    fun aLimitOfZeroOrLessIsRefused() {
+    fun aLimitBelowOneIsSetAsOne() {
         val caller = CallerContext.LOCAL_DESKTOP
 
-        val results = listOf(0L, -1L).map { routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = it)) }
+        val results = listOf(0L, -1L).map { routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = it)).orFail() }
 
-        assertEquals(
-            listOf(0L, -1L).map { UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_BANDWIDTH_LIMIT, listOf(it.toString()))) },
-            results,
-        )
-        assertEquals(BandwidthLimit(), routine.bandwidthLimit(caller).orFail())
+        assertEquals(List(2) { BandwidthLimit(enabled = true, bytesPerSecond = 1) }, results)
+        assertEquals(BandwidthLimit(enabled = true, bytesPerSecond = 1), routine.bandwidthLimit(caller).orFail())
     }
 
     /** DEC Q38: like the old app, a change applies at once to the running upload, but never to other steps. */

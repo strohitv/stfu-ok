@@ -183,7 +183,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C9b Bandwidth limit minimum** (DEC Q41)
   Depends: C9 | Read: DEC Q41
-  - [ ] a limit below 1 byte per second is set as 1 instead of being refused
+  - [x] a limit below 1 byte per second is set as 1 instead of being refused
 
 - [ ] **C11 Publish scheduling**
   Depends: C4 | Read: ADD section 2, analysis/06 | Gate: test list
