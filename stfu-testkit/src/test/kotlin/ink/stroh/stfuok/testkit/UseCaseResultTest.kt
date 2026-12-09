@@ -38,7 +38,6 @@ class UseCaseResultTest {
                 "INVALID_PAGE INVALID_INPUT error.invalidPage",
                 "ARCHIVE_ENTRY_NOT_FOUND NOT_FOUND error.archiveEntryNotFound",
                 "WATCH_PATH_NOT_FOUND NOT_FOUND error.watchPathNotFound",
-                "INVALID_BANDWIDTH_LIMIT INVALID_INPUT error.invalidBandwidthLimit",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
