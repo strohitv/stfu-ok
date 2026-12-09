@@ -1,0 +1,4 @@
+# DEC Q75: database.properties beside the database file joins the configuration at startup.
+org.springframework.boot.EnvironmentPostProcessor=ink.stroh.stfuok.adapter.persistence.DatabasePropertiesFile
+# DEC Q76: a database problem at startup is reported as its German message.
+org.springframework.boot.diagnostics.FailureAnalyzer=ink.stroh.stfuok.adapter.persistence.DatabaseStartFailureAnalyzer

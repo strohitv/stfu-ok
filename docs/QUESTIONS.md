@@ -502,7 +502,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   Recommendation: (a). Decision: (a). Decision: (a).
 
 ## Open questions from D2
-- [ ] Q73 (D2, spec/11 "Tests") The PostgreSQL contract tests need
+- [x] Q73 (D2, spec/11 "Tests") The PostgreSQL contract tests need
   Testcontainers, but this machine has neither Docker nor Podman, so I
   cannot run them, and the step cannot be "done". Options: (a) you install
   Docker or Podman here; the PostgreSQL contract and migration tests are
@@ -512,7 +512,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   (c) as (a), but the tests run only in CI and I report them as "not run
   locally". A skip when Docker is missing is not offered (CLAUDE.md: never
   skip). Recommendation: (a).
-- [ ] Q74 (D2, spec/11 "Do not store the password in plain text") The
+- [x] Q74 (D2, spec/11 "Do not store the password in plain text") The
   credential store (OS keyring, Q11) is built only in E2. Options: (a) D2
   reads the password from the environment variable STFU_DATABASE_PASSWORD
   or from a password file (path in the config file, like Docker secrets);
@@ -521,7 +521,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   only the keyring (E2 before D2); (c) the password in the config file,
   file readable by the user only, with a warning in the README.
   Recommendation: (a).
-- [ ] Q75 (D2, spec/11 "small configuration file") Where the database
+- [x] Q75 (D2, spec/11 "small configuration file") Where the database
   choice lives. Options: (a) "database.properties" in the stfu-ok app data
   folder (beside stfu.db), loaded at startup as an optional Spring config
   file; keys stfu.database.vendor = sqlite | postgresql (default sqlite),
@@ -530,7 +530,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   command-line or environment overrides; the first-run UI later writes
   this file; (b) only Spring properties (application.properties, command
   line, environment), no own file. Recommendation: (a).
-- [ ] Q76 (D2, spec/11 "clear error messages") Startup with PostgreSQL.
+- [x] Q76 (D2, spec/11 "clear error messages") Startup with PostgreSQL.
   Options: (a) a failed connection ends the start (no fallback to SQLite,
   so data never lands in the wrong database) with one German message from
   the resource bundle that names host, port, database and user (never the

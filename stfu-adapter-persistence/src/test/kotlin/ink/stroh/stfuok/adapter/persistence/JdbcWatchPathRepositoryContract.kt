@@ -5,25 +5,21 @@ import ink.stroh.stfuok.testkit.TestAccounts
 import ink.stroh.stfuok.testkit.WatchPathRepositoryContract
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import org.springframework.jdbc.core.simple.JdbcClient
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+abstract class JdbcWatchPathRepositoryContract : WatchPathRepositoryContract() {
+    /** The database the contract runs on. */
+    protected abstract val vendor: TestVendor
 
-
-class JdbcWatchPathRepositoryTest : WatchPathRepositoryContract() {
-    @TempDir
-    lateinit var directory: Path
-
-    private val database by lazy { TestDatabase.seeded(directory) }
+    private val database by lazy { vendor.seeded() }
 
     @AfterEach
     fun close() = database.close()
 
     override fun createRepository(): WatchPathRepository = JdbcWatchPathRepository(JdbcClient.create(database))
-
 
     /** DEC Q69: enum columns have no CHECK; a value the app does not know fails reading with a clear message. */
     @Test

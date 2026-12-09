@@ -236,10 +236,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] repository contract tests, account scoping
   - [x] resume state written in transactions, file-based check at startup, restart test, backup before migration
 
-- [!] **D2 PostgreSQL**
+- [x] **D2 PostgreSQL**
   Depends: D1 | Read: spec/11-data-storage.md
-  - [ ] db/migration/postgresql with an equivalent schema, same contract tests via Testcontainers
-  - [ ] database selection in config, clear connection errors, sample docker-compose.yml
+  - [x] db/migration/postgresql with an equivalent schema, same contract tests via Testcontainers
+  - [x] database selection in config, clear connection errors, sample docker-compose.yml
 
 - [ ] **D3 Export and settings**
   Depends: D1 | Read: spec/11-data-storage.md

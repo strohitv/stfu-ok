@@ -9,7 +9,7 @@
     </parent>
     <artifactId>stfu-adapter-persistence</artifactId>
     <name>stfu-adapter-persistence</name>
-    <description>Persistence adapter: the repository ports on SQLite (PostgreSQL later) with JdbcClient and Flyway.</description>
+    <description>Persistence adapter: the repository ports on SQLite or PostgreSQL with JdbcClient and Flyway.</description>
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>
@@ -28,8 +28,21 @@
             <artifactId>sqlite-jdbc</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+        <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-testkit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

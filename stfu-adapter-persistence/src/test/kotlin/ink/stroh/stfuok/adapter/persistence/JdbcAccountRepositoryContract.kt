@@ -3,15 +3,13 @@ package ink.stroh.stfuok.adapter.persistence
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.testkit.AccountRepositoryContract
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.io.TempDir
 import org.springframework.jdbc.core.simple.JdbcClient
-import java.nio.file.Path
 
-class JdbcAccountRepositoryTest : AccountRepositoryContract() {
-    @TempDir
-    lateinit var directory: Path
+abstract class JdbcAccountRepositoryContract : AccountRepositoryContract() {
+    /** The database the contract runs on. */
+    protected abstract val vendor: TestVendor
 
-    private val database by lazy { TestDatabase.migrated(directory) }
+    private val database by lazy { vendor.migrated() }
 
     @AfterEach
     fun close() = database.close()

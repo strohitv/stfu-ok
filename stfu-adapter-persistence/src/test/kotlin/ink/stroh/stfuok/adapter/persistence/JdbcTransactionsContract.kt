@@ -6,19 +6,17 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.testkit.TestAccounts
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 
 /** spec/11 "wrap related changes in transactions", DEC Q71. */
-class JdbcTransactionsTest {
-    @TempDir
-    lateinit var directory: Path
+abstract class JdbcTransactionsContract {
+    /** The database the contract runs on. */
+    protected abstract val vendor: TestVendor
 
-    private val dataSource by lazy { TestDatabase.seeded(directory) }
+    private val dataSource by lazy { vendor.seeded() }
     private val queue by lazy { JdbcQueueRepository(Database(dataSource)) }
     private val archive by lazy { JdbcArchiveRepository(Database(dataSource)) }
     private val transactions by lazy { JdbcTransactions(Database(dataSource)) }
@@ -46,7 +44,6 @@ class JdbcTransactionsTest {
         assertEquals(1, changedInside)
         assertEquals(queued to 0, queue.find(queued.id) to archived())
     }
-
 
     /** A transaction inside another joins it: the inner changes go when the outer one fails. */
     @Test

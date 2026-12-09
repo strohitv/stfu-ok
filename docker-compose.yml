@@ -1,0 +1,32 @@
+# Sample PostgreSQL server for stfu-ok (spec/11, DEC Q73-Q76). stfu-ok never starts Docker itself.
+#
+# 1. Put the password into db-password.txt next to this file (git ignores it).
+# 2. docker compose up -d
+# 3. In database.properties beside stfu.db (see README, "Database"):
+#      stfu.database.vendor=postgresql
+#      stfu.database.postgresql.password-file=/path/to/db-password.txt
+#    or set the environment variable STFU_DATABASE_PASSWORD instead of the password file.
+# 4. Restart stfu-ok. Back up with pg_dump; stfu-ok makes no backups of a PostgreSQL server.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: stfu_ok
+      POSTGRES_USER: stfu_ok
+      POSTGRES_PASSWORD_FILE: /run/secrets/stfu_ok_db_password
+    secrets:
+      - stfu_ok_db_password
+    ports:
+      # Only reachable from this computer.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18 images keep their data below /var/lib/postgresql.
+      - stfu-ok-postgres:/var/lib/postgresql
+    restart: unless-stopped
+
+secrets:
+  stfu_ok_db_password:
+    file: ./db-password.txt
+
+volumes:
+  stfu-ok-postgres:
