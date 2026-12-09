@@ -64,6 +64,18 @@ class TaskbarProgressServiceTest {
         assertEquals(0.4, taskbar.progress)
     }
 
+    /** DEC Q53: skipped and cancelled jobs are not open, so they do not count. */
+    @Test
+    fun skippedAndCancelledJobsDoNotCount() {
+        running()
+        changed(queued("/videos/skipped.mp4", 1000).copy(skipped = true))
+        changed(queued("/videos/cancelled.mp4", 1000).copy(state = JobState.CANCELED))
+
+        progress(changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING)), 200)
+
+        assertEquals(0.5, taskbar.progress)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun queued(path: String, size: Long): QueueEntry {
