@@ -1,0 +1,47 @@
+package ink.stroh.stfuok.core.port.outbound
+
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
+
+/**
+ * Outbound port: runs one step of an upload job for one account (spec/05,
+ * DEC Q33d). Asynchronous: the adapter reports progress and the outcome on
+ * the core's executor (DEC Q31h). Its contract test comes with the YouTube adapter.
+ */
+interface UploadPort {
+    fun start(request: StepRequest, listener: StepListener): RunningStep
+}
+
+/** [videoId] is null only for the video step, which creates it. */
+data class StepRequest(
+    val accountId: AccountId,
+    val step: UploadStep,
+    val videoFile: String,
+    val videoId: String?,
+    val details: VideoDetails,
+)
+
+interface StepListener {
+    /** The server confirmed [confirmedBytes] of the file so far. */
+    fun progress(confirmedBytes: Long)
+
+    fun finished(outcome: StepOutcome)
+}
+
+sealed interface StepOutcome {
+    /** [videoId] is set by the video step. */
+    data class Succeeded(val videoId: String? = null) : StepOutcome
+
+    /** A failure worth retrying; [reason] is for the log. */
+    data class Failed(val reason: String) : StepOutcome
+
+    data object QuotaExceeded : StepOutcome
+
+    data class AuthorizationFailed(val reason: String) : StepOutcome
+}
+
+/** A step that runs; cancelling stops it without an outcome. */
+fun interface RunningStep {
+    fun cancel()
+}
