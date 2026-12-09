@@ -2,7 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
-import ink.stroh.stfuok.core.port.outbound.FileChange
+import ink.stroh.stfuok.core.port.outbound.FileOperation
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import java.time.Instant
 
@@ -66,20 +66,20 @@ class InMemoryFileSystem : FileSystemPort {
 
     override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
 
-    override fun createDirectory(path: String): FileChange {
-        failingDirectoryCreation?.let { return FileChange.Failed(it) }
-        if (path.isEmpty() || path in entries) return FileChange.Done
+    override fun createDirectory(path: String): FileOperation {
+        failingDirectoryCreation?.let { return FileOperation.Failed(it) }
+        if (path.isEmpty() || path in entries) return FileOperation.Done
         createDirectory(path.substringBeforeLast('/', ""))
         directory(path)
-        return FileChange.Done
+        return FileOperation.Done
     }
 
-    override fun move(source: String, target: String): FileChange {
-        failingMoves?.let { return FileChange.Failed(it) }
-        if (target in entries) return FileChange.Failed("target exists (fake)")
-        if (entries[target.substringBeforeLast('/')]?.isDirectory != true) return FileChange.Failed("no target directory (fake)")
-        val entry = entries.remove(source) ?: return FileChange.Failed("no such file (fake)")
+    override fun move(source: String, target: String): FileOperation {
+        failingMoves?.let { return FileOperation.Failed(it) }
+        if (target in entries) return FileOperation.Failed("target exists (fake)")
+        if (entries[target.substringBeforeLast('/')]?.isDirectory != true) return FileOperation.Failed("no target directory (fake)")
+        val entry = entries.remove(source) ?: return FileOperation.Failed("no such file (fake)")
         put(entry.copy(path = target, name = target.substringAfterLast('/')))
-        return FileChange.Done
+        return FileOperation.Done
     }
 }

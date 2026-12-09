@@ -17,17 +17,17 @@ interface FileSystemPort {
     fun canOpenForWriting(path: String): Boolean
 
     /** Moves the file [source] to [target]; never overwrites an existing [target]. */
-    fun move(source: String, target: String): FileChange
+    fun move(source: String, target: String): FileOperation
 
     /** Creates the directory [path] with its missing parents; done when it exists already. */
-    fun createDirectory(path: String): FileChange
+    fun createDirectory(path: String): FileOperation
 }
 
-sealed interface FileChange {
-    data object Done : FileChange
+sealed interface FileOperation {
+    data object Done : FileOperation
 
     /** The change did not happen; [reason] is for the log. */
-    data class Failed(val reason: String) : FileChange
+    data class Failed(val reason: String) : FileOperation
 }
 
 sealed interface DirectoryListing {
