@@ -488,7 +488,9 @@
   UTF-8, pretty-printed, camelCase keys in a fixed order, instants as
   ISO-8601 UTC text, durations ISO, wall-clock times ISO plus zone id,
   enums by name, nulls written as null. (Owner's answer: "jackson 3"; the
-  module of option (a) was assumed.)
+  module of option (a) was confirmed after D3.) Confirmed after D3: a
+  template's nextUploadSuggestion has no zone in the domain or database, so
+  it is exported as ISO local date-time text without a zone id.
 - Q82 (a) The proposals go to docs/analysis/10-import-and-move-proposals.md;
   analysis/08 (1.2, 1.3) and the legacy JSON model classes may be read for
   it; the README keeps a short pointer.
