@@ -24,4 +24,16 @@ class MoveAfterUploadTest {
         assertEquals("/done/clip.mp4", moved)
         assertNull(fs.stat("/videos/clip.mp4"))
     }
+
+    /** analysis/05 2.5 step 3: " (2)", " (3)", ... before the extension while the name is taken. */
+    @Test
+    fun aTakenNameGetsTheNextFreeNumber() {
+        fs.directory("/videos")
+        fs.directory("/done")
+        fs.file("/videos/clip.mp4")
+        fs.file("/done/clip.mp4")
+        fs.file("/done/clip (2).mp4")
+
+        assertEquals("/done/clip (3).mp4", mover.move("/videos/clip.mp4", "/done"))
+    }
 }

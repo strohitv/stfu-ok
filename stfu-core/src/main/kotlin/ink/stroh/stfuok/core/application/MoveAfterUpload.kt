@@ -11,8 +11,17 @@ class MoveAfterUpload(private val fs: FileSystemPort, private val rules: PathRul
 
     /** Moves [videoFile] into [targetDirectory]; returns the new path, or [videoFile] when it stayed where it was. */
     fun move(videoFile: String, targetDirectory: String): String {
-        val target = rules.resolve(targetDirectory, rules.fileName(videoFile))
+        val target = freeTarget(targetDirectory, rules.fileName(videoFile))
         fs.move(videoFile, target)
         return target
+    }
+
+    /** The name itself, else "<name> (2)<ext>", "<name> (3)<ext>", ... whichever is free first. */
+    private fun freeTarget(directory: String, name: String): String {
+        val dot = name.lastIndexOf('.')
+        val (base, extension) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
+        return (sequenceOf(name) + generateSequence(2) { it + 1 }.map { "$base ($it)$extension" })
+            .map { rules.resolve(directory, it) }
+            .first { fs.stat(it) == null }
     }
 }
