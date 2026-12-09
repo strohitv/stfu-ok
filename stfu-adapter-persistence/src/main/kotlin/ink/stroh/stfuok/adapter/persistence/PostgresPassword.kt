@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -9,5 +10,6 @@ import java.nio.file.Path
 object PostgresPassword {
     const val VARIABLE = "STFU_DATABASE_PASSWORD"
 
-    fun resolve(environment: Map<String, String>, passwordFile: Path?): String? = environment[VARIABLE]
+    fun resolve(environment: Map<String, String>, passwordFile: Path?): String? =
+        environment[VARIABLE] ?: passwordFile?.let { Files.readString(it).removeSuffix("\n").removeSuffix("\r") }
 }

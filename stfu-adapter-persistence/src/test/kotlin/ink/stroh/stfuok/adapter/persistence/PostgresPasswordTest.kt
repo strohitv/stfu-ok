@@ -18,4 +18,12 @@ class PostgresPasswordTest {
 
         assertEquals("from-env", PostgresPassword.resolve(mapOf("STFU_DATABASE_PASSWORD" to "from-env"), file))
     }
+
+    /** Like a Docker secret: the whole file without the line break an editor adds at the end. */
+    @Test
+    fun withoutTheVariableThePasswordFileIsReadWithoutItsFinalLineBreak() {
+        val file = Files.writeString(directory.resolve("password"), "sec ret\r\n")
+
+        assertEquals("sec ret", PostgresPassword.resolve(emptyMap(), file))
+    }
 }
