@@ -112,6 +112,15 @@ class RunControlService(
     private fun Event.mayEndTheRun() = type == EventType.QUEUE_ENTRY_COMPLETED ||
         (type in QUEUE_CHANGES && data["state"] != JobState.SUCCESSFUL.name)
 
+    override fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus> {
+        pendingShutdown?.let {
+            it.cancel()
+            pendingShutdown = null
+            change(RunStatus(RunState.STOPPED))
+        }
+        return UseCaseResult.Success(status)
+    }
+
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
 
     private companion object {

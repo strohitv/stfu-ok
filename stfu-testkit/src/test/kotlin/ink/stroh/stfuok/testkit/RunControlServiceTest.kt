@@ -285,6 +285,20 @@ class RunControlServiceTest {
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
     }
 
+    /** DEC Q47b: the waiting shutdown can be cancelled; then nothing happens. */
+    @Test
+    fun aWaitingShutdownCanBeCancelled() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.SHUT_DOWN)).orFail()
+        uploadTheRunningJob()
+
+        val status = control.cancelEndAction(caller).orFail()
+        scheduler.advance(Duration.ofSeconds(60))
+
+        assertEquals(RunStatus(RunState.STOPPED), status)
+        assertEquals(emptyList(), endActions.performed)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))

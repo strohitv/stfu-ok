@@ -19,6 +19,10 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun stop(caller: CallerContext): UseCaseResult<RunStatus>
 
+    /** Cancels a shutdown that still waits (DEC Q47b). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus>
+
     @RequiresPermission(Permission.READ)
     fun status(caller: CallerContext): UseCaseResult<RunStatus>
 }
