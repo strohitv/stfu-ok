@@ -89,12 +89,17 @@ class UploadRoutine(
     override fun setBandwidthLimit(caller: CallerContext, limit: BandwidthLimit): UseCaseResult<BandwidthLimit> {
         if (limit.bytesPerSecond <= 0) return failure(ErrorCode.INVALID_BANDWIDTH_LIMIT, limit.bytesPerSecond)
         this.limit = limit
+        throttledStep?.takeIf { it === runningStep }?.changeBandwidthLimit(activeLimit())
         return UseCaseResult.Success(limit)
     }
 
+    /** The running step if it uploads a file, so a new limit reaches it at once (DEC Q38). */
+    private var throttledStep: RunningStep? = null
+
+    private fun activeLimit(): Long? = limit.bytesPerSecond.takeIf { limit.enabled }
+
     /** The limit for [step]: the old app throttled the video and thumbnail streams only (analysis/04 1.6). */
-    private fun limitFor(step: UploadStep): Long? =
-        limit.bytesPerSecond.takeIf { limit.enabled && step in THROTTLED }
+    private fun limitFor(step: UploadStep): Long? = activeLimit()?.takeIf { step in THROTTLED }
 
     /** Whether the jobs a crash or quit left busy were already made resumable (DEC Q34e). */
     private var recovered = false
@@ -154,6 +159,7 @@ class UploadRoutine(
         val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
         val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step))
         runningStep = uploads.start(request, listener)
+        throttledStep = runningStep.takeIf { step in THROTTLED }
     }
 
     /** Drops the handle of a file that changed since its session started: the upload starts over (spec/05). */

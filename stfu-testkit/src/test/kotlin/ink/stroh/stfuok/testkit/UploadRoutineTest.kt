@@ -657,6 +657,24 @@ class UploadRoutineTest {
         assertEquals(BandwidthLimit(), routine.bandwidthLimit(caller).orFail())
     }
 
+    /** DEC Q38: like the old app, a change applies at once to the running upload, but never to other steps. */
+    @Test
+    fun aChangedLimitAppliesAtOnceToTheRunningUpload() {
+        val caller = CallerContext.LOCAL_DESKTOP
+        queued("/videos/a.mp4")
+        routine.start()
+
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = 300_000)).orFail()
+        val whileOn = uploads.runningLimit
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = false, bytesPerSecond = 300_000)).orFail()
+        val whileOff = uploads.runningLimit
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = 300_000)).orFail()
+
+        assertEquals(listOf<Long?>(300_000, null, null), listOf(whileOn, whileOff, uploads.runningLimit))
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
