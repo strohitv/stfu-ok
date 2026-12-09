@@ -153,6 +153,35 @@ class RunControlServiceTest {
         assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
     }
 
+    /** SC18, DEC Q47c: failed, cancelled and paused jobs do not hold back the end (as in the old app). */
+    @Test
+    fun failedCancelledAndPausedJobsDoNotHoldBackTheEnd() {
+        queued("/videos/a.mp4")
+        listOf(JobState.ERROR, JobState.CANCELED, JobState.PAUSED).forEach { state ->
+            val entry = queued("/videos/${state.name}.mp4")
+            queue.update(entry.copy(state = state))
+        }
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
+    /** SC18: a job waiting for the quota or for its retry still counts as running. */
+    @Test
+    fun aJobWaitingForTheQuotaOrARetryHoldsBackTheEnd() {
+        queued("/videos/a.mp4")
+        queued("/videos/b.mp4", TestAccounts.B.id)
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        uploads.finish(StepOutcome.QuotaExceeded)
+        uploads.finish(StepOutcome.Failed("network"))
+
+        assertEquals(listOf(JobState.QUOTA_REACHED, JobState.BROKE), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.state })
+        assertEquals(emptyList(), endActions.performed)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
@@ -194,9 +223,9 @@ class RunControlServiceTest {
 
 
 
-    private fun queued(path: String): QueueEntry {
+    private fun queued(path: String, account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.directory(path.substringBeforeLast('/'))
         fs.file(path)
-        return queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), path))
+        return queue.add(QueueEntry(account, TemplateId(1), path))
     }
 }
