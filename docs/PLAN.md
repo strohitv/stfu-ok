@@ -216,9 +216,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C2, C7 | Read: spec/08-taskbar.md
   - [x] overall progress, states, throttling, clearing, tested with a fake port
 
-- [!] **C17 Manual upload use cases (StandardUploader)**
+- [x] **C17 Manual upload use cases (StandardUploader)**
   Depends: C7, A9 | Read: ADD section 9, analysis/02, analysis/09-architecture.md | Gate: test list
-  - [ ] use cases for adding a video by hand, editing details and starting uploads, as found in A2
+  - [x] use cases for adding a video by hand, editing details and starting uploads, as found in A2
 
 - [ ] **C18 Updater use cases**
   Depends: C2, A9 | Read: ADD section 10, analysis/07, analysis/09-architecture.md | Gate: test list

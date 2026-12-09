@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
+import ink.stroh.stfuok.core.application.ManualUploadService
 import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.PermissionEnforcement
@@ -23,6 +24,7 @@ import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -110,6 +112,23 @@ class UseCaseConfiguration {
         watchPaths: WatchPathRepository,
         notifications: NotificationService,
     ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths, templates, notifications)
+
+    /** The add-videos dialog (DEC Q56); keeps the drafts in memory, so they end with the app. */
+    @Bean
+    fun manualUploadPort(
+        watchPaths: WatchPathRepository,
+        templates: TemplateRepository,
+        rules: PathRules,
+        evaluator: TemplateEvaluator,
+        fs: FileSystemPort,
+        queue: QueueRepository,
+        archive: ArchiveRepository,
+        clock: Clock,
+        videoQueuing: VideoQueuing,
+    ): ManualUploadPort = PermissionEnforcement.protect(
+        ManualUploadPort::class.java,
+        ManualUploadService(watchPaths, TemplateSelector(templates, rules), evaluator, fs, queue, archive, templates, clock, videoQueuing),
+    )
 
     @Bean
     fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =

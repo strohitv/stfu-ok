@@ -375,6 +375,28 @@
   lost (trailing update); equal values are not sent again. All accounts'
   uploads of the local machine count.
 
+## Answers after C17 was blocked
+- Q56 (a) A ManualUploadPort serves the add-videos dialog: prepare(account,
+  files) evaluates and returns draft values (draft id, file, template,
+  account, details, notification settings, move target); the core keeps
+  only the script session and the template per draft id; applyTemplate
+  (draft ids, template) re-evaluates; confirm(draft id + edited details +
+  edited notification settings, in the UI's order) queues them in that
+  order; discard(draft ids) drops them without a cleanup script; drafts
+  neither confirmed nor discarded are dropped when the app ends.
+- Q57 (a) A file with no nearest directory gets the account's default
+  template (QL13), unlike the old dialog's empty template.
+- Q58 (a) One publish schedule per template for the whole dialog session
+  (all "+" rounds and "T"), start = the template's suggestion or the next
+  full hour (Q42g); a draft gets the next slot when it is prepared or
+  re-templated; reordering, removing or discarding gives no slot back;
+  confirm saves the suggestion of each template that gave a slot to a
+  confirmed draft; discard saves nothing.
+- Q59 (b) prepare marks drafts whose file is already queued or archived;
+  the user decides, confirm queues them anyway.
+- Q60 (a) EditDetails also carries the notification settings (one version
+  check for both).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

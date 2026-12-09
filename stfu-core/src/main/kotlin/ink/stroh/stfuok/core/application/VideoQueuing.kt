@@ -2,11 +2,14 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Instant
@@ -35,8 +38,20 @@ class VideoQueuing(
         val evaluated = evaluator.evaluate(template, videoFile)
         val details = evaluated.details.copy(publishAt = publishAt)
         val moveTarget = directory?.takeIf { it.moveAfterUpload }?.moveTarget
-        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget, notifications = template.notifications))
-        sessions.keep(added.id, evaluated.session)
+        return addEvaluated(template, videoFile, details, template.notifications, moveTarget, evaluated.session)
+    }
+
+    /** Queues a video whose template was evaluated already, keeping its [session] for the cleanup (DEC Q39e, Q56). */
+    fun addEvaluated(
+        template: Template,
+        videoFile: String,
+        details: VideoDetails,
+        settings: NotificationSettings,
+        moveTarget: String?,
+        session: ScriptSession,
+    ): QueueEntry {
+        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget, notifications = settings))
+        sessions.keep(added.id, session)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         notifications.notify(NotificationEvent.VIDEO_FOUND, added)
         return added

@@ -33,6 +33,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     YOUTUBE_QUOTA_EXCEEDED(ResultCategory.QUOTA, "error.youtubeQuotaExceeded"),
     ACCOUNT_AUTHORIZATION_REQUIRED(ResultCategory.AUTHORIZATION_REQUIRED, "error.accountAuthorizationRequired"),
     PLAYLISTS_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.playlistsNotLoaded"),
+    DRAFT_NOT_FOUND(ResultCategory.NOT_FOUND, "error.draftNotFound"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

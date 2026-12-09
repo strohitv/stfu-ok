@@ -42,6 +42,7 @@ class UseCaseResultTest {
                 "YOUTUBE_QUOTA_EXCEEDED QUOTA error.youtubeQuotaExceeded",
                 "ACCOUNT_AUTHORIZATION_REQUIRED AUTHORIZATION_REQUIRED error.accountAuthorizationRequired",
                 "PLAYLISTS_NOT_LOADED TEMPORARY_FAILURE error.playlistsNotLoaded",
+                "DRAFT_NOT_FOUND NOT_FOUND error.draftNotFound",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
