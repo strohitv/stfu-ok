@@ -500,3 +500,42 @@ the plan's "interval"); release notes as HTML per language (Q19).
   version>.db; the newest 10 backups are kept; (b) as (a) but every
   backup is kept; (c) another folder name (please give it).
   Recommendation: (a). Decision: (a). Decision: (a).
+
+## Open questions from D2
+- [ ] Q73 (D2, spec/11 "Tests") The PostgreSQL contract tests need
+  Testcontainers, but this machine has neither Docker nor Podman, so I
+  cannot run them, and the step cannot be "done". Options: (a) you install
+  Docker or Podman here; the PostgreSQL contract and migration tests are
+  ITs (failsafe, mvn verify) against the image postgres:18-alpine
+  (Testcontainers BOM pinned); a new CI job on ubuntu-latest runs mvn
+  verify, so they also run there; (b) as (a), but without the CI job;
+  (c) as (a), but the tests run only in CI and I report them as "not run
+  locally". A skip when Docker is missing is not offered (CLAUDE.md: never
+  skip). Recommendation: (a).
+- [ ] Q74 (D2, spec/11 "Do not store the password in plain text") The
+  credential store (OS keyring, Q11) is built only in E2. Options: (a) D2
+  reads the password from the environment variable STFU_DATABASE_PASSWORD
+  or from a password file (path in the config file, like Docker secrets);
+  the config file never holds it; E2 adds the keyring as a third source
+  and the first-run UI writes it there; (b) D2 waits until E2 and reads
+  only the keyring (E2 before D2); (c) the password in the config file,
+  file readable by the user only, with a warning in the README.
+  Recommendation: (a).
+- [ ] Q75 (D2, spec/11 "small configuration file") Where the database
+  choice lives. Options: (a) "database.properties" in the stfu-ok app data
+  folder (beside stfu.db), loaded at startup as an optional Spring config
+  file; keys stfu.database.vendor = sqlite | postgresql (default sqlite),
+  stfu.database.postgresql.host (localhost), .port (5432), .name
+  (stfu_ok), .user (stfu_ok), .password-file; the same keys work as
+  command-line or environment overrides; the first-run UI later writes
+  this file; (b) only Spring properties (application.properties, command
+  line, environment), no own file. Recommendation: (a).
+- [ ] Q76 (D2, spec/11 "clear error messages") Startup with PostgreSQL.
+  Options: (a) a failed connection ends the start (no fallback to SQLite,
+  so data never lands in the wrong database) with one German message from
+  the resource bundle that names host, port, database and user (never the
+  password) and the kind of problem: server unreachable, sign-in refused,
+  database missing, other (with the driver's message); no automatic backup
+  before PostgreSQL migrations (the server is the user's; the README
+  points to pg_dump); pool size 10; (b) as (a), but fall back to SQLite
+  with a warning. Recommendation: (a).
