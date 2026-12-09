@@ -311,4 +311,18 @@ class QueueServiceTest {
         assertEquals(settings, repository.find(entry.id)!!.notifications)
         assertEquals(settings, view.notifications)
     }
+
+
+    /** DEC Q60, spec/09 rule 4: an outdated version changes neither the details nor the settings; without settings they stay. */
+    @Test
+    fun theNotificationSettingsShareTheVersionCheckAndStayWhenLeftOut() {
+        val entry = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/videos/clip.mp4"))
+        val settings = NotificationSettings(mailReceiver = "me@example.org")
+
+        val stale = service.editDetails(caller, EditDetails(entry.id, entry.version + 1, VideoDetails(title = "New"), settings))
+        service.editDetails(caller, EditDetails(entry.id, entry.version, VideoDetails(title = "Kept settings"))).orFail()
+
+        assertEquals(ErrorCode.VERSION_CONFLICT, (stale as UseCaseResult.Failure).error.code)
+        assertEquals("Kept settings" to NotificationSettings(), repository.find(entry.id)!!.let { it.details.title to it.notifications })
+    }
 }
