@@ -7,4 +7,7 @@ enum class JobError {
 
     /** The account's authorization failed; not retried. */
     AUTHORIZATION_FAILED,
+
+    /** The video file was missing when it was the job's turn (DEC Q48); retried by the user once it is back. */
+    VIDEO_FILE_MISSING,
 }

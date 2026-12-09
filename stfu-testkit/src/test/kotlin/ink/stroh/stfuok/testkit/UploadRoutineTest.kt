@@ -248,16 +248,19 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO /videos/a.mp4 account-a", "VIDEO /videos/b.mp4 account-a"), requests())
     }
 
-    /** DEC Q33h, analysis/04 1.4: only entries whose file exists are started; the others wait. */
+    /**
+     * DEC Q48 (changes Q33h): a job whose file is missing at its turn fails with VIDEO_FILE_MISSING and the next one
+     * starts. Deliberate difference: the old app let it wait (analysis/04 1.4).
+     */
     @Test
-    fun anEntryWhoseFileIsMissingIsNotStarted() {
+    fun anEntryWhoseFileIsMissingAtItsTurnFails() {
         val missing = queue.add(QueueEntry(TestAccounts.A.id, null, "/videos/gone.mp4"))
         queued("/videos/b.mp4")
 
         routine.start()
 
         assertEquals(listOf("VIDEO /videos/b.mp4 account-a"), requests())
-        assertEquals(JobState.NOT_STARTED, state(missing.id))
+        assertEquals(JobState.ERROR to JobError.VIDEO_FILE_MISSING, queue.find(missing.id)?.let { it.state to it.error })
     }
 
     @Test
