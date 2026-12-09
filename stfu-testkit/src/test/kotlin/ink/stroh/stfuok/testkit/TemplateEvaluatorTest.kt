@@ -2,6 +2,8 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.PlannedVideo
+import ink.stroh.stfuok.core.domain.ScriptConstants
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import kotlin.test.Test
@@ -28,5 +30,16 @@ class TemplateEvaluatorTest {
 
         assertEquals(listOf("prepare", "title", "description", "thumbnail", "tags"), scripts.sessions.single().ran)
         assertEquals(listOf("T title!", "D description!", "thumbnail!"), listOf(details.title, details.description, details.thumbnail))
+    }
+
+    /** analysis/06 1.3, 1.4: placeholders come from the planned video of the file; scripts get the constants. */
+    @Test
+    fun placeholdersComeFromThePlannedVideoAndScriptsGetTheConstants() {
+        val planned = template.copy(title = "Folge <episode>", plannedVideos = listOf(PlannedVideo("a.mp4", mapOf("Episode" to "12"))))
+
+        val title = evaluator.evaluate(planned, "/videos/a.mp4").details.title
+
+        assertEquals("Folge 12", title)
+        assertEquals(ScriptConstants.of("/videos/a.mp4", "LP", PathRules.LINUX), scripts.sessions.single().context.constants)
     }
 }

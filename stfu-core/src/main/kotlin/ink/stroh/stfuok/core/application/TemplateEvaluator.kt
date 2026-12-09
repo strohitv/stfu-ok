@@ -20,7 +20,8 @@ class TemplateEvaluator(
         val constants = ScriptConstants.of(videoFile, template.name, rules)
         val session = scripts.open(ScriptContext(constants, emptyList()))
         if (template.preparationScript.isNotBlank()) session.run(template.preparationScript)
-        fun text(field: String) = TemplateText.evaluate(field, { "" }) { code -> (session.run(code) as? ScriptOutcome.Value)?.text ?: "" }
+        val planned = template.plannedVideoFor(constants.getValue("filename"), constants.getValue("filenameext"))
+        fun text(field: String) = TemplateText.evaluate(field, { planned?.field(it) ?: "" }) { code -> (session.run(code) as? ScriptOutcome.Value)?.text ?: "" }
         val details = VideoDetails(
             title = text(template.title),
             description = text(template.description),
