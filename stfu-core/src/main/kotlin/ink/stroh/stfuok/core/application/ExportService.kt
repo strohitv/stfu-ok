@@ -59,12 +59,12 @@ class ExportService(
         )
     }
 
-    /** The export holds everything at once, so one page holds all entries of the account. */
+    /** The export holds everything at once, so one page holds all entries of the account; never resume data (Q80). */
     private fun accountData(account: Account) = AccountData(
         account,
         templates.findByAccount(account.id),
         watchPaths.findByAccount(account.id),
-        queue.query(QueueFilter(accountId = account.id), ALL).items,
+        queue.query(QueueFilter(accountId = account.id), ALL).items.map { it.copy(resumeData = null) },
         archive.query(account.id, ALL).items,
     )
 

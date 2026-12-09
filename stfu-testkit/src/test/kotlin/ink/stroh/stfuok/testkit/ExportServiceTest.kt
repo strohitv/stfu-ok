@@ -5,8 +5,10 @@ import ink.stroh.stfuok.core.domain.AccountData
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.DataExport
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.SettingsData
 import ink.stroh.stfuok.core.domain.Template
@@ -80,5 +82,17 @@ class ExportServiceTest {
             ),
             writer.written,
         )
+    }
+
+    /** spec/11, DEC Q80: no resume data at all leaves the database, not even for an interrupted upload. */
+    @Test
+    fun queueEntriesAreExportedWithoutResumeData() {
+        accounts.save(TestAccounts.A)
+        val resume = ResumeData("session-1", 256, 1024, Instant.parse("2026-01-01T09:00:00Z"), Instant.parse("2026-01-01T10:00:00Z"))
+        val interrupted = queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/lp/1.mp4", JobState.INTERRUPTED, resumeData = resume))
+
+        service.exportAll(caller, ExportAll("/backup/stfu-ok.json")).orFail()
+
+        assertEquals(listOf(interrupted.copy(resumeData = null)), writer.written.single().second.accounts.single().queueEntries)
     }
 }
