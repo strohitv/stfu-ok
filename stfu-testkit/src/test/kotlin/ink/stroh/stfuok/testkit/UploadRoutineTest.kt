@@ -496,6 +496,17 @@ class UploadRoutineTest {
         assertEquals(JobState.RUNNING, state(a.id))
     }
 
+    /** Fixes R2 of analysis/04: the old app uploaded the video again when a later step was interrupted. */
+    @Test
+    fun aJobInterruptedAfterItsVideoStepGoesOnWithTheNextStep() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.RUNNING, videoId = "vid-1", doneSteps = setOf(UploadStep.VIDEO)))
+
+        routine.start()
+
+        assertEquals(listOf("DETAILS vid-1"), uploads.requests.map { "${it.step} ${it.videoId}" })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
