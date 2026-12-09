@@ -22,7 +22,7 @@ object TemplateText {
                 pos = end + 1
             }
         }
-        return result.append(text, pos, text.length).toString()
+        return result.append(text, pos, text.length).filterNot { it == '<' || it == '>' }.toString()
     }
 
     private const val BLOCK_OPEN = "<<<"

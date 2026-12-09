@@ -39,4 +39,12 @@ class TemplateTextTest {
         assertEquals("Folge R1 und R2", evaluate("Folge <<<episode + 1>>> und <<<a >> b>>>"))
         assertEquals(listOf("episode + 1", "a >> b"), blocks)
     }
+
+    /** analysis/06 1.2, 1.8: every remaining < and > is removed at the end (YouTube allows neither). */
+    @Test
+    fun theRemainingAngleBracketsAreRemoved() {
+        fields["x"] = "a<b>c"
+
+        assertEquals("abc 3  2", evaluate("<x> 3 > 2"))
+    }
 }
