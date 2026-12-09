@@ -15,6 +15,7 @@ import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
+import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -25,6 +26,7 @@ import ink.stroh.stfuok.testkit.FakeMailNotificationPort
 import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeScriptPort
+import ink.stroh.stfuok.testkit.FakeTaskbarProgress
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
@@ -89,6 +91,10 @@ class FakeOutboundAdapters {
     /** Playlists are cached in memory until the database adapters come (DEC Q50). */
     @Bean
     fun playlistRepository(): PlaylistRepository = InMemoryPlaylistRepository()
+
+    /** The headless modes get a no-op adapter later (spec/08); tests record the calls. */
+    @Bean
+    fun taskbarProgressPort(): TaskbarProgressPort = FakeTaskbarProgress()
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
