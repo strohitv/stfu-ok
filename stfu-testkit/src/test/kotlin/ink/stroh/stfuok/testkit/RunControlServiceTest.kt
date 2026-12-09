@@ -42,9 +42,10 @@ class RunControlServiceTest {
     private val videos = testVideoQueuing(queue, events, templates, watchPaths = watchPaths)
     private val archiveService = ArchiveService(queue, archive, events, clock, videos)
     private val routine = UploadRoutine(queue, uploads, fs, scheduler, clock, FixedRandom(17), events, archiveService, testPostUploadActions(fs, events))
+    private val changes = FakeDirectoryChangeSource()
     private val autoUploader = AutoUploaderService(
         fs, queue, archive, templates, events, PathRules.LINUX, watchPaths, archiveService, scheduler, clock,
-        FakeDirectoryChangeSource(), videos, AutoUploaderSettings(safetyRescanInterval = null),
+        changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
     )
     private val control = RunControlService(autoUploader, routine, watchPaths)
 
@@ -96,6 +97,18 @@ class RunControlServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.NO_ACTIVE_DIRECTORY)), result)
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
         assertEquals(emptyList(), uploads.requests)
+    }
+
+    /** analysis/05 1.1: stop ends the watching too. */
+    @Test
+    fun stoppingEndsTheWatchingOfTheAutoUploader() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader()).orFail()
+        val watchedWhileRunning = changes.watched
+
+        control.stop(caller).orFail()
+
+        assertEquals(listOf(setOf("/a"), emptySet()), listOf(watchedWhileRunning, changes.watched))
     }
 
     /** A watched directory holding one video "v.mp4". */

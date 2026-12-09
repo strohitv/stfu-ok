@@ -35,6 +35,7 @@ class RunControlService(
     }
 
     override fun stop(caller: CallerContext): UseCaseResult<RunStatus> {
+        if (status.state == RunState.AUTO_UPLOADER) autoUploader.stop()
         routine.stop()
         status = RunStatus(RunState.STOPPED)
         return UseCaseResult.Success(status)
