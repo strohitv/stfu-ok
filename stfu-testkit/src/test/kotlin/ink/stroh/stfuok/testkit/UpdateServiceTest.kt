@@ -202,4 +202,24 @@ class UpdateServiceTest {
         assertEquals(1, adapters.calls.count { it.startsWith("discard") })
         assertEquals("WARNING Update 0.9.0 failed: install crashed", log.entries.last())
     }
+
+
+    /** Only the version of the current offer is installed: none yet, another version, or an offer that went away. */
+    @Test
+    fun onlyTheCurrentOfferCanBeInstalled() {
+        val codes = mutableListOf<ErrorCode>()
+        fun attempt(version: String) {
+            codes += (service.install(caller, InstallUpdate(version)) as UseCaseResult.Failure).error.code
+        }
+
+        attempt("0.9.0")
+        offered("v0.9.0")
+        attempt("0.9.1")
+        source.releases.clear()
+        service.check(caller).orFail()
+        attempt("0.9.0")
+
+        assertEquals(List(3) { ErrorCode.NO_UPDATE }, codes)
+        assertEquals(emptyList(), adapters.calls)
+    }
 }

@@ -58,7 +58,8 @@ class UpdateService(
     private var offered: Pair<Version, Release>? = null
 
     override fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation> {
-        val (version, release) = offered!!
+        val (version, release) = offered?.takeIf { (version, _) -> version.toString() == command.version }
+            ?: return failure(ErrorCode.NO_UPDATE, command.version)
         val target = release.target as ReleaseTarget.Installable
         val file = when (val download = guarded(DownloadResult::Failed) { downloader.download(target.download) }) {
             is DownloadResult.Downloaded -> download.file
@@ -92,9 +93,9 @@ class UpdateService(
             .filter { (version, release) -> preReleases || !(release.preRelease || version.isPreRelease) }
             .filter { (version, _) -> version > installed }
             .maxByOrNull { (version, _) -> version }
-            ?: return UseCaseResult.Success(null)
-        val (version, release) = newest
         offered = newest
+        if (newest == null) return UseCaseResult.Success(null)
+        val (version, release) = newest
         log.log(System.Logger.Level.INFO, "Update {0} available", version)
         return UseCaseResult.Success(UpdateOffer(
                 version.toString(), release.notes, release.target is ReleaseTarget.Installable,
