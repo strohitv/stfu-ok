@@ -49,4 +49,15 @@ class DatabasePropertiesFileTest {
 
         assertEquals(before, environment.propertySources.map { it.name })
     }
+
+    /** DEC Q75: the same keys on the command line or in the environment override the file. */
+    @Test
+    fun theCommandLineWinsOverTheFile() {
+        writeFile("stfu.database.vendor=postgresql")
+        val environment = environment("stfu.database.vendor" to "sqlite")
+
+        DatabasePropertiesFile().postProcessEnvironment(environment, SpringApplication())
+
+        assertEquals("sqlite", environment.getProperty("stfu.database.vendor"))
+    }
 }
