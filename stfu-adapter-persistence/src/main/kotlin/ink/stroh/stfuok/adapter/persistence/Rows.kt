@@ -7,7 +7,8 @@ import org.springframework.jdbc.support.KeyHolder
 internal fun KeyHolder.generatedId(): Long = requireNotNull(keys?.get("id") ?: key) { "no generated id" }.let { (it as Number).toLong() }
 
 /** An enum stored by name (DEC Q69). */
-internal inline fun <reified E : Enum<E>> enumOf(name: String): E = enumValueOf<E>(name)
+internal inline fun <reified E : Enum<E>> enumOf(name: String): E =
+    enumValues<E>().firstOrNull { it.name == name } ?: error("Unknown ${E::class.simpleName} value '$name' in the database")
 
 /**
  * Which of [videoFiles] are stored in [table], compared exactly or ignoring case. Ignoring case uses the lowercase
