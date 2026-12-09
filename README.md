@@ -287,8 +287,10 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   dropped, Q39b) on one session; plain settings copied, playlist only when
   switched on. A failing block or script gives "" and one WARNING with
   template, field, block and reason, never code or results (QL14, Q39c).
-- `VideoQueuing`: the queue port and the AutoUploader queue videos with
-  these details; `ScriptSessions` keeps the session until `cleanup` (C12
+- `VideoQueuing`: the queue port, the AutoUploader and the archive's move
+  back queue videos with these details (a manual archive entry gets the
+  template of its path among its account's directories; one uploaded with
+  a template comes back without applying it, DEC Q40); `ScriptSessions` keeps the session until `cleanup` (C12
   triggers it) or until the entry leaves the queue, and recreates it after
   a restart (SC13, Q39e).
 
