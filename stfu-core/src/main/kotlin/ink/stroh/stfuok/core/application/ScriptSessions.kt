@@ -1,0 +1,29 @@
+package ink.stroh.stfuok.core.application
+
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+
+/**
+ * The script session of each queued video, kept until its cleanup or until the entry leaves the queue
+ * (DEC Q39e, SC13). C12 triggers the cleanup after a successful upload.
+ */
+class ScriptSessions(
+    private val evaluator: TemplateEvaluator,
+    private val templates: TemplateRepository,
+) {
+    private val sessions = mutableMapOf<QueueEntryId, ScriptSession>()
+
+    fun keep(entryId: QueueEntryId, session: ScriptSession) {
+        sessions[entryId] = session
+    }
+
+    /** Runs the cleanup script of [entry]'s template on its session and closes it. */
+    fun cleanup(entry: QueueEntry) {
+        val session = sessions.remove(entry.id) ?: return
+        entry.templateId?.let(templates::find)?.let { evaluator.cleanup(it, session) }
+        session.close()
+    }
+}

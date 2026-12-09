@@ -1,0 +1,34 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ScriptSessions
+import ink.stroh.stfuok.core.application.TemplateEvaluator
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ScriptSessionsTest {
+
+    private val scripts = FakeScriptPort()
+    private val log = RecordingLogger()
+    private val evaluator = TemplateEvaluator(scripts, PathRules.LINUX, log)
+    private val template = Template(TemplateId(1), TestAccounts.A.id, name = "LP", preparationScript = "prepare", title = "<<<title>>>", cleanupScript = "clean")
+    private val sessions = ScriptSessions(evaluator, InMemoryTemplateRepository(template))
+    private val entry = QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4").copy(id = QueueEntryId(5))
+
+    /** ADD 1, SC13: the cleanup script continues the session of the video, then the session ends. */
+    @Test
+    fun theCleanupScriptRunsOnTheKeptSessionWhichThenCloses() {
+        sessions.keep(entry.id, evaluator.evaluate(template, entry.videoFile).session)
+
+        sessions.cleanup(entry)
+
+        val session = scripts.sessions.single()
+        assertEquals(listOf("prepare", "title", "clean"), session.ran)
+        assertTrue(session.closed)
+    }
+}

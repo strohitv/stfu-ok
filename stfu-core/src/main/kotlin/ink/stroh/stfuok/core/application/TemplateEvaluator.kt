@@ -51,6 +51,11 @@ class TemplateEvaluator(
         return EvaluatedVideo(details, session)
     }
 
+    /** Runs the cleanup script of [template] on [session] (ADD 1, SC13); a problem is only logged (DEC QL14). */
+    fun cleanup(template: Template, session: ScriptSession) {
+        if (template.cleanupScript.isNotBlank()) problem(template, "cleanup script", safely(session, template.cleanupScript))
+    }
+
     /** One entry per line; empty lines and lines starting with // are ignored (analysis/06 1.6). */
     private fun jarList(text: String): List<String> =
         text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("//") }
