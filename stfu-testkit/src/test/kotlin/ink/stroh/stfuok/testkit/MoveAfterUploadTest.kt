@@ -46,4 +46,14 @@ class MoveAfterUploadTest {
         assertNull(fs.stat("/done"))
         assertEquals(emptyList(), log.entries)
     }
+
+    /** analysis/05 2.5 step 2: a missing target directory is created first. */
+    @Test
+    fun aMissingTargetDirectoryIsCreated() {
+        fs.directory("/videos")
+        fs.file("/videos/clip.mp4")
+
+        assertEquals("/done/2026/clip.mp4", mover.move("/videos/clip.mp4", "/done/2026"))
+        assertEquals(true, fs.stat("/done/2026/clip.mp4") != null)
+    }
 }
