@@ -32,7 +32,8 @@ class ManualUploadService(
             val template = selector.select(file, directories, command.accountId)
             val evaluated = evaluator.evaluate(template, file)
             VideoDraft(
-                DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, evaluated.details, template.notifications, null,
+                DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, evaluated.details, template.notifications,
+                selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget,
             )
         }
         return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))

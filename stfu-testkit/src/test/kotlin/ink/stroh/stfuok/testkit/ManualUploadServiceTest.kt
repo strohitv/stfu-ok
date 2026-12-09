@@ -3,6 +3,8 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.ManualUploadService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
+import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
@@ -21,7 +23,8 @@ class ManualUploadServiceTest {
     private val fs = InMemoryFileSystem()
     private val scripts = FakeScriptPort()
     private val letsPlay = Template(TemplateId(1), TestAccounts.A.id, name = "LP", title = "Folge <<<episode>>>", preparationScript = "prepare")
-    private val shorts = Template(TemplateId(2), TestAccounts.A.id, name = "Shorts", title = "Short <<<clip>>>")
+    private val shortsSettings = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND))
+    private val shorts = Template(TemplateId(2), TestAccounts.A.id, name = "Shorts", title = "Short <<<clip>>>", notifications = shortsSettings)
     private val templates = InMemoryTemplateRepository(letsPlay, shorts)
     private val watchPaths = InMemoryWatchPathRepository()
     private val log = RecordingLogger()
@@ -73,6 +76,16 @@ class ManualUploadServiceTest {
         val prepared = service.prepare(caller, PrepareVideos(TestAccounts.A.id, listOf("/videos/gone.mp4", "/videos/a.mp4"))).orFail()
 
         assertEquals(listOf("/videos/a.mp4") to listOf("/videos/gone.mp4"), prepared.drafts.map { it.videoFile } to prepared.missing)
+    }
+
+    /** DEC Q43, Q49: a draft carries its template's notification settings and its nearest directory's move target. */
+    @Test
+    fun aDraftCarriesTheNotificationSettingsAndTheMoveTarget() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/shorts", shorts.id).copy(moveAfterUpload = true, moveTarget = "/done"))
+
+        val draft = prepare("/shorts/a.mp4").drafts.single()
+
+        assertEquals(shortsSettings to "/done", draft.notifications to draft.moveTarget)
     }
 
     private fun prepare(vararg files: String): PreparedVideos {
