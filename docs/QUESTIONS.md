@@ -185,27 +185,27 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   decided. Decision: (b)
 
 ## Open questions from C9
-- [ ] Q35 (C9, ADD 5, analysis/04 1.6) Unit of the limit. ADD 5 says the
+- [x] Q35 (C9, ADD 5, analysis/04 1.6) Unit of the limit. ADD 5 says the
   setting is "KB/s"; the old app multiplies the UI value by powers of 1000
   and passes bytes per second; analysis/04 left the port unit to A9, and
   no decision exists. Options: (a) setting and port in bytes per second, the
   UI converts (kB/s, MB/s, decimal like the old app); (b) setting in
   kilobytes per second (1 kB = 1000 B), port in bytes per second; (c) both
-  in KB/s. Recommendation: (a): one unambiguous number everywhere.
-- [ ] Q36 (C9, analysis/04 1.6) On/off and default. The old app has a
+  in KB/s. Recommendation: (a): one unambiguous number everywhere. Decision: (a)
+- [x] Q36 (C9, analysis/04 1.6) On/off and default. The old app has a
   checkbox (off by default) plus a limit (default 1,000,000 B/s), and does
   not save either (resets at start). Options: (a) like the old app, not
   saved; (b) saved like the other settings: off by default, limit
   1,000,000 B/s when switched on; (c) saved, with "no limit" as a null
   value instead of a separate switch. Minimum when on? Recommendation:
-  (c), minimum 1000 B/s (the old minimum read size).
-- [ ] Q37 (C9, analysis/04 1.4, 1.6) Scope. The old limit applies per
+  (c), minimum 1000 B/s (the old minimum read size). Decision: (a)
+- [x] Q37 (C9, analysis/04 1.4, 1.6) Scope. The old limit applies per
   upload stream, video and thumbnail, which with one slot acts globally.
   Options: (a) one global limit, given to each video and thumbnail step
   through StepRequest; (b) also a per-job override (new, not in the old
-  app). Recommendation: (a), since uploads run one at a time (DEC Q33h).
-- [ ] Q38 (C9, analysis/04 1.6) Changing the limit during an upload. The
+  app). Recommendation: (a), since uploads run one at a time (DEC Q33h). Decision: (a)
+- [x] Q38 (C9, analysis/04 1.6) Changing the limit during an upload. The
   old app applies a change at once to running streams (counters reset).
   Options: (a) same: the port gets a way to change the limit of a running
   step; (b) the new limit applies from the next step or retry.
-  Recommendation: (a), as in the old app.
+  Recommendation: (a), as in the old app. Decision: (a)
