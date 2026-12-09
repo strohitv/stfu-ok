@@ -170,7 +170,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C7 | Read: ADD section 5, analysis/04
   - [x] setting and validation, passed as a plain number through the upload port, global or per job as found in A4
 
-- [ ] **C10 Template language and script use case**
+- [x] **C10 Template language and script use case**
   Depends: C4 | Read: ADD section 1, analysis/06 | Gate: test list
   - [x] parser for <field> placeholders and <<< >>> blocks (plain core logic, script execution behind a port)
   - [x] constants, planned videos, preparation and cleanup script hooks, extra JAR list as data
