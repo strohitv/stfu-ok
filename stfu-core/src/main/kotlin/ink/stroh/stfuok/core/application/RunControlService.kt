@@ -1,15 +1,22 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.EndAction
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.EndActionPort
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 /** Run control (ADD 8, analysis/05 1.1, 3.1, 3.2, DEC Q47): start, stop, finish-then-stop, end actions. */
@@ -18,8 +25,14 @@ class RunControlService(
     private val routine: UploadRoutine,
     private val watchPaths: WatchPathRepository,
     private val events: EventBus,
+    private val queue: QueueRepository,
+    private val endActions: EndActionPort,
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
+
+    init {
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { if (it.mayEndTheRun()) checkEnd() }
+    }
 
     override fun startAutoUploader(caller: CallerContext, command: StartAutoUploader): UseCaseResult<RunStatus> {
         val directories = watchPaths.findAll()
@@ -37,13 +50,43 @@ class RunControlService(
     }
 
     override fun stop(caller: CallerContext): UseCaseResult<RunStatus> {
-        if (status.state == RunState.AUTO_UPLOADER) autoUploader.stop()
-        routine.stop()
-        change(RunStatus(RunState.STOPPED))
+        stopEverything()
         return UseCaseResult.Success(status)
     }
 
+    /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
+    private fun stopEverything() {
+        val watching = status.state == RunState.AUTO_UPLOADER
+        change(RunStatus(RunState.STOPPED))
+        if (watching) autoUploader.stop()
+        routine.stop()
+    }
+
+    /** SC18: the run ends by itself when no job waits or runs; then its end action runs (analysis/05 3.1). */
+    private fun checkEnd() {
+        if (status.state !in RUNNING || status.endAction == EndAction.NOTHING) return
+        if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, 1)).items.isNotEmpty()) return
+        val action = status.endAction
+        stopEverything()
+        endActions.perform(action)
+    }
+
+    /**
+     * Queue changes may end the run, except those of a job that has just succeeded: it is archived first and
+     * ends the run only with its completed event, after its post-upload actions (DEC Q45).
+     */
+    private fun Event.mayEndTheRun() = type == EventType.QUEUE_ENTRY_COMPLETED ||
+        (type in QUEUE_CHANGES && data["state"] != JobState.SUCCESSFUL.name)
+
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
+
+    private companion object {
+        val RUNNING = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
+        val QUEUE_CHANGES = setOf(EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED, EventType.QUEUE_ENTRY_REMOVED)
+
+        /** Jobs that wait or run (SC18); errors, cancelled and paused jobs do not hold the end. */
+        val HOLDING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED, JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+    }
 
     private fun change(new: RunStatus) {
         status = new

@@ -25,6 +25,7 @@ import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -49,7 +50,8 @@ class RunControlServiceTest {
         fs, queue, archive, templates, events, PathRules.LINUX, watchPaths, archiveService, scheduler, clock,
         changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
     )
-    private val control = RunControlService(autoUploader, routine, watchPaths, events)
+    private val endActions = FakeEndActionPort()
+    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -125,12 +127,33 @@ class RunControlServiceTest {
         assertEquals(listOf("run QUEUE_ONLY CLOSE_PROGRAM", "run STOPPED NOTHING"), seen)
     }
 
+    /** SC18, analysis/05 3.1: when no job waits or runs, the run stops and its end action runs. */
+    @Test
+    fun theEndActionRunsWhenTheLastJobIsDone() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+        assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
+    /** Lets every step of the running job succeed. */
+    private fun uploadTheRunningJob() {
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        while (uploads.running != null) uploads.finish(StepOutcome.Succeeded())
+    }
+
     /** A watched directory holding one video "v.mp4". */
     private fun directory(path: String, account: AccountId, template: TemplateId, inactive: Boolean = false): WatchPath {
         fs.directory(path)
         fs.file("$path/v.mp4")
         return watchPaths.add(WatchPath.newWithDefaults(account, path, template).copy(inactive = inactive))
     }
+
+
 
 
 
