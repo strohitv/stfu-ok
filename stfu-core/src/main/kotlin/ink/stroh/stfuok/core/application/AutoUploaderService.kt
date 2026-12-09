@@ -8,7 +8,6 @@ import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.ScanResult
-import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
@@ -33,7 +32,6 @@ import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -62,9 +60,6 @@ class AutoUploaderService(
     private var run = AutoUploaderRun(emptyList())
     private val schedules = mutableMapOf<WatchPathId, PublishSchedule>()
 
-    /** The start of a template whose suggestion was never set: the next full hour at the run start (DEC Q42g). */
-    private var nextFullHour = LocalDateTime.MIN
-
     /** The pending readiness check of each waiting file: one per file (debouncing). */
     private val waiting = mutableMapOf<String, Waiting>()
     private val subscriptions = mutableMapOf<WatchPathId, Subscription>()
@@ -82,9 +77,8 @@ class AutoUploaderService(
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
         this.run = run
-        schedules.clear()
-        nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
         watched = watchedIn(run)
+        planSchedules()
         watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
     }
@@ -305,21 +299,28 @@ class AutoUploaderService(
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
         val selected = selector.select(path, watched, directory.accountId)
-        val publishAt = publishTime(directory, selected)
+        val schedule = schedules[directory.id]
         val private = run.startOptionsOf(directory.id).uploadPrivate
         val template = if (private) selected.copy(privacy = Privacy.PRIVATE) else selected
-        videos.add(template, path, publishAt)
-        if (publishAt != null) templates.saveNextUploadSuggestion(selected.id, schedules.getValue(directory.id).suggestion())
+        videos.add(template, path, schedule?.next())
+        schedule?.let { templates.saveNextUploadSuggestion(directory.templateId, it.suggestion()) }
     }
 
-    /** The next publish time of [directory]'s calculator for this run (analysis/06 2.1, 2.6); queuing saves the suggestion (SC11 a). */
-    private fun publishTime(directory: WatchPath, template: Template): Instant? {
-        val options = run.startOptionsOf(directory.id)
-        if (!template.publishes || options.uploadPrivate) return null
-        val schedule = schedules.getOrPut(directory.id) {
-            PublishSchedule(template.publishTimes, options.startDate ?: template.nextUploadSuggestion ?: nextFullHour, options.startIndex, clock)
+    /**
+     * One calculator per directory and run, created at the start from its own template (analysis/06 2.2, 2.6):
+     * only for a publishing template without the private override; it starts at the run's start date, else the
+     * suggestion, else the next full hour (DEC Q42g). Queuing saves the advanced suggestion (SC11 a).
+     */
+    private fun planSchedules() {
+        schedules.clear()
+        val nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        for (directory in watched) {
+            val template = templates.find(directory.templateId) ?: continue
+            val options = run.startOptionsOf(directory.id)
+            if (!template.publishes || options.uploadPrivate) continue
+            val start = options.startDate ?: template.nextUploadSuggestion ?: nextFullHour
+            schedules[directory.id] = PublishSchedule(template.publishTimes, start, options.startIndex, clock)
         }
-        return schedule.next()
     }
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */

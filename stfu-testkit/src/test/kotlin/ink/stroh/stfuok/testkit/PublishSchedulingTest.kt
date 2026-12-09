@@ -158,6 +158,17 @@ class PublishSchedulingTest {
         assertEquals(LocalDateTime.parse("2026-12-07T10:00"), templates.find(publishing.id)?.nextUploadSuggestion)
     }
 
+    /** analysis/06 2.2: one calculator per path and run, created at the start; the last save of the suggestion wins. */
+    @Test
+    fun twoDirectoriesWithTheSameTemplateEachStartFromTheSuggestionOfTheRunStart() {
+        videos("/first/a.mp4", "/second/b.mp4")
+
+        service().start(AutoUploaderRun(listOf(directory(1, "/first"), directory(2, "/second"))))
+
+        assertEquals(listOf("2026-12-07T17:00:00Z", "2026-12-07T17:00:00Z"), publishTimes())
+        assertEquals(LocalDateTime.parse("2026-12-09T18:00"), templates.find(publishing.id)?.nextUploadSuggestion)
+    }
+
     private fun videos(vararg paths: String) {
         paths.forEach { fs.directory(it.substringBeforeLast('/')); fs.file(it) }
     }
