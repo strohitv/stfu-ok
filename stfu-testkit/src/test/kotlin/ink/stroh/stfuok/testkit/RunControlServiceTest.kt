@@ -412,6 +412,21 @@ class RunControlServiceTest {
         assertEquals(RunStatus(RunState.FINISHING), control.status(caller).orFail())
     }
 
+    /** DEC Q47e, spec/05: a job waiting for the quota does not run; it is interrupted and resumes in the next run. */
+    @Test
+    fun finishThenStopInterruptsAJobWaitingForTheQuota() {
+        val waiting = queued("/videos/a.mp4")
+        queued("/videos/b.mp4", TestAccounts.B.id)
+        control.startQueue(caller, StartQueue()).orFail()
+        uploads.finish(StepOutcome.QuotaExceeded)
+
+        control.finishThenStop(caller).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(JobState.INTERRUPTED, queue.find(waiting.id)?.state)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
