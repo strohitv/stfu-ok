@@ -154,7 +154,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] per-step retry (attempts and wait as constants), progress resets the counter
   - [x] quota-reached wait with an explicit time zone and random delay (injected clock)
   - [x] failure isolation between two accounts, pause, continue, cancel
-  - [ ] editing a job re-runs the affected steps
+  - [x] editing a job re-runs the affected steps
 
 - [ ] **C8 Resume logic**
   Depends: C7 | Read: spec/05 (Resuming), analysis/04 | Gate: test list

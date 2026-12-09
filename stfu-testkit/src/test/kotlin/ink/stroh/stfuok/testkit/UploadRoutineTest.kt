@@ -15,8 +15,10 @@ import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadRetry
+import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
@@ -374,6 +376,29 @@ class UploadRoutineTest {
         assertEquals(listOf("/videos/b.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
     }
 
+    /**
+     * analysis/04 1.7, DEC Q33b: edits during the run re-run the affected steps after the pipeline, also the step that
+     * ran with the old details; a step still to come runs once with the new ones.
+     */
+    @Test
+    fun editsDuringTheRunReRunTheAffectedStepsAfterThePipeline() {
+        fs.file("/videos/a.jpg")
+        fs.file("/videos/b.jpg")
+        val entry = queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg", playlistId = "PL1"))
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        edit(entry.id) { it.copy(thumbnail = "/videos/b.jpg", title = "New", playlistId = "PL2") }
+        repeat(4) { uploads.finish(StepOutcome.Succeeded()) }
+
+        assertEquals(
+            listOf("VIDEO", "THUMBNAIL", "DETAILS", "PLAYLIST PL2", "THUMBNAIL", "DETAILS New"),
+            uploads.requests.map { "${it.step} ${if (it.step == UploadStep.PLAYLIST) it.details.playlistId else ""}${if (it.step == UploadStep.DETAILS) it.details.title else ""}".trim() },
+        )
+        assertNull(queue.find(entry.id))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
@@ -382,6 +407,11 @@ class UploadRoutineTest {
 
     private fun execute(id: QueueEntryId, command: QueueCommand) {
         queueService.execute(CallerContext.LOCAL_DESKTOP, ExecuteQueueCommand(id, queue.find(id)!!.version, command)).orFail()
+    }
+
+    private fun edit(id: QueueEntryId, change: (VideoDetails) -> VideoDetails) {
+        val entry = queue.find(id)!!
+        queueService.editDetails(CallerContext.LOCAL_DESKTOP, EditDetails(id, entry.version, change(entry.details))).orFail()
     }
 
     private fun enqueue(file: String) {

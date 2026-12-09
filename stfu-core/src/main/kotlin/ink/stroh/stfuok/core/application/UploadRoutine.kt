@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -113,11 +114,14 @@ class UploadRoutine(
 
     private fun run(entry: QueueEntry, step: UploadStep) {
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
-        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step))
+        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step, entry.details))
     }
 
-    private fun succeeded(entry: QueueEntry, step: UploadStep, videoId: String?): QueueEntry =
-        queue.update(entry.copy(doneSteps = entry.doneSteps + step, videoId = videoId ?: entry.videoId))!!
+    /** A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). */
+    private fun succeeded(entry: QueueEntry, step: UploadStep, sent: VideoDetails, videoId: String?): QueueEntry {
+        val done = if (step in sent.stepsAffectedBy(entry.details)) entry.doneSteps else entry.doneSteps + step
+        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId))!!
+    }
 
     /** Runs the next step the job needs after [done], or completes the job. */
     private fun continueAfter(entry: QueueEntry, done: UploadStep) {
@@ -231,7 +235,11 @@ class UploadRoutine(
         return changed
     }
 
-    private inner class Listener(private val entryId: QueueEntryId, private val step: UploadStep) : StepListener {
+    private inner class Listener(
+        private val entryId: QueueEntryId,
+        private val step: UploadStep,
+        private val sent: VideoDetails,
+    ) : StepListener {
         override fun progress(confirmedBytes: Long) {
             attempts[entryId]?.takeIf { it.step == step }?.progress(confirmedBytes)
         }
@@ -239,7 +247,7 @@ class UploadRoutine(
         override fun finished(outcome: StepOutcome) {
             val entry = queue.find(entryId) ?: return
             when (outcome) {
-                is StepOutcome.Succeeded -> continueAfter(succeeded(entry, step, outcome.videoId), step)
+                is StepOutcome.Succeeded -> continueAfter(succeeded(entry, step, sent, outcome.videoId), step)
                 is StepOutcome.Failed -> failedAttempt(entry, step)
                 is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
                 is StepOutcome.AuthorizationFailed -> fail(entry, JobError.AUTHORIZATION_FAILED)
