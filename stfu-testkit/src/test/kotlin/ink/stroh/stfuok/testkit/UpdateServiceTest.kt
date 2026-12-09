@@ -159,4 +159,18 @@ class UpdateServiceTest {
         assertEquals(listOf("download https://example.org/v0.9.0.msi"), adapters.calls)
         assertEquals(listOf("WARNING Update 0.9.0 failed: connection lost"), log.entries.filter { it.startsWith("WARNING") })
     }
+
+
+    /** DEC Q64, Q66: a failed hand-over is reported; the app is not asked to exit. */
+    @Test
+    fun aFailedHandOverIsReportedAndTheAppContinues() {
+        offered("v0.9.0")
+        adapters.installFailing = "installer did not start"
+
+        val result = service.install(caller, InstallUpdate("0.9.0"))
+
+        assertEquals(ErrorCode.UPDATE_INSTALL_FAILED, (result as UseCaseResult.Failure).error.code)
+        assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
+        assertEquals(listOf("WARNING Update 0.9.0 failed: installer did not start"), log.entries.filter { it.startsWith("WARNING") })
+    }
 }

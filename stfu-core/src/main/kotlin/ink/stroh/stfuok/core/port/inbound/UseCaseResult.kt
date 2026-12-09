@@ -36,6 +36,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     DRAFT_NOT_FOUND(ResultCategory.NOT_FOUND, "error.draftNotFound"),
     UPDATE_DOWNLOAD_FAILED(ResultCategory.TEMPORARY_FAILURE, "error.updateDownloadFailed"),
     UPDATE_VERIFICATION_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateVerificationFailed"),
+    UPDATE_INSTALL_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateInstallFailed"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

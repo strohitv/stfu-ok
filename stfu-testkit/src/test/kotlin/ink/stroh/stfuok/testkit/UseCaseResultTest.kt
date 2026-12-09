@@ -45,6 +45,7 @@ class UseCaseResultTest {
                 "DRAFT_NOT_FOUND NOT_FOUND error.draftNotFound",
                 "UPDATE_DOWNLOAD_FAILED TEMPORARY_FAILURE error.updateDownloadFailed",
                 "UPDATE_VERIFICATION_FAILED NEEDS_ATTENTION error.updateVerificationFailed",
+                "UPDATE_INSTALL_FAILED NEEDS_ATTENTION error.updateInstallFailed",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
