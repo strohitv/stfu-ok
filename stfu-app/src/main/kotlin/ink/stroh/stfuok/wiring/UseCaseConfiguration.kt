@@ -16,6 +16,7 @@ import ink.stroh.stfuok.core.application.ScriptSessions
 import ink.stroh.stfuok.core.application.TaskbarProgressService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
+import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
@@ -28,23 +29,31 @@ import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
+import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.UpdateDownloader
+import ink.stroh.stfuok.core.port.outbound.UpdateInstaller
+import ink.stroh.stfuok.core.port.outbound.UpdateVerifier
+import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
@@ -112,6 +121,23 @@ class UseCaseConfiguration {
         watchPaths: WatchPathRepository,
         notifications: NotificationService,
     ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths, templates, notifications)
+
+    /** The Updater (ADD 10, DEC Q61-Q66) checks against the version of this build. */
+    @Bean
+    fun updatePort(
+        @Value("\${stfu.version}") installedVersion: String,
+        source: ReleaseSource,
+        settings: UpdaterSettingsRepository,
+        downloader: UpdateDownloader,
+        verifier: UpdateVerifier,
+        installer: UpdateInstaller,
+        eventBus: EventBus,
+        runControls: RunControlPort,
+        notes: InstalledReleaseNotes,
+    ): UpdatePort = PermissionEnforcement.protect(
+        UpdatePort::class.java,
+        UpdateService(installedVersion, source, settings, downloader, verifier, installer, eventBus, runControls, notes),
+    )
 
     /** The add-videos dialog (DEC Q56); keeps the drafts in memory, so they end with the app. */
     @Bean

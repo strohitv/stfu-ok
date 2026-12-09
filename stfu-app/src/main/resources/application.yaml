@@ -1,3 +1,7 @@
 spring:
   application:
     name: stfu-ok
+
+# The installed version for the Updater (ADD 10), filled in from the Maven project version at build time.
+stfu:
+  version: '@project.version@'

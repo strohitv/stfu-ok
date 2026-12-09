@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -16,7 +17,9 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.Permission
@@ -27,16 +30,20 @@ import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.StartQueue
+import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
+import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
+import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
+import ink.stroh.stfuok.testkit.FakeReleaseSource
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
@@ -48,6 +55,7 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.core.env.Environment
 import java.awt.GraphicsEnvironment
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,6 +122,15 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var manualUploads: ObjectProvider<ManualUploadPort>
 
+    @Autowired
+    lateinit var updates: ObjectProvider<UpdatePort>
+
+    @Autowired
+    lateinit var releaseSource: ReleaseSource
+
+    @Autowired
+    lateinit var environment: Environment
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -177,6 +194,25 @@ class HeadlessStartupIT {
 
         assertEquals(listOf("obs"), programs.map { it.name })
         assertEquals(listOf(RunState.QUEUE_ONLY, RunState.STOPPED), listOf(started.state, stopped.state))
+    }
+
+    /** ADD 10, DEC Q61-Q66: the Updater checks against the version of the build and hands an update over. */
+    @Test
+    fun theUpdaterInstallsANewerReleaseInTheContext() {
+        val port = assertNotNull(updates.ifAvailable, "no UpdatePort in the application context")
+        val installedVersion = environment.getProperty("stfu.version")
+        val installed = assertNotNull(installedVersion?.let(Version::parse), "the build version is no version: $installedVersion")
+        val newer = "v${installed.major + 1}.0.0"
+        (releaseSource as FakeReleaseSource).releases += FakeReleaseSource.release(newer)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val offer = assertNotNull(port.check(reader).orFail())
+        val refused = port.install(reader, InstallUpdate(offer.version))
+        val installation = port.install(caller, InstallUpdate(offer.version)).orFail()
+
+        assertEquals(newer.removePrefix("v"), offer.version)
+        assertEquals(ErrorCode.PERMISSION_DENIED, (refused as UseCaseResult.Failure).error.code)
+        assertEquals(UpdateInstallation.HANDED_OVER, installation)
     }
 
     /** analysis/02 U11-U14, DEC Q56: a video added by hand is prepared, confirmed, and uploaded once the queue starts. */
