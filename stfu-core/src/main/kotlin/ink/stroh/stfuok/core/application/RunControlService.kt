@@ -17,5 +17,11 @@ class RunControlService(private val routine: UploadRoutine) : RunControlPort {
         return UseCaseResult.Success(status)
     }
 
+    override fun stop(caller: CallerContext): UseCaseResult<RunStatus> {
+        routine.stop()
+        status = RunStatus(RunState.STOPPED)
+        return UseCaseResult.Success(status)
+    }
+
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
 }

@@ -9,6 +9,10 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun startQueue(caller: CallerContext, command: StartQueue): UseCaseResult<RunStatus>
 
+    /** Stops everything at once; running and waiting jobs become INTERRUPTED; no end action runs (analysis/05 3.1). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun stop(caller: CallerContext): UseCaseResult<RunStatus>
+
     @RequiresPermission(Permission.READ)
     fun status(caller: CallerContext): UseCaseResult<RunStatus>
 }

@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.RunControlService
 import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
@@ -37,6 +38,18 @@ class RunControlServiceTest {
 
         assertEquals(RunStatus(RunState.QUEUE_ONLY), status)
         assertEquals(listOf("/videos/a.mp4"), uploads.requests.map { it.videoFile })
+    }
+
+    /** analysis/05 1.1: stop cancels the upload; the job resumes when the run starts again (spec/05). */
+    @Test
+    fun stoppingInterruptsTheRunningJob() {
+        val entry = queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+
+        val status = control.stop(caller).orFail()
+
+        assertEquals(RunStatus(RunState.STOPPED), status)
+        assertEquals(JobState.INTERRUPTED, queue.find(entry.id)?.state)
     }
 
     private fun queued(path: String): QueueEntry {
