@@ -3,14 +3,12 @@ package ink.stroh.stfuok.adapter.persistence
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.testkit.PlaylistRepositoryContract
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 
-class JdbcPlaylistRepositoryTest : PlaylistRepositoryContract() {
-    @TempDir
-    lateinit var directory: Path
+abstract class JdbcPlaylistRepositoryContract : PlaylistRepositoryContract() {
+    /** The database the contract runs on. */
+    protected abstract val vendor: TestVendor
 
-    private val dataSource by lazy { TestDatabase.seeded(directory) }
+    private val dataSource by lazy { vendor.seeded() }
 
     @AfterEach
     fun close() = dataSource.close()

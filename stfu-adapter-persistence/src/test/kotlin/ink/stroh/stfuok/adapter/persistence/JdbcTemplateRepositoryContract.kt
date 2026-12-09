@@ -5,15 +5,13 @@ import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.testkit.TemplateRepositoryContract
 import ink.stroh.stfuok.testkit.TestAccounts
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.io.TempDir
 import org.springframework.jdbc.core.simple.JdbcClient
-import java.nio.file.Path
 
-class JdbcTemplateRepositoryTest : TemplateRepositoryContract() {
-    @TempDir
-    lateinit var directory: Path
+abstract class JdbcTemplateRepositoryContract : TemplateRepositoryContract() {
+    /** The database the contract runs on. */
+    protected abstract val vendor: TestVendor
 
-    private val dataSource by lazy { TestDatabase.migrated(directory) }
+    private val dataSource by lazy { vendor.migrated() }
 
     @AfterEach
     fun close() = dataSource.close()
