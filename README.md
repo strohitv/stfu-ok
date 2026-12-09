@@ -448,6 +448,27 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s.
 - The production context has no `UploadPort` yet (YouTube adapter, E4).
 
+## Notifications
+
+- Four events (ADD 7): VIDEO_FOUND, UPLOAD_STARTED, UPLOAD_FINISHED,
+  UPLOAD_FAILED. A template's `NotificationSettings` (desktop events, mail
+  events, mail receiver; old defaults: desktop finished and failed) are
+  copied to a video when it is queued (DEC Q49); a video moved back with
+  its template gets the template's current settings.
+- `NotificationService` decides per event by the video's settings and
+  calls `DesktopNotificationPort` and `MailNotificationPort` with a
+  `VideoNotification` (event, account, file, details, error only for
+  failures); the adapters render the German texts (mail: escaped HTML,
+  SC15). No mail without a receiver. A failing or throwing adapter is
+  logged (event and file, never the receiver) and never affects uploads.
+- Triggers (SC15, one rule for desktop and mail): "found" for every video
+  queued by the AutoUploader or by hand (also moved back); "started" once
+  per job (`QueueEntry.uploadStarted`); "finished" after the post-upload
+  actions with the final path; "failed" when the job becomes ERROR, with
+  its reason. "finished" and "failed" go out before the event that may
+  end the run and close the program. Real adapters come with E7/E8; the
+  test context uses fakes.
+
 ## Run control
 
 - `RunControlPort` (start, stop, finish-then-stop, cancel end action:
