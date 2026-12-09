@@ -74,6 +74,17 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
     }
 
+    /** analysis/04 1.2: a missing thumbnail file counts as success, as in the old app. */
+    @Test
+    fun aMissingThumbnailFileSkipsTheThumbnailStep() {
+        queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/gone.jpg"))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))

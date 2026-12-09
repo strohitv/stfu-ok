@@ -56,7 +56,7 @@ class UploadRoutine(
 
     /** A step without anything to do counts as done (analysis/04 1.2); the playlist service is disabled in version 1 (ADD 5). */
     private fun needed(entry: QueueEntry, step: UploadStep) = when (step) {
-        UploadStep.THUMBNAIL -> entry.details.thumbnail != null
+        UploadStep.THUMBNAIL -> entry.details.thumbnail?.let { fs.stat(it) } != null
         UploadStep.PLAYLIST_SERVICE -> false
         else -> true
     }
