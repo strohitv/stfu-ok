@@ -145,4 +145,18 @@ class UpdateServiceTest {
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
         assertEquals(listOf("WARNING Update 0.9.0 failed: signature mismatch"), log.entries.filter { it.startsWith("WARNING") })
     }
+
+
+    /** analysis/07 2.3, DEC Q66: a failed download installs nothing and is reported. */
+    @Test
+    fun aFailedDownloadInstallsNothing() {
+        offered("v0.9.0")
+        adapters.downloadFailing = "connection lost"
+
+        val result = service.install(caller, InstallUpdate("0.9.0"))
+
+        assertEquals(ErrorCode.UPDATE_DOWNLOAD_FAILED, (result as UseCaseResult.Failure).error.code)
+        assertEquals(listOf("download https://example.org/v0.9.0.msi"), adapters.calls)
+        assertEquals(listOf("WARNING Update 0.9.0 failed: connection lost"), log.entries.filter { it.startsWith("WARNING") })
+    }
 }

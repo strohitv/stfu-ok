@@ -53,7 +53,10 @@ class UpdateService(
     override fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation> {
         val (version, release) = offered!!
         val target = release.target as ReleaseTarget.Installable
-        val file = (downloader.download(target.download) as DownloadResult.Downloaded).file
+        val file = when (val download = downloader.download(target.download)) {
+            is DownloadResult.Downloaded -> download.file
+            is DownloadResult.Failed -> return updateFailed(version, download.reason, ErrorCode.UPDATE_DOWNLOAD_FAILED)
+        }
         val verification = verifier.verify(file, target.checksum, target.signature)
         if (verification is UpdateStepResult.Failed) {
             downloader.discard(file)

@@ -43,6 +43,7 @@ class UseCaseResultTest {
                 "ACCOUNT_AUTHORIZATION_REQUIRED AUTHORIZATION_REQUIRED error.accountAuthorizationRequired",
                 "PLAYLISTS_NOT_LOADED TEMPORARY_FAILURE error.playlistsNotLoaded",
                 "DRAFT_NOT_FOUND NOT_FOUND error.draftNotFound",
+                "UPDATE_DOWNLOAD_FAILED TEMPORARY_FAILURE error.updateDownloadFailed",
                 "UPDATE_VERIFICATION_FAILED NEEDS_ATTENTION error.updateVerificationFailed",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
