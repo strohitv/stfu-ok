@@ -160,7 +160,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C7 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
   - [x] resume handle persisted through a port, confirmed bytes, file fingerprint
   - [x] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
-  - [ ] never resume the same upload twice
+  - [x] never resume the same upload twice
 
 - [ ] **C9 Bandwidth limit**
   Depends: C7 | Read: ADD section 5, analysis/04

@@ -573,6 +573,22 @@ class UploadRoutineTest {
         assertEquals(listOf<String?>(null, null), uploads.requests.map { it.resumeHandle })
     }
 
+    /** DEC Q34h: a quick pause and continue stops the running session before it is resumed, never two at once. */
+    @Test
+    fun aSessionIsStoppedBeforeTheSameJobResumesIt() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+        val first = uploads.running
+
+        execute(a.id, QueueCommand.PAUSE)
+        execute(a.id, QueueCommand.CONTINUE)
+
+        assertEquals(listOf(first), uploads.cancelled)
+        assertEquals(uploads.requests.last(), uploads.running)
+        assertEquals(2, uploads.requests.size)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
