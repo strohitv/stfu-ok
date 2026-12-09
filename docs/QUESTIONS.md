@@ -398,3 +398,56 @@ TemplateVideoCreator.cs, MainForm.cs:1172-1197.
   Options: (a) EditDetails also carries the notification settings (one
   version check for both, like W5 "Übernehmen"); (b) a separate command.
   Recommendation: (a). Decision: (a)
+
+## Open questions from C18
+Settled already: GitHub Releases, SHA-256 plus a detached signature with a
+built-in public key, Windows installer / macOS app bundle / Linux "notify
+and link" (Q10); check at every start, no Updater settings, the
+release-notes setting exactly as in the old app (SC14 (a), which replaces
+the plan's "interval"); release notes as HTML per language (Q19).
+- [ ] Q61 (C18, analysis/07 2.2) Versions. Old: integer parts, missing
+  parts count as 0, a non-numeric part throws (so no update).
+  Options: (a) numeric parts "1.2.3" with an optional leading "v";
+  releases whose tag is not of that form (also pre-releases and drafts)
+  are ignored and logged; (b) full Semantic Versioning with pre-releases
+  offered only to users who opt in (a new setting). Recommendation: (a).
+- [ ] Q62 (C18, ADD 10) An upload is running when the user accepts the
+  update (the check runs at start, but the queue or AutoUploader may
+  already run, for example started by a startup argument). Options:
+  (a) ask "Jetzt installieren" (stops the run; interrupted uploads resume
+  after the restart) or "Nach den Uploads installieren" (installs when the
+  run ends, like an end action) or cancel; (b) always wait until the run
+  ends; (c) refuse while uploads run, ask again at the next start.
+  Recommendation: (a).
+- [ ] Q63 (C18, ADD 10) Headless run modes (no UI to ask). Options:
+  (a) check and log "update {v} available" only, never download or
+  install; (b) no check at all; (c) install unattended (a new behavior).
+  Recommendation: (a).
+- [ ] Q64 (C18, ADD 10, Q10) Split between core and adapters. Proposal:
+  outbound ports with plain types: ReleaseSource.latest() -> release
+  (version, release notes text per language if published, download and
+  checksum and signature locations for this platform, or "notify only"
+  with a web link on Linux); UpdateDownloader.download(location) -> local
+  file; UpdateVerifier.verify(file, checksum location, signature location)
+  -> ok/failed (SHA-256 and the signature check live in the adapter, which
+  holds the public key); UpdateInstaller.install(file) -> "started, the
+  app must exit" or failed (the per-OS installer or helper does backup and
+  rollback, verified in the packaging step). The core decides: compare,
+  ask, never install unverified (a failed check deletes the download),
+  hand over, then ask the app to exit through an event. Options:
+  (a) as proposed; (b) changes (please describe). Recommendation: (a).
+- [ ] Q65 (C18, analysis/07 2.5) How the app knows it was just updated.
+  Old: the helper starts the app with "showReleaseNotes". With OS
+  installers there is no helper to pass an argument. Options: (a) store
+  the version of the last start; a start with a newer version shows the
+  notes once (besides the old setting, which still shows them at every
+  start while on); (b) keep the start argument and let each installer
+  pass it (not possible for MSI or a dragged macOS bundle).
+  Recommendation: (a).
+- [ ] Q66 (C18, analysis/07 2.2) Errors. Old: every check error ends as
+  "no update" without a message; a failed download still installs
+  nothing and says "Fehler beim Download!". Options: (a) a failed check
+  is logged only (the app starts normally); a failed download, a failed
+  verification or a failed hand-over shows an error (stable error codes)
+  and the app continues; nothing is retried until the next start;
+  (b) (a) plus a "try again" in the dialog. Recommendation: (a).
