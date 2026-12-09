@@ -19,6 +19,6 @@ class NotificationService(
         val notification = VideoNotification(event, entry.accountId, entry.videoFile, entry.details)
         val settings = entry.notifications
         if (event in settings.desktop) desktop.show(notification)
-        if (event in settings.mail && settings.mailReceiver.isNotBlank()) mail.send(notification, settings.mailReceiver.trim())
+        if (event in settings.mail && settings.mailReceiver.isNotBlank()) mail.send(notification, settings.mailReceiver)
     }
 }
