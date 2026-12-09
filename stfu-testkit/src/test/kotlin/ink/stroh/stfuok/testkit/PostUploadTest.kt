@@ -14,6 +14,7 @@ import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,6 +78,23 @@ class PostUploadTest {
 
         assertEquals(listOf(listOf("clean")), scripts.sessions.map { it.ran })
         assertEquals(true, scripts.sessions.single().closed)
+    }
+
+    /** analysis/05 2.5: the cleanup script runs first and still finds the video where it was; then it is moved. */
+    @Test
+    fun theCleanupScriptRunsBeforeTheMove() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val seen = mutableListOf<Boolean>()
+        scripts.onRun = { if (it == "clean") seen += fs.stat("/videos/a.mp4") != null }
+        val watched = InMemoryWatchPathRepository()
+        watched.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", template.id).copy(moveAfterUpload = true, moveTarget = "/done"))
+        VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched).add(template, "/videos/a.mp4")
+
+        upload()
+
+        assertEquals(listOf(true), seen)
+        assertEquals(listOf("/done/a.mp4"), archived())
     }
 
     /** Starts the routine and lets every step of the one job succeed. */
