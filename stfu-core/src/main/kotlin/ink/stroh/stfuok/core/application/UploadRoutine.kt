@@ -15,6 +15,7 @@ import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -86,6 +87,7 @@ class UploadRoutine(
     override fun bandwidthLimit(caller: CallerContext): UseCaseResult<BandwidthLimit> = UseCaseResult.Success(limit)
 
     override fun setBandwidthLimit(caller: CallerContext, limit: BandwidthLimit): UseCaseResult<BandwidthLimit> {
+        if (limit.bytesPerSecond <= 0) return failure(ErrorCode.INVALID_BANDWIDTH_LIMIT, limit.bytesPerSecond)
         this.limit = limit
         return UseCaseResult.Success(limit)
     }

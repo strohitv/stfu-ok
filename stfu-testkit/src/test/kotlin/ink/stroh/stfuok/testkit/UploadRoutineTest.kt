@@ -22,10 +22,13 @@ import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
@@ -638,6 +641,20 @@ class UploadRoutineTest {
         assertEquals(BandwidthLimit(enabled = false, bytesPerSecond = 1_000_000), initial)
         assertEquals(BandwidthLimit(enabled = false, bytesPerSecond = 250_000), routine.bandwidthLimit(caller).orFail())
         assertNull(uploads.requests.single().bandwidthLimit)
+    }
+
+    /** A limit of zero or less would stop every upload; it is refused and the old limit stays. */
+    @Test
+    fun aLimitOfZeroOrLessIsRefused() {
+        val caller = CallerContext.LOCAL_DESKTOP
+
+        val results = listOf(0L, -1L).map { routine.setBandwidthLimit(caller, BandwidthLimit(enabled = true, bytesPerSecond = it)) }
+
+        assertEquals(
+            listOf(0L, -1L).map { UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_BANDWIDTH_LIMIT, listOf(it.toString()))) },
+            results,
+        )
+        assertEquals(BandwidthLimit(), routine.bandwidthLimit(caller).orFail())
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
