@@ -7,6 +7,7 @@ import java.util.ResourceBundle
 /** Why the database could not be opened at startup (spec/11 "clear error messages", DEC Q76); [key] is its text. */
 enum class DatabaseProblem(val key: String) {
     UNKNOWN_VENDOR("database.unknownVendor"),
+    INVALID_PORT("database.invalidPort"),
 }
 
 /** Ends the start: the database is not usable. The message is the German text of [problem], never with a password. */

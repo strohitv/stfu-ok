@@ -52,4 +52,14 @@ class DatabaseSettingsTest {
 
         assertEquals(DatabaseProblem.UNKNOWN_VENDOR to listOf("mysql"), failure.problem to failure.arguments)
     }
+
+    @Test
+    fun aPortThatIsNoNumberFromOneTo65535StopsTheStartWithAClearProblem() {
+        val problems = listOf("abc", "0", "65536").map { port ->
+            assertFailsWith<DatabaseStartException> { settings("stfu.database.postgresql.port" to port) }
+                .let { it.problem to it.arguments }
+        }
+
+        assertEquals(listOf("abc", "0", "65536").map { DatabaseProblem.INVALID_PORT to listOf(it) }, problems)
+    }
 }

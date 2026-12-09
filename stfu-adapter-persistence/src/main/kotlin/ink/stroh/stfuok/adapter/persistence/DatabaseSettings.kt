@@ -20,7 +20,7 @@ data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, va
                 value("file")?.let(Path::of) ?: defaultSqliteFile,
                 PostgresSettings(
                     host = value("postgresql.host") ?: "localhost",
-                    port = value("postgresql.port")?.toInt() ?: 5432,
+                    port = value("postgresql.port")?.let(::port) ?: 5432,
                     name = value("postgresql.name") ?: "stfu_ok",
                     user = value("postgresql.user") ?: "stfu_ok",
                     passwordFile = value("postgresql.password-file")?.let(Path::of),
@@ -30,5 +30,8 @@ data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, va
 
         private fun vendor(name: String) = DatabaseVendor.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: throw DatabaseStartException(DatabaseProblem.UNKNOWN_VENDOR, listOf(name))
+
+        private fun port(text: String) = text.toIntOrNull()?.takeIf { it in 1..65535 }
+            ?: throw DatabaseStartException(DatabaseProblem.INVALID_PORT, listOf(text))
     }
 }
