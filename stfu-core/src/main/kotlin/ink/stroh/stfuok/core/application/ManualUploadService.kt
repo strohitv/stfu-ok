@@ -59,16 +59,8 @@ class ManualUploadService(
     override fun prepare(caller: CallerContext, command: PrepareVideos): UseCaseResult<PreparedVideos> {
         val directories = watchPaths.findByAccount(command.accountId)
         val drafts = inPreparedOrder(command.files, directories).map { file ->
-            val template = selector.select(file, directories, command.accountId)
-            val evaluated = evaluator.evaluate(template, file)
-            val publishAt = if (template.publishes) schedules.getOrPut(template.id) { scheduleOf(template) }.next() else null
             val moveTarget = selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget
-            val id = DraftId(++lastDraftId)
-            prepared[id] = Prepared(template, file, moveTarget, evaluated.session, publishAt != null)
-            VideoDraft(
-                id, file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID },
-                evaluated.details.copy(publishAt = publishAt), template.notifications, moveTarget, duplicate(file),
-            )
+            draft(DraftId(++lastDraftId), selector.select(file, directories, command.accountId), file, moveTarget)
         }
         return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))
     }
@@ -108,7 +100,26 @@ class ManualUploadService(
         }
     }
 
-    override fun applyTemplate(caller: CallerContext, command: ApplyTemplate): UseCaseResult<List<VideoDraft>> = TODO()
+    override fun applyTemplate(caller: CallerContext, command: ApplyTemplate): UseCaseResult<List<VideoDraft>> {
+        val template = templates.find(command.templateId)!!
+        val drafts = command.draftIds.map { id ->
+            val old = prepared.getValue(id)
+            old.session.close()
+            draft(id, template, old.videoFile, old.moveTarget)
+        }
+        return UseCaseResult.Success(drafts)
+    }
+
+    /** Evaluates [template] for [file], gives it the template's next slot and keeps its session (DEC Q56, Q58). */
+    private fun draft(id: DraftId, template: Template, file: String, moveTarget: String?): VideoDraft {
+        val evaluated = evaluator.evaluate(template, file)
+        val publishAt = if (template.publishes) schedules.getOrPut(template.id) { scheduleOf(template) }.next() else null
+        prepared[id] = Prepared(template, file, moveTarget, evaluated.session, publishAt != null)
+        return VideoDraft(
+            id, file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID },
+            evaluated.details.copy(publishAt = publishAt), template.notifications, moveTarget, duplicate(file),
+        )
+    }
 
     override fun confirm(caller: CallerContext, drafts: List<ConfirmDraft>): UseCaseResult<List<QueueEntryView>> {
         drafts.firstOrNull { it.draftId !in prepared }?.let { return failure(ErrorCode.DRAFT_NOT_FOUND, it.draftId.value) }

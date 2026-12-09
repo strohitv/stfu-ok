@@ -18,6 +18,7 @@ import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
@@ -254,6 +255,23 @@ class ManualUploadServiceTest {
         watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/shorts", shorts.id))
 
         assertEquals(null, prepare("/shorts/a.mp4").drafts.single().details.publishAt)
+    }
+
+    /** analysis/02 W4 "T", DEC Q58: another template re-evaluates the draft, gives it the next slot and closes the old session. */
+    @Test
+    fun applyingATemplateReEvaluatesTheDraft() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/shorts", shorts.id))
+        val draft = prepare("/shorts/a.mp4").drafts.single()
+
+        val changed = service.applyTemplate(caller, ApplyTemplate(listOf(draft.id), letsPlay.id)).orFail().single()
+        service.confirm(caller, listOf(ConfirmDraft(changed.id, changed.details, changed.notifications))).orFail()
+
+        assertEquals(
+            listOf("1", "Folge episode!", "2026-01-05T18:00:00Z", letsPlay.notifications.toString()),
+            listOf(changed.templateId?.value.toString(), changed.details.title, changed.details.publishAt.toString(), changed.notifications.toString()),
+        )
+        assertEquals(listOf(true, false), scripts.sessions.map { it.closed })
+        assertEquals(letsPlay.id, queue.query(QueueFilter(), PageRequest(0, 10)).items.single().templateId)
     }
 
     private fun prepare(vararg files: String): PreparedVideos {
