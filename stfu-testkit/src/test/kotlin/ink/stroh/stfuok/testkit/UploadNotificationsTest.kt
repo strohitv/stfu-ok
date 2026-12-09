@@ -40,6 +40,18 @@ class UploadNotificationsTest {
         assertEquals(listOf("UPLOAD_STARTED /videos/a.mp4"), shown())
     }
 
+    /** SC15: once per job; the old mail went out again on every restart of the job. */
+    @Test
+    fun aResumedJobDoesNotNotifyAgainThatItStarted() {
+        queued("/videos/a.mp4")
+        routine.start()
+
+        routine.stop()
+        routine.start()
+
+        assertEquals(listOf("UPLOAD_STARTED /videos/a.mp4"), shown())
+    }
+
     private fun shown() = desktop.shown.map { "${it.event} ${it.videoFile}" }
 
     private fun queued(path: String): QueueEntry {

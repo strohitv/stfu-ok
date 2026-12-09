@@ -158,8 +158,8 @@ class UploadRoutine(
         val entry = candidates().firstOrNull() ?: return
         if (fs.stat(entry.videoFile) == null) return fail(entry, JobError.VIDEO_FILE_MISSING)
         current = entry.id
-        val running = changeState(entry, JobState.RUNNING)
-        notifications.notify(NotificationEvent.UPLOAD_STARTED, running)
+        val running = changeState(entry.copy(uploadStarted = true), JobState.RUNNING)
+        if (!entry.uploadStarted) notifications.notify(NotificationEvent.UPLOAD_STARTED, running)
         val step = stepAfter(running, null)
         if (step == null) complete(running) else run(running, step)
     }
