@@ -1,28 +1,26 @@
 package ink.stroh.stfuok
 
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
-import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
-import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
-import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
-import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
-import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import ink.stroh.stfuok.testkit.FakeDesktopNotificationPort
 import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
 import ink.stroh.stfuok.testkit.FakeEndActionPort
@@ -32,16 +30,10 @@ import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
 import ink.stroh.stfuok.testkit.FakeScriptPort
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
-import ink.stroh.stfuok.testkit.FakeTransactions
 import ink.stroh.stfuok.testkit.FakeUpdateAdapters
 import ink.stroh.stfuok.testkit.FakeUploadPort
-import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
-import ink.stroh.stfuok.testkit.InMemoryPlaylistRepository
-import ink.stroh.stfuok.testkit.InMemoryQueueRepository
-import ink.stroh.stfuok.testkit.InMemoryTemplateRepository
 import ink.stroh.stfuok.testkit.InMemoryUpdaterSettingsRepository
-import ink.stroh.stfuok.testkit.InMemoryWatchPathRepository
 import ink.stroh.stfuok.testkit.ManualScheduler
 import ink.stroh.stfuok.testkit.MutableClock
 import ink.stroh.stfuok.testkit.TestAccounts
@@ -52,14 +44,8 @@ import org.springframework.context.annotation.Bean
 @TestConfiguration(proxyBeanMethods = false)
 class FakeOutboundAdapters {
 
-    @Bean
-    fun watchPathRepository(): WatchPathRepository = InMemoryWatchPathRepository()
 
-    @Bean
-    fun queueRepository(): QueueRepository = InMemoryQueueRepository()
 
-    @Bean
-    fun archiveRepository(): ArchiveRepository = InMemoryArchiveRepository()
 
     @Bean
     fun fileSystem(): FileSystemPort = InMemoryFileSystem()
@@ -96,9 +82,6 @@ class FakeOutboundAdapters {
     @Bean
     fun playlistSourcePort(): PlaylistSourcePort = FakePlaylistSource()
 
-    /** Playlists are cached in memory until the database adapters come (DEC Q50). */
-    @Bean
-    fun playlistRepository(): PlaylistRepository = InMemoryPlaylistRepository()
 
     /** The headless modes get a no-op adapter later (spec/08); tests record the calls. */
     @Bean
@@ -118,14 +101,25 @@ class FakeOutboundAdapters {
     @Bean
     fun updaterSettingsRepository(): UpdaterSettingsRepository = InMemoryUpdaterSettingsRepository()
 
-    @Bean
-    fun transactionPort(): TransactionPort = FakeTransactions()
 
+
+    /** The repositories are the real SQLite ones on a fresh file (config/application.yaml); this seeds what the tests use. */
     @Bean
-    fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
+    fun seededData(accounts: AccountRepository, templates: TemplateRepository): SeededData {
+        listOf(TestAccounts.A, TestAccounts.B, Account(FOLLOWED_ACCOUNT)).forEach(accounts::save)
+        listOf(TEMPLATE_OF_A, Template(TemplateId(2), TestAccounts.B.id), Template(TemplateId(3), FOLLOWED_ACCOUNT)).forEach {
+            check(templates.add(it).id == it.id) { "template ${it.id} got another id" }
+        }
+        return SeededData
+    }
+
+    object SeededData
 
     companion object {
         /** The one template the fake template repository holds. */
         val TEMPLATE_OF_A = Template(TemplateId(1), TestAccounts.A.id)
+
+        /** The account the event-following test of HeadlessStartupIT adds a directory for. */
+        val FOLLOWED_ACCOUNT = AccountId("account-followed")
     }
 }

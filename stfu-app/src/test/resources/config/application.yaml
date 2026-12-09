@@ -1,0 +1,4 @@
+# Test only: every application context gets a fresh SQLite file under target/, never the user's data directory.
+stfu:
+  database:
+    file: target/it-db/${random.uuid}/stfu.db
