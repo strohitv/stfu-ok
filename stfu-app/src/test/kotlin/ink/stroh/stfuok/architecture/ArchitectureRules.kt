@@ -142,6 +142,12 @@ object ArchitectureRules {
             )
             .`as`("console or terminal types")
 
+    /** Database technology (JDBC, Flyway, drivers) appears only in the persistence adapter (spec/11, DEC Q67). */
+    fun persistenceTechnologyOnlyInThePersistenceAdapter(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root..")
+            .and().resideOutsideOfPackage("$root.adapter.persistence..")
+            .should().dependOnClassesThat(persistence.`as`("database technology"))
+
     /** Package of the types of Google's YouTube client library. */
     const val YOUTUBE_LIBRARY = "com.google.api.services.youtube.."
 

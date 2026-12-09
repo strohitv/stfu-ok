@@ -66,6 +66,13 @@ class ArchitectureRulesTest {
     }
 
     @Test
+    fun persistenceRuleReportsDatabaseTechnologyOutsideThePersistenceAdapter() {
+        val rule = ArchitectureRules.persistenceTechnologyOnlyInThePersistenceAdapter(root)
+        assertReported(rule, "ui.JdbcController", "core.domain.CoreUsingJdbc")
+        assertNotReported(rule, "adapter.persistence.FixtureJdbcAdapter")
+    }
+
+    @Test
     fun youTubeRuleReportsLibraryTypesOutsideTheYouTubeAdapter() {
         val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, "ink.stroh.stfuok.architecture.fakelib.youtube..")
         assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
