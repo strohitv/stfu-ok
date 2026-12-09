@@ -212,6 +212,24 @@ class TaskbarProgressServiceTest {
         assertEquals(listOf("progress 0.0", "progress 0.25", "progress 0.75"), values())
     }
 
+    /** DEC Q55: state changes and clearing are not throttled, and a held-back value never follows a clear. */
+    @Test
+    fun statesAndClearingGoOutAtOnce() {
+        running()
+        val entry = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        scheduler.advance(Duration.ofSeconds(1))
+        progress(entry, 100)
+        progress(entry, 200)
+        changed(queue.find(entry.id)!!.copy(state = JobState.QUOTA_REACHED))
+        val paused = taskbar.state
+        changed(queue.find(entry.id)!!.copy(state = JobState.CANCELED))
+
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(TaskbarState.PAUSED, paused)
+        assertEquals("clear", taskbar.calls.last())
+    }
+
     /** The value once the throttle interval is over (DEC Q55). */
     private fun settledProgress(): Double? {
         scheduler.advance(Duration.ofMillis(250))
