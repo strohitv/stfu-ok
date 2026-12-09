@@ -248,6 +248,7 @@ class QueueServiceTest {
         assertEquals(denied, port.enqueue(reader, Enqueue("/videos/other.mp4", templateOfA.id)))
         assertEquals(denied, port.execute(reader, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)))
         assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
+        assertEquals(denied, port.editDetails(reader, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))))
     }
 
     /** analysis/04 1.7, DEC Q33b: a changed title re-runs the finished details step, nothing else. */
