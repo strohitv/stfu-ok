@@ -6,12 +6,17 @@ import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.ResumeData
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchiveEntryView
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -231,14 +236,32 @@ class ArchiveServiceTest {
         )
     }
 
-    /** A manual entry has no template; queued again it gets none, so the empty default template applies (DEC Q24c, QL13). */
+    /** DEC Q40 (overrides Q24c): a manual entry whose path matches no directory gets the empty default template. */
     @Test
-    fun aFileAddedByHandIsQueuedWithoutTemplateWhenMovedBack() {
+    fun aFileAddedByHandOutsideEveryDirectoryGetsTheEmptyTemplateWhenMovedBack() {
         val manual = service.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
 
         val requeued = service.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
 
-        assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1), queue.find(requeued.id))
+        val empty = VideoDetails(
+            category = "20", language = "de", license = License.YOUTUBE, privacy = Privacy.PRIVATE,
+            embeddable = true, publicStats = false, thumbnail = "",
+        )
+        assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1, details = empty), queue.find(requeued.id))
+    }
+
+    /** DEC Q40: a manual entry moved back gets the template of its path and the details it gives. */
+    @Test
+    fun aFileAddedByHandGetsTheTemplateOfItsPathWhenMovedBack() {
+        val gaming = Template(TemplateId(3), TestAccounts.A.id, name = "Gaming", title = "Folge")
+        val watchPaths = InMemoryWatchPathRepository().apply { add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", gaming.id)) }
+        val videos = testVideoQueuing(queue, events, InMemoryTemplateRepository(gaming), watchPaths = watchPaths)
+        val withTemplates = ArchiveService(queue, archive, events, clock, videos)
+        val manual = withTemplates.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
+
+        val requeued = withTemplates.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
+
+        assertEquals(gaming.id to "Folge", queue.find(requeued.id)!!.let { it.templateId to it.details.title })
     }
 
     @Test
