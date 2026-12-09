@@ -264,6 +264,33 @@ class ArchiveServiceTest {
         assertEquals(gaming.id to "Folge", queue.find(requeued.id)!!.let { it.templateId to it.details.title })
     }
 
+    /** DEC Q40: a video uploaded with a template comes back without its template applied again: no script runs. */
+    @Test
+    fun aTemplatedEntryMovedBackRunsNoScripts() {
+        val scripts = FakeScriptPort()
+        val templated = Template(TemplateId(2), TestAccounts.B.id, title = "<<<count()>>>")
+        val withScripts = ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events, InMemoryTemplateRepository(templated), scripts))
+        val archived = withScripts.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+
+        val requeued = withScripts.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(TemplateId(2) to VideoDetails(), queue.find(requeued.id)!!.let { it.templateId to it.details })
+        assertEquals(emptyList(), scripts.sessions)
+    }
+
+    /** DEC Q40: only the directories of the entry's own account select its template (account-scoped data). */
+    @Test
+    fun aDirectoryOfAnotherAccountDoesNotSelectTheTemplate() {
+        val series = Template(TemplateId(4), TestAccounts.B.id, title = "Serie")
+        val watchPaths = InMemoryWatchPathRepository().apply { add(WatchPath.newWithDefaults(TestAccounts.B.id, "/videos", series.id)) }
+        val withTemplates = ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events, InMemoryTemplateRepository(series), watchPaths = watchPaths))
+        val manual = withTemplates.add(caller, AddToArchive(TestAccounts.A.id, listOf("/videos/1.mp4"))).orFail().single()
+
+        val requeued = withTemplates.moveBack(caller, MoveBackToQueue(manual.id)).orFail()
+
+        assertEquals(Triple(TestAccounts.A.id, null, ""), queue.find(requeued.id)!!.let { Triple(it.accountId, it.templateId, it.details.title) })
+    }
+
     @Test
     fun aReaderMayListTheArchiveButNotChangeIt() {
         val port = PermissionEnforcement.protect(ArchivePort::class.java, service)
