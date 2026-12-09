@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.DraftId
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
@@ -26,7 +27,7 @@ class ManualUploadService(
             val template = selector.select(file, directories, command.accountId)
             val evaluated = evaluator.evaluate(template, file)
             VideoDraft(
-                DraftId(++lastDraftId), file, template.accountId, template.id, evaluated.details, template.notifications, null,
+                DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, evaluated.details, template.notifications, null,
             )
         }
         return UseCaseResult.Success(PreparedVideos(drafts))

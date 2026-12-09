@@ -39,6 +39,14 @@ class ManualUploadServiceTest {
         assertEquals(listOf("/videos/shorts/a.mp4 2 Short clip!"), drafts.map { "${it.videoFile} ${it.templateId?.value} ${it.details.title}" })
     }
 
+    /** DEC Q57, QL13: a file without a nearest directory gets the empty default template of the given account. */
+    @Test
+    fun aFileWithoutADirectoryGetsTheEmptyDefaultTemplate() {
+        val draft = prepare("/elsewhere/a.mp4").drafts.single()
+
+        assertEquals(TestAccounts.A.id to null, draft.accountId to draft.templateId)
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()
