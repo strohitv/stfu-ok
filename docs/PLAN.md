@@ -172,7 +172,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C10 Template language and script use case**
   Depends: C4 | Read: ADD section 1, analysis/06 | Gate: test list
-  - [ ] parser for <field> placeholders and <<< >>> blocks (plain core logic, script execution behind a port)
+  - [x] parser for <field> placeholders and <<< >>> blocks (plain core logic, script execution behind a port)
   - [ ] constants, planned videos, preparation and cleanup script hooks, extra JAR list as data
   - [ ] errors and timeouts give an empty result plus a log entry that explains the problem, never stopping the watcher
   - [ ] scripts receive only the defined information and never credentials

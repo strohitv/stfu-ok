@@ -1,0 +1,35 @@
+package ink.stroh.stfuok.core.application
+
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.ScriptConstants
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateText
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.core.port.outbound.ScriptPort
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
+
+/** Turns a template into the details of one video (ADD 1, analysis/06 1.1, DEC Q33c). */
+class TemplateEvaluator(
+    private val scripts: ScriptPort,
+    private val rules: PathRules,
+    private val log: System.Logger = System.getLogger(TemplateEvaluator::class.java.name),
+) {
+    fun evaluate(template: Template, videoFile: String): EvaluatedVideo {
+        val constants = ScriptConstants.of(videoFile, template.name, rules)
+        val session = scripts.open(ScriptContext(constants, emptyList()))
+        if (template.preparationScript.isNotBlank()) session.run(template.preparationScript)
+        fun text(field: String) = TemplateText.evaluate(field, { "" }) { code -> (session.run(code) as? ScriptOutcome.Value)?.text ?: "" }
+        val details = VideoDetails(
+            title = text(template.title),
+            description = text(template.description),
+            thumbnail = text(template.thumbnailPath),
+            tags = listOf(text(template.tags)),
+        )
+        return EvaluatedVideo(details, session)
+    }
+}
+
+/** The details of a video and the script session that the cleanup script continues (DEC Q39e). */
+class EvaluatedVideo(val details: VideoDetails, val session: ScriptSession)
