@@ -42,6 +42,8 @@ data class Template(
     val cleanupScript: String = "",
     /** Extra JARs for scripts, one per line (DEC QL2, parsed in C10). */
     val extraJars: String = "",
+    /** Desktop and mail notifications for its videos (ADD 7, DEC Q49). */
+    val notifications: NotificationSettings = NotificationSettings(),
 ) {
     /** analysis/06 1.4: the first entry named like the file, with or without extension, case-insensitive. */
     fun plannedVideoFor(fileName: String, fileNameWithExtension: String): PlannedVideo? =
