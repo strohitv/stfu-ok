@@ -77,6 +77,7 @@ class UpdateService(
             downloader.discard(file)
             return updateFailed(version, verification.reason, ErrorCode.UPDATE_VERIFICATION_FAILED)
         }
+        if (uploadsRun()) runs.stop(CallerContext.LOCAL_DESKTOP)
         val installation = guarded(UpdateStepResult::Failed) { installer.install(file) }
         if (installation is UpdateStepResult.Failed) return updateFailed(version, installation.reason, ErrorCode.UPDATE_INSTALL_FAILED)
         events.publish(EventType.UPDATE_HANDED_OVER, "update", null, mapOf("version" to version.toString()))

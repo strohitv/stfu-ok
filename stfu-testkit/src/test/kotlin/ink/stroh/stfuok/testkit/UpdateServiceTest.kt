@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
@@ -17,6 +18,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The Updater (ADD 10, analysis/07 2, DEC Q61-Q66, SC14). */
+
+
 
 
 
@@ -249,5 +252,19 @@ class UpdateServiceTest {
         assertEquals(ErrorCode.UPLOADS_RUNNING, (result as UseCaseResult.Failure).error.code)
         assertEquals(emptyList(), adapters.calls)
         assertEquals(RunState.AUTO_UPLOADER to 0, runs.state to runs.stops)
+    }
+
+
+    /** DEC Q62 "Jetzt installieren": the update is downloaded and verified first, then the run stops, then it installs. */
+    @Test
+    fun installingNowStopsTheRunOnlyOnceTheUpdateIsVerified() {
+        offered("v0.9.0")
+        runs.begin()
+        runs.onStop = { adapters.calls += "stop run" }
+
+        val installation = service.install(caller, InstallUpdate("0.9.0", InstallTiming.NOW)).orFail()
+
+        assertEquals(UpdateInstallation.HANDED_OVER, installation)
+        assertEquals(listOf("download", "verify", "stop", "install"), adapters.calls.map { it.substringBefore(" ") })
     }
 }

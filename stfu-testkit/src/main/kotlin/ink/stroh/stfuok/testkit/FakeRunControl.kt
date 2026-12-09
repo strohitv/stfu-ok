@@ -19,6 +19,9 @@ class FakeRunControl(private val events: EventPublisher) : RunControlPort {
     var stops = 0
         private set
 
+    /** Called on every stop, for example to record the order of calls. */
+    var onStop: () -> Unit = {}
+
     fun begin(state: RunState = RunState.QUEUE_ONLY) = change(state)
 
     /** The run ends by itself (the queue is done). */
@@ -33,6 +36,7 @@ class FakeRunControl(private val events: EventPublisher) : RunControlPort {
 
     override fun stop(caller: CallerContext): UseCaseResult<RunStatus> {
         stops++
+        onStop()
         end()
         return UseCaseResult.Success(RunStatus(state))
     }
