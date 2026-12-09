@@ -101,7 +101,22 @@ class TaskbarProgressServiceTest {
         assertEquals(TaskbarState.INDETERMINATE to TaskbarState.NORMAL, before to taskbar.state)
     }
 
+    /** DEC Q54: "paused" while the run is stopped and open jobs remain; the value stays. */
+    @Test
+    fun aStoppedRunWithOpenJobsShowsPaused() {
+        running()
+        val entry = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        progress(entry, 100)
+
+        changed(queue.find(entry.id)!!.copy(state = JobState.INTERRUPTED))
+        stopped()
+
+        assertEquals(TaskbarState.PAUSED to 0.25, taskbar.state to taskbar.progress)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
+
+    private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))
 
     private fun queued(path: String, size: Long): QueueEntry {
         fs.file(path, size)

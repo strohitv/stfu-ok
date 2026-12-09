@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -36,12 +37,16 @@ class TaskbarProgressService(
     /** Sizes of the jobs finished in this batch; they count until the indicator is cleared (DEC Q53). */
     private val finished = mutableMapOf<QueueEntryId, Long>()
 
+    /** Whether the run is stopped, from the run state events (DEC Q54). */
+    private var stopped = false
+
     init {
         events.subscribe(CallerContext.LOCAL_DESKTOP) { onEvent(it) }
     }
 
     private fun onEvent(event: Event) {
         if (event.type == EventType.UPLOAD_PROGRESS) confirmed[entryId(event)] = event.data.getValue("confirmedBytes").toLong()
+        if (event.type == EventType.RUN_STATE_CHANGED) stopped = event.data["state"] == RunState.STOPPED.name
         refresh()
     }
 
@@ -51,11 +56,13 @@ class TaskbarProgressService(
         val open = entries.filter { it.state in OPEN && !it.skipped }
         val total = finished.values.sum() + open.sumOf(::size)
         val done = finished.values.sum() + open.sumOf(::doneBytes)
-        if (open.any(::waitsForFirstProgress)) {
-            taskbar.setState(TaskbarState.INDETERMINATE)
-            return
+        val state = when {
+            stopped && open.isNotEmpty() -> TaskbarState.PAUSED
+            open.any(::waitsForFirstProgress) -> TaskbarState.INDETERMINATE
+            else -> TaskbarState.NORMAL
         }
-        taskbar.setState(TaskbarState.NORMAL)
+        taskbar.setState(state)
+        if (state == TaskbarState.INDETERMINATE) return
         taskbar.setProgress(if (total == 0L) 0.0 else done.toDouble() / total)
     }
 
