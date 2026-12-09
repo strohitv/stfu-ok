@@ -54,7 +54,7 @@ class DirectoryScanner(
                 return emptyList()
             }
         }
-        val files = entries.filter { isWanted(it, path) }.sortedWith(order(path.searchOrder))
+        val files = entries.filter { isWanted(it, path) }.sortedWith(path.searchOrder.comparator)
         if (!path.recursive) return files
         val subdirectories = entries.filter { it.isDirectory && !skipped(it, path) }.sortedWith(BY_NAME)
         return files + subdirectories.flatMap { scanDirectory(it.path, path) }
@@ -64,19 +64,6 @@ class DirectoryScanner(
         /** JDK logging, no framework in the core (DEC Q29e). */
         private val LOG: System.Logger = System.getLogger(DirectoryScanner::class.java.name)
 
-        /** The search order of the directory over all its files (DEC Q29b), ties in name order. */
-        private fun order(searchOrder: SearchOrder): Comparator<FileEntry> = when (searchOrder) {
-            SearchOrder.NAME_ASCENDING -> BY_NAME
-            SearchOrder.NAME_DESCENDING -> BY_NAME.reversed()
-            SearchOrder.CREATION_TIME_OLDEST_FIRST -> compareBy<FileEntry> { it.created }.then(BY_NAME)
-            SearchOrder.CREATION_TIME_NEWEST_FIRST -> compareByDescending<FileEntry> { it.created }.then(BY_NAME)
-            SearchOrder.LAST_WRITE_TIME_OLDEST_FIRST -> compareBy<FileEntry> { it.lastModified }.then(BY_NAME)
-            SearchOrder.LAST_WRITE_TIME_NEWEST_FIRST -> compareByDescending<FileEntry> { it.lastModified }.then(BY_NAME)
-            SearchOrder.SIZE_SMALLEST_FIRST -> compareBy<FileEntry> { it.size }.then(BY_NAME)
-            SearchOrder.SIZE_LARGEST_FIRST -> compareByDescending<FileEntry> { it.size }.then(BY_NAME)
-        }
-
-        /** Name order ignoring case, ties in plain character order (DEC Q29d). */
-        private val BY_NAME: Comparator<FileEntry> = compareBy<FileEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.name }
+        private val BY_NAME: Comparator<FileEntry> = SearchOrder.NAME_ASCENDING.comparator
     }
 }
