@@ -98,6 +98,15 @@ class PublishTimeCalculatorTest {
         )
     }
 
+    /** Skip 7 makes it every second week; no entry qualifies after the skip, so the next in list order is taken (Q42c). */
+    @Test
+    fun exampleKSkipSevenDaysIsEverySecondWeek() {
+        assertEquals(
+            listOf("2026-12-12T12:00", "2026-12-26T12:00", "2027-01-09T12:00", "suggestion 2027-01-23T12:00"),
+            schedule(listOf(slot(SATURDAY, "12:00", skipDays = 7)), "2026-12-07T10:00", videos = 3),
+        )
+    }
+
     /** The publish times of [videos] videos, then the preview saved as the next upload suggestion. */
     private fun schedule(times: List<PublishTime>, start: String, videos: Int, startIndex: Int? = null, at: LocalDateTime = now): List<String> {
         val calculator = PublishTimeCalculator(times, LocalDateTime.parse(start), startIndex)

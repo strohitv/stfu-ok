@@ -42,9 +42,10 @@ class PublishTimeCalculator(
         }
     }
 
-    /** The next entry in list order whose next occurrence after [result] lies after [last]. */
+    /** The next entry in list order whose next occurrence after [result] lies after [last]; else simply the next (Q42c). */
     private fun nextPos(pos: Int, result: LocalDateTime, last: LocalDateTime): Int =
-        (1..times.size).map { (pos + it) % times.size }.first { occurrenceAfter(times[it], result).isAfter(last) }
+        (1..times.size).map { (pos + it) % times.size }.firstOrNull { occurrenceAfter(times[it], result).isAfter(last) }
+            ?: ((pos + 1) % times.size)
 
     /** The entry whose next occurrence from [start] comes first; a slot at exactly [start] counts. */
     private fun firstSlot(start: LocalDateTime): Int =
