@@ -541,7 +541,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   with a warning. Recommendation: (a).
 
 ## Open questions from D3
-- [ ] Q77 (D3, spec/11 "settings storage") Which settings D3 stores. The
+- [x] Q77 (D3, spec/11 "settings storage") Which settings D3 stores. The
   core already has three groups marked "stored and edited later":
   AutoUploaderSettings (Q30, Q31), UpdaterSettings (Q61, Q65; port and
   fake exist) and PlaylistServiceSettings (Q52). Options: (a) exactly these
@@ -555,13 +555,13 @@ the plan's "interval"); release notes as HTML per language (Q19).
   key-value settings port in the core; (c) also go through analysis/08
   (not in D3's Read list) and add every other setting of the old app now.
   Recommendation: (a).
-- [ ] Q78 (D3) A stored setting that is invalid (for example a stability
+- [x] Q78 (D3) A stored setting that is invalid (for example a stability
   period below the minimum after a hand edit) or a key the app does not
   know (written by a newer version). Options: (a) an invalid value gives
   that field's default and a log warning naming the key; unknown keys are
   ignored and left in the table; (b) an invalid value ends the start with
   a German message, like Q76. Recommendation: (a).
-- [ ] Q79 (D3, spec/11 "export of all user data") Scope and trigger of the
+- [x] Q79 (D3, spec/11 "export of all user data") Scope and trigger of the
   JSON export. Options: (a) a core use case behind a new inbound port
   (export to a path the caller gives) with a new permission tag
   EXPORT_DATA (the local desktop caller has it); it exports every account
@@ -571,7 +571,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   "stfu-ok-export-<UTC time>.json"), a CLI later; (b) as (a), but only the
   current account; (c) no core port: an adapter-only export.
   Recommendation: (a).
-- [ ] Q80 (D3, spec/11 "without secrets and resume handles") What the
+- [x] Q80 (D3, spec/11 "without secrets and resume handles") What the
   export contains. Options: (a) format version, export time and app
   version; per account: the account (channel id, title, region, mail
   permission), templates with every field (scripts, notification flags,
@@ -581,7 +581,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   confirmed bytes, file size, modification time, updated at). Not the
   playlist, category and language caches (YouTube gives them again); (b)
   as (a), with the caches. Recommendation: (a).
-- [ ] Q81 (D3) JSON writing. The core must not depend on a JSON library.
+- [x] Q81 (D3) JSON writing. The core must not depend on a JSON library.
   Options: (a) the core builds the export as plain data types and hands it
   to an outbound port; a new module stfu-adapter-export writes it with
   Jackson 3 (Boot-managed, Kotlin module): UTF-8, pretty-printed, camelCase
@@ -589,7 +589,7 @@ the plan's "interval"); release notes as HTML per language (Q19).
   wall-clock times ISO plus zone id, enums by name, null values written
   as null; (b) as (a), but inside stfu-adapter-persistence; (c)
   kotlinx.serialization instead of Jackson. Recommendation: (a).
-- [ ] Q82 (D3, spec/11 "open point", docs only) Where the two proposals
+- [x] Q82 (D3, spec/11 "open point", docs only) Where the two proposals
   (importing the old JSON files into the default account, moving from
   SQLite to PostgreSQL) go, and what I may read for them. The import
   proposal needs the old file formats, which are in analysis/08 1.3 and
