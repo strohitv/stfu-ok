@@ -16,7 +16,7 @@ class JdbcPlaylistServiceSettingsRepository(
         return PlaylistServiceSettings(
             enabled = values.boolean("enabled", defaults.enabled),
             host = values.text("host", defaults.host),
-            port = values.optionalInt("port", defaults.port),
+            port = values.optionalInt("port", defaults.port) { it in 1..65535 },
             user = values.text("user", defaults.user),
         )
     }
