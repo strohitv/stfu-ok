@@ -1,19 +1,24 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.ManualUploadService
+import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
@@ -43,8 +48,14 @@ class ManualUploadServiceTest {
     private val clock = MutableClock()
     private val queue = InMemoryQueueRepository()
     private val archive = InMemoryArchiveRepository()
+    private val events = EventBus(clock)
+    private val desktop = FakeDesktopNotificationPort()
+    private val videos = testVideoQueuing(
+        queue, events, templates, scripts, log, watchPaths, NotificationService(desktop, FakeMailNotificationPort(), RecordingLogger()),
+    )
     private val service = ManualUploadService(
         watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log), fs, queue, archive, templates, clock,
+        videos,
     )
 
     /** analysis/02 W3, QL13: each file gets the template of its nearest directory, evaluated with its scripts. */
@@ -138,6 +149,23 @@ class ManualUploadServiceTest {
 
         assertEquals("2026-01-07T18:00:00Z", second.details.publishAt.toString())
     }
+
+    /** DEC Q56: confirm queues the drafts in the order given, with the values the user edited. */
+    @Test
+    fun confirmQueuesTheDraftsInTheGivenOrderWithTheEditedValues() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id))
+        val (a, b) = prepare("/videos/a.mp4", "/videos/b.mp4").drafts
+        val settings = NotificationSettings(mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "me@example.org")
+
+        service.confirm(caller, listOf(ConfirmDraft(b.id, b.details.copy(title = "Zweites"), settings), ConfirmDraft(a.id, a.details, a.notifications))).orFail()
+
+        assertEquals(
+            listOf("/videos/b.mp4 Zweites ${settings.mailReceiver}", "/videos/a.mp4 Folge episode! "),
+            queue.query(QueueFilter(), PageRequest(0, 10)).items.map { "${it.videoFile} ${it.details.title} ${it.notifications.mailReceiver}" },
+        )
+    }
+
+
 
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }

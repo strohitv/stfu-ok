@@ -19,6 +19,7 @@ import ink.stroh.stfuok.core.port.inbound.VideoDraft
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
@@ -35,11 +36,17 @@ class ManualUploadService(
     private val archive: ArchiveRepository,
     private val templates: TemplateRepository,
     private val clock: Clock,
+    private val videos: VideoQueuing,
 ) : ManualUploadPort {
     private var lastDraftId = 0L
 
     /** One publish schedule per template for the dialog session (DEC Q58). */
     private val schedules = mutableMapOf<TemplateId, PublishSchedule>()
+
+    /** What the core keeps of each draft until it is confirmed or discarded (DEC Q56). */
+    private class Prepared(val template: Template, val videoFile: String, val moveTarget: String?, val session: ScriptSession)
+
+    private val prepared = mutableMapOf<DraftId, Prepared>()
 
     override fun prepare(caller: CallerContext, command: PrepareVideos): UseCaseResult<PreparedVideos> {
         val directories = watchPaths.findByAccount(command.accountId)
@@ -47,10 +54,12 @@ class ManualUploadService(
             val template = selector.select(file, directories, command.accountId)
             val evaluated = evaluator.evaluate(template, file)
             val publishAt = if (template.publishes) schedules.getOrPut(template.id) { scheduleOf(template) }.next() else null
+            val moveTarget = selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget
+            val id = DraftId(++lastDraftId)
+            prepared[id] = Prepared(template, file, moveTarget, evaluated.session)
             VideoDraft(
-                DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID },
-                evaluated.details.copy(publishAt = publishAt), template.notifications,
-                selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget, duplicate(file),
+                id, file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID },
+                evaluated.details.copy(publishAt = publishAt), template.notifications, moveTarget, duplicate(file),
             )
         }
         return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))
@@ -88,7 +97,13 @@ class ManualUploadService(
 
     override fun applyTemplate(caller: CallerContext, command: ApplyTemplate): UseCaseResult<List<VideoDraft>> = TODO()
 
-    override fun confirm(caller: CallerContext, drafts: List<ConfirmDraft>): UseCaseResult<List<QueueEntryView>> = TODO()
+    override fun confirm(caller: CallerContext, drafts: List<ConfirmDraft>): UseCaseResult<List<QueueEntryView>> {
+        val queued = drafts.map { draft ->
+            val kept = prepared.remove(draft.draftId)!!
+            videos.addEvaluated(kept.template, kept.videoFile, draft.details, draft.notifications, kept.moveTarget, kept.session)
+        }
+        return UseCaseResult.Success(queued.map { it.toView() })
+    }
 
     override fun discard(caller: CallerContext, draftIds: List<DraftId>): UseCaseResult<Unit> = TODO()
 }
