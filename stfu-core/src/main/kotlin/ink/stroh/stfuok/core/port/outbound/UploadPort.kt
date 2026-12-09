@@ -22,8 +22,11 @@ data class StepRequest(
     val details: VideoDetails,
     /** The video step continues the session of this handle (spec/05, DEC Q34a); never shown in text. */
     val resumeHandle: String? = null,
+    /** At most this many bytes per second for the video and thumbnail upload; null for no limit (DEC Q35, Q37). */
+    val bandwidthLimit: Long? = null,
 ) {
-    override fun toString() = "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details)"
+    override fun toString() =
+        "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details, bandwidthLimit=$bandwidthLimit)"
 }
 
 interface StepListener {

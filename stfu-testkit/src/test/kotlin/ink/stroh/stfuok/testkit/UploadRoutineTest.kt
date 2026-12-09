@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -608,6 +609,20 @@ class UploadRoutineTest {
 
         assertFalse("secret-session" in shown, shown)
         assertEquals("secret-session-2", queue.find(a.id)!!.resumeData!!.resumeHandle)
+    }
+
+    /** analysis/04 1.6, DEC Q37: the one global limit applies to the video and thumbnail uploads. */
+    @Test
+    fun theLimitIsPassedToTheVideoAndThumbnailSteps() {
+        fs.file("/videos/a.jpg")
+        queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg"))
+        routine.setBandwidthLimit(CallerContext.LOCAL_DESKTOP, BandwidthLimit(enabled = true, bytesPerSecond = 500_000)).orFail()
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf<Long?>(500_000, 500_000, null), uploads.requests.map { it.bandwidthLimit })
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
