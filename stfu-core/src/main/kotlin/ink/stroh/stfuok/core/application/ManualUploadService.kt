@@ -8,13 +8,16 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
+import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.VideoDraft
+import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 /** The add-videos dialog's use cases (analysis/02 U11-U14, DEC Q56-Q59). */
@@ -23,6 +26,8 @@ class ManualUploadService(
     private val selector: TemplateSelector,
     private val evaluator: TemplateEvaluator,
     private val fs: FileSystemPort,
+    private val queue: QueueRepository,
+    private val archive: ArchiveRepository,
 ) : ManualUploadPort {
     private var lastDraftId = 0L
 
@@ -33,10 +38,17 @@ class ManualUploadService(
             val evaluated = evaluator.evaluate(template, file)
             VideoDraft(
                 DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, evaluated.details, template.notifications,
-                selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget,
+                selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget, duplicate(file),
             )
         }
         return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))
+    }
+
+    /** DEC Q59: marked only; the user decides. */
+    private fun duplicate(file: String): DraftDuplicate? = when {
+        queue.findByVideoFile(file) != null -> DraftDuplicate.QUEUED
+        archive.findByVideoFile(file) != null -> DraftDuplicate.ARCHIVED
+        else -> null
     }
 
     /**

@@ -3,16 +3,20 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.ManualUploadService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
+import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,8 +32,10 @@ class ManualUploadServiceTest {
     private val templates = InMemoryTemplateRepository(letsPlay, shorts)
     private val watchPaths = InMemoryWatchPathRepository()
     private val log = RecordingLogger()
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
     private val service = ManualUploadService(
-        watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log), fs,
+        watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log), fs, queue, archive,
     )
 
     /** analysis/02 W3, QL13: each file gets the template of its nearest directory, evaluated with its scripts. */
@@ -87,6 +93,19 @@ class ManualUploadServiceTest {
 
         assertEquals(shortsSettings to "/done", draft.notifications to draft.moveTarget)
     }
+
+    /** DEC Q59: files already queued or archived are prepared with a mark; the user decides. */
+    @Test
+    fun filesAlreadyQueuedOrArchivedAreMarked() {
+        queue.add(QueueEntry(TestAccounts.A.id, null, "/videos/queued.mp4"))
+        archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/uploaded.mp4", null, Instant.EPOCH))
+
+        val drafts = prepare("/videos/queued.mp4", "/videos/uploaded.mp4", "/videos/new.mp4").drafts
+
+        assertEquals(listOf(DraftDuplicate.QUEUED, DraftDuplicate.ARCHIVED, null), drafts.map { it.duplicate })
+    }
+
+
 
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
