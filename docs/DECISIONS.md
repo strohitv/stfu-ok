@@ -308,6 +308,20 @@
   paths, the job stays successful, no notice. The file port gets "move" and
   "create directory".
 
+## Answers during C13 (test list accepted)
+- Q47a End actions: the old set (nothing, close the program, shut down the
+  computer); no standby. Q47b Shutdown waits 60 s in the core (scheduler),
+  announced with its due time and cancellable; closing the program runs at
+  once. Q47c Paused and skipped jobs do not hold back the end. Q47d The end
+  action is chosen per run, not saved, default "nothing". Q47e
+  Finish-then-stop: the running job finishes (with its post-upload
+  actions), then everything stops; no end action. Q47g A start-times query
+  lists each active directory with whether its template schedules, its
+  publish slots and the prefilled start date (suggestion if in the future,
+  else the next full hour). Q47k An AutoUploader run covers the active
+  directories of all accounts. Inbound RunControlPort; outbound
+  EndActionPort and ProcessWatcherPort (by process id, Q14) with fakes.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
