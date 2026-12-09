@@ -54,6 +54,7 @@ class VideoQueuing(
         val notifications = entry.templateId?.let(templates::find)?.notifications ?: entry.notifications
         val added = queue.add(entry.copy(runsCleanup = false, notifications = notifications))
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        this.notifications.notify(NotificationEvent.VIDEO_FOUND, added)
         return added
     }
 }

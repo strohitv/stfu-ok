@@ -87,6 +87,21 @@ class VideoQueuingTest {
         assertEquals(listOf("VIDEO_FOUND /videos/a.mp4 Folge episode!"), desktop.shown.map { "${it.event} ${it.videoFile} ${it.details.title}" })
     }
 
+    /** SC15, analysis/07 1.2: a video moved back from the archive is queued by hand too, so it is "found". */
+    @Test
+    fun queuingAVideoWithoutApplyingItsTemplateNotifiesThatItWasFound() {
+        val settings = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND))
+        val desktop = FakeDesktopNotificationPort()
+        val videos = testVideoQueuing(
+            queue, events, InMemoryTemplateRepository(template.copy(notifications = settings)),
+            notifications = NotificationService(desktop, FakeMailNotificationPort(), RecordingLogger()),
+        )
+
+        videos.addWithoutTemplate(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4"))
+
+        assertEquals(listOf("VIDEO_FOUND /videos/a.mp4"), desktop.shown.map { "${it.event} ${it.videoFile}" })
+    }
+
     private fun directory(path: String, moveTarget: String?) = WatchPath.newWithDefaults(TestAccounts.A.id, path, template.id)
         .copy(moveAfterUpload = moveTarget != null, moveTarget = moveTarget)
 }
