@@ -24,4 +24,12 @@ class PlannedVideoTest {
 
         assertEquals(listOf("1", null), found)
     }
+
+    /** analysis/06 1.4: field names compare trimmed and lowercased; a missing field is empty. */
+    @Test
+    fun aFieldIsFoundByItsTrimmedLowercaseName() {
+        val planned = PlannedVideo("Folge 12", mapOf(" Episode " to "12"))
+
+        assertEquals(listOf("12", ""), listOf(planned.field("episode"), planned.field("season")))
+    }
 }
