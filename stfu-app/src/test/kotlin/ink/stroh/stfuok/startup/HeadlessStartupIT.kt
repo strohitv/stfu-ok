@@ -14,11 +14,14 @@ import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
+import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
@@ -108,6 +111,9 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var taskbars: ObjectProvider<TaskbarProgressPort>
 
+    @Autowired
+    lateinit var manualUploads: ObjectProvider<ManualUploadPort>
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -171,6 +177,24 @@ class HeadlessStartupIT {
 
         assertEquals(listOf("obs"), programs.map { it.name })
         assertEquals(listOf(RunState.QUEUE_ONLY, RunState.STOPPED), listOf(started.state, stopped.state))
+    }
+
+    /** analysis/02 U11-U14, DEC Q56: a video added by hand is prepared, confirmed, and uploaded once the queue starts. */
+    @Test
+    fun aVideoAddedByHandIsUploadedInTheContext() {
+        val port = assertNotNull(manualUploads.ifAvailable, "no ManualUploadPort in the application context")
+        (fileSystem as InMemoryFileSystem).file("/manual/a.mp4")
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val uploads = uploadPort as FakeUploadPort
+
+        val draft = port.prepare(caller, PrepareVideos(TestAccounts.A.id, listOf("/manual/a.mp4"))).orFail().drafts.single()
+        port.confirm(caller, listOf(ConfirmDraft(draft.id, draft.details.copy(title = "Von Hand"), draft.notifications))).orFail()
+        runControls.getObject().startQueue(caller, StartQueue()).orFail()
+        repeat(20) { if (uploads.running != null) uploads.finish(StepOutcome.Succeeded("vid-manual")) }
+        runControls.getObject().stop(caller).orFail()
+
+        assertTrue(archives.getObject().list(caller, ArchiveQuery()).orFail().items.any { it.videoFile == "/manual/a.mp4" })
+        assertTrue(port.prepare(reader, PrepareVideos(TestAccounts.A.id, listOf("/manual/a.mp4"))) is UseCaseResult.Failure)
     }
 
     @Test
