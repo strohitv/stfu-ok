@@ -60,5 +60,18 @@ class PlaylistServiceTest {
         assertEquals(listOf("WARNING Playlist refresh of account-a failed: timeout"), log.entries)
     }
 
+    @Test
+    fun aRefreshBeyondTheQuotaOrWithoutAuthorizationIsLoggedToo() {
+        listOf(PlaylistListing.QuotaExceeded, PlaylistListing.AuthorizationFailed("revoked")).forEach {
+            source.failing = it
+            service.refreshPlaylists(caller, TestAccounts.A.id)
+        }
+
+        assertEquals(
+            listOf("WARNING Playlist refresh of account-a failed: quota exceeded", "WARNING Playlist refresh of account-a failed: revoked"),
+            log.entries,
+        )
+    }
+
     private fun playlist(id: String, title: String) = Playlist(id, title, Instant.parse("2026-01-02T03:04:05Z"))
 }

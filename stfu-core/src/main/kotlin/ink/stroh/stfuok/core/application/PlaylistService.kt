@@ -21,18 +21,16 @@ class PlaylistService(
         UseCaseResult.Success(repository.findByAccount(accountId))
 
     override fun refreshPlaylists(caller: CallerContext, accountId: AccountId): UseCaseResult<List<Playlist>> {
-        val failure = when (val listing = source.list(accountId)) {
+        val (failure, reason) = when (val listing = source.list(accountId)) {
             is PlaylistListing.Listed -> {
                 repository.replace(accountId, listing.playlists)
                 return UseCaseResult.Success(listing.playlists)
             }
-            PlaylistListing.QuotaExceeded -> ErrorCode.YOUTUBE_QUOTA_EXCEEDED
-            is PlaylistListing.AuthorizationFailed -> ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED
-            is PlaylistListing.Failed -> {
-                log.log(System.Logger.Level.WARNING, "Playlist refresh of {0} failed: {1}", accountId.value, listing.reason)
-                ErrorCode.PLAYLISTS_NOT_LOADED
-            }
+            PlaylistListing.QuotaExceeded -> ErrorCode.YOUTUBE_QUOTA_EXCEEDED to "quota exceeded"
+            is PlaylistListing.AuthorizationFailed -> ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED to listing.reason
+            is PlaylistListing.Failed -> ErrorCode.PLAYLISTS_NOT_LOADED to listing.reason
         }
+        log.log(System.Logger.Level.WARNING, "Playlist refresh of {0} failed: {1}", accountId.value, reason)
         return UseCaseResult.Failure(UseCaseError(failure))
     }
 }
