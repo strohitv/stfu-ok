@@ -24,4 +24,13 @@ class DatabaseLocationTest {
             ),
         )
     }
+
+
+    @Test
+    fun windowsWithoutAppDataFallsBackToTheRoamingFolderOfTheHomeDirectory() {
+        assertEquals(
+            Path.of("C:/Users/me", "AppData", "Roaming", "stfu-ok", "stfu.db"),
+            DatabaseLocation.defaultFile("Windows 10", "C:/Users/me", emptyMap()),
+        )
+    }
 }
