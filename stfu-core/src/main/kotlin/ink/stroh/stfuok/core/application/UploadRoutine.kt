@@ -2,11 +2,13 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
@@ -21,6 +23,7 @@ import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -74,9 +77,22 @@ class UploadRoutine(
     /** The pending retry or quota wait of each job (analysis/04 1.5). */
     private val waits = mutableMapOf<QueueEntryId, ScheduledTask>()
 
+    /** Whether the jobs a crash or quit left busy were already made resumable (DEC Q34e). */
+    private var recovered = false
+
     fun start() {
+        if (!recovered) recoverBusyJobs()
         started = true
         next()
+    }
+
+    /** Jobs saved while busy no longer block the slot after a restart; they resume with their handle (R5, spec/05). */
+    private fun recoverBusyJobs() {
+        recovered = true
+        val busy = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
+        queue.query(QueueFilter(states = busy), PageRequest(0, Int.MAX_VALUE)).items.forEach { entry ->
+            queue.update(entry.afterRestart())?.let { events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, it) }
+        }
     }
 
     /**
@@ -112,15 +128,63 @@ class UploadRoutine(
             .items.filter { it.readyForUpload && quotaUntil[it.accountId]?.isAfter(now) != true && fs.stat(it.videoFile) != null }
     }
 
-    private fun run(entry: QueueEntry, step: UploadStep) {
+    private fun run(job: QueueEntry, step: UploadStep) {
+        val entry = if (step == UploadStep.VIDEO) withResumableSession(job) else job
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
-        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step, entry.details))
+        val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
+        val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
+        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle)
+        runningStep = uploads.start(request, listener)
+    }
+
+    /** Drops the handle of a file that changed since its session started: the upload starts over (spec/05). */
+    private fun withResumableSession(entry: QueueEntry): QueueEntry {
+        val data = entry.resumeData ?: return entry
+        val file = fs.stat(entry.videoFile)
+        if (file != null && file.size == data.fileSize && file.lastModified == data.fileModified) return entry
+        val restarted = queue.update(entry.copy(resumeData = null, notice = JobNotice.RESTARTED_FILE_CHANGED))!!
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, restarted)
+        return restarted
+    }
+
+    /** The server dropped the session: forget its handle and upload again at once, not as an attempt (DEC Q34g). */
+    private fun startOver(entry: QueueEntry, step: UploadStep) {
+        val restarted = queue.update(entry.copy(resumeData = null, notice = JobNotice.RESTARTED_SESSION_EXPIRED))!!
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, restarted)
+        run(restarted, step)
+    }
+
+    /** The file as the upload session started with it: from the resume data, else from the file now (DEC Q34b). */
+    private fun fingerprint(entry: QueueEntry): Fingerprint? =
+        entry.resumeData?.let { Fingerprint(it.fileSize, it.fileModified) }
+            ?: fs.stat(entry.videoFile)?.let { Fingerprint(it.size, it.lastModified) }
+
+    private data class Fingerprint(val size: Long, val modified: Instant)
+
+    /** Announces the progress of the video step without the handle (spec/05, DEC Q34d). */
+    private fun announce(entryId: QueueEntryId, progress: UploadProgress, fingerprint: Fingerprint) {
+        val entry = queue.find(entryId) ?: return
+        val data = mapOf(
+            "videoFile" to entry.videoFile,
+            "confirmedBytes" to progress.confirmedBytes.toString(),
+            "fileSize" to fingerprint.size.toString(),
+        )
+        events.publish(EventType.UPLOAD_PROGRESS, "queueEntry:${entry.id.value}", entry.accountId, data)
+    }
+
+    /** Persists the handle after each confirmed chunk, so it survives a crash (spec/05, DEC Q34c). */
+    private fun storeResumeData(entryId: QueueEntryId, progress: UploadProgress, fingerprint: Fingerprint) {
+        val handle = progress.resumeHandle ?: return
+        val entry = queue.find(entryId) ?: return
+        val data = ResumeData(handle, progress.confirmedBytes, fingerprint.size, fingerprint.modified, clock.instant())
+        queue.update(entry.copy(resumeData = data))
     }
 
     /** A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). */
     private fun succeeded(entry: QueueEntry, step: UploadStep, sent: VideoDetails, videoId: String?): QueueEntry {
         val done = if (step in sent.stepsAffectedBy(entry.details)) entry.doneSteps else entry.doneSteps + step
-        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId))!!
+        val resumeData = if (step == UploadStep.VIDEO) null else entry.resumeData
+        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId, resumeData = resumeData))!!
     }
 
     /** Runs the next step the job needs after [done], or completes the job. */
@@ -239,9 +303,14 @@ class UploadRoutine(
         private val entryId: QueueEntryId,
         private val step: UploadStep,
         private val sent: VideoDetails,
+        private val fingerprint: Fingerprint?,
     ) : StepListener {
-        override fun progress(confirmedBytes: Long) {
-            attempts[entryId]?.takeIf { it.step == step }?.progress(confirmedBytes)
+        override fun progress(progress: UploadProgress) {
+            attempts[entryId]?.takeIf { it.step == step }?.progress(progress.confirmedBytes)
+            if (fingerprint != null) {
+                storeResumeData(entryId, progress, fingerprint)
+                announce(entryId, progress, fingerprint)
+            }
         }
 
         override fun finished(outcome: StepOutcome) {
@@ -251,6 +320,7 @@ class UploadRoutine(
                 is StepOutcome.Failed -> failedAttempt(entry, step)
                 is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
                 is StepOutcome.AuthorizationFailed -> fail(entry, JobError.AUTHORIZATION_FAILED)
+                is StepOutcome.SessionExpired -> startOver(entry, step)
             }
         }
     }

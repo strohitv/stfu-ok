@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
 
 /** An upload port whose steps the test finishes by hand. */
 class FakeUploadPort : UploadPort {
@@ -34,8 +35,8 @@ class FakeUploadPort : UploadPort {
     }
 
     /** Reports progress of the running step. */
-    fun progress(confirmedBytes: Long) {
-        listener!!.progress(confirmedBytes)
+    fun progress(confirmedBytes: Long, resumeHandle: String? = null) {
+        listener!!.progress(UploadProgress(confirmedBytes, resumeHandle))
     }
 
     /** Ends the running step with [outcome]. */

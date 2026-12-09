@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
@@ -20,12 +21,16 @@ import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 /** ADD 5 and analysis/04: the upload routine runs each job as a pipeline of steps with retry. */
@@ -409,6 +414,200 @@ class UploadRoutineTest {
 
         assertEquals(listOf("VIDEO /videos/a.mp4 account-a"), requests())
         assertEquals("New", uploads.requests.single().details.title)
+    }
+
+    /** spec/05, DEC Q34a-c: every confirmed chunk stores the handle with the fingerprint taken at the start. */
+    @Test
+    fun eachProgressOfTheVideoStepStoresTheResumeData() {
+        val a = queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000, lastModified = Instant.parse("2026-01-02T03:04:05Z"))
+        routine.start()
+        fs.file("/videos/a.mp4", size = 2000, lastModified = Instant.parse("2026-02-02T00:00:00Z"))
+
+        uploads.progress(250, "session-1")
+
+        assertEquals(
+            ResumeData("session-1", 250, 1000, Instant.parse("2026-01-02T03:04:05Z"), clock.instant()),
+            queue.find(a.id)!!.resumeData,
+        )
+    }
+
+    /** DEC Q34d: progress is announced with bytes and file size, never with the handle (spec/05). */
+    @Test
+    fun progressIsAnnouncedWithoutTheHandle() {
+        queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000)
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        routine.start()
+
+        uploads.progress(250, "session-1")
+
+        val progress = received.single { it.type == EventType.UPLOAD_PROGRESS }
+        assertEquals(mapOf("videoFile" to "/videos/a.mp4", "confirmedBytes" to "250", "fileSize" to "1000"), progress.data)
+        assertFalse("session-1" in received.toString())
+    }
+
+    /** analysis/04, DEC Q34h: a finished video upload leaves no handle that could be resumed again. */
+    @Test
+    fun aFinishedVideoStepClearsTheResumeData() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertNull(queue.find(a.id)!!.resumeData)
+    }
+
+    /** spec/05: a temporary failure continues the session instead of starting over. */
+    @Test
+    fun aRetryContinuesTheStoredSession() {
+        queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+        uploads.finish(StepOutcome.Failed("timeout"))
+
+        scheduler.advance(Duration.ofSeconds(90))
+
+        assertEquals(listOf(null, "session-1"), uploads.requests.map { it.resumeHandle })
+    }
+
+    /** spec/05: pause and continue by the user resume the session. */
+    @Test
+    fun aContinuedJobContinuesTheStoredSession() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+
+        execute(a.id, QueueCommand.PAUSE)
+        execute(a.id, QueueCommand.CONTINUE)
+
+        assertEquals(listOf(null, "session-1"), uploads.requests.map { it.resumeHandle })
+    }
+
+    /** spec/05, DEC Q34e: a job left busy by a crash resumes its session when the routine runs again (R5). */
+    @Test
+    fun aJobLeftBusyByACrashResumesItsSessionOnTheFirstStart() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.RUNNING, resumeData = ResumeData("session-1", 250, 100, Instant.EPOCH, Instant.EPOCH)))
+
+        routine.start()
+
+        assertEquals(listOf("session-1"), uploads.requests.map { it.resumeHandle })
+        assertEquals(JobState.RUNNING, state(a.id))
+    }
+
+    /** Fixes R2 of analysis/04: the old app uploaded the video again when a later step was interrupted. */
+    @Test
+    fun aJobInterruptedAfterItsVideoStepGoesOnWithTheNextStep() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.RUNNING, videoId = "vid-1", doneSteps = setOf(UploadStep.VIDEO)))
+
+        routine.start()
+
+        assertEquals(listOf("DETAILS vid-1"), uploads.requests.map { "${it.step} ${it.videoId}" })
+    }
+
+    /** spec/05: a changed file never resumes the old session; it starts over, with a notice, never a failure. */
+    @Test
+    fun aChangedFileStartsTheUploadOver() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.INTERRUPTED, resumeData = ResumeData("session-1", 250, 100, Instant.EPOCH, Instant.EPOCH)))
+        fs.file("/videos/a.mp4", size = 100, lastModified = Instant.parse("2026-01-01T09:00:00Z"))
+
+        routine.start()
+
+        assertEquals(listOf<String?>(null), uploads.requests.map { it.resumeHandle })
+        assertEquals(JobNotice.RESTARTED_FILE_CHANGED to null, queue.find(a.id)!!.let { it.notice to it.resumeData })
+    }
+
+    /** spec/05: an expired or unknown session starts over at once, with a notice, never a failure. */
+    @Test
+    fun anExpiredSessionStartsTheUploadOverAtOnce() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.INTERRUPTED, resumeData = ResumeData("session-1", 250, 100, Instant.EPOCH, Instant.EPOCH)))
+        routine.start()
+
+        uploads.finish(StepOutcome.SessionExpired)
+
+        assertEquals(listOf("session-1", null), uploads.requests.map { it.resumeHandle })
+        assertEquals(Triple(JobState.RUNNING, JobNotice.RESTARTED_SESSION_EXPIRED, null), queue.find(a.id)!!.let { Triple(it.state, it.notice, it.resumeData) })
+    }
+
+    /** DEC Q34g: starting over after an expired session is not a failed attempt. */
+    @Test
+    fun anExpiredSessionIsNotAnAttempt() {
+        val a = queued("/videos/a.mp4")
+        routine(UploadRetry(maxAttempts = 2)).start()
+
+        uploads.finish(StepOutcome.SessionExpired)
+        uploads.finish(StepOutcome.Failed("timeout"))
+
+        assertEquals(JobState.BROKE, state(a.id))
+    }
+
+    /** spec/05, fixes R3: an upload finished on the server whose answer was lost completes once, no second video. */
+    @Test
+    fun aResumedUploadThatHadAlreadyFinishedCompletesWithoutASecondVideo() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.INTERRUPTED, resumeData = ResumeData("session-1", 100, 100, Instant.EPOCH, Instant.EPOCH)))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("VIDEO session-1 null", "DETAILS null vid-1"), uploads.requests.map { "${it.step} ${it.resumeHandle} ${it.videoId}" })
+        assertNull(queue.find(a.id))
+    }
+
+    /** DEC Q34h: a cancelled job that is reset uploads anew; the old session is never resumed. */
+    @Test
+    fun aCancelledAndResetJobNeverResumesItsOldSession() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+
+        execute(a.id, QueueCommand.CANCEL)
+        execute(a.id, QueueCommand.RESET)
+
+        assertEquals(listOf<String?>(null, null), uploads.requests.map { it.resumeHandle })
+    }
+
+    /** DEC Q34h: a quick pause and continue stops the running session before it is resumed, never two at once. */
+    @Test
+    fun aSessionIsStoppedBeforeTheSameJobResumesIt() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.progress(250, "session-1")
+        val first = uploads.running
+
+        execute(a.id, QueueCommand.PAUSE)
+        execute(a.id, QueueCommand.CONTINUE)
+
+        assertEquals(listOf(first), uploads.cancelled)
+        assertEquals(uploads.requests.last(), uploads.running)
+        assertEquals(2, uploads.requests.size)
+    }
+
+    /** spec/05: the handle never shows in events, the entry view or the text form of the entry and requests. */
+    @Test
+    fun theResumeHandleNeverShowsDuringARun() {
+        val a = queued("/videos/a.mp4")
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        routine.start()
+        uploads.progress(250, "secret-session-1")
+        uploads.finish(StepOutcome.Failed("timeout"))
+        scheduler.advance(Duration.ofSeconds(90))
+        uploads.finish(StepOutcome.SessionExpired)
+        uploads.progress(10, "secret-session-2")
+
+        val shown = received.toString() + queueService.list(CallerContext.LOCAL_DESKTOP, QueueQuery()).orFail().items +
+            queue.find(a.id) + uploads.requests
+
+        assertFalse("secret-session" in shown, shown)
+        assertEquals("secret-session-2", queue.find(a.id)!!.resumeData!!.resumeHandle)
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =

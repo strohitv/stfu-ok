@@ -217,6 +217,22 @@
   are remembered on the entry. Q33i Changed tags re-run the details step
   (the old app ignored them). Q33j C7 is not split.
 
+## Answers during C8 (test list accepted)
+- Q34a The upload port reports progress as confirmed bytes plus the opaque
+  resume handle (video step only); the video step request carries the
+  stored handle; a new outcome "session expired" covers a handle the server
+  no longer knows. Q34b Fingerprint: file size and modification time, taken
+  when the video step starts without a handle. Q34c The resume data is
+  persisted on every progress report (one update per confirmed chunk).
+  Q34d Progress is announced as UPLOAD_PROGRESS (bytes and size, never the
+  handle). Q34e The routine's first start turns entries left RUNNING, BROKE
+  or QUOTA_REACHED into INTERRUPTED. Q34f Notices RESTARTED_FILE_CHANGED and
+  RESTARTED_SESSION_EXPIRED stay on the entry until it leaves the queue;
+  cancel and reset clear them. Q34g A session-expired restart is not an
+  attempt. Q34h "Never resume the same upload twice": the handle is cleared
+  on video success, a rejected handle is never offered again, cancel, reset
+  and move back never carry a handle, one step of a job at a time.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

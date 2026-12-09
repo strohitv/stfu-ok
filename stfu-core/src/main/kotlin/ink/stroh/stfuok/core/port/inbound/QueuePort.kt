@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.port.inbound
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
@@ -52,4 +53,6 @@ data class QueueEntryView(
     val state: JobState,
     val skipped: Boolean,
     val details: VideoDetails = VideoDetails(),
+    /** Why the upload started over, if it did (spec/05, DEC Q34f). */
+    val notice: JobNotice? = null,
 )

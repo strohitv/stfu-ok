@@ -20,13 +20,25 @@ data class StepRequest(
     val videoFile: String,
     val videoId: String?,
     val details: VideoDetails,
-)
+    /** The video step continues the session of this handle (spec/05, DEC Q34a); never shown in text. */
+    val resumeHandle: String? = null,
+) {
+    override fun toString() = "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details)"
+}
 
 interface StepListener {
-    /** The server confirmed [confirmedBytes] of the file so far. */
-    fun progress(confirmedBytes: Long)
+    fun progress(progress: UploadProgress)
 
     fun finished(outcome: StepOutcome)
+}
+
+/**
+ * The server confirmed [confirmedBytes] of the file so far. The video step also reports the opaque
+ * [resumeHandle] that continues its session (spec/05, DEC Q34a); the core never looks inside it.
+ */
+data class UploadProgress(val confirmedBytes: Long, val resumeHandle: String? = null) {
+    /** Never shows the handle (spec/05). */
+    override fun toString() = "UploadProgress(confirmedBytes=$confirmedBytes)"
 }
 
 sealed interface StepOutcome {
@@ -39,6 +51,9 @@ sealed interface StepOutcome {
     data object QuotaExceeded : StepOutcome
 
     data class AuthorizationFailed(val reason: String) : StepOutcome
+
+    /** The server no longer knows or rejects the resume handle; the upload must start over (spec/05, DEC Q34a). */
+    data object SessionExpired : StepOutcome
 }
 
 /** A step that runs; cancelling stops it without an outcome. */

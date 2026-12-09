@@ -156,11 +156,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] failure isolation between two accounts, pause, continue, cancel
   - [x] editing a job re-runs the affected steps
 
-- [ ] **C8 Resume logic**
+- [x] **C8 Resume logic**
   Depends: C7 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
-  - [ ] resume handle persisted through a port, confirmed bytes, file fingerprint
-  - [ ] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
-  - [ ] never resume the same upload twice
+  - [x] resume handle persisted through a port, confirmed bytes, file fingerprint
+  - [x] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
+  - [x] never resume the same upload twice
 
 - [ ] **C9 Bandwidth limit**
   Depends: C7 | Read: ADD section 5, analysis/04
