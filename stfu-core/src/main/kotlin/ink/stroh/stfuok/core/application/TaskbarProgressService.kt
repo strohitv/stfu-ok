@@ -37,8 +37,8 @@ class TaskbarProgressService(
     /** Sizes of the jobs finished in this batch; they count until the indicator is cleared (DEC Q53). */
     private val finished = mutableMapOf<QueueEntryId, Long>()
 
-    /** Whether the run is stopped, from the run state events (DEC Q54). */
-    private var stopped = false
+    /** Whether the run is stopped, from the run state events; it starts stopped (DEC Q47, Q54). */
+    private var stopped = true
 
     init {
         events.subscribe(CallerContext.LOCAL_DESKTOP) { onEvent(it) }

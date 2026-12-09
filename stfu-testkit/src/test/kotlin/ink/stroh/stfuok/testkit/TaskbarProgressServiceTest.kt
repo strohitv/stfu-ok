@@ -114,6 +114,14 @@ class TaskbarProgressServiceTest {
         assertEquals(TaskbarState.PAUSED to 0.25, taskbar.state to taskbar.progress)
     }
 
+    /** DEC Q54, Q47: the run starts stopped, so videos queued before it starts show "paused". */
+    @Test
+    fun videosQueuedBeforeTheRunStartsShowPaused() {
+        queued("/videos/a.mp4", 400)
+
+        assertEquals(TaskbarState.PAUSED, taskbar.state)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))
