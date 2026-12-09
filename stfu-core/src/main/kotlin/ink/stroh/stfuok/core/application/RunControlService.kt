@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
@@ -19,8 +20,10 @@ class RunControlService(
     private var status = RunStatus(RunState.STOPPED)
 
     override fun startAutoUploader(caller: CallerContext, command: StartAutoUploader): UseCaseResult<RunStatus> {
+        val directories = watchPaths.findAll()
+        if (directories.none { !it.inactive && it.id !in command.ignoredThisTime }) return failure(ErrorCode.NO_ACTIVE_DIRECTORY)
         status = RunStatus(RunState.AUTO_UPLOADER, command.endAction)
-        autoUploader.start(AutoUploaderRun(watchPaths.findAll(), command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
+        autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
         routine.start()
         return UseCaseResult.Success(status)
     }

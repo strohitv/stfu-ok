@@ -18,8 +18,11 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -82,12 +85,29 @@ class RunControlServiceTest {
         assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
     }
 
+    /** analysis/05 1.1: the AutoUploader needs at least one active directory; nothing starts without one. */
+    @Test
+    fun withoutAnActiveDirectoryTheAutoUploaderDoesNotStart() {
+        queued("/videos/a.mp4")
+        directory("/inactive", TestAccounts.A.id, TemplateId(1), inactive = true)
+
+        val result = control.startAutoUploader(caller, StartAutoUploader())
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.NO_ACTIVE_DIRECTORY)), result)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+        assertEquals(emptyList(), uploads.requests)
+    }
+
     /** A watched directory holding one video "v.mp4". */
     private fun directory(path: String, account: AccountId, template: TemplateId, inactive: Boolean = false): WatchPath {
         fs.directory(path)
         fs.file("$path/v.mp4")
         return watchPaths.add(WatchPath.newWithDefaults(account, path, template).copy(inactive = inactive))
     }
+
+
+
+
 
 
 

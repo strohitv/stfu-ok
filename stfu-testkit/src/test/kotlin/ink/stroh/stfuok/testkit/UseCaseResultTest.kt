@@ -38,6 +38,7 @@ class UseCaseResultTest {
                 "INVALID_PAGE INVALID_INPUT error.invalidPage",
                 "ARCHIVE_ENTRY_NOT_FOUND NOT_FOUND error.archiveEntryNotFound",
                 "WATCH_PATH_NOT_FOUND NOT_FOUND error.watchPathNotFound",
+                "NO_ACTIVE_DIRECTORY INVALID_INPUT error.noActiveDirectory",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
