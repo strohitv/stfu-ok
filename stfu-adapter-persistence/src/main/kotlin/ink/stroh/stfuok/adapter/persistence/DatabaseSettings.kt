@@ -5,7 +5,11 @@ import java.nio.file.Path
 /** spec/11 "database selection", DEC Q75: SQLite is the default, PostgreSQL the alternative. */
 enum class DatabaseVendor { SQLITE, POSTGRESQL }
 
-data class PostgresSettings(val host: String, val port: Int, val name: String, val user: String, val passwordFile: Path?)
+/** The connection to the user's PostgreSQL server; the password itself is never part of it (DEC Q74). */
+data class PostgresSettings(val host: String, val port: Int, val name: String, val user: String, val passwordFile: Path?) {
+    /** Without the password file: its name alone suggests a secret to the log rules (B3). */
+    override fun toString() = "PostgresSettings(host=$host, port=$port, name=$name, user=$user)"
+}
 
 /** Where the database of this run lives; read once at startup, a change needs a restart. */
 data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, val postgres: PostgresSettings) {
