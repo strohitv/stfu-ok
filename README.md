@@ -324,7 +324,8 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   becomes one follow-up scan. A video found by a rescan that no event
   reported is logged as a warning and counted (`missCounts`); 3 misses
   within 60 min (`missesForPolling`, `missWindow`) switch the directory to
-  polling. A stop ends a running scan without effect; a directory that
+  polling. Misses of an overflow rescan are only counted, never switch
+  (DEC Q32 b). A stop ends a running scan without effect; a directory that
   vanishes during a rescan becomes unavailable.
 - Cost: a scan reads no file contents, lists each directory once, and
   checks the found paths against queue and archive in one lookup each.
