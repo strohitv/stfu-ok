@@ -7,9 +7,11 @@ import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.SettingsData
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ExportAll
 import ink.stroh.stfuok.core.port.inbound.ExportPort
 import ink.stroh.stfuok.core.port.inbound.ExportSummary
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
@@ -20,6 +22,7 @@ import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import java.io.IOException
 import java.time.Clock
 
 /**
@@ -38,6 +41,7 @@ class ExportService(
     private val writer: ExportWriter,
     private val clock: Clock,
     private val appVersion: String,
+    private val log: System.Logger = System.getLogger(ExportService::class.java.name),
 ) : ExportPort {
     override fun exportAll(caller: CallerContext, command: ExportAll): UseCaseResult<ExportSummary> {
         val export = DataExport(
@@ -47,7 +51,12 @@ class ExportService(
             accounts.list().map(::accountData),
             SettingsData(autoUploaderSettings.load(), updaterSettings.load(), playlistServiceSettings.load()),
         )
-        writer.write(command.target, export)
+        try {
+            writer.write(command.target, export)
+        } catch (failure: IOException) {
+            log.log(System.Logger.Level.WARNING, "The export to ${command.target} failed", failure)
+            return UseCaseResult.Failure(UseCaseError(ErrorCode.EXPORT_FAILED, listOf(command.target)))
+        }
         return UseCaseResult.Success(
             ExportSummary(
                 accounts = export.accounts.size,

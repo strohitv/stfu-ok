@@ -49,6 +49,7 @@ class UseCaseResultTest {
                 "UPDATE_DOWNLOAD_FAILED TEMPORARY_FAILURE error.updateDownloadFailed",
                 "UPDATE_VERIFICATION_FAILED NEEDS_ATTENTION error.updateVerificationFailed",
                 "UPDATE_INSTALL_FAILED NEEDS_ATTENTION error.updateInstallFailed",
+                "EXPORT_FAILED NEEDS_ATTENTION error.exportFailed",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

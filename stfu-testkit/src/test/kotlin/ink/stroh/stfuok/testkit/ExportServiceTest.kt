@@ -17,8 +17,12 @@ import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ExportAll
 import ink.stroh.stfuok.core.port.inbound.ExportSummary
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
@@ -94,5 +98,15 @@ class ExportServiceTest {
         service.exportAll(caller, ExportAll("/backup/stfu-ok.json")).orFail()
 
         assertEquals(listOf(interrupted.copy(resumeData = null)), writer.written.single().second.accounts.single().queueEntries)
+    }
+
+    /** DEC Q79: a file that cannot be written is a stable error naming the target; the cause goes to the log only. */
+    @Test
+    fun aFailedWriteIsAnErrorNamingTheTarget() {
+        writer.failure = IOException("disk full")
+
+        val result = service.exportAll(caller, ExportAll("/backup/stfu-ok.json"))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.EXPORT_FAILED, listOf("/backup/stfu-ok.json"))), result)
     }
 }
