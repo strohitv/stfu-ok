@@ -318,6 +318,19 @@ class UploadRoutineTest {
         assertEquals("VIDEO /videos/b.mp4 account-a", requests().last())
     }
 
+    @Test
+    fun aJobPausedDuringTheRetryWaitStaysPaused() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Failed("network"))
+
+        execute(a.id, QueueCommand.PAUSE)
+        scheduler.advance(Duration.ofSeconds(90))
+
+        assertEquals(JobState.PAUSED, state(a.id))
+        assertEquals(1, uploads.requests.size)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 

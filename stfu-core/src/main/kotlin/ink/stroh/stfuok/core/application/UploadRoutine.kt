@@ -14,6 +14,7 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.RunningStep
+import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
@@ -58,13 +59,19 @@ class UploadRoutine(
     /** A job paused, cancelled or removed elsewhere gives up the slot (DEC Q33h); then the next one may start. */
     private fun queueChanged() {
         val holder = current
-        if (holder != null && queue.find(holder)?.state.let { it == null || it in GIVEN_UP }) {
+        if (holder != null && givenUp(holder)) {
             runningStep?.cancel()
             runningStep = null
             current = null
         }
+        waits.keys.filter { givenUp(it) }.forEach { waits.remove(it)?.cancel() }
         next()
     }
+
+    private fun givenUp(id: QueueEntryId) = queue.find(id)?.state.let { it == null || it in GIVEN_UP }
+
+    /** The pending retry or quota wait of each job (analysis/04 1.5). */
+    private val waits = mutableMapOf<QueueEntryId, ScheduledTask>()
 
     fun start() {
         started = true
@@ -185,7 +192,8 @@ class UploadRoutine(
     /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
     private fun retryLater(entry: QueueEntry, step: UploadStep) {
         changeState(entry, JobState.BROKE)
-        scheduler.schedule(retry.wait) {
+        waits[entry.id] = scheduler.schedule(retry.wait) {
+            waits -= entry.id
             val waited = queue.find(entry.id) ?: return@schedule
             run(changeState(waited, JobState.RUNNING), step)
         }
