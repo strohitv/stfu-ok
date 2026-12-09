@@ -17,6 +17,7 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
@@ -128,6 +129,23 @@ class PostUploadTest {
 
         assertEquals(listOf(listOf("clean")), scripts.sessions.map { it.ran })
         assertEquals(listOf("/done/a.mp4"), archived())
+    }
+
+    /** DEC Q45: one completed event per job, after the archive, with the final path. */
+    @Test
+    fun oneCompletedEventFollowsTheArchiveWithTheFinalPath() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        queue.add(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4", moveTarget = "/done"))
+        val seen = mutableListOf<String>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) {
+            seen += if (it.type == EventType.QUEUE_ENTRY_COMPLETED) "${it.type} ${it.data["videoFile"]}" else it.type.name
+        }
+
+        upload()
+
+        assertEquals(listOf("ARCHIVE_ENTRY_ADDED", "QUEUE_ENTRY_COMPLETED /done/a.mp4"), seen.takeLast(2))
+        assertEquals(1, seen.count { it.startsWith("QUEUE_ENTRY_COMPLETED") })
     }
 
     /** Starts the routine and lets every step of the one job succeed. */

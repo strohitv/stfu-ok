@@ -14,6 +14,9 @@ enum class EventType(val progress: Boolean) {
     ARCHIVE_ENTRY_ADDED(false),
     ARCHIVE_ENTRY_REMOVED(false),
     DIRECTORY_MODE_CHANGED(false),
+
+    /** Once per job after its post-upload actions and the archive, with the final path (DEC Q45; for C13, C14). */
+    QUEUE_ENTRY_COMPLETED(false),
 }
 
 /**
