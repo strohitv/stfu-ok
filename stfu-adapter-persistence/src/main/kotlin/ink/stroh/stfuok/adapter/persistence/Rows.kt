@@ -2,6 +2,8 @@ package ink.stroh.stfuok.adapter.persistence
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.support.KeyHolder
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /** The id the database generated for the row just inserted. */
 internal fun KeyHolder.generatedId(): Long = requireNotNull(keys?.get("id") ?: key) { "no generated id" }.let { (it as Number).toLong() }
@@ -22,3 +24,6 @@ internal fun storedVideoFiles(jdbc: JdbcClient, table: String, videoFiles: Colle
     }.toSet()
     return videoFiles.filter { key(it) in found }.toSet()
 }
+
+/** An instant as it comes back from the database, which keeps milliseconds (DEC Q68). */
+internal fun Instant.storedPrecision(): Instant = truncatedTo(ChronoUnit.MILLIS)

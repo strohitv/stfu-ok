@@ -24,7 +24,7 @@ class JdbcArchiveRepository(private val database: Database) : ArchiveRepository 
             """,
         ).params(listOf(entry.accountId.value, entry.templateId?.value, entry.videoFile, entry.videoFile.lowercase(), entry.archivedAt.toEpochMilli()))
             .update(keys, "id")
-        return entry.copy(id = ArchiveEntryId(keys.generatedId()))
+        return entry.copy(id = ArchiveEntryId(keys.generatedId()), archivedAt = entry.archivedAt.storedPrecision())
     }
 
     override fun find(id: ArchiveEntryId): ArchiveEntry? =
