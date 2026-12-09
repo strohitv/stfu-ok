@@ -12,14 +12,25 @@ object TemplateText {
             val start = text.indexOf('<', pos)
             if (start < 0) break
             result.append(text, pos, start)
-            if (text.startsWith(BLOCK_OPEN, start) && start + BLOCK_OPEN.length < text.length) {
-                val end = text.indexOf(BLOCK_CLOSE, start + BLOCK_OPEN.length)
-                result.append(block(text.substring(start + BLOCK_OPEN.length, end)))
-                pos = end + BLOCK_CLOSE.length
+            val blockEnd = if (text.startsWith(BLOCK_OPEN, start) && start + BLOCK_OPEN.length < text.length) {
+                text.indexOf(BLOCK_CLOSE, start + BLOCK_OPEN.length).takeIf { it >= 0 }
             } else {
-                val end = matchingClose(text, start) ?: break
-                result.append(field(text.substring(start + 1, end).trim().lowercase()))
-                pos = end + 1
+                null
+            }
+            val fieldEnd = if (blockEnd == null) matchingClose(text, start) else null
+            when {
+                blockEnd != null -> {
+                    result.append(block(text.substring(start + BLOCK_OPEN.length, blockEnd)))
+                    pos = blockEnd + BLOCK_CLOSE.length
+                }
+                fieldEnd != null -> {
+                    result.append(field(text.substring(start + 1, fieldEnd).trim().lowercase()))
+                    pos = fieldEnd + 1
+                }
+                else -> { // unclosed: stays as text, the scan goes on after it
+                    result.append('<')
+                    pos = start + 1
+                }
             }
         }
         return result.append(text, pos, text.length).filterNot { it == '<' || it == '>' }.toString()

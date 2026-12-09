@@ -47,4 +47,13 @@ class TemplateTextTest {
 
         assertEquals("abc 3  2", evaluate("<x> 3 > 2"))
     }
+
+    /** analysis/06 1.2: an unclosed < or <<< stays as text (its brackets removed at the end); the scan goes on. */
+    @Test
+    fun anUnclosedPlaceholderOrBlockStaysAsText() {
+        fields["x"] = "X"
+
+        assertEquals(listOf("Teil 3 X", "a c X"), listOf(evaluate("Teil <3 <x>"), evaluate("a <<<c <x>")))
+        assertEquals(emptyList(), blocks)
+    }
 }
