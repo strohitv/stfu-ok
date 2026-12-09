@@ -19,6 +19,7 @@ import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.SettingsData
 import ink.stroh.stfuok.core.domain.Template
@@ -157,6 +158,17 @@ class JacksonExportWriterTest {
 
         assertEquals(listOf("export.json"), Files.list(directory).use { it.map { f -> f.fileName.toString() }.toList() })
         assertTrue(Files.readString(target).startsWith("{"))
+    }
+
+    /** DEC Q80: even if resume data reached the writer, it would not reach the file. */
+    @Test
+    fun resumeDataNeverReachesTheFile() {
+        val resume = ResumeData("session-secret", 256, 1024, Instant.parse("2026-01-01T09:00:00Z"), Instant.parse("2026-01-01T10:00:00Z"))
+        val withResume = accountData.copy(queueEntries = listOf(queueEntry.copy(resumeData = resume)))
+
+        val text = written(DataExport(1, Instant.parse("2026-12-10T08:30:00Z"), "1.2.3", listOf(withResume), settings))
+
+        assertEquals(golden("one-account.json"), text)
     }
 
     private fun golden(name: String): String = requireNotNull(javaClass.getResource("/$name")).readText()
