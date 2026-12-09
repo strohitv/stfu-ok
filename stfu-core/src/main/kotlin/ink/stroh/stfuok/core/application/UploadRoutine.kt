@@ -78,6 +78,22 @@ class UploadRoutine(
         next()
     }
 
+    /**
+     * Stops the routine (minimal; C13 adds finish-then-stop and end actions). The running job and the waiting ones
+     * become INTERRUPTED, so they resume when the routine runs again (spec/05); a quota wait still holds back its
+     * account until its time.
+     */
+    fun stop() {
+        started = false
+        runningStep?.cancel()
+        runningStep = null
+        waits.values.forEach { it.cancel() }
+        val busy = listOfNotNull(current) + waits.keys
+        waits.clear()
+        current = null
+        busy.mapNotNull { queue.find(it) }.forEach { changeState(it, JobState.INTERRUPTED) }
+    }
+
     /** Starts the first candidate if the routine runs and the slot is free. */
     private fun next() {
         if (!started || current != null) return

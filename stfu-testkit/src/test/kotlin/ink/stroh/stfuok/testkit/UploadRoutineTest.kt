@@ -344,6 +344,21 @@ class UploadRoutineTest {
         assertEquals(0, scheduler.pendingTasks)
     }
 
+    /** The running job can resume later (spec/05); nothing starts while the routine is stopped. */
+    @Test
+    fun stoppingInterruptsTheRunningJobAndStartsNothingMore() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-a"))
+
+        routine.stop()
+        enqueue("/videos/b.mp4")
+
+        assertEquals(listOf("DETAILS /videos/a.mp4"), uploads.cancelled.map { "${it.step} ${it.videoFile}" })
+        assertEquals(JobState.INTERRUPTED, state(a.id))
+        assertEquals(2, uploads.requests.size)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
