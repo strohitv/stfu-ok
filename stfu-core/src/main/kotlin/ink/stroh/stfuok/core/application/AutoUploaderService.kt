@@ -302,7 +302,7 @@ class AutoUploaderService(
         val schedule = schedules[directory.id]
         val private = run.startOptionsOf(directory.id).uploadPrivate
         val template = if (private) selected.copy(privacy = Privacy.PRIVATE) else selected
-        videos.add(template, path, schedule?.next())
+        videos.add(template, path, schedule?.next(), directory)
         schedule?.let { templates.saveNextUploadSuggestion(directory.templateId, it.suggestion()) }
     }
 

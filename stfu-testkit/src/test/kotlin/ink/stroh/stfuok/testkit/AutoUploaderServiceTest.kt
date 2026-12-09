@@ -478,6 +478,18 @@ class AutoUploaderServiceTest {
         assertEquals(listOf("/videos/a.mp4 ", "/videos/b.mp4 "), queued().map { "${it.videoFile} ${it.details.title}" })
     }
 
+    /** DEC Q43, analysis/05 2.5: the directory that found the video gives its move target, decided when queued. */
+    @Test
+    fun aQueuedVideoKeepsTheMoveTargetOfTheDirectoryThatFoundIt() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val moving = directory(1, "/videos", gaming.id).copy(moveAfterUpload = true, moveTarget = "/done")
+
+        service.initialScan(AutoUploaderRun(listOf(moving)))
+
+        assertEquals(listOf("/done"), queued().map { it.moveTarget })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
