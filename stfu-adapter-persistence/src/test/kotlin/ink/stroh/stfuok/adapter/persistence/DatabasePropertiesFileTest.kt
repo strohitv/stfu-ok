@@ -1,0 +1,41 @@
+package ink.stroh.stfuok.adapter.persistence
+
+import org.junit.jupiter.api.io.TempDir
+import org.springframework.boot.SpringApplication
+import org.springframework.core.env.MapPropertySource
+import org.springframework.core.env.StandardEnvironment
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** spec/11 "small configuration file", DEC Q75: database.properties beside stfu.db, read at startup. */
+class DatabasePropertiesFileTest {
+
+    @TempDir
+    lateinit var directory: Path
+
+    /** An environment whose command line names the database file in [directory]. */
+    private fun environment(vararg commandLine: Pair<String, String>) = StandardEnvironment().apply {
+        propertySources.addFirst(
+            MapPropertySource("commandLine", mapOf("stfu.database.file" to directory.resolve("stfu.db").toString()) + commandLine),
+        )
+    }
+
+    private fun writeFile(vararg lines: String) {
+        Files.write(directory.resolve(DatabasePropertiesFile.FILE_NAME), lines.toList())
+    }
+
+    @Test
+    fun theKeysOfTheFileBesideTheDatabaseBecomeProperties() {
+        writeFile("stfu.database.vendor=postgresql", "stfu.database.postgresql.host=db.local")
+        val environment = environment()
+
+        DatabasePropertiesFile().postProcessEnvironment(environment, SpringApplication())
+
+        assertEquals(
+            listOf("postgresql", "db.local"),
+            listOf(environment.getProperty("stfu.database.vendor"), environment.getProperty("stfu.database.postgresql.host")),
+        )
+    }
+}
