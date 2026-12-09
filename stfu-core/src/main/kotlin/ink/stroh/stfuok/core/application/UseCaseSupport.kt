@@ -2,7 +2,9 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
@@ -20,6 +22,12 @@ internal fun invalidPage(page: PageRequest): UseCaseResult.Failure? =
 
 internal fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped, details, notice)
 
+private const val QUEUE_ENTRY_PREFIX = "queueEntry:"
+
+/** The queue entry an event of publishQueueEntry is about, null for other events. */
+internal fun Event.queueEntryId(): QueueEntryId? =
+    entityId.takeIf { it.startsWith(QUEUE_ENTRY_PREFIX) }?.removePrefix(QUEUE_ENTRY_PREFIX)?.toLongOrNull()?.let(::QueueEntryId)
+
 internal fun EventPublisher.publishQueueEntry(type: EventType, entry: QueueEntry) {
     val data = mapOf(
         "videoFile" to entry.videoFile,
@@ -27,5 +35,5 @@ internal fun EventPublisher.publishQueueEntry(type: EventType, entry: QueueEntry
         "skipped" to entry.skipped.toString(),
         "version" to entry.version.toString(),
     )
-    publish(type, "queueEntry:${entry.id.value}", entry.accountId, data)
+    publish(type, "$QUEUE_ENTRY_PREFIX${entry.id.value}", entry.accountId, data)
 }

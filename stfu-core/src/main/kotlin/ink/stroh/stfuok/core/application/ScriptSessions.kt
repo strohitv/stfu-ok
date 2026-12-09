@@ -3,6 +3,8 @@ package ink.stroh.stfuok.core.application
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 
@@ -13,8 +15,15 @@ import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 class ScriptSessions(
     private val evaluator: TemplateEvaluator,
     private val templates: TemplateRepository,
+    events: EventBus,
 ) {
     private val sessions = mutableMapOf<QueueEntryId, ScriptSession>()
+
+    init {
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { event ->
+            if (event.type == EventType.QUEUE_ENTRY_REMOVED) event.queueEntryId()?.let { sessions.remove(it)?.close() }
+        }
+    }
 
     fun keep(entryId: QueueEntryId, session: ScriptSession) {
         sessions[entryId] = session
