@@ -200,7 +200,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] end actions, wait-for-programs, start times, behind ports (system power, process watcher) with fakes
   - [x] use cases to start, stop, finish-then-stop the upload routine
 
-- [ ] **C13b Missing video file**
+- [x] **C13b Missing video file**
   Depends: C13 | Read: DECISIONS Q48
   - [x] a job whose file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING) and no longer holds back the end of a run
 
