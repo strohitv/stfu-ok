@@ -24,6 +24,7 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
@@ -587,6 +588,26 @@ class UploadRoutineTest {
         assertEquals(listOf(first), uploads.cancelled)
         assertEquals(uploads.requests.last(), uploads.running)
         assertEquals(2, uploads.requests.size)
+    }
+
+    /** spec/05: the handle never shows in events, the entry view or the text form of the entry and requests. */
+    @Test
+    fun theResumeHandleNeverShowsDuringARun() {
+        val a = queued("/videos/a.mp4")
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        routine.start()
+        uploads.progress(250, "secret-session-1")
+        uploads.finish(StepOutcome.Failed("timeout"))
+        scheduler.advance(Duration.ofSeconds(90))
+        uploads.finish(StepOutcome.SessionExpired)
+        uploads.progress(10, "secret-session-2")
+
+        val shown = received.toString() + queueService.list(CallerContext.LOCAL_DESKTOP, QueueQuery()).orFail().items +
+            queue.find(a.id) + uploads.requests
+
+        assertFalse("secret-session" in shown, shown)
+        assertEquals("secret-session-2", queue.find(a.id)!!.resumeData!!.resumeHandle)
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
