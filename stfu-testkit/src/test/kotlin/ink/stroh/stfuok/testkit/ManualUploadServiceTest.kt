@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ManualUploadService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
@@ -25,7 +26,7 @@ class ManualUploadServiceTest {
     private val watchPaths = InMemoryWatchPathRepository()
     private val log = RecordingLogger()
     private val service = ManualUploadService(
-        watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log),
+        watchPaths, TemplateSelector(templates, PathRules.LINUX), TemplateEvaluator(scripts, PathRules.LINUX, log), fs,
     )
 
     /** analysis/02 W3, QL13: each file gets the template of its nearest directory, evaluated with its scripts. */
@@ -45,6 +46,23 @@ class ManualUploadServiceTest {
         val draft = prepare("/elsewhere/a.mp4").drafts.single()
 
         assertEquals(TestAccounts.A.id to null, draft.accountId to draft.templateId)
+    }
+
+    /**
+     * analysis/02 W3 (AddVideosForm.AddVideos): files are grouped by nearest directory in order of first appearance,
+     * each group in its directory's search order; a file without a directory stays alone where it was given.
+     */
+    @Test
+    fun preparedFilesAreGroupedByDirectoryInItsSearchOrder() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id).copy(searchOrder = SearchOrder.NAME_DESCENDING))
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/shorts", shorts.id))
+
+        val drafts = prepare("/videos/a.mp4", "/shorts/z.mp4", "/videos/c.mp4", "/elsewhere/x.mp4", "/shorts/b.mp4", "/videos/b.mp4").drafts
+
+        assertEquals(
+            listOf("/videos/c.mp4", "/videos/b.mp4", "/videos/a.mp4", "/shorts/b.mp4", "/shorts/z.mp4", "/elsewhere/x.mp4"),
+            drafts.map { it.videoFile },
+        )
     }
 
     private fun prepare(vararg files: String): PreparedVideos {

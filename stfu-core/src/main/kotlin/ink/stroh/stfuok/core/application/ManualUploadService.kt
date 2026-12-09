@@ -1,7 +1,10 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.DraftId
+import ink.stroh.stfuok.core.domain.FileEntry
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
@@ -11,6 +14,7 @@ import ink.stroh.stfuok.core.port.inbound.PreparedVideos
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.VideoDraft
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 /** The add-videos dialog's use cases (analysis/02 U11-U14, DEC Q56-Q59). */
@@ -18,12 +22,13 @@ class ManualUploadService(
     private val watchPaths: WatchPathRepository,
     private val selector: TemplateSelector,
     private val evaluator: TemplateEvaluator,
+    private val fs: FileSystemPort,
 ) : ManualUploadPort {
     private var lastDraftId = 0L
 
     override fun prepare(caller: CallerContext, command: PrepareVideos): UseCaseResult<PreparedVideos> {
         val directories = watchPaths.findByAccount(command.accountId)
-        val drafts = command.files.map { file ->
+        val drafts = inPreparedOrder(command.files, directories).map { file ->
             val template = selector.select(file, directories, command.accountId)
             val evaluated = evaluator.evaluate(template, file)
             VideoDraft(
@@ -31,6 +36,23 @@ class ManualUploadService(
             )
         }
         return UseCaseResult.Success(PreparedVideos(drafts))
+    }
+
+    /**
+     * Groups the files by nearest directory in order of first appearance, each group in its directory's search order;
+     * a file without a directory stays alone where it was given (analysis/02 W3).
+     */
+    private fun inPreparedOrder(files: List<String>, directories: List<WatchPath>): List<String> {
+        val groups = linkedMapOf<Any, MutableList<FileEntry>>()
+        for (file in files) {
+            val entry = fs.stat(file) ?: continue
+            val directory = selector.closest(file, directories)
+            groups.getOrPut(directory ?: Any()) { mutableListOf() } += entry
+        }
+        return groups.flatMap { (key, entries) ->
+            val order = (key as? WatchPath)?.searchOrder ?: SearchOrder.NAME_ASCENDING
+            entries.sortedWith(order.comparator).map { it.path }
+        }
     }
 
     override fun applyTemplate(caller: CallerContext, command: ApplyTemplate): UseCaseResult<List<VideoDraft>> = TODO()
