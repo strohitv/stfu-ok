@@ -186,4 +186,20 @@ class UpdateServiceTest {
         assertEquals(UpdateInstallation.HANDED_OVER, service.install(caller, InstallUpdate("0.9.0")).orFail())
         assertEquals(2, adapters.calls.count { it.startsWith("download") })
     }
+
+
+    /** ADD 10, DEC Q66: an adapter that throws counts as a failed step; a thrown verification discards the download. */
+    @Test
+    fun aThrowingAdapterCountsAsAFailedStep() {
+        offered("v0.9.0")
+
+        val codes = listOf("download", "verify", "install").map { step ->
+            adapters.throwingAt = step
+            (service.install(caller, InstallUpdate("0.9.0")) as UseCaseResult.Failure).error.code
+        }
+
+        assertEquals(listOf(ErrorCode.UPDATE_DOWNLOAD_FAILED, ErrorCode.UPDATE_VERIFICATION_FAILED, ErrorCode.UPDATE_INSTALL_FAILED), codes)
+        assertEquals(1, adapters.calls.count { it.startsWith("discard") })
+        assertEquals("WARNING Update 0.9.0 failed: install crashed", log.entries.last())
+    }
 }

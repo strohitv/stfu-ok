@@ -34,8 +34,12 @@ class FakeUpdateAdapters : UpdateDownloader, UpdateVerifier, UpdateInstaller {
     var verificationFailing: String? = null
     var installFailing: String? = null
 
+    /** "download", "verify" or "install": that call throws. */
+    var throwingAt: String? = null
+
     override fun download(location: String): DownloadResult {
         calls += "download $location"
+        if (throwingAt == "download") throw IllegalStateException("download crashed")
         return downloadFailing?.let { DownloadResult.Failed(it) } ?: DownloadResult.Downloaded("/downloads/" + location.substringAfterLast('/'))
     }
 
@@ -45,11 +49,13 @@ class FakeUpdateAdapters : UpdateDownloader, UpdateVerifier, UpdateInstaller {
 
     override fun verify(file: String, checksum: String, signature: String): UpdateStepResult {
         calls += "verify $file $checksum $signature"
+        if (throwingAt == "verify") throw IllegalStateException("verify crashed")
         return verificationFailing?.let { UpdateStepResult.Failed(it) } ?: UpdateStepResult.Done
     }
 
     override fun install(file: String): UpdateStepResult {
         calls += "install $file"
+        if (throwingAt == "install") throw IllegalStateException("install crashed")
         return installFailing?.let { UpdateStepResult.Failed(it) } ?: UpdateStepResult.Done
     }
 }

@@ -33,6 +33,13 @@ class UpdateService(
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
 
+    /** An adapter that throws counts as a failed step (DEC Q66): nothing of the Updater reaches the uploads. */
+    private inline fun <T> guarded(failed: (String) -> T, call: () -> T): T = try {
+        call()
+    } catch (e: RuntimeException) {
+        failed(e.message ?: e.javaClass.simpleName)
+    }
+
     private fun updateFailed(version: Version, reason: String?, code: ErrorCode): UseCaseResult.Failure {
         log.log(System.Logger.Level.WARNING, "Update {0} failed: {1}", version, reason)
         return failure(code, version.toString())
@@ -53,16 +60,16 @@ class UpdateService(
     override fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation> {
         val (version, release) = offered!!
         val target = release.target as ReleaseTarget.Installable
-        val file = when (val download = downloader.download(target.download)) {
+        val file = when (val download = guarded(DownloadResult::Failed) { downloader.download(target.download) }) {
             is DownloadResult.Downloaded -> download.file
             is DownloadResult.Failed -> return updateFailed(version, download.reason, ErrorCode.UPDATE_DOWNLOAD_FAILED)
         }
-        val verification = verifier.verify(file, target.checksum, target.signature)
+        val verification = guarded(UpdateStepResult::Failed) { verifier.verify(file, target.checksum, target.signature) }
         if (verification is UpdateStepResult.Failed) {
             downloader.discard(file)
             return updateFailed(version, verification.reason, ErrorCode.UPDATE_VERIFICATION_FAILED)
         }
-        val installation = installer.install(file)
+        val installation = guarded(UpdateStepResult::Failed) { installer.install(file) }
         if (installation is UpdateStepResult.Failed) return updateFailed(version, installation.reason, ErrorCode.UPDATE_INSTALL_FAILED)
         events.publish(EventType.UPDATE_HANDED_OVER, "update", null, mapOf("version" to version.toString()))
         return UseCaseResult.Success(UpdateInstallation.HANDED_OVER)
