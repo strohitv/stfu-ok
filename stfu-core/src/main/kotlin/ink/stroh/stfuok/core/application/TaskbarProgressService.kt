@@ -58,6 +58,7 @@ class TaskbarProgressService(
         val done = finished.values.sum() + open.sumOf(::doneBytes)
         val state = when {
             stopped && open.isNotEmpty() -> TaskbarState.PAUSED
+            open.none { it.state == JobState.RUNNING } && open.any { it.state in WAITING } -> TaskbarState.PAUSED
             open.any(::waitsForFirstProgress) -> TaskbarState.INDETERMINATE
             else -> TaskbarState.NORMAL
         }
@@ -80,5 +81,8 @@ class TaskbarProgressService(
         val OPEN = setOf(
             JobState.NOT_STARTED, JobState.RUNNING, JobState.PAUSED, JobState.BROKE, JobState.QUOTA_REACHED, JobState.INTERRUPTED,
         )
+
+        /** Paused by the user, waiting for the quota, or waiting to retry (DEC Q54). */
+        val WAITING = setOf(JobState.PAUSED, JobState.BROKE, JobState.QUOTA_REACHED)
     }
 }

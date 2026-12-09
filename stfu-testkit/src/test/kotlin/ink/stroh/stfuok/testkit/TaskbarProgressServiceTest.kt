@@ -122,6 +122,22 @@ class TaskbarProgressServiceTest {
         assertEquals(TaskbarState.PAUSED, taskbar.state)
     }
 
+    /** DEC Q54: "paused" while nothing runs and a job waits (pause, quota wait, retry wait of a broke job). */
+    @Test
+    fun aWaitingJobShowsPausedWhileNothingRuns() {
+        running()
+        val entry = queued("/videos/a.mp4", 400)
+        queued("/videos/b.mp4", 400)
+        val before = taskbar.state
+
+        val shown = listOf(JobState.PAUSED, JobState.BROKE, JobState.QUOTA_REACHED).map {
+            changed(queue.find(entry.id)!!.copy(state = it))
+            taskbar.state
+        }
+
+        assertEquals(listOf(TaskbarState.NORMAL, TaskbarState.PAUSED, TaskbarState.PAUSED, TaskbarState.PAUSED), listOf(before) + shown)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))
