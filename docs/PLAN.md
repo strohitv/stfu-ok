@@ -156,7 +156,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] failure isolation between two accounts, pause, continue, cancel
   - [x] editing a job re-runs the affected steps
 
-- [ ] **C8 Resume logic**
+- [x] **C8 Resume logic**
   Depends: C7 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
   - [x] resume handle persisted through a port, confirmed bytes, file fingerprint
   - [x] changed file or expired session restarts cleanly, finished-but-result-lost completes the entry
