@@ -208,6 +208,17 @@ class ManualUploadServiceTest {
         assertEquals(LocalDateTime.parse("2026-01-12T18:00"), templates.find(letsPlay.id)!!.nextUploadSuggestion)
     }
 
+    /** DEC Q59: a marked draft is queued anyway when the user confirms it. */
+    @Test
+    fun aDraftMarkedAsAlreadyQueuedIsQueuedAnyway() {
+        queue.add(QueueEntry(TestAccounts.A.id, null, "/videos/a.mp4"))
+        val draft = prepare("/videos/a.mp4").drafts.single()
+
+        service.confirm(caller, listOf(ConfirmDraft(draft.id, draft.details, draft.notifications))).orFail()
+
+        assertEquals(2, queue.query(QueueFilter(), PageRequest(0, 10)).items.count { it.videoFile == "/videos/a.mp4" })
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()
