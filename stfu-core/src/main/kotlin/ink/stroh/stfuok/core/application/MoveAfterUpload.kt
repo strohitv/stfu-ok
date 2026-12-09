@@ -11,6 +11,7 @@ class MoveAfterUpload(private val fs: FileSystemPort, private val rules: PathRul
 
     /** Moves [videoFile] into [targetDirectory]; returns the new path, or [videoFile] when it stayed where it was. */
     fun move(videoFile: String, targetDirectory: String): String {
+        if (fs.stat(videoFile) == null) return videoFile
         val target = freeTarget(targetDirectory, rules.fileName(videoFile))
         fs.move(videoFile, target)
         return target

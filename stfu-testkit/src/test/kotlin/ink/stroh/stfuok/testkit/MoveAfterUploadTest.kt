@@ -36,4 +36,14 @@ class MoveAfterUploadTest {
 
         assertEquals("/done/clip (3).mp4", mover.move("/videos/clip.mp4", "/done"))
     }
+
+    /** analysis/05 2.5 step 1: a video that is gone is skipped; the entry keeps its path, nothing is created. */
+    @Test
+    fun aVideoThatIsGoneIsSkipped() {
+        fs.directory("/videos")
+
+        assertEquals("/videos/clip.mp4", mover.move("/videos/clip.mp4", "/done"))
+        assertNull(fs.stat("/done"))
+        assertEquals(emptyList(), log.entries)
+    }
 }
