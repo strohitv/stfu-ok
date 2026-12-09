@@ -18,4 +18,17 @@ class VersionTest {
             listOf("1.2", "1.2.3.4", "01.2.3", "1.2.3-", "1.2.3-01", "V1.2.3", "release-1").map(Version::parse),
         )
     }
+
+
+    /** SemVer 2.0 precedence: numbers as numbers, a pre-release below its release, identifiers part by part. */
+    @Test
+    fun versionsAreOrderedBySemanticVersioningPrecedence() {
+        val ordered = listOf(
+            "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11",
+            "1.0.0-rc.1", "1.0.0", "1.2.0", "1.10.0", "2.0.0",
+        ).map { Version.parse(it)!! }
+
+        assertEquals(ordered, ordered.reversed().sorted())
+        assertEquals(0, Version.parse("1.0.0+a")!!.compareTo(Version.parse("1.0.0+b")!!))
+    }
 }
