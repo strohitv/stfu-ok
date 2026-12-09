@@ -272,7 +272,7 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   Recommendation: (a). Decision: (a)
 
 ## Open questions from C15
-- [ ] Q50 (C15, ADD 6, analysis/03 3.1) The list of the channel's
+- [x] Q50 (C15, ADD 6, analysis/03 3.1) The list of the channel's
   playlists. Old app: all pages of the own playlists (id, title,
   publishedAt) are fetched at every app start when an account exists and
   on the button "Playlists aktualisieren!"; the whole cached list is
@@ -286,15 +286,15 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   caller gets an error code. Options: (a) as proposed, refreshed at start
   for every account and on demand, as in the old app; (b) as (a), and
   also right after a sign-in (new); (c) on demand only (saves quota).
-  Recommendation: (b).
-- [ ] Q51 (C15, analysis/03 3.1) Changing the playlist of a queued video
+  Recommendation: (b). Decision: (b)
+- [x] Q51 (C15, analysis/03 3.1) Changing the playlist of a queued video
   whose playlist step already ran (DEC Q33b re-runs the step). Old app:
   the video is added to the new playlist and stays in the old one; the
   same playlist twice gives a duplicate entry. Options: (a) as in the old
   app; (b) also remove it from the old playlist (the playlist item id must
   be stored on the entry, one more API call); (c) as (a), but never add it
-  to a playlist it was already added to by this job. Recommendation: (a).
-- [ ] Q52 (C15, ADD 6, analysis/07 3.5) Scope of the playlist-service
+  to a playlist it was already added to by this job. Recommendation: (a). Decision: (a)
+- [x] Q52 (C15, ADD 6, analysis/07 3.5) Scope of the playlist-service
   placeholder. Proposal: core only, no adapter, no UI, no wiring: the
   outbound port as sketched in analysis/07 3.5 (availability, accounts,
   schedule/update/cancel an add, list tasks; no account linking, so no
@@ -305,4 +305,4 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   always skipped ("not configured"), with a pin test. The README notes
   that the old authorization handover needs a redesign. Options: (a) as
   proposed; (b) also store the settings now and copy the template's
-  service fields to the queue entry. Recommendation: (a).
+  service fields to the queue entry. Recommendation: (a). Decision: (a)
