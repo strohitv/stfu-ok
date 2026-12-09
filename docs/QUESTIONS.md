@@ -342,3 +342,59 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   lost (a trailing update follows a dropped one); equal values are not
   sent again. All accounts' uploads of the local machine count. Options:
   (a) as proposed; (b) another rate (please name it). Recommendation: (a). Decision: (a)
+
+## Open questions from C17
+Already there: QueuePort.enqueue (one file, one template), editDetails,
+execute (start, pause, skip, reset, cancel, move), remove; RunControlPort
+startQueue. Missing for the add-videos dialog W3 (analysis/02 U11-U14,
+U22): prepare drafts, apply another template, confirm, and editing a
+video's notification settings. Old code: AddVideosForm.cs,
+TemplateVideoCreator.cs, MainForm.cs:1172-1197.
+- [ ] Q56 (C17) Where prepared videos (drafts) live. The old dialog runs
+  the preparation scripts when files are added and keeps each video's
+  script state until "Hinzufügen" (the cleanup script needs it);
+  "Abbrechen" drops them without a cleanup. Options: (a) a ManualUploadPort:
+  prepare(account, files) evaluates and returns draft values (draft id,
+  file, template, account, details, notification settings, move target);
+  the core keeps only the script session and the template per draft id;
+  applyTemplate(draft ids, template) re-evaluates; confirm(list of draft id
+  + edited details + edited notification settings, in the UI's order)
+  queues them in that order; discard(draft ids) drops them without a
+  cleanup script; drafts not confirmed or discarded are dropped when the
+  app ends; (b) prepare runs no scripts, confirm evaluates (the user then
+  cannot see or edit the evaluated details before queuing).
+  Recommendation: (a).
+- [ ] Q57 (C17, QL13) Template of a file with no nearest directory. Old
+  dialog: an empty template object (no texts, default values), not the
+  default template, although it groups such files under the default
+  template's id (TemplateVideoCreator.cs:30-41, AddVideosForm.cs AddVideos).
+  Options: (a) the account's default template, as QL13 and the
+  AutoUploader (deliberate difference); (b) as in the old app.
+  Recommendation: (a).
+- [ ] Q58 (C17, DEC Q42f) Publish times in the dialog. Old: one schedule
+  per directory with the directory's template, built anew for every "+"
+  round; videos get their times in the prepared order (per directory,
+  sorted by its search order), reordering does not change them; "T" gives
+  each selected video a fresh schedule of the chosen template (so several
+  get the same time) and saves that template's suggestion at once, even on
+  "Abbrechen"; "Hinzufügen" saves the suggestion of every directory's
+  template, also of unused ones. Options: (a) one schedule per template for
+  the whole dialog session (shared by all "+" rounds and "T"), start =
+  the template's suggestion or the next full hour (Q42g); a draft gets the
+  next slot when it is prepared or re-templated; reordering, removing or
+  discarding does not give slots back or shift them (the user can edit a
+  time); confirm saves the suggestion of each template that gave a slot to
+  a confirmed draft; discard saves nothing; (b) as in the old app;
+  (c) slots are assigned at confirm in the final order (the dialog shows
+  no times before). Recommendation: (a).
+- [ ] Q59 (C17, QL12) Files already in the queue or the archive. The old
+  dialog does not check, so the same file can be queued twice or uploaded
+  again. Options: (a) as in the old app, no check; (b) prepare marks such
+  drafts ("already queued" / "already uploaded"), the user decides,
+  confirm queues them anyway; (c) prepare leaves them out with a note.
+  Recommendation: (b).
+- [ ] Q60 (C17, DEC Q49, analysis/02 U22, W5) Editing a queued video's
+  notification settings. Q49 left per-video editing to the queue UI.
+  Options: (a) EditDetails also carries the notification settings (one
+  version check for both, like W5 "Übernehmen"); (b) a separate command.
+  Recommendation: (a).
