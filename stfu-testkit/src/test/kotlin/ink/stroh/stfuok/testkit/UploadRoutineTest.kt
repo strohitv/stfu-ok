@@ -411,6 +411,22 @@ class UploadRoutineTest {
         assertEquals("New", uploads.requests.single().details.title)
     }
 
+    /** spec/05, DEC Q34a-c: every confirmed chunk stores the handle with the fingerprint taken at the start. */
+    @Test
+    fun eachProgressOfTheVideoStepStoresTheResumeData() {
+        val a = queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000, lastModified = Instant.parse("2026-01-02T03:04:05Z"))
+        routine.start()
+        fs.file("/videos/a.mp4", size = 2000, lastModified = Instant.parse("2026-02-02T00:00:00Z"))
+
+        uploads.progress(250, "session-1")
+
+        assertEquals(
+            ResumeData("session-1", 250, 1000, Instant.parse("2026-01-02T03:04:05Z"), clock.instant()),
+            queue.find(a.id)!!.resumeData,
+        )
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 

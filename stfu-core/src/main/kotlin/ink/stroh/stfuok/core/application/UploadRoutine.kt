@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
@@ -115,7 +116,23 @@ class UploadRoutine(
 
     private fun run(entry: QueueEntry, step: UploadStep) {
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
-        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step, entry.details))
+        val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
+        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), listener)
+    }
+
+    /** The file as the upload session started with it: from the resume data, else from the file now (DEC Q34b). */
+    private fun fingerprint(entry: QueueEntry): Fingerprint? =
+        entry.resumeData?.let { Fingerprint(it.fileSize, it.fileModified) }
+            ?: fs.stat(entry.videoFile)?.let { Fingerprint(it.size, it.lastModified) }
+
+    private data class Fingerprint(val size: Long, val modified: Instant)
+
+    /** Persists the handle after each confirmed chunk, so it survives a crash (spec/05, DEC Q34c). */
+    private fun storeResumeData(entryId: QueueEntryId, progress: UploadProgress, fingerprint: Fingerprint) {
+        val handle = progress.resumeHandle ?: return
+        val entry = queue.find(entryId) ?: return
+        val data = ResumeData(handle, progress.confirmedBytes, fingerprint.size, fingerprint.modified, clock.instant())
+        queue.update(entry.copy(resumeData = data))
     }
 
     /** A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). */
@@ -240,9 +257,11 @@ class UploadRoutine(
         private val entryId: QueueEntryId,
         private val step: UploadStep,
         private val sent: VideoDetails,
+        private val fingerprint: Fingerprint?,
     ) : StepListener {
         override fun progress(progress: UploadProgress) {
             attempts[entryId]?.takeIf { it.step == step }?.progress(progress.confirmedBytes)
+            if (fingerprint != null) storeResumeData(entryId, progress, fingerprint)
         }
 
         override fun finished(outcome: StepOutcome) {
