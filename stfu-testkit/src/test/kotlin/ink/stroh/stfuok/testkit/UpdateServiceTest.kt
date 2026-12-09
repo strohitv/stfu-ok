@@ -347,4 +347,15 @@ class UpdateServiceTest {
         assertEquals(List(2) { "<h1>0.8.0</h1>" }, starts)
         assertEquals("0.8.0", settings.load().lastStartedVersion)
     }
+
+
+    /** DEC Q65: with the setting off, the first start of a newer version shows the notes once. */
+    @Test
+    fun theReleaseNotesShowOnceAfterAnUpdate() {
+        settings.save(UpdaterSettings(showReleaseNotes = false, lastStartedVersion = "0.7.0"))
+
+        val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
+
+        assertEquals(listOf("<h1>0.8.0</h1>", null), starts)
+    }
 }

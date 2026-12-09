@@ -94,7 +94,8 @@ class UpdateService(
     override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?> {
         val stored = settings.load()
         settings.save(stored.copy(lastStartedVersion = installed.toString()))
-        return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes })
+        val updated = stored.lastStartedVersion?.let(Version::parse)?.let { it < installed } == true
+        return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes || updated })
     }
 
     override fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit> {
