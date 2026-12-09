@@ -29,6 +29,20 @@ class NotificationServiceTest {
         assertEquals(listOf(VideoNotification(NotificationEvent.VIDEO_FOUND, TestAccounts.A.id, "/videos/a.mp4", entry.details)), desktop.shown)
     }
 
+    /** analysis/07 1.4: a mail for each chosen event goes to the receiver; without a receiver nothing is sent. */
+    @Test
+    fun aMailGoesToTheReceiverForTheChosenEventsOnly() {
+        val withReceiver = entry(NotificationSettings(desktop = emptySet(), mail = setOf(NotificationEvent.UPLOAD_FINISHED), mailReceiver = "me@example.org"))
+        val withoutReceiver = entry(NotificationSettings(desktop = emptySet(), mail = setOf(NotificationEvent.UPLOAD_FINISHED), mailReceiver = " "))
+
+        service.notify(NotificationEvent.UPLOAD_FINISHED, withReceiver)
+        service.notify(NotificationEvent.UPLOAD_FAILED, withReceiver)
+        service.notify(NotificationEvent.UPLOAD_FINISHED, withoutReceiver)
+
+        assertEquals(listOf("me@example.org UPLOAD_FINISHED"), mail.sent.map { (to, it) -> "$to ${it.event}" })
+        assertEquals(emptyList(), desktop.shown)
+    }
+
     private fun entry(settings: NotificationSettings) =
         QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/a.mp4", details = VideoDetails(title = "Folge 1"), notifications = settings)
 }
