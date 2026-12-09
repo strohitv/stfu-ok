@@ -240,6 +240,31 @@ class RunControlServiceTest {
         assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
     }
 
+    /** analysis/05 3.1 ("canceled"): stopping by hand runs no end action. */
+    @Test
+    fun stoppingByHandRunsNoEndAction() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        control.stop(caller).orFail()
+
+        assertEquals(emptyList(), endActions.performed)
+    }
+
+    /** DEC Q47d: the end action belongs to one run; the next run starts with "nothing" unless chosen again. */
+    @Test
+    fun theEndActionIsChosenPerRun() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+        control.stop(caller).orFail()
+
+        control.startQueue(caller, StartQueue()).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(RunStatus(RunState.QUEUE_ONLY), control.status(caller).orFail())
+        assertEquals(emptyList(), endActions.performed)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
