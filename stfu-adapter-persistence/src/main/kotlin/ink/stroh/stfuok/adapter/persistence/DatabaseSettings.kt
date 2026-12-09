@@ -16,7 +16,7 @@ data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, va
         fun from(property: (String) -> String?, defaultSqliteFile: Path): DatabaseSettings {
             fun value(key: String) = property("$PREFIX.$key")?.takeIf { it.isNotBlank() }?.trim()
             return DatabaseSettings(
-                value("vendor")?.let { name -> DatabaseVendor.valueOf(name.uppercase()) } ?: DatabaseVendor.SQLITE,
+                value("vendor")?.let(::vendor) ?: DatabaseVendor.SQLITE,
                 value("file")?.let(Path::of) ?: defaultSqliteFile,
                 PostgresSettings(
                     host = value("postgresql.host") ?: "localhost",
@@ -27,5 +27,8 @@ data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, va
                 ),
             )
         }
+
+        private fun vendor(name: String) = DatabaseVendor.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: throw DatabaseStartException(DatabaseProblem.UNKNOWN_VENDOR, listOf(name))
     }
 }
