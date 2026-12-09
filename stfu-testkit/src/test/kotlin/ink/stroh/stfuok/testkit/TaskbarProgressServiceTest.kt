@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
+import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -176,6 +177,20 @@ class TaskbarProgressServiceTest {
         progress(changed(queued("/videos/b.mp4", 400).copy(state = JobState.RUNNING)), 100)
 
         assertEquals(0.25, taskbar.progress)
+    }
+
+    /** DEC Q55: an unchanged state or value is not sent again, and nothing is cleared that is not shown. */
+    @Test
+    fun unchangedStatesAndValuesAreNotSentAgain() {
+        running()
+        val entry = queued("/videos/a.mp4", 400)
+        scheduler.advance(Duration.ofSeconds(1))
+        changed(entry.copy(state = JobState.RUNNING))
+        progress(entry, 100)
+        scheduler.advance(Duration.ofSeconds(1))
+        progress(entry, 100)
+
+        assertEquals(listOf("state NORMAL", "progress 0.0", "state INDETERMINATE", "state NORMAL", "progress 0.25"), taskbar.calls)
     }
 
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))

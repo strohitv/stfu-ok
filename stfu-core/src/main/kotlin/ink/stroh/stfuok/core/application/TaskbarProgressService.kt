@@ -40,6 +40,10 @@ class TaskbarProgressService(
     /** Whether the run is stopped, from the run state events; it starts stopped (DEC Q47, Q54). */
     private var stopped = true
 
+    /** What the taskbar shows now; null when cleared. */
+    private var shownState: TaskbarState? = null
+    private var shownValue: Double? = null
+
     init {
         events.subscribe(CallerContext.LOCAL_DESKTOP) { onEvent(it) }
     }
@@ -55,7 +59,9 @@ class TaskbarProgressService(
         entries.filter { it.state == JobState.SUCCESSFUL }.forEach { finished.getOrPut(it.id) { size(it) } }
         val open = entries.filter { it.state in OPEN && !it.skipped }
         if (open.isEmpty() && entries.none { it.state == JobState.ERROR }) {
-            taskbar.clear()
+            if (shownState != null) taskbar.clear()
+            shownState = null
+            shownValue = null
             finished.clear()
             confirmed.clear()
             return
@@ -69,9 +75,12 @@ class TaskbarProgressService(
             open.any(::waitsForFirstProgress) -> TaskbarState.INDETERMINATE
             else -> TaskbarState.NORMAL
         }
-        taskbar.setState(state)
+        if (state != shownState) taskbar.setState(state)
+        shownState = state
         if (state == TaskbarState.INDETERMINATE) return
-        taskbar.setProgress(if (total == 0L) 0.0 else done.toDouble() / total)
+        val value = if (total == 0L) 0.0 else done.toDouble() / total
+        if (value != shownValue) taskbar.setProgress(value)
+        shownValue = value
     }
 
     private fun waitsForFirstProgress(entry: QueueEntry) =
