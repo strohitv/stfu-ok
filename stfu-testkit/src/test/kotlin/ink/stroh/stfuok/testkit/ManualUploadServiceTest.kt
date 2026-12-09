@@ -248,6 +248,14 @@ class ManualUploadServiceTest {
         assertEquals("2026-02-02T18:00:00Z", next.details.publishAt.toString())
     }
 
+    /** DEC Q58: a template that does not publish gives no publish time. */
+    @Test
+    fun aTemplateThatDoesNotPublishGivesNoTime() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/shorts", shorts.id))
+
+        assertEquals(null, prepare("/shorts/a.mp4").drafts.single().details.publishAt)
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()
