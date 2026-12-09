@@ -11,5 +11,5 @@ file or expired session (JobNotice on entry and view; not an attempt).
 Cancel/reset clear handle, steps, video id and notice. toString of
 StepRequest and UploadProgress hides the handle (architecture rule).
 Queue persistence is still in memory only; no UploadPort in production yet.
-Next by plan order: C9 Bandwidth limit.
+Next by plan order: C6c (Q32 b fix), then C9 Bandwidth limit.
 Last run: mvn clean verify green: 267 unit tests (248 testkit, 19 app), 10 ITs.
