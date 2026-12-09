@@ -212,6 +212,18 @@ class UploadRoutineTest {
         assertEquals(1, uploads.requests.size)
     }
 
+    /** analysis/04 1.4: one job at a time; when one ends, the next one starts. */
+    @Test
+    fun theNextJobStartsWhenOneEndsWithAnError() {
+        queued("/videos/a.mp4")
+        queued("/videos/b.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.AuthorizationFailed("token revoked"))
+
+        assertEquals(listOf("VIDEO /videos/a.mp4 account-a", "VIDEO /videos/b.mp4 account-a"), requests())
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 

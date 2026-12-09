@@ -122,6 +122,7 @@ class UploadRoutine(
     private fun fail(entry: QueueEntry, error: JobError) {
         val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
+        start()
     }
 
     /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
