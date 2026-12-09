@@ -69,6 +69,7 @@ class InMemoryFileSystem : FileSystemPort {
 
     override fun move(source: String, target: String): FileChange {
         if (target in entries) return FileChange.Failed("target exists (fake)")
+        if (entries[target.substringBeforeLast('/')]?.isDirectory != true) return FileChange.Failed("no target directory (fake)")
         val entry = entries.remove(source) ?: return FileChange.Failed("no such file (fake)")
         put(entry.copy(path = target, name = target.substringAfterLast('/')))
         return FileChange.Done

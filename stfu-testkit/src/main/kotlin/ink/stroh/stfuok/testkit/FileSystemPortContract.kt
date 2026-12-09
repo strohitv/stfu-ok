@@ -104,4 +104,15 @@ abstract class FileSystemPortContract {
         assertEquals(listOf<FileChange>(FileChange.Done, FileChange.Done), changes)
         assertEquals(listOf(true, true), listOf(fs.stat("$root/archive")?.isDirectory, fs.stat("$root/archive/2026")?.isDirectory))
     }
+
+    /** A move needs the target directory; the source stays where it was. */
+    @Test
+    fun aMoveIntoAMissingDirectoryFails() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos"), files = mapOf("videos/clip.mp4" to 42)))
+
+        val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
+
+        assertTrue(change is FileChange.Failed)
+        assertEquals(42L, fs.stat("$root/videos/clip.mp4")?.size)
+    }
 }
