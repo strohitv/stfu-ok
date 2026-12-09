@@ -211,10 +211,10 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   Recommendation: (a), as in the old app. Decision: (a)
 
 ## Open questions from C10
-- [ ] Q40 (C10, DEC Q24c, Q33c) Moving a video back from the archive
+- [x] Q40 (C10, DEC Q24c, Q33c) Moving a video back from the archive
   (ArchiveService.moveBack) queues it directly, so it gets no details from
   its template (empty title and description) and no script session. The
   queue port and the AutoUploader go through VideoQueuing. Options: (a)
   move back through VideoQueuing with the entry's template (empty default
   template when it has none or it is gone); (b) leave it, the user edits
-  the details. Recommendation: (a). Not blocking.
+  the details. Recommendation: (a). Not blocking. Decision: if the video in the archive was already applied to a template, then no template again. Otherwise if added manually, apply template.
