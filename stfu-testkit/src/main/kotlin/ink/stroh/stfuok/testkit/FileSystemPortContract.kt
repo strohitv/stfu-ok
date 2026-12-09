@@ -93,4 +93,15 @@ abstract class FileSystemPortContract {
         assertTrue(change is FileChange.Failed)
         assertEquals(listOf(42L, 7L), listOf(fs.stat("$root/videos/clip.mp4")?.size, fs.stat("$root/done/clip.mp4")?.size))
     }
+
+    /** DEC Q46: a missing target directory is created with its parents; an existing one is fine. */
+    @Test
+    fun aDirectoryIsCreatedWithItsMissingParents() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("done")))
+
+        val changes = listOf(fs.createDirectory("$root/archive/2026"), fs.createDirectory("$root/done"))
+
+        assertEquals(listOf<FileChange>(FileChange.Done, FileChange.Done), changes)
+        assertEquals(listOf(true, true), listOf(fs.stat("$root/archive")?.isDirectory, fs.stat("$root/archive/2026")?.isDirectory))
+    }
 }

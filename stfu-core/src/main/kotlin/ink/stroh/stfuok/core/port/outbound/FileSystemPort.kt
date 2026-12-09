@@ -18,6 +18,9 @@ interface FileSystemPort {
 
     /** Moves the file [source] to [target]; never overwrites an existing [target]. */
     fun move(source: String, target: String): FileChange
+
+    /** Creates the directory [path] with its missing parents; done when it exists already. */
+    fun createDirectory(path: String): FileChange
 }
 
 sealed interface FileChange {

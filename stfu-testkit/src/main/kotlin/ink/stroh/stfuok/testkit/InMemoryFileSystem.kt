@@ -60,6 +60,13 @@ class InMemoryFileSystem : FileSystemPort {
 
     override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
 
+    override fun createDirectory(path: String): FileChange {
+        if (path.isEmpty() || path in entries) return FileChange.Done
+        createDirectory(path.substringBeforeLast('/', ""))
+        directory(path)
+        return FileChange.Done
+    }
+
     override fun move(source: String, target: String): FileChange {
         if (target in entries) return FileChange.Failed("target exists (fake)")
         val entry = entries.remove(source) ?: return FileChange.Failed("no such file (fake)")
