@@ -35,7 +35,7 @@ class ManualUploadService(
                 DraftId(++lastDraftId), file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID }, evaluated.details, template.notifications, null,
             )
         }
-        return UseCaseResult.Success(PreparedVideos(drafts))
+        return UseCaseResult.Success(PreparedVideos(drafts, command.files.filter { fs.stat(it) == null }))
     }
 
     /**

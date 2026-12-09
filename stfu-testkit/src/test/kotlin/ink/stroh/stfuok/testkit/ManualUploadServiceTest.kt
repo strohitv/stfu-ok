@@ -65,6 +65,16 @@ class ManualUploadServiceTest {
         )
     }
 
+    /** C17 test list: a file that does not exist is not prepared but reported as missing. */
+    @Test
+    fun aMissingFileIsReportedInsteadOfPrepared() {
+        fs.file("/videos/a.mp4")
+
+        val prepared = service.prepare(caller, PrepareVideos(TestAccounts.A.id, listOf("/videos/gone.mp4", "/videos/a.mp4"))).orFail()
+
+        assertEquals(listOf("/videos/a.mp4") to listOf("/videos/gone.mp4"), prepared.drafts.map { it.videoFile } to prepared.missing)
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()
