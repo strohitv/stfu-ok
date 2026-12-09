@@ -278,6 +278,17 @@ class QueueServiceTest {
         assertEquals(JobNotice.RESTARTED_FILE_CHANGED, view.notice)
     }
 
+    /** DEC Q33c: a video queued through the port carries the details of its template. */
+    @Test
+    fun anEnqueuedVideoCarriesTheDetailsOfItsTemplate() {
+        val titled = templateOfA.copy(title = "Folge 1")
+        val titledService = QueueService(repository, InMemoryTemplateRepository(titled), events, testVideoQueuing(repository, events))
+
+        val added = titledService.enqueue(caller, Enqueue("/videos/clip.mp4", titled.id)).orFail()
+
+        assertEquals("Folge 1", added.details.title)
+    }
+
     private fun subscribe(): List<Event> {
         val received = mutableListOf<Event>()
         events.subscribe(caller) { received += it }

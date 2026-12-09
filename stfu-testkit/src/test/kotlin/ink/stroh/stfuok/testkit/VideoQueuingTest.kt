@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.EventType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,5 +22,16 @@ class VideoQueuingTest {
         val added = videos.add(template, "/videos/a.mp4")
 
         assertEquals("Folge episode!", queue.find(added.id)!!.details.title)
+    }
+
+    /** DEC Q39e: the session of the evaluation is kept for the video until it leaves the queue. */
+    @Test
+    fun theSessionOfTheEvaluationIsKeptUntilTheVideoLeavesTheQueue() {
+        val added = videos.add(template, "/videos/a.mp4")
+        val keptOpen = !scripts.sessions.single().closed
+
+        events.publish(EventType.QUEUE_ENTRY_REMOVED, "queueEntry:${added.id.value}", added.accountId)
+
+        assertEquals(listOf(true, true), listOf(keptOpen, scripts.sessions.single().closed))
     }
 }

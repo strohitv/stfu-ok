@@ -452,6 +452,18 @@ class AutoUploaderServiceTest {
         assertEquals(0, scheduler.pendingTasks)
     }
 
+    /** DEC Q33c: a video the scan queues carries the details of its template. */
+    @Test
+    fun aScannedVideoCarriesTheDetailsOfItsTemplate() {
+        fs.directory("/videos")
+        fs.file("/videos/clip.mp4")
+        val titled = service(PathRules.LINUX, gaming.copy(title = "Clip from <<<foldername>>>"))
+
+        titled.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))
+
+        assertEquals(listOf("Clip from foldername!"), queued().map { it.details.title })
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
