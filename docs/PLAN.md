@@ -150,7 +150,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C7 Upload pipeline and retry**
   Depends: C3b | Read: spec/05 (Uploads), spec/06 (rules 7, 8), ADD section 5, analysis/04 | Gate: test list
-  - [ ] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
+  - [x] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
   - [ ] per-step retry (attempts and wait as constants), progress resets the counter
   - [ ] quota-reached wait with an explicit time zone and random delay (injected clock)
   - [ ] failure isolation between two accounts, pause, continue, cancel

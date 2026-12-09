@@ -85,6 +85,18 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
     }
 
+    @Test
+    fun aJobWithoutPlaylistEndsAfterTheDetailsStep() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
+        assertNull(queue.find(entry.id))
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))
