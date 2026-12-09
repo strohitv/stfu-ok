@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.ScriptSessions
 import ink.stroh.stfuok.core.application.TemplateEvaluator
+import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
@@ -65,16 +66,23 @@ class UseCaseConfiguration {
         ScriptSessions(evaluator, templates, eventBus)
 
     @Bean
-    fun videoQueuing(queue: QueueRepository, events: EventPublisher, evaluator: TemplateEvaluator, sessions: ScriptSessions): VideoQueuing =
-        VideoQueuing(queue, events, evaluator, sessions)
+    fun videoQueuing(
+        queue: QueueRepository,
+        events: EventPublisher,
+        evaluator: TemplateEvaluator,
+        sessions: ScriptSessions,
+        templates: TemplateRepository,
+        rules: PathRules,
+        watchPaths: WatchPathRepository,
+    ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths)
 
     @Bean
     fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =
         PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing))
 
     @Bean
-    fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchiveService =
-        ArchiveService(queue, archive, events, clock)
+    fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock, videoQueuing: VideoQueuing): ArchiveService =
+        ArchiveService(queue, archive, events, clock, videoQueuing)
 
     /** Primary, because the unprotected archive service is an ArchivePort too. */
     @Bean

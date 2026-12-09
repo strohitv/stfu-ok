@@ -197,7 +197,7 @@ class AutoUploaderServiceTest {
     }
 
     private fun service(rules: PathRules, vararg templates: Template, scripts: FakeScriptPort = FakeScriptPort()) = AutoUploaderService(
-        fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock),
+        fs, queue, archive, InMemoryTemplateRepository(*templates), events, rules, watchPaths, ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)),
         scheduler, clock, FakeDirectoryChangeSource(), testVideoQueuing(queue, events, scripts = scripts), NO_RESCAN,
     )
 
@@ -315,7 +315,7 @@ class AutoUploaderServiceTest {
         fs.file("/videos/ok.mp4")
         val custom = AutoUploaderService(
             fs, queue, archive, InMemoryTemplateRepository(gaming), events, PathRules.LINUX, watchPaths,
-            ArchiveService(queue, archive, events, clock), scheduler, clock, FakeDirectoryChangeSource(),
+            ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), scheduler, clock, FakeDirectoryChangeSource(),
             testVideoQueuing(queue, events), NO_RESCAN.copy(ignoredFiles = "*.tmp.mp4"),
         )
         custom.start(AutoUploaderRun(listOf(directory(1, "/videos", gaming.id))))

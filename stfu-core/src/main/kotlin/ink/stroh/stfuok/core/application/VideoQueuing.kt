@@ -1,9 +1,11 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 /**
  * Puts a video on the queue for a template, with the details the template gives it (DEC Q33c); the queue port and
@@ -14,11 +16,24 @@ class VideoQueuing(
     private val events: EventPublisher,
     private val evaluator: TemplateEvaluator,
     private val sessions: ScriptSessions,
+    private val selector: TemplateSelector,
+    private val watchPaths: WatchPathRepository,
 ) {
     fun add(template: Template, videoFile: String): QueueEntry {
         val evaluated = evaluator.evaluate(template, videoFile)
         val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = evaluated.details))
         sessions.keep(added.id, evaluated.session)
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        return added
+    }
+
+    /** Queues a video with the template its path selects among the account's directories (QL13, DEC Q40). */
+    fun addByPath(accountId: AccountId, videoFile: String): QueueEntry =
+        add(selector.select(videoFile, watchPaths.findByAccount(accountId), accountId), videoFile)
+
+    /** Queues a video as it is, without applying a template (DEC Q40). */
+    fun addWithoutTemplate(entry: QueueEntry): QueueEntry {
+        val added = queue.add(entry)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         return added
     }

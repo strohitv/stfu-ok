@@ -25,6 +25,7 @@ class ArchiveService(
     private val archive: ArchiveRepository,
     private val events: EventPublisher,
     private val clock: Clock,
+    private val videos: VideoQueuing,
 ) : ArchivePort {
 
     override fun list(caller: CallerContext, query: ArchiveQuery): UseCaseResult<Page<ArchiveEntryView>> {
@@ -45,8 +46,11 @@ class ArchiveService(
         archive.remove(entry.id)
         publish(EventType.ARCHIVE_ENTRY_REMOVED, entry)
         val queued = queue.findByVideoFile(entry.videoFile)
-            ?: queue.add(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
-                .also { events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, it) }
+            ?: if (entry.templateId == null) {
+                videos.addByPath(entry.accountId, entry.videoFile)
+            } else {
+                videos.addWithoutTemplate(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
+            }
         return UseCaseResult.Success(queued.toView())
     }
 

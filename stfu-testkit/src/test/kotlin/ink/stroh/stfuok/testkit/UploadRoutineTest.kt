@@ -692,7 +692,7 @@ class UploadRoutineTest {
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
-        UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
+        UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), retry)
 
     /** Moves the test clock (and runs what is due on the way) to [instant]. */
     private fun moveClockTo(instant: String) = scheduler.advance(Duration.between(clock.instant(), Instant.parse(instant)))
