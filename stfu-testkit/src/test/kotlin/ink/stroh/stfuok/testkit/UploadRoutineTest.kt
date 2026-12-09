@@ -546,6 +546,20 @@ class UploadRoutineTest {
         assertEquals(JobState.BROKE, state(a.id))
     }
 
+    /** spec/05, fixes R3: an upload finished on the server whose answer was lost completes once, no second video. */
+    @Test
+    fun aResumedUploadThatHadAlreadyFinishedCompletesWithoutASecondVideo() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.INTERRUPTED, resumeData = ResumeData("session-1", 100, 100, Instant.EPOCH, Instant.EPOCH)))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("VIDEO session-1 null", "DETAILS null vid-1"), uploads.requests.map { "${it.step} ${it.resumeHandle} ${it.videoId}" })
+        assertNull(queue.find(a.id))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
