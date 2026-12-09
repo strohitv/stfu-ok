@@ -10,4 +10,7 @@ interface WatchPathRepository {
     fun add(path: WatchPath): WatchPath
     fun findByAccount(accountId: AccountId): List<WatchPath>
     fun find(id: WatchPathId): WatchPath?
+
+    /** Every entry of every account, in insertion order (an AutoUploader run covers all accounts, DEC Q47k). */
+    fun findAll(): List<WatchPath>
 }
