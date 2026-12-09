@@ -38,7 +38,9 @@ data class StartAutoUploader(
     val ignoredThisTime: Set<WatchPathId> = emptySet(),
     val startOptions: Map<WatchPathId, StartOptions> = emptyMap(),
     val defaultStartOptions: StartOptions = StartOptions(),
+    /** Process ids that must have ended before the end action runs (analysis/05 3.2, DEC Q14). */
+    val programs: Set<Long> = emptySet(),
 )
 
 /** [endAction] runs when the run has ended by itself (DEC Q47d: per run, default nothing). */
-data class StartQueue(val endAction: EndAction = EndAction.NOTHING)
+data class StartQueue(val endAction: EndAction = EndAction.NOTHING, val programs: Set<Long> = emptySet())

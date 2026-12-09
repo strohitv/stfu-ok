@@ -326,6 +326,23 @@ class RunControlServiceTest {
         assertEquals(listOf("1 Audacity Audio editor", "2 obs OBS Studio", "3 zoom Zoom Meetings"), programs.map { "${it.pid} ${it.name} ${it.description}" })
     }
 
+    /** SC18, analysis/05 3.2: the end action waits until the chosen programs have ended. */
+    @Test
+    fun theEndActionWaitsForTheChosenPrograms() {
+        processes.start(7, "obs")
+        processes.start(8, "zoom")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7, 8))).orFail()
+
+        uploadTheRunningJob()
+        val afterTheUpload = endActions.performed.toList()
+        processes.end(7)
+        val afterTheFirstProgram = endActions.performed.toList()
+        processes.end(8)
+
+        assertEquals(listOf(emptyList(), emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterTheUpload, afterTheFirstProgram, endActions.performed))
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))

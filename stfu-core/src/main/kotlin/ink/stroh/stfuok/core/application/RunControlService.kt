@@ -19,10 +19,12 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.EndActionResult
 import ink.stroh.stfuok.core.port.outbound.ProcessInfo
+import ink.stroh.stfuok.core.port.outbound.ProcessWatch
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.Subscription
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
@@ -44,6 +46,9 @@ class RunControlService(
 
     private var pendingShutdown: ScheduledTask? = null
 
+    /** The chosen programs that still run (analysis/05 3.2). */
+    private val programWatches = mutableMapOf<Long, Subscription>()
+
     /** While the initial scan runs, the run cannot end (analysis/05 3.1). */
     private var starting = false
 
@@ -55,6 +60,7 @@ class RunControlService(
         val directories = watchPaths.findAll()
         if (directories.none { !it.inactive && it.id !in command.ignoredThisTime }) return failure(ErrorCode.NO_ACTIVE_DIRECTORY)
         change(RunStatus(RunState.AUTO_UPLOADER, command.endAction))
+        waitFor(command.programs)
         starting = true
         try {
             autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
@@ -68,6 +74,7 @@ class RunControlService(
 
     override fun startQueue(caller: CallerContext, command: StartQueue): UseCaseResult<RunStatus> {
         change(RunStatus(RunState.QUEUE_ONLY, command.endAction))
+        waitFor(command.programs)
         routine.start()
         checkEnd()
         return UseCaseResult.Success(status)
@@ -78,8 +85,21 @@ class RunControlService(
         return UseCaseResult.Success(status)
     }
 
+    /** By process id (DEC Q14): a program that has ended already counts as ended; each end checks the run again. */
+    private fun waitFor(programs: Set<Long>) {
+        for (pid in programs) {
+            val watch = processes.watch(pid) {
+                programWatches.remove(pid)
+                checkEnd()
+            }
+            if (watch is ProcessWatch.Watching) programWatches[pid] = watch.subscription
+        }
+    }
+
     /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
     private fun stopEverything() {
+        programWatches.values.forEach { it.cancel() }
+        programWatches.clear()
         val watching = status.state == RunState.AUTO_UPLOADER
         change(RunStatus(RunState.STOPPED))
         if (watching) autoUploader.stop()
@@ -88,7 +108,7 @@ class RunControlService(
 
     /** SC18: the run ends by itself when no job waits or runs; then its end action runs (analysis/05 3.1). */
     private fun checkEnd() {
-        if (starting || status.state !in RUNNING || status.endAction == EndAction.NOTHING) return
+        if (starting || status.state !in RUNNING || status.endAction == EndAction.NOTHING || programWatches.isNotEmpty()) return
         if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
         val action = status.endAction
         stopEverything()
