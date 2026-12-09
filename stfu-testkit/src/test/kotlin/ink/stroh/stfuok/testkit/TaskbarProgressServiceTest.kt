@@ -150,6 +150,20 @@ class TaskbarProgressServiceTest {
         assertEquals(TaskbarState.ERROR to 0.5, taskbar.state to taskbar.progress)
     }
 
+    /** DEC Q54: cleared when no open job and no entry in error is left (the old app left a full bar). */
+    @Test
+    fun theTaskbarIsClearedWhenNothingIsLeft() {
+        running()
+        val entry = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        progress(entry, 400)
+        changed(queue.find(entry.id)!!.copy(state = JobState.SUCCESSFUL))
+
+        removed(entry)
+
+        assertEquals("clear", taskbar.calls.last())
+        assertEquals(null to null, taskbar.state to taskbar.progress)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))

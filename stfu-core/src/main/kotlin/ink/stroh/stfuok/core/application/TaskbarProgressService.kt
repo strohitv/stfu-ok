@@ -54,6 +54,10 @@ class TaskbarProgressService(
         val entries = queue.query(QueueFilter(states = OPEN + JobState.SUCCESSFUL + JobState.ERROR), PageRequest(0, Int.MAX_VALUE)).items
         entries.filter { it.state == JobState.SUCCESSFUL }.forEach { finished.getOrPut(it.id) { size(it) } }
         val open = entries.filter { it.state in OPEN && !it.skipped }
+        if (open.isEmpty() && entries.none { it.state == JobState.ERROR }) {
+            taskbar.clear()
+            return
+        }
         val total = finished.values.sum() + open.sumOf(::size)
         val done = finished.values.sum() + open.sumOf(::doneBytes)
         val state = when {
