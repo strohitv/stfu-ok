@@ -173,7 +173,8 @@ class UploadRoutine(
             .plusMinutes(random.nextInt(1, 60).toLong()).toInstant()
         quotaUntil[entry.accountId] = retryAt
         current = null
-        scheduler.schedule(Duration.between(now, retryAt)) {
+        waits[entry.id] = scheduler.schedule(Duration.between(now, retryAt)) {
+            waits -= entry.id
             quotaUntil.remove(entry.accountId, retryAt)
             queue.find(entry.id)?.let { changeState(it, JobState.INTERRUPTED) }
             next()

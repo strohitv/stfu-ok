@@ -331,6 +331,19 @@ class UploadRoutineTest {
         assertEquals(1, uploads.requests.size)
     }
 
+    @Test
+    fun aJobCancelledDuringTheQuotaWaitStaysCancelled() {
+        val a = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.QuotaExceeded)
+
+        execute(a.id, QueueCommand.CANCEL)
+        scheduler.advance(Duration.ofDays(1))
+
+        assertEquals(JobState.CANCELED, state(a.id))
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
