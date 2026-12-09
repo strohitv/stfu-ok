@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.ScanResult
 import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
@@ -27,17 +28,19 @@ import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.Subscription
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
-import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
     private val fs: FileSystemPort,
     private val queue: QueueRepository,
     private val archive: ArchiveRepository,
-    templates: TemplateRepository,
+    private val templates: TemplateRepository,
     private val events: EventPublisher,
     private val rules: PathRules,
     private val watchPaths: WatchPathRepository,
@@ -52,6 +55,10 @@ class AutoUploaderService(
     private val selector = TemplateSelector(templates, rules)
     private val selection = TemplateSelection(rules)
     private var watched: List<WatchPath> = emptyList()
+
+    /** The run's start options and the publish times of each directory in it (ADD 2, DEC Q42e). */
+    private var run = AutoUploaderRun(emptyList())
+    private val schedules = mutableMapOf<WatchPathId, PublishSchedule>()
 
     /** The pending readiness check of each waiting file: one per file (debouncing). */
     private val waiting = mutableMapOf<String, Waiting>()
@@ -69,7 +76,9 @@ class AutoUploaderService(
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
+        this.run = run
         watched = watchedIn(run)
+        planSchedules()
         watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
     }
@@ -289,8 +298,29 @@ class AutoUploaderService(
     }
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
-        val template = selector.select(path, watched, directory.accountId)
-        videos.add(template, path)
+        val selected = selector.select(path, watched, directory.accountId)
+        val schedule = schedules[directory.id]
+        val private = run.startOptionsOf(directory.id).uploadPrivate
+        val template = if (private) selected.copy(privacy = Privacy.PRIVATE) else selected
+        videos.add(template, path, schedule?.next())
+        schedule?.let { templates.saveNextUploadSuggestion(directory.templateId, it.suggestion()) }
+    }
+
+    /**
+     * One calculator per directory and run, created at the start from its own template (analysis/06 2.2, 2.6):
+     * only for a publishing template without the private override; it starts at the run's start date, else the
+     * suggestion, else the next full hour (DEC Q42g). Queuing saves the advanced suggestion (SC11 a).
+     */
+    private fun planSchedules() {
+        schedules.clear()
+        val nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        for (directory in watched) {
+            val template = templates.find(directory.templateId) ?: continue
+            val options = run.startOptionsOf(directory.id)
+            if (!template.publishes || options.uploadPrivate) continue
+            val start = options.startDate ?: template.nextUploadSuggestion ?: nextFullHour
+            schedules[directory.id] = PublishSchedule(template.publishTimes, start, options.startIndex, clock)
+        }
     }
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */

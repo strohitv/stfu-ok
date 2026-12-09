@@ -360,6 +360,28 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   rescan; a share without native watching is polled instead. Scans run on
   the adapters' single core thread (Q31h).
 
+## Publish scheduling
+
+- `PublishTimeCalculator` (domain, local times) ports the old rules
+  (analysis/06 2.2): each video takes the next entry of the publish time
+  list in list order, at its next occurrence after the previous time plus
+  that entry's skip days; a past start moves forward. Deliberate
+  differences: no endless loop (SC12), a preview changes nothing (R-S4),
+  the chosen start slot is used (SC8), and when skip days leave no entry
+  the next one is taken (Q42c).
+- `PublishSchedule` takes now from the injected clock and converts to an
+  instant in the clock's zone (Q42a); a nonexistent local time moves later
+  by the gap, a doubled one takes the earlier offset (Q42b).
+- AutoUploader: `AutoUploaderRun` carries `StartOptions` per directory
+  (upload private, start date, start index) and global defaults for the
+  rest (SC8, Q42e). At the run start each directory whose template
+  publishes (private, "publish at" on, times set) gets one schedule from
+  the start date, else the suggestion, else the next full hour (Q42g).
+  Each queued video advances the suggestion and saves it through
+  `TemplateRepository.saveNextUploadSuggestion` (SC11 a); the last save
+  wins. "Upload private" forces private without publish time. The
+  start-times dialog and the add-videos dialog come later (Q42f).
+
 ## Upload pipeline
 
 - `UploadPort` (outbound, asynchronous): starts one step of a job for its
