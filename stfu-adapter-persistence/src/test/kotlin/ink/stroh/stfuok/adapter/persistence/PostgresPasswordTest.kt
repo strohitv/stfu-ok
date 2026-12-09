@@ -26,4 +26,10 @@ class PostgresPasswordTest {
 
         assertEquals("sec ret", PostgresPassword.resolve(emptyMap(), file))
     }
+
+    /** A server that trusts local connections needs none; one that does not refuses the sign-in (DEC Q76). */
+    @Test
+    fun withoutVariableAndFileThereIsNoPassword() {
+        assertEquals(null, PostgresPassword.resolve(emptyMap(), null))
+    }
 }
