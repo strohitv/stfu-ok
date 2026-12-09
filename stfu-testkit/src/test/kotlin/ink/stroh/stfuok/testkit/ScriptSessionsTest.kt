@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -54,5 +55,16 @@ class ScriptSessionsTest {
         sessions.cleanup(entry)
 
         assertEquals(listOf(true, true), scripts.sessions.map { it.closed })
+    }
+
+    /** DEC QL14: a failing cleanup script is only logged; the session still closes. */
+    @Test
+    fun aFailingCleanupScriptIsLoggedAndTheSessionStillCloses() {
+        scripts.outcomes["clean"] = ScriptOutcome.RuntimeError("disk full")
+
+        sessions.cleanup(entry)
+
+        assertEquals(listOf("WARNING Template LP, cleanup script: runtime error: disk full"), log.entries)
+        assertTrue(scripts.sessions.single().closed)
     }
 }
