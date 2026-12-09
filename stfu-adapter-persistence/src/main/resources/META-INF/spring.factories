@@ -1,0 +1,2 @@
+# DEC Q75: database.properties beside the database file joins the configuration at startup.
+org.springframework.boot.EnvironmentPostProcessor=ink.stroh.stfuok.adapter.persistence.DatabasePropertiesFile
