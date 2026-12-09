@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.domain.StartOptions
 import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.outbound.ProcessInfo
 
 /** Inbound port: start and stop the upload routine and the AutoUploader, end actions (ADD 8, DEC Q47). */
 interface RunControlPort {
@@ -22,6 +23,10 @@ interface RunControlPort {
     /** Cancels a shutdown that still waits (DEC Q47b). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus>
+
+    /** The programs a run can wait for, sorted by name (analysis/05 3.2). */
+    @RequiresPermission(Permission.READ)
+    fun programs(caller: CallerContext): UseCaseResult<List<ProcessInfo>>
 
     @RequiresPermission(Permission.READ)
     fun status(caller: CallerContext): UseCaseResult<RunStatus>

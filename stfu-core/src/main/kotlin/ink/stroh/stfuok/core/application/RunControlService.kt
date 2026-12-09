@@ -18,6 +18,8 @@ import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.EndActionResult
+import ink.stroh.stfuok.core.port.outbound.ProcessInfo
+import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -35,6 +37,7 @@ class RunControlService(
     private val endActions: EndActionPort,
     private val scheduler: SchedulerPort,
     private val clock: Clock,
+    private val processes: ProcessWatcherPort,
     private val log: System.Logger = System.getLogger(RunControlService::class.java.name),
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
@@ -128,6 +131,9 @@ class RunControlService(
         }
         return UseCaseResult.Success(status)
     }
+
+    override fun programs(caller: CallerContext): UseCaseResult<List<ProcessInfo>> =
+        UseCaseResult.Success(processes.list().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }))
 
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
 

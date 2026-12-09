@@ -53,7 +53,8 @@ class RunControlServiceTest {
     )
     private val endActions = FakeEndActionPort()
     private val log = RecordingLogger()
-    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, log)
+    private val processes = FakeProcessWatcher()
+    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, log)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -311,6 +312,18 @@ class RunControlServiceTest {
 
         assertEquals(listOf("WARNING End action CLOSE_PROGRAM failed: not allowed"), log.entries)
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
+    /** analysis/05 3.2: the dialog lists the programs sorted by name, with their description. */
+    @Test
+    fun theProgramsAreListedByName() {
+        processes.start(3, "zoom", "Zoom Meetings")
+        processes.start(1, "Audacity", "Audio editor")
+        processes.start(2, "obs", "OBS Studio")
+
+        val programs = control.programs(caller).orFail()
+
+        assertEquals(listOf("1 Audacity Audio editor", "2 obs OBS Studio", "3 zoom Zoom Meetings"), programs.map { "${it.pid} ${it.name} ${it.description}" })
     }
 
     /** Lets every step of the running job succeed. */
