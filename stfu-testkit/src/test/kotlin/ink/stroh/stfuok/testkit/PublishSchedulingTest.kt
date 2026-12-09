@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.StartOptions
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
@@ -62,6 +63,17 @@ class PublishSchedulingTest {
         service.start(AutoUploaderRun(unpublishing.map { directory(it.id.value, "/t${it.id.value}", it.id) }))
 
         assertEquals(listOf(null, null, null), publishTimes())
+    }
+
+    /** analysis/06 2.1: "Videos privat hochladen" for a directory: no publish time this run. */
+    @Test
+    fun uploadingADirectoryPrivateGivesNoPublishTime() {
+        videos("/videos/a.mp4")
+        val run = AutoUploaderRun(listOf(directory(1, "/videos")), startOptions = mapOf(WatchPathId(1) to StartOptions(uploadPrivate = true)))
+
+        service().start(run)
+
+        assertEquals(listOf(null), publishTimes())
     }
 
     private fun videos(vararg paths: String) {

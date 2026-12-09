@@ -304,8 +304,8 @@ class AutoUploaderService(
 
     /** The next publish time of [directory]'s calculator for this run (analysis/06 2.1, 2.6). */
     private fun publishTime(directory: WatchPath, template: Template): Instant? {
-        if (!template.publishes) return null
         val options = run.startOptionsOf(directory.id)
+        if (!template.publishes || options.uploadPrivate) return null
         val schedule = schedules.getOrPut(directory.id) {
             PublishSchedule(template.publishTimes, options.startDate ?: template.nextUploadSuggestion ?: LocalDateTime.now(clock), options.startIndex, clock)
         }
