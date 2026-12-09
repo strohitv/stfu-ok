@@ -68,4 +68,17 @@ class MoveAfterUploadTest {
         assertEquals("/videos/clip.mp4", mover.move("/videos/clip.mp4", "/done"))
         assertEquals(listOf("WARNING Move after upload of /videos/clip.mp4 to /done failed: disk full"), log.entries)
     }
+
+    /** DEC Q46: a target directory that cannot be created is logged; the video stays. */
+    @Test
+    fun aTargetDirectoryThatCannotBeCreatedIsLoggedAndTheVideoStays() {
+        fs.directory("/videos")
+        fs.file("/videos/clip.mp4")
+        fs.failingDirectoryCreation = "no permission"
+
+        assertEquals("/videos/clip.mp4", mover.move("/videos/clip.mp4", "/done"))
+        assertEquals(listOf("WARNING Move after upload of /videos/clip.mp4 to /done failed: no permission"), log.entries)
+        assertEquals(true, fs.stat("/videos/clip.mp4") != null)
+    }
+
 }
