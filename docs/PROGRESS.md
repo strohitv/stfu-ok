@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-09, step C16 done (tag step-C16), after C15.
-C16 (spec/08, DEC Q53-Q55): outbound TaskbarProgressPort (fake only) and
-TaskbarProgressService (bean, subscribes to the events): batch byte
-progress, states ERROR > PAUSED > INDETERMINATE > NORMAL, clearing starts
-a new batch, value throttled to 250 ms with a trailing update, states and
-clearing at once, a throwing adapter is logged.
-Paused relies on RUN_STATE_CHANGED; the run counts as stopped until it
-starts, so a routine started without run control shows "paused".
-Later (adapter step): Windows/macOS java.awt.Taskbar, Linux D-Bus
-(dbus-java, DEC Q13), no-op in headless modes, adapter contract tests and
-the manual verification checklist in the README.
-Next by plan order: see docs/PLAN.md.
+Last session: 2026-12-09, step C17 Manual upload use cases blocked [!],
+after C16.
+Waiting for answers to Q56-Q60 in docs/QUESTIONS.md:
+- Q56 where drafts of the add-videos dialog live (ManualUploadPort).
+- Q57 template for a file without a nearest directory.
+- Q58 publish times and next-upload suggestions in the dialog.
+- Q59 files already in the queue or archive.
+- Q60 editing a queued video's notification settings.
+Old code read: AddVideosForm.cs, TemplateVideoCreator.cs,
+MainForm.cs:1172-1197. After the answers: record them in DECISIONS, set
+C17 back to [ ], then show the test list (Gate: test list).
+Branch step/c17-manual-upload holds only the question commit (merged).
 Last run: mvn clean verify green: 439 unit tests (420 testkit, 19 app), 14 ITs.
