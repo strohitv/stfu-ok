@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.WatchPath
@@ -22,6 +23,7 @@ class VideoQueuing(
     private val selector: TemplateSelector,
     private val watchPaths: WatchPathRepository,
     private val templates: TemplateRepository,
+    private val notifications: NotificationService,
 ) {
     /** [directory] gives the "move after upload" target (DEC Q43); by default the nearest of the account's. */
     fun add(
@@ -36,6 +38,7 @@ class VideoQueuing(
         val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget, notifications = template.notifications))
         sessions.keep(added.id, evaluated.session)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        notifications.notify(NotificationEvent.VIDEO_FOUND, added)
         return added
     }
 

@@ -39,7 +39,7 @@ class PostUploadTest {
     private val templates = InMemoryTemplateRepository(template)
     private val evaluator = TemplateEvaluator(scripts, PathRules.LINUX, log)
     private val sessions = ScriptSessions(evaluator, templates, events)
-    private val videos = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), InMemoryWatchPathRepository(), templates)
+    private val videos = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), InMemoryWatchPathRepository(), templates, testNotifications())
     private val routine = UploadRoutine(
         queue, uploads, fs, ManualScheduler(clock), clock, FixedRandom(17), events,
         ArchiveService(queue, archive, events, clock, videos), PostUploadActions(sessions, MoveAfterUpload(fs, PathRules.LINUX, log)),
@@ -94,7 +94,7 @@ class PostUploadTest {
         scripts.onRun = { if (it == "clean") seen += fs.stat("/videos/a.mp4") != null }
         val watched = InMemoryWatchPathRepository()
         watched.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", template.id).copy(moveAfterUpload = true, moveTarget = "/done"))
-        VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched, templates).add(template, "/videos/a.mp4")
+        VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched, templates, testNotifications()).add(template, "/videos/a.mp4")
 
         upload()
 
@@ -122,7 +122,7 @@ class PostUploadTest {
         fs.file("/videos/a.mp4")
         val watched = InMemoryWatchPathRepository()
         watched.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", template.id).copy(moveAfterUpload = true, moveTarget = "/done"))
-        val byPath = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched, templates)
+        val byPath = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched, templates, testNotifications())
         val manual = archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/a.mp4", null, clock.instant()))
         ArchiveService(queue, archive, events, clock, byPath).moveBack(CallerContext.LOCAL_DESKTOP, MoveBackToQueue(manual.id)).orFail()
 

@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.MoveAfterUpload
+import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
@@ -24,9 +25,11 @@ import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -72,6 +75,10 @@ class UseCaseConfiguration {
         ScriptSessions(evaluator, templates, eventBus)
 
     @Bean
+    fun notificationService(desktop: DesktopNotificationPort, mail: MailNotificationPort): NotificationService =
+        NotificationService(desktop, mail)
+
+    @Bean
     fun videoQueuing(
         queue: QueueRepository,
         events: EventPublisher,
@@ -80,7 +87,8 @@ class UseCaseConfiguration {
         templates: TemplateRepository,
         rules: PathRules,
         watchPaths: WatchPathRepository,
-    ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths, templates)
+        notifications: NotificationService,
+    ): VideoQueuing = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, rules), watchPaths, templates, notifications)
 
     @Bean
     fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =

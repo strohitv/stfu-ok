@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -19,7 +20,11 @@ class VideoQueuingTest {
     private val template = Template(TemplateId(1), TestAccounts.A.id, name = "LP", title = "Folge <<<episode>>>", cleanupScript = "clean")
     private val templates = InMemoryTemplateRepository(template)
     private val watchPaths = InMemoryWatchPathRepository()
-    private val videos = testVideoQueuing(queue, events, templates, scripts, watchPaths = watchPaths)
+    private val desktop = FakeDesktopNotificationPort()
+    private val videos = testVideoQueuing(
+        queue, events, templates, scripts, watchPaths = watchPaths,
+        notifications = NotificationService(desktop, FakeMailNotificationPort(), RecordingLogger()),
+    )
 
     /** DEC Q33c: a queued video carries the details its template gives it. */
     @Test
@@ -70,6 +75,16 @@ class VideoQueuingTest {
         val added = videos.addWithoutTemplate(QueueEntry(TestAccounts.A.id, template.id, "/videos/a.mp4"))
 
         assertEquals(settings, queue.find(added.id)!!.notifications)
+    }
+
+    /** SC15, analysis/07 1.2: "found" for every queued video (AutoUploader or by hand), by its copied settings. */
+    @Test
+    fun queuingAVideoNotifiesThatItWasFound() {
+        val found = template.copy(notifications = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND)))
+
+        videos.add(found, "/videos/a.mp4")
+
+        assertEquals(listOf("VIDEO_FOUND /videos/a.mp4 Folge episode!"), desktop.shown.map { "${it.event} ${it.videoFile} ${it.details.title}" })
     }
 
     private fun directory(path: String, moveTarget: String?) = WatchPath.newWithDefaults(TestAccounts.A.id, path, template.id)
