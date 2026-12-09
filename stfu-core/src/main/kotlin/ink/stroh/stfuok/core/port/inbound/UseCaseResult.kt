@@ -31,6 +31,8 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     WATCH_PATH_NOT_FOUND(ResultCategory.NOT_FOUND, "error.watchPathNotFound"),
     NO_ACTIVE_DIRECTORY(ResultCategory.INVALID_INPUT, "error.noActiveDirectory"),
     YOUTUBE_QUOTA_EXCEEDED(ResultCategory.QUOTA, "error.youtubeQuotaExceeded"),
+    ACCOUNT_AUTHORIZATION_REQUIRED(ResultCategory.AUTHORIZATION_REQUIRED, "error.accountAuthorizationRequired"),
+    PLAYLISTS_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.playlistsNotLoaded"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

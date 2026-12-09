@@ -37,5 +37,18 @@ class PlaylistServiceTest {
         assertEquals(listed, repository.findByAccount(TestAccounts.A.id))
     }
 
+    /** DEC Q50: every kind of failure has its own code, and the cached list stays. */
+    @Test
+    fun otherFailedRefreshesKeepTheCachedListToo() {
+        repository.replace(TestAccounts.A.id, listed)
+        val codes = listOf(PlaylistListing.AuthorizationFailed("revoked"), PlaylistListing.Failed("timeout")).map {
+            source.failing = it
+            (service.refreshPlaylists(caller, TestAccounts.A.id) as UseCaseResult.Failure).error.code
+        }
+
+        assertEquals(listOf(ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED, ErrorCode.PLAYLISTS_NOT_LOADED), codes)
+        assertEquals(listed, repository.findByAccount(TestAccounts.A.id))
+    }
+
     private fun playlist(id: String, title: String) = Playlist(id, title, Instant.parse("2026-01-02T03:04:05Z"))
 }

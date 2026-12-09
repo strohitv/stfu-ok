@@ -40,6 +40,8 @@ class UseCaseResultTest {
                 "WATCH_PATH_NOT_FOUND NOT_FOUND error.watchPathNotFound",
                 "NO_ACTIVE_DIRECTORY INVALID_INPUT error.noActiveDirectory",
                 "YOUTUBE_QUOTA_EXCEEDED QUOTA error.youtubeQuotaExceeded",
+                "ACCOUNT_AUTHORIZATION_REQUIRED AUTHORIZATION_REQUIRED error.accountAuthorizationRequired",
+                "PLAYLISTS_NOT_LOADED TEMPORARY_FAILURE error.playlistsNotLoaded",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
