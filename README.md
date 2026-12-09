@@ -409,8 +409,10 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   account and reports confirmed bytes and the outcome (success with video
   id, failure, quota, authorization failure) on the core executor (Q33d).
   The testkit's `FakeUploadPort` finishes steps by hand.
-- `UploadRoutine` runs one job at a time in queue order, only entries
-  whose file exists. Steps in the old code's order (Q33a): video,
+- `UploadRoutine` runs one job at a time in queue order. A job whose
+  video file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING)
+  and the next one starts (Q48; the old app let it wait, so it held back
+  the end of a run). Steps in the old code's order (Q33a): video,
   thumbnail (skipped without one or when the file is missing), details,
   playlist (skipped without playlist), playlist service (disabled in v1).
   Finished steps and the video id are kept on the entry; a successful job
