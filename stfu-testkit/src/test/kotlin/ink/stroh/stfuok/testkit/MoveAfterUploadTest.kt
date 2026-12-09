@@ -63,7 +63,7 @@ class MoveAfterUploadTest {
         fs.directory("/videos")
         fs.directory("/done")
         fs.file("/videos/clip.mp4")
-        fs.failingChanges = "disk full"
+        fs.failingMoves = "disk full"
 
         assertEquals("/videos/clip.mp4", mover.move("/videos/clip.mp4", "/done"))
         assertEquals(listOf("WARNING Move after upload of /videos/clip.mp4 to /done failed: disk full"), log.entries)
