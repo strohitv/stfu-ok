@@ -267,6 +267,31 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   coupling (recursion off switches "search hidden" off, "search hidden" on
   switches recursion on).
 
+## Template language and scripts
+
+- `TemplateText` (pure core): `<name>` placeholders (trimmed, lowercased,
+  nested pairs counted, looked up in the planned video of the file, unknown
+  gives "") and `<<< code >>>` blocks (end at the first `>>>`). Unclosed
+  ones stay as text; inserted text is not evaluated again (Q39a); every
+  remaining `<` `>` is removed. `isWellFormed` and
+  `Template.malformedFields` are the old validity check.
+- `ScriptPort` (outbound): one `ScriptSession` per video gets only a
+  `ScriptContext` with the 7 constants (`ScriptConstants`: file, filename,
+  fileext with dot, filenameext, folder, foldername, template) and the
+  extra-JAR list (global first, then the template's; empty and `//` lines
+  ignored). Outcomes: value, compile error, runtime error, timeout (the
+  adapter enforces it, E1). The Kotlin runtime and built-in functions are
+  E1; tests use `FakeScriptPort`.
+- `TemplateEvaluator`: preparation script, title (cut to 100), description
+  (5000), thumbnail, tags (text cut to 500, split at ",", trimmed, empties
+  dropped, Q39b) on one session; plain settings copied, playlist only when
+  switched on. A failing block or script gives "" and one WARNING with
+  template, field, block and reason, never code or results (QL14, Q39c).
+- `VideoQueuing`: the queue port and the AutoUploader queue videos with
+  these details; `ScriptSessions` keeps the session until `cleanup` (C12
+  triggers it) or until the entry leaves the queue, and recreates it after
+  a restart (SC13, Q39e).
+
 ## AutoUploader scan
 
 - `FileSystemPort` (outbound) stats and lists directories; the testkit has
