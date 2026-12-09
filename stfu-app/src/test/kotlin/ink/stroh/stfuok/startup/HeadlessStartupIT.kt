@@ -2,12 +2,14 @@ package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
+import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.Enqueue
@@ -17,6 +19,7 @@ import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
@@ -76,6 +79,9 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var uploadPort: UploadPort
 
+    @Autowired
+    lateinit var bandwidthLimits: ObjectProvider<BandwidthLimitPort>
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -130,6 +136,17 @@ class HeadlessStartupIT {
         routine.stop()
 
         assertTrue(archives.getObject().list(caller, ArchiveQuery()).orFail().items.any { it.videoFile == "/upload/a.mp4" })
+    }
+
+    @Test
+    fun theBandwidthLimitCanBeUsedInTheContext() {
+        val port = assertNotNull(bandwidthLimits.ifAvailable, "no BandwidthLimitPort in the application context")
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val set = port.setBandwidthLimit(caller, BandwidthLimit(enabled = false, bytesPerSecond = 400_000)).orFail()
+
+        assertEquals(set, port.bandwidthLimit(reader).orFail())
+        assertTrue(port.setBandwidthLimit(reader, set) is UseCaseResult.Failure)
     }
 
     @Test

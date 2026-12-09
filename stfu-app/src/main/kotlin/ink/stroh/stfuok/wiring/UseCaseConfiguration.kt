@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
+import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
@@ -97,4 +98,10 @@ class UseCaseConfiguration {
         events: EventBus,
         archiveService: ArchiveService,
     ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService)
+
+    /** The routine itself is a BandwidthLimitPort too; other adapters get this checked one. */
+    @Bean
+    @Primary
+    fun bandwidthLimitPort(uploadRoutine: UploadRoutine): BandwidthLimitPort =
+        PermissionEnforcement.protect(BandwidthLimitPort::class.java, uploadRoutine)
 }
