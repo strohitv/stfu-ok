@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -19,11 +20,13 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
 import java.time.Clock
+import java.util.random.RandomGenerator
 
 /**
  * Creates the use cases of the framework-free core as beans behind their
@@ -78,4 +81,20 @@ class UseCaseConfiguration {
         AutoUploaderPort::class.java,
         AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes),
     )
+
+    /** For the random delay after the quota reset (analysis/04 3.2). */
+    @Bean
+    fun random(): RandomGenerator = RandomGenerator.getDefault()
+
+    @Bean
+    fun uploadRoutine(
+        queue: QueueRepository,
+        uploads: UploadPort,
+        fs: FileSystemPort,
+        scheduler: SchedulerPort,
+        clock: Clock,
+        random: RandomGenerator,
+        events: EventBus,
+        archiveService: ArchiveService,
+    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService)
 }
