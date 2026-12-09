@@ -56,4 +56,20 @@ class TemplateTextTest {
         assertEquals(listOf("Teil 3 X", "a c X"), listOf(evaluate("Teil <3 <x>"), evaluate("a <<<c <x>")))
         assertEquals(emptyList(), blocks)
     }
+
+    /** DEC Q39a: inserted text is not evaluated again, so code in a field value or a block result never runs. */
+    @Test
+    fun insertedTextIsNotEvaluatedAgain() {
+        fields["x"] = "<<<danger()>>> <y>"
+        fields["y"] = "Y"
+
+        assertEquals("danger() y", evaluate("<x>"))
+        assertEquals(emptyList(), blocks)
+    }
+
+    /** SC9 (a): constants are no placeholders; <file> looks for a planned-video field called "file". */
+    @Test
+    fun aConstantNameIsOnlyAFieldName() {
+        assertEquals("Datei: ", evaluate("Datei: <file>"))
+    }
 }
