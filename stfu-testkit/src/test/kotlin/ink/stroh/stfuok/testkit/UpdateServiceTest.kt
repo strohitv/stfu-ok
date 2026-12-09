@@ -73,4 +73,14 @@ class UpdateServiceTest {
         assertEquals(null, service.check(caller).orFail())
         assertEquals(listOf("WARNING Update check failed: rate limit exceeded"), log.entries)
     }
+
+
+    /** DEC Q66, ADD 10: an adapter that throws is caught like a failed check; it never reaches the caller. */
+    @Test
+    fun aThrowingSourceIsLoggedLikeAFailedCheck() {
+        source.throwing = IllegalStateException("connection reset")
+
+        assertEquals(null, service.check(caller).orFail())
+        assertEquals(listOf("WARNING Update check failed: connection reset"), log.entries)
+    }
 }

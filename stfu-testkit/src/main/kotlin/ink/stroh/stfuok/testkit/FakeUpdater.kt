@@ -5,12 +5,13 @@ import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 
-/** Lists [releases]; [failing] makes the listing fail with it instead. */
+/** Lists [releases]; [failing] makes the listing fail with it instead, [throwing] is thrown. */
 class FakeReleaseSource : ReleaseSource {
     val releases = mutableListOf<Release>()
     var failing: String? = null
+    var throwing: RuntimeException? = null
 
-    override fun releases(): ReleaseListing = failing?.let { ReleaseListing.Failed(it) } ?: ReleaseListing.Listed(releases.toList())
+    override fun releases(): ReleaseListing = throwing?.let { throw it } ?: failing?.let { ReleaseListing.Failed(it) } ?: ReleaseListing.Listed(releases.toList())
 
     companion object {
         /** An installable release of [tag] with German notes. */

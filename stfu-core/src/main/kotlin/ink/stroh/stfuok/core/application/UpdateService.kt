@@ -30,7 +30,12 @@ class UpdateService(
     }
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
-        val listing = when (val result = source.releases()) {
+        val result = try {
+            source.releases()
+        } catch (e: RuntimeException) {
+            return checkFailed(e.message)
+        }
+        val listing = when (result) {
             is ReleaseListing.Listed -> result
             is ReleaseListing.Failed -> return checkFailed(result.reason)
         }
