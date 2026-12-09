@@ -111,6 +111,7 @@ Flags:
 |---|---|
 | `stfu-core` | domain, use cases and ports; depends on no framework |
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
+| `stfu-adapter-persistence` | persistence adapter: the repository ports on SQLite with JdbcClient and Flyway (PostgreSQL in D2) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -133,7 +134,10 @@ Root package `ink.stroh.stfuok`.
 
 Application context tests (`*IT` in stfu-app) import `FakeOutboundAdapters`,
 which registers the testkit fakes as the outbound adapters; real adapters
-come with their slices. `HeadlessStartupIT` starts the full context with
+come with their slices. The repositories are the real SQLite ones: the
+test-only `config/application.yaml` gives every context a fresh file under
+`target/it-db/`, and `FakeOutboundAdapters` seeds the accounts and
+templates the tests use. `HeadlessStartupIT` starts the full context with
 `java.awt.headless=true` and calls a use case through its inbound port
 (spec/10 rule 2). There, `HeadlessTestClient` (testkit), a test-only inbound
 adapter without any UI, drives the use cases through the inbound ports
@@ -203,6 +207,48 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   every port with it, and an architecture rule requires the tag and the
   caller context on every method of a `*Port` interface. The local desktop
   caller has every permission.
+
+## Database (SQLite)
+
+- Data access (DEC Q67): Spring's `JdbcClient` with hand-written SQL kept
+  to the subset SQLite and PostgreSQL share, and explicit row mappers in
+  `stfu-adapter-persistence`. There is no dialect layer to go wrong; the
+  same SQL runs in the contract tests (D2 adds PostgreSQL to them). Spring
+  Data JDBC ships no SQLite dialect and JPA needs a community one; jOOQ
+  needs code generation from a database. Domain classes carry no
+  annotations; ArchUnit keeps JDBC, Flyway and the drivers inside the
+  adapter.
+- File: `stfu-ok/stfu.db` in the application data directory
+  (`%APPDATA%`, `$XDG_DATA_HOME` or `~/.local/share`,
+  `~/Library/Application Support`), overridable with the property
+  `stfu.database.file`. At startup the database must be a file (no
+  `:memory:`); `DatabaseRestartIT` proves data survives a restart.
+- Connections: WAL, `foreign_keys` on, a busy timeout of 5 s, a pool of 4.
+- Migrations: Flyway from `db/migration/{vendor}` (Spring Boot fills in
+  `sqlite`). Never edit an applied migration. Before migrating a
+  non-empty database a consistent copy (`VACUUM INTO`) goes to
+  `backups/stfu-<UTC time>-v<version>.db` next to it; the newest 10 stay
+  (Q72).
+- Schema v1 (`V1__schema.sql`, analysis/08 1.2): account (no tokens, Q70),
+  template with notification, publish time, planned video and field
+  tables, watch_path (unique per account and directory), upload_job with
+  tag, notification, done step and resume tables, archive_entry,
+  youtube_playlist, youtube_category, youtube_language, app_setting.
+  Instants are epoch milliseconds, wall-clock times ISO text (Q68); enums
+  are TEXT without CHECK, an unknown value fails reading (Q69). Queue and
+  archive keep a lowercase file key, because SQLite's `LOWER()` knows only
+  ASCII. The archive allows the same file twice (a duplicate queued
+  anyway, Q59). Repositories return times at the stored precision.
+- Transactions (Q71): the outbound `TransactionPort.inTransaction`; moving
+  a finished job into the archive and back run in one transaction; nested
+  calls join. An entry and its resume data are written together.
+- Not yet: PostgreSQL (D2), the JSON export and settings storage (D3);
+  categories, languages and app settings have tables but no repositories.
+- Proposals (spec/11 open point, not implemented): moving to PostgreSQL by
+  reading every repository of the SQLite file and writing it through the
+  same repositories into an empty, migrated PostgreSQL database in one run
+  (ids kept, sequences set after); importing the old JSON files as in
+  analysis/08 1.3 (into the single default account, no tokens).
 
 ## Queue
 
