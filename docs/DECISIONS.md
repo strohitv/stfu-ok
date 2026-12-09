@@ -443,6 +443,27 @@
   non-empty database a consistent copy (VACUUM INTO) goes to
   backups/stfu-<UTC time>-v<schema version>.db; the newest 10 are kept.
 
+## Answers after D2 was blocked
+- Q73 (a) PostgreSQL contract and migration tests are ITs (failsafe, mvn
+  verify) via Testcontainers against postgres:18-alpine, Testcontainers BOM
+  pinned; Docker runs on the dev machine; a new CI job on ubuntu-latest runs
+  mvn verify. No skip when Docker is missing.
+- Q74 (a) The PostgreSQL password comes from the environment variable
+  STFU_DATABASE_PASSWORD or from a password file (path in the config file);
+  the config file never holds the password; E2 adds the keyring later.
+- Q75 (a) "database.properties" in the stfu-ok app data folder (beside
+  stfu.db), an optional Spring config file read at startup; keys
+  stfu.database.vendor = sqlite | postgresql (default sqlite),
+  stfu.database.postgresql.host (localhost), .port (5432), .name (stfu_ok),
+  .user (stfu_ok), .password-file; the same keys work as command-line or
+  environment overrides.
+- Q76 (a) A failed PostgreSQL connection ends the start (no fallback to
+  SQLite) with one German message from the resource bundle naming host,
+  port, database and user (never the password) and the kind of problem:
+  server unreachable, sign-in refused, database missing, other (with the
+  driver's message). No automatic backup before PostgreSQL migrations (README
+  points to pg_dump). Pool size 10.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
