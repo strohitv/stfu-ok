@@ -218,3 +218,40 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   move back through VideoQueuing with the entry's template (empty default
   template when it has none or it is gone); (b) leave it, the user edits
   the details. Recommendation: (a). Not blocking. Decision: if the video in the archive was already applied to a template, then no template again. Otherwise if added manually, apply template.
+
+## Open questions from C12
+- [ ] Q43 (C12, analysis/05 2.5, ADD 3) Which directory's "move after
+  upload" applies to a job. The old app decides when the job is created
+  (nearest path with the option, also from the add-videos dialog). Today a
+  queue entry stores only its template, not its directory. Options: (a) at
+  queueing: store the move target on the entry (persisted with it later);
+  (b) at completion: the closest directory of the entry's account with its
+  current settings (changes made meanwhile apply). Recommendation: (a), as
+  in the old app.
+- [ ] Q44 (C12, analysis/05 3.4, DEC Q40, PROGRESS note) Moved-back
+  entries. The old app attaches neither the cleanup script nor the move to
+  an entry moved back from the archive. Today the cleanup would recreate
+  the session from the kept template and run its preparation and cleanup
+  scripts. Options: (a) an entry moved back with its template (Q40: empty
+  details) runs no cleanup script and no move; a manual archive entry,
+  which gets its template by path (Q40), is treated like a new entry
+  (cleanup, and move per Q43); (b) every moved-back entry runs both.
+  Recommendation: (a).
+- [ ] Q45 (C12, ADD 3, PLAN C12 "completed-action trigger") What the
+  trigger is. Proposal: after a successful upload the core runs, in this
+  order and synchronously before the next job: cleanup script, move, then
+  archive (the archive entry gets the new path, so a later scan does not
+  queue the moved file again), then publishes one QUEUE_ENTRY_COMPLETED
+  event per job with the final path. C13 (end actions) and C14
+  (notifications) subscribe to it. Today archiving runs first and closes
+  the script session, so this order is needed. Options: (a) as proposed;
+  (b) a different hook (please describe).
+- [ ] Q46 (C12, analysis/05 2.5) Move details. Proposal, as in the old
+  app: skip when the source file is gone; create the target directory
+  when missing; numbered name " (2)", " (3)", ... before the extension;
+  the entry's path becomes the new location. Deliberate difference: a
+  failure (move or cleanup script) is logged at WARNING with the paths
+  (old: INFO), the job stays successful, and no notice is set on the
+  entry. The file port gets "move" and "create directory" operations
+  (fake now, real adapter in its E step; moving across drives is the
+  adapter's job). Options: (a) as proposed; (b) changes (please describe).
