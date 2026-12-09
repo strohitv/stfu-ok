@@ -272,6 +272,10 @@
   is queued like any video (details, script session). Overrides Q24c for
   manual entries. Done in step C10b.
 
+## Answer after C10b
+- Q41 Bandwidth limit minimum: the limit is at least 1 byte per second; a
+  lower value is not refused but replaced by 1. Done in step C9b.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
