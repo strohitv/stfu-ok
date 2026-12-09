@@ -1,0 +1,25 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.UpdateService
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.UpdateOffer
+import ink.stroh.stfuok.testkit.FakeReleaseSource.Companion.release
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The Updater (ADD 10, analysis/07 2, DEC Q61-Q66, SC14). */
+class UpdateServiceTest {
+
+    private val caller = CallerContext.LOCAL_DESKTOP
+    private val source = FakeReleaseSource()
+    private val log = RecordingLogger()
+    private val service = UpdateService("0.8.0", source, log)
+
+    /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes. */
+    @Test
+    fun theHighestNewerReleaseIsOffered() {
+        source.releases += listOf(release("v0.7.0"), release("v0.9.0"), release("v0.8.5"))
+
+        assertEquals(UpdateOffer("0.9.0", mapOf("de" to "Neu in v0.9.0"), installable = true), service.check(caller).orFail())
+    }
+}

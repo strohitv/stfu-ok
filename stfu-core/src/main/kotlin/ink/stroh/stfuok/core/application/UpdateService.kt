@@ -1,0 +1,30 @@
+package ink.stroh.stfuok.core.application
+
+import ink.stroh.stfuok.core.domain.Version
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.UpdateOffer
+import ink.stroh.stfuok.core.port.inbound.UpdatePort
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.ReleaseListing
+import ink.stroh.stfuok.core.port.outbound.ReleaseSource
+import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
+
+/** The Updater's decisions (ADD 10, DEC Q61-Q66, SC14): compare, offer, verify before installing, release notes. */
+class UpdateService(
+    installedVersion: String,
+    private val source: ReleaseSource,
+    private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
+) : UpdatePort {
+    private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
+
+    override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
+        val listing = source.releases() as ReleaseListing.Listed
+        val newest = listing.releases
+            .mapNotNull { release -> Version.parse(release.tag)?.let { it to release } }
+            .filter { (version, _) -> version > installed }
+            .maxByOrNull { (version, _) -> version }
+            ?: return UseCaseResult.Success(null)
+        val (version, release) = newest
+        return UseCaseResult.Success(UpdateOffer(version.toString(), release.notes, release.target is ReleaseTarget.Installable))
+    }
+}

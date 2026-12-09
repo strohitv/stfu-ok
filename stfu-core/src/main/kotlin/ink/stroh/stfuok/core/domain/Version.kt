@@ -4,6 +4,9 @@ package ink.stroh.stfuok.core.domain
 data class Version(val major: Long, val minor: Long, val patch: Long, val preRelease: List<String> = emptyList()) : Comparable<Version> {
     val isPreRelease: Boolean get() = preRelease.isNotEmpty()
 
+    /** "1.2.3" or "1.2.3-beta.1". */
+    override fun toString(): String = "$major.$minor.$patch" + if (isPreRelease) preRelease.joinToString(".", prefix = "-") else ""
+
     override fun compareTo(other: Version): Int =
         compareValuesBy(this, other, Version::major, Version::minor, Version::patch).takeIf { it != 0 }
             ?: comparePreRelease(other)

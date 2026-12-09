@@ -1,0 +1,66 @@
+package ink.stroh.stfuok.core.port.outbound
+
+/**
+ * Outbound ports of the Updater (ADD 10, DEC Q10, Q61, Q64). The adapters talk to GitHub Releases, download,
+ * verify SHA-256 and the detached signature with the built-in public key, and start the per-OS installer.
+ */
+interface ReleaseSource {
+    fun releases(): ReleaseListing
+}
+
+sealed interface ReleaseListing {
+    data class Listed(val releases: List<Release>) : ReleaseListing
+
+    data class Failed(val reason: String) : ReleaseListing
+}
+
+/** One published release as the source lists it; [tag] is parsed by the core. */
+data class Release(
+    val tag: String,
+    val draft: Boolean,
+    val preRelease: Boolean,
+    /** Release notes per language tag ("de"), if published. */
+    val notes: Map<String, String>,
+    val target: ReleaseTarget,
+)
+
+/** What this platform can do with a release (DEC Q10): install it, or only point to it (Linux). */
+sealed interface ReleaseTarget {
+    data class Installable(val download: String, val checksum: String, val signature: String) : ReleaseTarget
+
+    data class NotifyOnly(val link: String) : ReleaseTarget
+}
+
+interface UpdateDownloader {
+    fun download(location: String): DownloadResult
+
+    /** Removes a downloaded file, for example after a failed verification. */
+    fun discard(file: String)
+}
+
+sealed interface DownloadResult {
+    data class Downloaded(val file: String) : DownloadResult
+
+    data class Failed(val reason: String) : DownloadResult
+}
+
+interface UpdateVerifier {
+    /** Checks the SHA-256 checksum and the detached signature of [file]. */
+    fun verify(file: String, checksum: String, signature: String): UpdateStepResult
+}
+
+interface UpdateInstaller {
+    /** Hands [file] to the installer or helper; on success the app must exit so that it can replace it. */
+    fun install(file: String): UpdateStepResult
+}
+
+sealed interface UpdateStepResult {
+    data object Done : UpdateStepResult
+
+    data class Failed(val reason: String) : UpdateStepResult
+}
+
+/** The release notes of the installed version, as HTML in the UI language (DEC Q19), if there are any. */
+interface InstalledReleaseNotes {
+    fun releaseNotes(): String?
+}
