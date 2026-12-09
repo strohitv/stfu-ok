@@ -67,7 +67,7 @@ class TaskbarProgressService(
         entries.filter { it.state == JobState.SUCCESSFUL }.forEach { finished.getOrPut(it.id) { size(it) } }
         val open = entries.filter { it.state in OPEN && !it.skipped }
         if (open.isEmpty() && entries.none { it.state == JobState.ERROR }) {
-            if (shownState != null) taskbar.clear()
+            if (shownState != null) safely { taskbar.clear() }
             shownState = null
             shownValue = null
             heldBack = null
@@ -86,7 +86,7 @@ class TaskbarProgressService(
             open.any(::waitsForFirstProgress) -> TaskbarState.INDETERMINATE
             else -> TaskbarState.NORMAL
         }
-        if (state != shownState) taskbar.setState(state)
+        if (state != shownState) safely { taskbar.setState(state) }
         shownState = state
         if (state == TaskbarState.INDETERMINATE) return
         offer(if (total == 0L) 0.0 else done.toDouble() / total)
@@ -112,9 +112,18 @@ class TaskbarProgressService(
 
     private fun send(value: Double) {
         heldBack = null
-        taskbar.setProgress(value)
+        safely { taskbar.setProgress(value) }
         shownValue = value
         lastValueAt = clock.instant()
+    }
+
+    /** Adapters must not throw (spec/08); if one does anyway, it never reaches the core. */
+    private fun safely(call: () -> Unit) {
+        try {
+            call()
+        } catch (e: RuntimeException) {
+            log.log(System.Logger.Level.WARNING, "Taskbar progress failed: {0}", e.message ?: e.javaClass.simpleName)
+        }
     }
 
     private fun waitsForFirstProgress(entry: QueueEntry) =

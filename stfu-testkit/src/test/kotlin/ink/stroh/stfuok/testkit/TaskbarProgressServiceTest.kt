@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
 import java.time.Duration
@@ -228,6 +229,20 @@ class TaskbarProgressServiceTest {
 
         assertEquals(TaskbarState.PAUSED, paused)
         assertEquals("clear", taskbar.calls.last())
+    }
+
+    /** spec/08: a failing taskbar never throws into the core; the failure is logged. */
+    @Test
+    fun aFailingTaskbarIsLoggedAndNeverReachesTheCore() {
+        taskbar.throwing = IllegalStateException("no taskbar")
+        val seen = mutableListOf<EventType>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { seen += it.type }
+
+        running()
+        queued("/videos/a.mp4", 400)
+
+        assertEquals(listOf(EventType.RUN_STATE_CHANGED, EventType.QUEUE_ENTRY_ADDED), seen)
+        assertEquals(listOf("WARNING Taskbar progress failed: no taskbar"), log.entries.distinct())
     }
 
     /** The value once the throttle interval is over (DEC Q55). */

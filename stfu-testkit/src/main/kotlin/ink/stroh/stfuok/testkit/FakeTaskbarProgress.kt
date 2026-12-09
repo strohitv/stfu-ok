@@ -13,18 +13,24 @@ class FakeTaskbarProgress : TaskbarProgressPort {
     var progress: Double? = null
         private set
 
+    /** When set, every call throws it after recording, like a broken adapter. */
+    var throwing: RuntimeException? = null
+
     override fun setProgress(value: Double) {
         calls += "progress $value"
+        throwing?.let { throw it }
         progress = value
     }
 
     override fun setState(state: TaskbarState) {
         calls += "state $state"
+        throwing?.let { throw it }
         this.state = state
     }
 
     override fun clear() {
         calls += "clear"
+        throwing?.let { throw it }
         state = null
         progress = null
     }
