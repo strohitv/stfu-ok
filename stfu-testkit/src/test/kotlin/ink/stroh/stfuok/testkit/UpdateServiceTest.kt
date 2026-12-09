@@ -222,4 +222,17 @@ class UpdateServiceTest {
         assertEquals(List(3) { ErrorCode.NO_UPDATE }, codes)
         assertEquals(emptyList(), adapters.calls)
     }
+
+
+    /** DEC Q10: a release that can only be linked to (Linux) is never downloaded or installed. */
+    @Test
+    fun aNotifyOnlyReleaseCannotBeInstalled() {
+        source.releases += release("v0.9.0").copy(target = ReleaseTarget.NotifyOnly("https://example.org/releases/v0.9.0"))
+        service.check(caller).orFail()
+
+        val result = service.install(caller, InstallUpdate("0.9.0"))
+
+        assertEquals(ErrorCode.UPDATE_NOT_INSTALLABLE, (result as UseCaseResult.Failure).error.code)
+        assertEquals(emptyList(), adapters.calls)
+    }
 }
