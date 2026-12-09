@@ -5,7 +5,9 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
+import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
@@ -13,6 +15,8 @@ import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
+import ink.stroh.stfuok.testkit.FakeEndActionPort
+import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeScriptPort
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
@@ -58,6 +62,12 @@ class FakeOutboundAdapters {
 
     @Bean
     fun scriptPort(): ScriptPort = FakeScriptPort()
+
+    @Bean
+    fun endActionPort(): EndActionPort = FakeEndActionPort()
+
+    @Bean
+    fun processWatcherPort(): ProcessWatcherPort = FakeProcessWatcher()
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
