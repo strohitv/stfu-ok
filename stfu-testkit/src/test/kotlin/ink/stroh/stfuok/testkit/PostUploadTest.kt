@@ -19,6 +19,7 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,6 +147,21 @@ class PostUploadTest {
 
         assertEquals(listOf("ARCHIVE_ENTRY_ADDED", "QUEUE_ENTRY_COMPLETED /done/a.mp4"), seen.takeLast(2))
         assertEquals(1, seen.count { it.startsWith("QUEUE_ENTRY_COMPLETED") })
+    }
+
+    /** DEC Q46: a failing cleanup script is logged; the job stays successful and the move still happens. */
+    @Test
+    fun aFailingCleanupScriptDoesNotFailTheJob() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        scripts.outcomes["clean"] = ScriptOutcome.RuntimeError("boom")
+        val entry = videos.add(template, "/videos/a.mp4")
+        queue.update(queue.find(entry.id)!!.copy(moveTarget = "/done"))
+
+        upload()
+
+        assertEquals(listOf("/done/a.mp4"), archived())
+        assertEquals(listOf("WARNING Template LP, cleanup script: runtime error: boom"), log.entries)
     }
 
     /** Starts the routine and lets every step of the one job succeed. */
