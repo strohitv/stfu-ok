@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.RunControlService
 import ink.stroh.stfuok.core.application.ScriptSessions
+import ink.stroh.stfuok.core.application.TaskbarProgressService
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.application.UploadRoutine
@@ -38,6 +39,7 @@ import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
+import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -65,6 +67,17 @@ class UseCaseConfiguration {
     @Bean
     @Primary
     fun eventPort(eventBus: EventBus): EventPort = PermissionEnforcement.protect(EventPort::class.java, eventBus)
+
+    /** Subscribes to the events when created (spec/08). */
+    @Bean
+    fun taskbarProgressService(
+        queue: QueueRepository,
+        fs: FileSystemPort,
+        events: EventBus,
+        scheduler: SchedulerPort,
+        clock: Clock,
+        taskbar: TaskbarProgressPort,
+    ): TaskbarProgressService = TaskbarProgressService(queue, fs, events, scheduler, clock, taskbar)
 
     @Bean
     fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =

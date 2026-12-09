@@ -308,7 +308,7 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   service fields to the queue entry. Recommendation: (a). Decision: (a)
 
 ## Open questions from C16
-- [ ] Q53 (C16, spec/08) How the overall taskbar progress is computed.
+- [x] Q53 (C16, spec/08) How the overall taskbar progress is computed.
   Old app (YoutubeUploader.cs:476-487, MainForm.cs:406-458): the average
   of the byte progress of the "started" jobs (running, paused, broke,
   quota reached), 0 without one; when the uploader is idle the bar is set
@@ -323,8 +323,8 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   resume data or the file; so the bar never jumps back when a job is
   archived; (b) the running job only (0 to 1 per video, then starts
   again); (c) as in the old app, the average of the started jobs.
-  Recommendation: (a).
-- [ ] Q54 (C16, spec/08) Which state the indicator shows. Proposal, in
+  Recommendation: (a). Decision: (a)
+- [x] Q54 (C16, spec/08) Which state the indicator shows. Proposal, in
   this priority: "error" while any entry in the queue is ERROR (stays
   until it is reset, cancelled or removed; the value stays the batch
   progress); "paused" while the routine is stopped or waits (pause, quota
@@ -335,10 +335,10 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   the old app: clearing instead of a full bar, and the error and paused
   states. Options: (a) as proposed; (b) "error" only for a moment (until
   the next job starts), so the bar shows normal progress again;
-  (c) changes (please describe). Recommendation: (a).
-- [ ] Q55 (C16, spec/08) Throttling. Proposal: the service sends at most
+  (c) changes (please describe). Recommendation: (a). Decision: (a)
+- [x] Q55 (C16, spec/08) Throttling. Proposal: the service sends at most
   4 updates per second (every 250 ms, on the injected scheduler); a
   state change and the clearing go out at once; the latest value is never
   lost (a trailing update follows a dropped one); equal values are not
   sent again. All accounts' uploads of the local machine count. Options:
-  (a) as proposed; (b) another rate (please name it). Recommendation: (a).
+  (a) as proposed; (b) another rate (please name it). Recommendation: (a). Decision: (a)

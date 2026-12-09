@@ -30,9 +30,11 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
+import ink.stroh.stfuok.testkit.FakeTaskbarProgress
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
@@ -103,6 +105,9 @@ class HeadlessStartupIT {
     @Autowired
     lateinit var playlistSources: ObjectProvider<PlaylistSourcePort>
 
+    @Autowired
+    lateinit var taskbars: ObjectProvider<TaskbarProgressPort>
+
     @Test
     fun useCasesCanBeCalledInAHeadlessContextWithFakeOutboundAdapters() {
         assertTrue(GraphicsEnvironment.isHeadless())
@@ -120,6 +125,17 @@ class HeadlessStartupIT {
         val added = port.enqueue(caller, Enqueue("/videos/queued-in-context.mp4", FakeOutboundAdapters.TEMPLATE_OF_A.id)).orFail()
 
         assertTrue(added in port.list(caller, QueueQuery()).orFail().items)
+    }
+
+    /** spec/08: the taskbar service follows the queue in the context (headless: a fake taskbar for now). */
+    @Test
+    fun theTaskbarFollowsTheQueueInTheContext() {
+        val taskbar = taskbars.getObject() as FakeTaskbarProgress
+        val calls = taskbar.calls.size
+
+        queues.getObject().enqueue(caller, Enqueue("/videos/taskbar-in-context.mp4", FakeOutboundAdapters.TEMPLATE_OF_A.id)).orFail()
+
+        assertTrue(taskbar.calls.size > calls || taskbar.state != null, "the taskbar was not updated")
     }
 
     @Test
