@@ -38,9 +38,11 @@ class ManualUploadService(
 ) : ManualUploadPort {
     private var lastDraftId = 0L
 
+    /** One publish schedule per template for the dialog session (DEC Q58). */
+    private val schedules = mutableMapOf<TemplateId, PublishSchedule>()
+
     override fun prepare(caller: CallerContext, command: PrepareVideos): UseCaseResult<PreparedVideos> {
         val directories = watchPaths.findByAccount(command.accountId)
-        val schedules = mutableMapOf<TemplateId, PublishSchedule>()
         val drafts = inPreparedOrder(command.files, directories).map { file ->
             val template = selector.select(file, directories, command.accountId)
             val evaluated = evaluator.evaluate(template, file)

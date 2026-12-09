@@ -128,6 +128,17 @@ class ManualUploadServiceTest {
 
 
 
+    /** DEC Q58: the schedule lasts the whole dialog session, so a second "+" round continues it (the old one restarted). */
+    @Test
+    fun aSecondRoundContinuesTheSchedule() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id))
+        prepare("/videos/a.mp4")
+
+        val second = prepare("/videos/b.mp4").drafts.single()
+
+        assertEquals("2026-01-07T18:00:00Z", second.details.publishAt.toString())
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()
