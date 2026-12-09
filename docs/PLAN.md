@@ -181,7 +181,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C10 | Read: DEC Q40, analysis/05 (template selection)
   - [x] a manually archived video moved back gets its template by path and is queued with its details; a templated one gets none again
 
-- [ ] **C9b Bandwidth limit minimum** (DEC Q41)
+- [x] **C9b Bandwidth limit minimum** (DEC Q41)
   Depends: C9 | Read: DEC Q41
   - [x] a limit below 1 byte per second is set as 1 instead of being refused
 
