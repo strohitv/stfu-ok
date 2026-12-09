@@ -89,6 +89,15 @@ class PublishTimeCalculatorTest {
         )
     }
 
+    /** SC8: the chosen start slot is used (the old UI never passed it). */
+    @Test
+    fun exampleFStartIndex() {
+        assertEquals(
+            listOf("2026-12-11T18:00", "2026-12-14T18:00", "suggestion 2026-12-16T18:00"),
+            schedule(monWedFri, "2026-12-07T10:00", videos = 2, startIndex = 2),
+        )
+    }
+
     /** The publish times of [videos] videos, then the preview saved as the next upload suggestion. */
     private fun schedule(times: List<PublishTime>, start: String, videos: Int, startIndex: Int? = null, at: LocalDateTime = now): List<String> {
         val calculator = PublishTimeCalculator(times, LocalDateTime.parse(start), startIndex)

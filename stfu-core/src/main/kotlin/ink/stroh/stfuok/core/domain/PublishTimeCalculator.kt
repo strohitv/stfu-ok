@@ -12,7 +12,7 @@ class PublishTimeCalculator(
     start: LocalDateTime,
     startIndex: Int? = null,
 ) {
-    private var state = State(last = start, pos = firstSlot(start), first = true)
+    private var state = State(last = start, pos = startIndex?.takeIf { it in times.indices } ?: firstSlot(start), first = true)
 
     /** The publish time of the next video; advances the calculator. */
     fun next(now: LocalDateTime): LocalDateTime {
