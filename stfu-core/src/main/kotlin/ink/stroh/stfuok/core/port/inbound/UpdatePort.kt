@@ -9,6 +9,10 @@ interface UpdatePort {
     /** Downloads, verifies and hands over the offered update (DEC Q62, Q64, Q66); on success the app must exit. */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation>
+
+    /** Drops an update waiting for the run to end; it is never installed (DEC Q62). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit>
 }
 
 /** [timing] answers the question asked while uploads run (DEC Q62); without it a running upload refuses the install. */

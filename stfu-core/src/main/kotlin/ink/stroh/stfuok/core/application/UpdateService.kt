@@ -89,6 +89,12 @@ class UpdateService(
         return handOver(version, file)
     }
 
+    override fun cancelPendingInstall(caller: CallerContext): UseCaseResult<Unit> {
+        pending?.let { (_, file) -> downloader.discard(file) }
+        pending = null
+        return UseCaseResult.Success(Unit)
+    }
+
     private fun handOver(version: Version, file: String): UseCaseResult<UpdateInstallation> {
         val installation = guarded(UpdateStepResult::Failed) { installer.install(file) }
         if (installation is UpdateStepResult.Failed) return updateFailed(version, installation.reason, ErrorCode.UPDATE_INSTALL_FAILED)

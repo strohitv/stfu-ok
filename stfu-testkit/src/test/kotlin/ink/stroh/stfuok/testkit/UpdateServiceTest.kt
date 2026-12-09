@@ -300,4 +300,18 @@ class UpdateServiceTest {
         assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
         assertEquals(0, runs.stops)
     }
+
+    /** DEC Q62: a cancelled install for after the uploads never happens; its download is removed. */
+    @Test
+    fun aCancelledPendingInstallNeverHappens() {
+        offered("v0.9.0")
+        runs.begin()
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail()
+
+        service.cancelPendingInstall(caller).orFail()
+        runs.end()
+
+        assertEquals(listOf("download", "verify", "discard"), adapters.calls.map { it.substringBefore(" ") })
+        assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
+    }
 }
