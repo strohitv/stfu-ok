@@ -195,7 +195,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] move after upload with numbered name on collision, failures logged and not failing the job
   - [x] cleanup script hook and completed-action trigger
 
-- [ ] **C13 Run control**
+- [x] **C13 Run control**
   Depends: C7 | Read: ADD section 8, analysis/05 | Gate: test list
   - [x] end actions, wait-for-programs, start times, behind ports (system power, process watcher) with fakes
   - [x] use cases to start, stop, finish-then-stop the upload routine
