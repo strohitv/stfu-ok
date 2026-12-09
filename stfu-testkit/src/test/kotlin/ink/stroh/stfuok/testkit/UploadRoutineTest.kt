@@ -186,6 +186,19 @@ class UploadRoutineTest {
         assertEquals(listOf(1, 2), listOf(early, uploads.requests.size))
     }
 
+    /** DEC Q33e, analysis/04 1.5: a quota wait counts as an attempt. */
+    @Test
+    fun quotaWaitsUseUpTheAttempts() {
+        val entry = queued("/videos/a.mp4")
+        routine(UploadRetry(maxAttempts = 2)).start()
+
+        uploads.finish(StepOutcome.QuotaExceeded)
+        scheduler.advance(Duration.ofDays(1))
+        uploads.finish(StepOutcome.QuotaExceeded)
+
+        assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 

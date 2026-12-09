@@ -94,10 +94,14 @@ class UploadRoutine(
     private var attempts: Attempts? = null
 
     /** After the last attempt the job needs attention at once; the old app waited once more first. */
-    private fun failedAttempt(entry: QueueEntry, step: UploadStep) {
+    private fun failedAttempt(entry: QueueEntry, step: UploadStep, quota: Boolean = false) {
         val current = attempts!!
         current.failure()
-        if (current.failed >= retry.maxAttempts) fail(entry, JobError.UPLOAD_FAILED) else retryLater(entry, step)
+        when {
+            current.failed >= retry.maxAttempts -> fail(entry, JobError.UPLOAD_FAILED)
+            quota -> waitForQuota(entry, step)
+            else -> retryLater(entry, step)
+        }
     }
 
     /**
@@ -152,7 +156,7 @@ class UploadRoutine(
             when (outcome) {
                 is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
                 is StepOutcome.Failed -> failedAttempt(entry, step)
-                is StepOutcome.QuotaExceeded -> waitForQuota(entry, step)
+                is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
                 else -> Unit
             }
         }
