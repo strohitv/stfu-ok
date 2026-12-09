@@ -598,3 +598,63 @@ the plan's "interval"); release notes as HTML per language (Q19).
   analysis/08 (sections 1.2 and 1.3) and the legacy JSON model classes;
   the README keeps a short pointer; (b) only extend the README paragraph,
   from spec/11 alone, without the old formats. Recommendation: (a).
+
+## Open questions from E1
+Context: a throw-away spike (not committed) with Kotlin 2.5.0 showed that
+sessions with shared variables (SC13) need the K2 REPL compiler. Variables
+and functions carry over between snippets; a compile or runtime error does
+not break later snippets; `providedProperties` is not supported, but the
+constants can come from a host object, so compiled code does not depend on
+their values; compiled snippets can run again in a new session, also
+continuing one, so a compile cache keyed by the chain of sources works.
+Compile time: about 1.2 s cold, 50-150 ms warm.
+
+- [ ] Q83 (E1, spec/04 "Kotlin Scripting host API", SC13) Session engine.
+  The stable host API (BasicJvmScriptingHost) runs one script at a time,
+  without shared variables. The K2 REPL compiler, the only way to share
+  them, is public only in an `impl` package in 2.5.0 (experimental, may
+  change with any Kotlin update). Options: (a) the K2 REPL behind the
+  ScriptPort in a new module stfu-adapter-script, on the project's Kotlin
+  version; the adapter tests catch breakage on updates; (b) the stable host
+  API only, each run a separate script: variables of the preparation
+  script or earlier blocks are not visible (deliberate difference to the
+  old app and SC13); (c) the stable host API, re-running the preparation
+  script and all earlier blocks before each block (side effects repeat,
+  slow). Recommendation: (a).
+- [ ] Q84 (E1, DEC Q7, Q39g) Timeout. JDK 25 cannot stop a thread; a script
+  that ignores interruption keeps running in the background until the app
+  ends (scripts run in process, Q7). Options: (a) 10 s for each run
+  (preparation script, each code block, cleanup script), application
+  property `stfu.scripts.timeout` (at least 1 s); on timeout the thread is
+  interrupted and left (daemon), and the session is spoiled: its later runs
+  give a runtime error "an earlier script of this video timed out" without
+  running; (b) as (a) with 30 s; (c) as (a), but the session stays usable
+  (a runaway thread may still change its variables). Recommendation: (a).
+- [ ] Q85 (E1, ADD 1, analysis/06 1.7) Names of the built-in functions and
+  default imports. Old scripts do not compile as Kotlin anyway (Q15).
+  Options: (a) the old names and parameters: ReadFile(path),
+  FindNumber(input, numberToFind = 1), RemoveLeadingZeros(input); default
+  imports java.io.* and java.nio.file.* (the old scripts had System.IO);
+  ReadFile reads UTF-8 and drops a BOM, gives "" for a missing file, other
+  I/O errors are runtime errors (empty result and log, QL14); (b) as (a),
+  with Kotlin names readFile, findNumber, removeLeadingZeros; (c) both
+  spellings. Recommendation: (a).
+- [ ] Q86 (E1, SC10; SPEC-CHANGES.md is not on E1's Read list, so if SC10
+  is already decided, point me to it) FindNumber. Old: digits by
+  char.IsDigit (also non-ASCII), at most one decimal separator of the
+  current culture anywhere in the run: "Teil 3, Folge 4" gives "3,", "Folge,
+  4" gives ",", "-7" gives "7". Options: (a) port exactly, with the
+  separator of the app's UI locale (German ","), every example of
+  analysis/06 1.7 as a characterization test; (b) fix it (deliberate
+  difference, like Q27): digits 0-9 only, "," or "." count only between
+  two digits, no lone separator; "Teil 3, Folge 4" gives "3" then "4";
+  (c) as (b), but only "," as separator. Recommendation: (b).
+- [ ] Q87 (E1, DEC QL2, Q39d) Extra JAR paths. Old: a DLL path relative to
+  the working directory, an assembly name, or the GAC (Windows). Options:
+  (a) absolute paths; a relative path is resolved against the stfu-ok app
+  data folder (beside stfu.db, Q72); an entry that is not a readable JAR
+  is logged (WARNING with template and path) and skipped, the rest runs;
+  path, size and modification time of each JAR are part of the compile
+  cache key; (b) as (a), relative to the working directory like the old
+  app; (c) absolute paths only, relative entries logged and skipped.
+  Recommendation: (a).
