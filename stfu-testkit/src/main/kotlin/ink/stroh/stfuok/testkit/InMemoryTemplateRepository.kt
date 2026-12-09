@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
@@ -16,6 +17,8 @@ class InMemoryTemplateRepository(vararg templates: Template) : TemplateRepositor
     }
 
     override fun find(id: TemplateId): Template? = templates.find { it.id == id }
+
+    override fun findByAccount(accountId: AccountId): List<Template> = templates.filter { it.accountId == accountId }.sortedBy { it.id.value }
 
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {
         templates.replaceAll { if (it.id == id) it.copy(nextUploadSuggestion = suggestion) else it }

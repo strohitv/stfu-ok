@@ -33,6 +33,17 @@ abstract class TemplateRepositoryContract {
         assertNull(repository.find(TemplateId(3)))
     }
 
+    /** spec/06 rule 5: only the templates of the given account, in id order. */
+    @Test
+    fun theTemplatesOfOneAccountAreFoundInIdOrder() {
+        val a1 = Template(TemplateId(1), TestAccounts.A.id, name = "eins")
+        val b = Template(TemplateId(2), TestAccounts.B.id)
+        val a3 = Template(TemplateId(3), TestAccounts.A.id, name = "drei")
+        val repository = createRepository(a1, b, a3)
+
+        assertEquals(listOf(a1, a3), repository.findByAccount(TestAccounts.A.id))
+    }
+
     /** DEC Q42d: only the suggestion changes; the other template is untouched. */
     @Test
     fun theNextUploadSuggestionIsSaved() {
