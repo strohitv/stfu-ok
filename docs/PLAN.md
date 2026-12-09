@@ -206,7 +206,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C14 Notifications core**
   Depends: C2, C4 | Read: ADD section 7, analysis/07
-  - [ ] four events, per-template settings, notification service behind ports, failures never affect uploads
+  - [x] four events, per-template settings, notification service behind ports, failures never affect uploads
 
 - [ ] **C15 Playlists core**
   Depends: C7 | Read: ADD section 6, analysis/03, analysis/07

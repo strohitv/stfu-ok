@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -92,6 +93,27 @@ class UploadNotificationsTest {
         uploads.finish(StepOutcome.AuthorizationFailed("revoked"))
 
         assertEquals(listOf(listOf("UPLOAD_STARTED null", "UPLOAD_FAILED AUTHORIZATION_FAILED")), shownAtError)
+    }
+
+    /** ADD 7: a notification that fails never affects the upload. */
+    @Test
+    fun aFailingMailDoesNotAffectTheUpload() {
+        val mail = FakeMailNotificationPort().apply { throwing = IllegalStateException("gmail down") }
+        val log = RecordingLogger()
+        val routine = UploadRoutine(
+            queue, uploads, fs, scheduler, clock, FixedRandom(17), events,
+            ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
+            NotificationService(desktop, mail, log),
+        )
+        val entry = queued("/videos/a.mp4")
+        queue.update(entry.copy(notifications = NotificationSettings(mail = NotificationEvent.entries.toSet(), mailReceiver = "me@example.org")))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        while (uploads.running != null) uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(2, log.entries.size)
     }
 
     private fun shown() = desktop.shown.map { "${it.event} ${it.videoFile}" }
