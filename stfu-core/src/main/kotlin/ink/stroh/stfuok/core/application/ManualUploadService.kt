@@ -101,7 +101,8 @@ class ManualUploadService(
     }
 
     override fun applyTemplate(caller: CallerContext, command: ApplyTemplate): UseCaseResult<List<VideoDraft>> {
-        val template = templates.find(command.templateId)!!
+        val template = templates.find(command.templateId) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
+        command.draftIds.firstOrNull { it !in prepared }?.let { return failure(ErrorCode.DRAFT_NOT_FOUND, it.value) }
         val drafts = command.draftIds.map { id ->
             val old = prepared.getValue(id)
             old.session.close()

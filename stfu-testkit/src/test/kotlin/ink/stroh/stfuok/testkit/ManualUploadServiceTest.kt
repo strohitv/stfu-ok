@@ -274,6 +274,20 @@ class ManualUploadServiceTest {
         assertEquals(letsPlay.id, queue.query(QueueFilter(), PageRequest(0, 10)).items.single().templateId)
     }
 
+    /** C17 test list: an unknown template or draft changes nothing. */
+    @Test
+    fun applyingAnUnknownTemplateOrToAnUnknownDraftChangesNothing() {
+        val draft = prepare("/videos/a.mp4").drafts.single()
+
+        val codes = listOf(
+            service.applyTemplate(caller, ApplyTemplate(listOf(draft.id), TemplateId(99))),
+            service.applyTemplate(caller, ApplyTemplate(listOf(draft.id, DraftId(99)), letsPlay.id)),
+        ).map { (it as UseCaseResult.Failure).error.code }
+
+        assertEquals(listOf(ErrorCode.TEMPLATE_NOT_FOUND, ErrorCode.DRAFT_NOT_FOUND), codes)
+        assertEquals(listOf(false), scripts.sessions.map { it.closed })
+    }
+
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
         return service.prepare(caller, PrepareVideos(TestAccounts.A.id, files.toList())).orFail()
