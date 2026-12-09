@@ -343,6 +343,43 @@ class RunControlServiceTest {
         assertEquals(listOf(emptyList(), emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterTheUpload, afterTheFirstProgram, endActions.performed))
     }
 
+    /** analysis/05 3.2 (AllProcessesCompleted): a chosen program that has ended already does not hold the end. */
+    @Test
+    fun aProgramThatHasEndedAlreadyDoesNotHoldTheEnd() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(9))).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
+    /** DEC Q14, analysis/05 3.2: by process id, so a program that restarts has a new id and is not waited for. */
+    @Test
+    fun aRestartedProgramIsNotWaitedFor() {
+        processes.start(7, "obs")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7))).orFail()
+
+        processes.end(7)
+        processes.start(17, "obs")
+        uploadTheRunningJob()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
+    /** A stopped run watches no program any more. */
+    @Test
+    fun stoppingEndsTheWatchingOfThePrograms() {
+        processes.start(7, "obs")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7))).orFail()
+
+        control.stop(caller).orFail()
+
+        assertEquals(emptySet(), processes.watched)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
