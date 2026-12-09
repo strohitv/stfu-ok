@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.ScanResult
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateSelection
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
@@ -27,10 +28,12 @@ import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.Subscription
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
-import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
+import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
+import java.time.LocalDateTime
 
 /** The AutoUploader use cases: scanning watched directories and queueing new videos (spec/07, analysis/05). */
 class AutoUploaderService(
@@ -53,6 +56,10 @@ class AutoUploaderService(
     private val selection = TemplateSelection(rules)
     private var watched: List<WatchPath> = emptyList()
 
+    /** The run's start options and the publish times of each directory in it (ADD 2, DEC Q42e). */
+    private var run = AutoUploaderRun(emptyList())
+    private val schedules = mutableMapOf<WatchPathId, PublishSchedule>()
+
     /** The pending readiness check of each waiting file: one per file (debouncing). */
     private val waiting = mutableMapOf<String, Waiting>()
     private val subscriptions = mutableMapOf<WatchPathId, Subscription>()
@@ -69,6 +76,8 @@ class AutoUploaderService(
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
+        this.run = run
+        schedules.clear()
         watched = watchedIn(run)
         watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
@@ -290,7 +299,17 @@ class AutoUploaderService(
 
     private fun enqueue(path: String, directory: WatchPath, watched: List<WatchPath>) {
         val template = selector.select(path, watched, directory.accountId)
-        videos.add(template, path)
+        videos.add(template, path, publishTime(directory, template))
+    }
+
+    /** The next publish time of [directory]'s calculator for this run (analysis/06 2.1, 2.6). */
+    private fun publishTime(directory: WatchPath, template: Template): Instant? {
+        if (template.publishTimes.isEmpty()) return null
+        val options = run.startOptionsOf(directory.id)
+        val schedule = schedules.getOrPut(directory.id) {
+            PublishSchedule(template.publishTimes, options.startDate ?: template.nextUploadSuggestion ?: LocalDateTime.now(clock), options.startIndex, clock)
+        }
+        return schedule.next()
     }
 
     /** Also for inactive directories and without readiness check: these files exist already (DEC Q29h). */

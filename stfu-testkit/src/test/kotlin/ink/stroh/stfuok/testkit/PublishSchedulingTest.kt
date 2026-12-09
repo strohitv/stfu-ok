@@ -1,0 +1,64 @@
+package ink.stroh.stfuok.testkit
+
+import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.AutoUploaderService
+import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.domain.AutoUploaderRun
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.PublishTime
+import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
+import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.WEDNESDAY
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Publish times of the videos the AutoUploader queues (ADD 2, SC8, SC11 a, DEC Q42). Clock: Mo 2026-12-07 10:00 Berlin. */
+class PublishSchedulingTest {
+
+    private val fs = InMemoryFileSystem()
+    private val queue = InMemoryQueueRepository()
+    private val archive = InMemoryArchiveRepository()
+    private val clock = MutableClock(Instant.parse("2026-12-07T09:00:00Z"), ZoneId.of("Europe/Berlin"))
+    private val events = EventBus(clock)
+    private val publishing = Template(
+        TemplateId(1), TestAccounts.A.id, name = "LP", shouldPublishAt = true,
+        publishTimes = listOf(PublishTime(MONDAY, LocalTime.parse("18:00"), 0), PublishTime(WEDNESDAY, LocalTime.parse("18:00"), 0)),
+        nextUploadSuggestion = LocalDateTime.parse("2026-12-07T10:00"),
+    )
+    private val templates = InMemoryTemplateRepository(publishing)
+
+    /** analysis/06 2.1: each video of a publishing directory takes the next publish time of its calculator. */
+    @Test
+    fun theVideosOfAPublishingDirectoryGetTheNextPublishTimes() {
+        videos("/videos/a.mp4", "/videos/b.mp4")
+
+        service().start(AutoUploaderRun(listOf(directory(1, "/videos"))))
+
+        assertEquals(listOf("2026-12-07T17:00:00Z", "2026-12-09T17:00:00Z"), publishTimes())
+    }
+
+    private fun videos(vararg paths: String) {
+        paths.forEach { fs.directory(it.substringBeforeLast('/')); fs.file(it) }
+    }
+
+    private fun publishTimes() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.details.publishAt?.toString() }
+
+    private fun service() = AutoUploaderService(
+        fs, queue, archive, templates, events, PathRules.LINUX, InMemoryWatchPathRepository(),
+        ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), ManualScheduler(clock), clock,
+        FakeDirectoryChangeSource(), testVideoQueuing(queue, events, templates), AutoUploaderSettings(safetyRescanInterval = null),
+    )
+
+    private fun directory(id: Long, path: String, template: TemplateId = publishing.id) =
+        WatchPath.newWithDefaults(TestAccounts.A.id, path, template).copy(id = WatchPathId(id))
+}
