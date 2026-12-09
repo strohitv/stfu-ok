@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -37,8 +38,27 @@ class UploadRoutine(
     private val archive: ArchiveService,
     private val retry: UploadRetry = UploadRetry(),
 ) {
+    /** Whether the routine runs (C13 adds full run control). */
+    private var started = false
+
+    /** The job that holds the one upload slot (analysis/04 1.4), if any. */
+    private var current: QueueEntryId? = null
+
+    init {
+        // Entries added or changed elsewhere (queue, scan, archive) may be new candidates.
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { next() }
+    }
+
     fun start() {
+        started = true
+        next()
+    }
+
+    /** Starts the first candidate if the routine runs and the slot is free. */
+    private fun next() {
+        if (!started || current != null) return
         val entry = candidates().firstOrNull() ?: return
+        current = entry.id
         run(changeState(entry, JobState.RUNNING), UploadStep.VIDEO)
     }
 
@@ -121,8 +141,9 @@ class UploadRoutine(
 
     private fun fail(entry: QueueEntry, error: JobError) {
         val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
+        current = null
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
-        start()
+        next()
     }
 
     /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
@@ -137,8 +158,9 @@ class UploadRoutine(
     /** A successful job goes to the archive at once (DEC Q22h, Q33b); then the next job starts. */
     private fun complete(entry: QueueEntry) {
         changeState(entry, JobState.SUCCESSFUL)
+        current = null
         archive.archiveSuccessful(entry.id)
-        start()
+        next()
     }
 
     private fun changeState(entry: QueueEntry, state: JobState): QueueEntry {

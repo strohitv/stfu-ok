@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
@@ -9,8 +10,12 @@ import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
@@ -30,6 +35,7 @@ class UploadRoutineTest {
     private val uploads = FakeUploadPort()
     private val random = FixedRandom(17)
     private val routine = routine()
+    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events)
 
     @Test
     fun startingRunsTheVideoStepOfTheFirstJob() {
@@ -236,11 +242,26 @@ class UploadRoutineTest {
         assertEquals(JobState.NOT_STARTED, state(missing.id))
     }
 
+    @Test
+    fun aJobQueuedWhileTheRoutineIsIdleStartsAndOneQueuedWhileItIsBusyWaits() {
+        routine.start()
+
+        enqueue("/videos/a.mp4")
+        enqueue("/videos/b.mp4")
+
+        assertEquals(listOf("VIDEO /videos/a.mp4 account-a"), requests())
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
     /** Moves the test clock (and runs what is due on the way) to [instant]. */
     private fun moveClockTo(instant: String) = scheduler.advance(Duration.between(clock.instant(), Instant.parse(instant)))
+
+    private fun enqueue(file: String) {
+        fs.file(file)
+        queueService.enqueue(CallerContext.LOCAL_DESKTOP, Enqueue(file, TemplateId(1))).orFail()
+    }
 
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
