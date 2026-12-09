@@ -324,4 +324,18 @@ class UpdateServiceTest {
         assertEquals(UpdateInstallation.HANDED_OVER, service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail())
         assertEquals("install /downloads/v0.9.0.msi", adapters.calls.last())
     }
+
+    /** DEC Q66: a failed hand-over at the run's end has no caller to answer, so it is announced for the UI. */
+    @Test
+    fun aFailedHandOverAtTheRunsEndIsAnnounced() {
+        offered("v0.9.0")
+        runs.begin()
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail()
+        adapters.installFailing = "installer did not start"
+
+        runs.end()
+
+        assertEquals(mapOf("version" to "0.9.0", "code" to "UPDATE_INSTALL_FAILED"), lastEvent(EventType.UPDATE_FAILED)?.data)
+        assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
+    }
 }

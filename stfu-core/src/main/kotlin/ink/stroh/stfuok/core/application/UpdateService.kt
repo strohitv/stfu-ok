@@ -113,7 +113,10 @@ class UpdateService(
         if (event.type != EventType.RUN_STATE_CHANGED || event.data["state"] != RunState.STOPPED.name) return
         val (version, file) = pending ?: return
         pending = null
-        handOver(version, file)
+        val result = handOver(version, file)
+        if (result is UseCaseResult.Failure) {
+            events.publish(EventType.UPDATE_FAILED, "update", null, mapOf("version" to version.toString(), "code" to result.error.code.name))
+        }
     }
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
