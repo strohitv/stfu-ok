@@ -314,4 +314,14 @@ class UpdateServiceTest {
         assertEquals(listOf("download", "verify", "discard"), adapters.calls.map { it.substringBefore(" ") })
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
     }
+
+
+    /** DEC Q62: "after the uploads" with no run left installs at once. */
+    @Test
+    fun anUpdateForAfterTheUploadsInstallsAtOnceWhenNoRunIsActive() {
+        offered("v0.9.0")
+
+        assertEquals(UpdateInstallation.HANDED_OVER, service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail())
+        assertEquals("install /downloads/v0.9.0.msi", adapters.calls.last())
+    }
 }
