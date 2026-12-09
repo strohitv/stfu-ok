@@ -20,6 +20,13 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun stop(caller: CallerContext): UseCaseResult<RunStatus>
 
+    /**
+     * The running job finishes with its post-upload actions, then everything stops; nothing new starts and no end
+     * action runs (DEC Q47e).
+     */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus>
+
     /** Cancels a shutdown that still waits (DEC Q47b). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus>

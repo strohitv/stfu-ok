@@ -380,6 +380,24 @@ class RunControlServiceTest {
         assertEquals(emptySet(), processes.watched)
     }
 
+    /** DEC Q47e: the running job finishes, the next one does not start, and no end action runs. */
+    @Test
+    fun finishThenStopLetsTheRunningJobFinishAndStartsNoOther() {
+        queued("/videos/a.mp4")
+        val next = queued("/videos/b.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        val finishing = control.finishThenStop(caller).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(RunStatus(RunState.FINISHING), finishing)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+        assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(setOf("/videos/a.mp4"), uploads.requests.map { it.videoFile }.toSet())
+        assertEquals(JobState.NOT_STARTED, queue.find(next.id)?.state)
+        assertEquals(emptyList(), endActions.performed)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))

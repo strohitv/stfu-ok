@@ -143,6 +143,13 @@ class RunControlService(
     private fun Event.mayEndTheRun() = type == EventType.QUEUE_ENTRY_COMPLETED ||
         (type in QUEUE_CHANGES && data["state"] != JobState.SUCCESSFUL.name)
 
+    override fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus> {
+        if (status.state !in RUNNING) return UseCaseResult.Success(status)
+        change(RunStatus(RunState.FINISHING))
+        routine.finishThenStop { change(RunStatus(RunState.STOPPED)) }
+        return UseCaseResult.Success(status)
+    }
+
     override fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus> {
         pendingShutdown?.let {
             it.cancel()
