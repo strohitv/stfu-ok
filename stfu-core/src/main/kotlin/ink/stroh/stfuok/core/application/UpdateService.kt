@@ -2,13 +2,20 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.InstallUpdate
+import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.DownloadResult
 import ink.stroh.stfuok.core.port.outbound.Release
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
+import ink.stroh.stfuok.core.port.outbound.UpdateDownloader
+import ink.stroh.stfuok.core.port.outbound.UpdateInstaller
+import ink.stroh.stfuok.core.port.outbound.UpdateVerifier
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 
 /** The Updater's decisions (ADD 10, DEC Q61-Q66, SC14): compare, offer, verify before installing, release notes. */
@@ -16,6 +23,10 @@ class UpdateService(
     installedVersion: String,
     private val source: ReleaseSource,
     private val settings: UpdaterSettingsRepository,
+    private val downloader: UpdateDownloader,
+    private val verifier: UpdateVerifier,
+    private val installer: UpdateInstaller,
+    private val events: EventPublisher,
     private val log: System.Logger = System.getLogger(UpdateService::class.java.name),
 ) : UpdatePort {
     private val installed = requireNotNull(Version.parse(installedVersion)) { "not a version: $installedVersion" }
@@ -27,6 +38,19 @@ class UpdateService(
 
     private fun versionOf(release: Release): Version? = Version.parse(release.tag).also {
         if (it == null) log.log(System.Logger.Level.INFO, "Release tag {0} is no version, skipped", release.tag)
+    }
+
+    /** The release of the last offer, so that only what the user saw is installed. */
+    private var offered: Pair<Version, Release>? = null
+
+    override fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation> {
+        val (version, release) = offered!!
+        val target = release.target as ReleaseTarget.Installable
+        val file = (downloader.download(target.download) as DownloadResult.Downloaded).file
+        verifier.verify(file, target.checksum, target.signature)
+        installer.install(file)
+        events.publish(EventType.UPDATE_HANDED_OVER, "update", null, mapOf("version" to version.toString()))
+        return UseCaseResult.Success(UpdateInstallation.HANDED_OVER)
     }
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
@@ -48,6 +72,7 @@ class UpdateService(
             .maxByOrNull { (version, _) -> version }
             ?: return UseCaseResult.Success(null)
         val (version, release) = newest
+        offered = newest
         log.log(System.Logger.Level.INFO, "Update {0} available", version)
         return UseCaseResult.Success(UpdateOffer(
                 version.toString(), release.notes, release.target is ReleaseTarget.Installable,

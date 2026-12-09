@@ -1,8 +1,12 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.InstallUpdate
+import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import ink.stroh.stfuok.testkit.FakeReleaseSource.Companion.release
@@ -20,7 +24,16 @@ class UpdateServiceTest {
     private val source = FakeReleaseSource()
     private val log = RecordingLogger()
     private val settings = InMemoryUpdaterSettingsRepository()
-    private val service = UpdateService("0.8.0", source, settings, log)
+    private val adapters = FakeUpdateAdapters()
+    private val events = EventBus(MutableClock())
+    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, log)
+
+    private fun offered(tag: String) {
+        source.releases += release(tag)
+        service.check(caller).orFail()
+    }
+
+    private fun lastEvent(type: EventType) = events.snapshot(caller).orFail().lastOrNull { it.type == type }
 
     /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes. */
     @Test
@@ -93,5 +106,24 @@ class UpdateServiceTest {
         service.check(caller).orFail()
 
         assertEquals(listOf("INFO Update 0.9.0 available"), log.entries)
+    }
+
+    /** ADD 10, DEC Q64: with no run active the offered update is downloaded, verified, handed over; the app must exit. */
+    @Test
+    fun anOfferedUpdateIsDownloadedVerifiedAndHandedOver() {
+        offered("v0.9.0")
+
+        val installation = service.install(caller, InstallUpdate("0.9.0")).orFail()
+
+        assertEquals(UpdateInstallation.HANDED_OVER, installation)
+        assertEquals(
+            listOf(
+                "download https://example.org/v0.9.0.msi",
+                "verify /downloads/v0.9.0.msi https://example.org/v0.9.0.sha256 https://example.org/v0.9.0.minisig",
+                "install /downloads/v0.9.0.msi",
+            ),
+            adapters.calls,
+        )
+        assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
     }
 }
