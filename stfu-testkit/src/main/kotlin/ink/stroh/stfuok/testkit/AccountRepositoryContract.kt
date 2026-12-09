@@ -23,4 +23,17 @@ abstract class AccountRepositoryContract {
         assertEquals(full, repository.find(full.id))
         assertNull(repository.find(AccountId("unknown")))
     }
+
+
+    @Test
+    fun savingAgainReplacesTheAccountAndAllAreListedById() {
+        val repository = createRepository()
+        val b = Account(AccountId("account-b"), title = "B")
+
+        repository.save(b)
+        repository.save(full)
+        repository.save(full.copy(title = "Neuer Titel", mailPermission = false))
+
+        assertEquals(listOf(full.copy(title = "Neuer Titel", mailPermission = false), b), repository.list())
+    }
 }

@@ -13,5 +13,5 @@ class InMemoryAccountRepository : AccountRepository {
 
     override fun find(id: AccountId): Account? = accounts[id]
 
-    override fun list(): List<Account> = TODO()
+    override fun list(): List<Account> = accounts.values.sortedBy { it.id.value }
 }
