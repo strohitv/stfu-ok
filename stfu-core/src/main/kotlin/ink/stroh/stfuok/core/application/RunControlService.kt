@@ -30,6 +30,8 @@ import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /** Run control (ADD 8, analysis/05 1.1, 3.1, 3.2, DEC Q47): start, stop, finish-then-stop, end actions. */
 class RunControlService(
@@ -172,13 +174,17 @@ class RunControlService(
     override fun programs(caller: CallerContext): UseCaseResult<List<ProcessInfo>> =
         UseCaseResult.Success(processes.list().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }))
 
-    override fun startTimes(caller: CallerContext): UseCaseResult<List<DirectoryStartTimes>> =
-        UseCaseResult.Success(
+    override fun startTimes(caller: CallerContext): UseCaseResult<List<DirectoryStartTimes>> {
+        val now = LocalDateTime.now(clock)
+        val nextFullHour = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        return UseCaseResult.Success(
             watchPaths.findAll().filter { !it.inactive }.mapNotNull { directory ->
                 val template = templates.find(directory.templateId) ?: return@mapNotNull null
-                DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, template.nextUploadSuggestion!!)
+                val prefilled = template.nextUploadSuggestion?.takeIf { it.isAfter(now) } ?: nextFullHour
+                DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, prefilled)
             },
         )
+    }
 
     override fun status(caller: CallerContext): UseCaseResult<RunStatus> = UseCaseResult.Success(status)
 
