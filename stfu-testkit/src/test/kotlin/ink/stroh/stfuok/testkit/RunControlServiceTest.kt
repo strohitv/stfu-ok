@@ -182,6 +182,30 @@ class RunControlServiceTest {
         assertEquals(emptyList(), endActions.performed)
     }
 
+    /** analysis/05 3.1: with "Nichts tun" the run never ends by itself; the AutoUploader keeps watching. */
+    @Test
+    fun withoutAnEndActionTheAutoUploaderKeepsWatching() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader()).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(RunStatus(RunState.AUTO_UPLOADER), control.status(caller).orFail())
+        assertEquals(setOf("/a"), changes.watched)
+    }
+
+    /** SC18, analysis/05 3.1: an AutoUploader run ends like a queue run, and stops watching. */
+    @Test
+    fun anAutoUploaderRunEndsAfterItsLastJobAndStopsWatching() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM)).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+        assertEquals(emptySet(), changes.watched)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))
