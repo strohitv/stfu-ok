@@ -15,6 +15,13 @@ data class QueueEntry(
     val resumeData: ResumeData? = null,
     val id: QueueEntryId = QueueEntryId(0),
     val version: Long = 0,
+    val details: VideoDetails = VideoDetails(),
+    /** Set once the video step succeeded; the later steps need it. */
+    val videoId: String? = null,
+    /** Why the job is ERROR (DEC Q22a), else null. */
+    val error: JobError? = null,
+    /** The pipeline steps this job finished (DEC Q33h); a resumed job goes on with the others. */
+    val doneSteps: Set<UploadStep> = emptySet(),
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)
@@ -27,12 +34,15 @@ data class QueueEntry(
     fun execute(command: QueueCommand): QueueEntry? = when (command) {
         QueueCommand.PAUSE -> if (state in BUSY) copy(state = JobState.PAUSED) else null
         QueueCommand.CONTINUE -> if (state == JobState.PAUSED) copy(state = JobState.INTERRUPTED) else null
-        QueueCommand.CANCEL -> if (state in CANCELABLE) copy(state = JobState.CANCELED, resumeData = null) else null
+        QueueCommand.CANCEL -> if (state in CANCELABLE) startedOver().copy(state = JobState.CANCELED) else null
         QueueCommand.RETRY -> if (state in RETRYABLE) copy(state = JobState.NOT_STARTED) else null
         QueueCommand.SKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = true) else null
         QueueCommand.UNSKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = false) else null
-        QueueCommand.RESET -> if (state != JobState.SUCCESSFUL) copy(state = JobState.NOT_STARTED, resumeData = null) else null
+        QueueCommand.RESET -> if (state != JobState.SUCCESSFUL) startedOver().copy(state = JobState.NOT_STARTED) else null
     }
+
+    /** Cancel and reset start the job over, as in the old app (analysis/04 1.3): no resume data, no finished steps. */
+    private fun startedOver() = copy(resumeData = null, videoId = null, doneSteps = emptySet())
 
     companion object {
         private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)

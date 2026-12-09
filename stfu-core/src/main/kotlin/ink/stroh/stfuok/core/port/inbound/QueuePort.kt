@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.VideoDetails
 
 /** Inbound port for the upload queue. */
 interface QueuePort {
@@ -23,6 +24,10 @@ interface QueuePort {
     /** Takes an entry off the queue ("Aus der Liste entfernen" in the old app, DEC Q22c). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit>
+
+    /** Changes the details of a queued job; finished steps they affect run again (analysis/04 1.7, DEC Q33b). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView>
 }
 
 /** Adds a video to the queue; the entry belongs to the account of the template. */
@@ -32,6 +37,8 @@ data class Enqueue(val videoFile: String, val templateId: TemplateId)
 data class ExecuteQueueCommand(val entryId: QueueEntryId, val expectedVersion: Long, val command: QueueCommand)
 
 data class RemoveQueueEntry(val entryId: QueueEntryId, val expectedVersion: Long)
+
+data class EditDetails(val entryId: QueueEntryId, val expectedVersion: Long, val details: VideoDetails)
 
 data class QueueQuery(val filter: QueueFilter = QueueFilter(), val page: PageRequest = PageRequest(0, 50))
 
@@ -44,4 +51,5 @@ data class QueueEntryView(
     val videoFile: String,
     val state: JobState,
     val skipped: Boolean,
+    val details: VideoDetails = VideoDetails(),
 )

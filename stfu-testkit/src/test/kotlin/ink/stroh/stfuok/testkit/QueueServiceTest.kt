@@ -6,13 +6,17 @@ import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
+import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -244,6 +248,23 @@ class QueueServiceTest {
         assertEquals(denied, port.enqueue(reader, Enqueue("/videos/other.mp4", templateOfA.id)))
         assertEquals(denied, port.execute(reader, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)))
         assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
+        assertEquals(denied, port.editDetails(reader, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))))
+    }
+
+    /** analysis/04 1.7, DEC Q33b: a changed title re-runs the finished details step, nothing else. */
+    @Test
+    fun editingTheDetailsStoresThemAndReopensOnlyTheAffectedFinishedSteps() {
+        val entry = repository.add(
+            QueueEntry(TestAccounts.A.id, templateOfA.id, "/videos/clip.mp4", JobState.PAUSED)
+                .copy(doneSteps = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL, UploadStep.DETAILS)),
+        )
+        val received = subscribe()
+
+        val view = service.editDetails(caller, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))).orFail()
+
+        assertEquals(VideoDetails(title = "New"), view.details)
+        assertEquals(setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL), repository.find(entry.id)!!.doneSteps)
+        assertEquals(listOf("QUEUE_ENTRY_CHANGED"), received.map { it.type.name })
     }
 
     private fun subscribe(): List<Event> {

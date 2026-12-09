@@ -148,13 +148,13 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C6a | Read: spec/07-autouploader.md (Fallback, Safety rescan)
   - [x] safety rescan: interval, off switch, overflow trigger, staggering, one scan per directory at a time, miss counter and warning
 
-- [ ] **C7 Upload pipeline and retry**
+- [x] **C7 Upload pipeline and retry**
   Depends: C3b | Read: spec/05 (Uploads), spec/06 (rules 7, 8), ADD section 5, analysis/04 | Gate: test list
-  - [ ] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
-  - [ ] per-step retry (attempts and wait as constants), progress resets the counter
-  - [ ] quota-reached wait with an explicit time zone and random delay (injected clock)
-  - [ ] failure isolation between two accounts, pause, continue, cancel
-  - [ ] editing a job re-runs the affected steps
+  - [x] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
+  - [x] per-step retry (attempts and wait as constants), progress resets the counter
+  - [x] quota-reached wait with an explicit time zone and random delay (injected clock)
+  - [x] failure isolation between two accounts, pause, continue, cancel
+  - [x] editing a job re-runs the affected steps
 
 - [ ] **C8 Resume logic**
   Depends: C7 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
