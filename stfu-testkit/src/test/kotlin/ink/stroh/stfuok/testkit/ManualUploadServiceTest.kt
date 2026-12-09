@@ -20,6 +20,7 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.DraftDuplicate
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
 import java.time.DayOfWeek.MONDAY
@@ -166,6 +167,20 @@ class ManualUploadServiceTest {
     }
 
 
+
+    /** DEC Q39e, SC15: a confirmed draft keeps its session for the cleanup and is announced as found with its settings. */
+    @Test
+    fun aConfirmedDraftKeepsItsSessionAndIsAnnouncedAsFound() {
+        val draft = prepare("/videos/a.mp4").drafts.single()
+        val added = mutableListOf<String>()
+        events.subscribe(caller) { if (it.type == EventType.QUEUE_ENTRY_ADDED) added += it.data.getValue("videoFile") }
+
+        service.confirm(caller, listOf(ConfirmDraft(draft.id, draft.details, NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND))))).orFail()
+
+        assertEquals(false, scripts.sessions.single().closed)
+        assertEquals(listOf("/videos/a.mp4"), added)
+        assertEquals(listOf("VIDEO_FOUND /videos/a.mp4"), desktop.shown.map { "${it.event} ${it.videoFile}" })
+    }
 
     private fun prepare(vararg files: String): PreparedVideos {
         files.forEach { fs.file(it) }
