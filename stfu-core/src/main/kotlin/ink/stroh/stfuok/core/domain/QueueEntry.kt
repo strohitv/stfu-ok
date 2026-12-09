@@ -23,6 +23,8 @@ data class QueueEntry(
     /** The pipeline steps this job finished (DEC Q33h); a resumed job goes on with the others. */
     val doneSteps: Set<UploadStep> = emptySet(),
     val notice: JobNotice? = null,
+    /** Where the video goes after a successful upload, decided when it is queued (DEC Q43); null: it stays. */
+    val moveTarget: String? = null,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

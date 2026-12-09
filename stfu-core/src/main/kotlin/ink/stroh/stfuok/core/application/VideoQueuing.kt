@@ -3,6 +3,7 @@ package ink.stroh.stfuok.core.application
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -20,10 +21,17 @@ class VideoQueuing(
     private val selector: TemplateSelector,
     private val watchPaths: WatchPathRepository,
 ) {
-    fun add(template: Template, videoFile: String, publishAt: Instant? = null): QueueEntry {
+    /** [directory] gives the "move after upload" target (DEC Q43); by default the nearest of the account's. */
+    fun add(
+        template: Template,
+        videoFile: String,
+        publishAt: Instant? = null,
+        directory: WatchPath? = selector.closest(videoFile, watchPaths.findByAccount(template.accountId)),
+    ): QueueEntry {
         val evaluated = evaluator.evaluate(template, videoFile)
         val details = evaluated.details.copy(publishAt = publishAt)
-        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details))
+        val moveTarget = directory?.takeIf { it.moveAfterUpload }?.moveTarget
+        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget))
         sessions.keep(added.id, evaluated.session)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
         return added
