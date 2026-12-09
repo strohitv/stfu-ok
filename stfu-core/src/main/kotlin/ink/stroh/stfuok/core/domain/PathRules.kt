@@ -9,6 +9,16 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
     /** Whether two names of files or directories are the same under this rule. */
     fun sameName(a: String, b: String): Boolean = a.equals(b, ignoreCase = !caseSensitive)
 
+    /** The last segment of [path]. */
+    fun fileName(path: String): String = path.substring(path.indexOfLast { it in separators } + 1)
+
+    /** [name] inside [directory], joined with the separator the directory already uses. */
+    fun resolve(directory: String, name: String): String {
+        if (directory.lastOrNull() in separators) return directory + name
+        val separator = directory.lastOrNull { it in separators } ?: separators.first()
+        return "$directory$separator$name"
+    }
+
     /** Whether [fileName] matches one of the ";"-separated [patterns] (DEC Q27, Q28e). */
     fun matchesFilter(fileName: String, patterns: String): Boolean =
         patterns.split(';').map { it.trim() }.filter { it.isNotEmpty() }.any { globToRegex(it).matches(fileName) }

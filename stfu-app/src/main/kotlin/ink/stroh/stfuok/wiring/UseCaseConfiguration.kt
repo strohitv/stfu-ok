@@ -4,7 +4,9 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
+import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.ScriptSessions
 import ink.stroh.stfuok.core.application.TemplateEvaluator
@@ -122,7 +124,12 @@ class UseCaseConfiguration {
         random: RandomGenerator,
         events: EventBus,
         archiveService: ArchiveService,
-    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService)
+        postUploadActions: PostUploadActions,
+    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService, postUploadActions)
+
+    @Bean
+    fun postUploadActions(sessions: ScriptSessions, fs: FileSystemPort, rules: PathRules): PostUploadActions =
+        PostUploadActions(sessions, MoveAfterUpload(fs, rules))
 
     /** The routine itself is a BandwidthLimitPort too; other adapters get this checked one. */
     @Bean

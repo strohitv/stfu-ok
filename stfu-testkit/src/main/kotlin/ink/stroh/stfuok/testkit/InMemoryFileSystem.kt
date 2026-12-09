@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.FileEntry
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
+import ink.stroh.stfuok.core.port.outbound.FileChange
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import java.time.Instant
 
@@ -10,6 +11,12 @@ class InMemoryFileSystem : FileSystemPort {
     private val entries = linkedMapOf<String, FileEntry>()
     private val unreadable = mutableSetOf<String>()
     private val locked = mutableSetOf<String>()
+
+    /** When set, every move fails with this reason. */
+    var failingMoves: String? = null
+
+    /** When set, every directory creation fails with this reason. */
+    var failingDirectoryCreation: String? = null
 
     /** Every directory listed, in order. */
     val listings = mutableListOf<String>()
@@ -58,4 +65,21 @@ class InMemoryFileSystem : FileSystemPort {
     }
 
     override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
+
+    override fun createDirectory(path: String): FileChange {
+        failingDirectoryCreation?.let { return FileChange.Failed(it) }
+        if (path.isEmpty() || path in entries) return FileChange.Done
+        createDirectory(path.substringBeforeLast('/', ""))
+        directory(path)
+        return FileChange.Done
+    }
+
+    override fun move(source: String, target: String): FileChange {
+        failingMoves?.let { return FileChange.Failed(it) }
+        if (target in entries) return FileChange.Failed("target exists (fake)")
+        if (entries[target.substringBeforeLast('/')]?.isDirectory != true) return FileChange.Failed("no target directory (fake)")
+        val entry = entries.remove(source) ?: return FileChange.Failed("no such file (fake)")
+        put(entry.copy(path = target, name = target.substringAfterLast('/')))
+        return FileChange.Done
+    }
 }

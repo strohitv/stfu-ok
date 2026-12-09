@@ -2,7 +2,7 @@ package ink.stroh.stfuok.core.port.outbound
 
 import ink.stroh.stfuok.core.domain.FileEntry
 
-/** Outbound port: read-only view of the file system for the AutoUploader scan. */
+/** Outbound port: the file system for the AutoUploader scan and the move after upload (DEC Q46). */
 interface FileSystemPort {
     /** The entry at [path], or null if nothing exists there. */
     fun stat(path: String): FileEntry?
@@ -15,6 +15,19 @@ interface FileSystemPort {
      * while another program still writes it (spec/07 readiness check).
      */
     fun canOpenForWriting(path: String): Boolean
+
+    /** Moves the file [source] to [target]; never overwrites an existing [target]. */
+    fun move(source: String, target: String): FileChange
+
+    /** Creates the directory [path] with its missing parents; done when it exists already. */
+    fun createDirectory(path: String): FileChange
+}
+
+sealed interface FileChange {
+    data object Done : FileChange
+
+    /** The change did not happen; [reason] is for the log. */
+    data class Failed(val reason: String) : FileChange
 }
 
 sealed interface DirectoryListing {

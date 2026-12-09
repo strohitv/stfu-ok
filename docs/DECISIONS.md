@@ -291,6 +291,23 @@
   next full hour at the run start; it is stored only when a video advances
   it.
 
+## Answers after C12 was blocked
+- Q43 (a) The move target is decided when the video is queued (nearest
+  directory with "move after upload", also from the add-videos dialog) and
+  stored on the queue entry.
+- Q44 (a) An entry moved back from the archive with its template runs no
+  cleanup script and no move; a manual archive entry, which gets its
+  template by path (Q40), is treated like a new entry.
+- Q45 (a) After a successful upload, synchronously before the next job:
+  cleanup script, move, archive with the new path, then one
+  QUEUE_ENTRY_COMPLETED event per job with the final path (for C13, C14).
+- Q46 (a) Move as in the old app: skip when the source is gone, create a
+  missing target directory, numbered name " (2)", " (3)", ... before the
+  extension, the entry's path becomes the new location. Deliberate
+  difference: failures (move or cleanup) are logged at WARNING with the
+  paths, the job stays successful, no notice. The file port gets "move" and
+  "create directory".
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.EventType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +15,8 @@ class VideoQueuingTest {
     private val scripts = FakeScriptPort()
     private val template = Template(TemplateId(1), TestAccounts.A.id, name = "LP", title = "Folge <<<episode>>>", cleanupScript = "clean")
     private val templates = InMemoryTemplateRepository(template)
-    private val videos = testVideoQueuing(queue, events, templates, scripts)
+    private val watchPaths = InMemoryWatchPathRepository()
+    private val videos = testVideoQueuing(queue, events, templates, scripts, watchPaths = watchPaths)
 
     /** DEC Q33c: a queued video carries the details its template gives it. */
     @Test
@@ -34,4 +36,18 @@ class VideoQueuingTest {
 
         assertEquals(listOf(true, true), listOf(keptOpen, scripts.sessions.single().closed))
     }
+
+    /** DEC Q43, analysis/05 2.5: the nearest directory's "move after upload" target is stored when queued. */
+    @Test
+    fun aQueuedVideoKeepsTheMoveTargetOfItsNearestDirectory() {
+        watchPaths.add(directory("/videos", moveTarget = null))
+        watchPaths.add(directory("/videos/lp", moveTarget = "/done/lp"))
+
+        val added = videos.add(template, "/videos/lp/a.mp4")
+
+        assertEquals("/done/lp", queue.find(added.id)!!.moveTarget)
+    }
+
+    private fun directory(path: String, moveTarget: String?) = WatchPath.newWithDefaults(TestAccounts.A.id, path, template.id)
+        .copy(moveAfterUpload = moveTarget != null, moveTarget = moveTarget)
 }

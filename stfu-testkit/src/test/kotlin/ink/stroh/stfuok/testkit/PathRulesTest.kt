@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.PathRules
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -40,5 +41,16 @@ class PathRulesTest {
         assertTrue(PathRules.WINDOWS.matchesFilter("CLIP.MP4", "*.mp4"))
         assertTrue(PathRules.MACOS.matchesFilter("CLIP.MP4", "*.mp4"))
         assertFalse(PathRules.LINUX.matchesFilter("CLIP.MP4", "*.mp4"))
+    }
+
+    /** Move after upload: the file name after any separator, and a join with the separator the directory uses. */
+    @Test
+    fun aFileNameIsTakenAndJoinedWithTheSeparatorOfTheDirectory() {
+        assertEquals("clip.mp4", PathRules.WINDOWS.fileName("C:\\Videos/sub\\clip.mp4"))
+        assertEquals("clip.mp4", PathRules.LINUX.fileName("/videos/clip.mp4"))
+        assertEquals("D:\\Done\\clip.mp4", PathRules.WINDOWS.resolve("D:\\Done", "clip.mp4"))
+        assertEquals("D:/Done/clip.mp4", PathRules.WINDOWS.resolve("D:/Done", "clip.mp4"))
+        assertEquals("D:\\clip.mp4", PathRules.WINDOWS.resolve("D:\\", "clip.mp4"))
+        assertEquals("/done/clip.mp4", PathRules.LINUX.resolve("/done/", "clip.mp4"))
     }
 }

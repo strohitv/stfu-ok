@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.port.outbound.DirectoryListing
+import ink.stroh.stfuok.core.port.outbound.FileChange
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -68,5 +69,50 @@ abstract class FileSystemPortContract {
         )
 
         assertEquals(listOf(true, false), listOf(fs.canOpenForWriting("$root/videos/done.mp4"), fs.canOpenForWriting("$root/videos/busy.mp4")))
+    }
+
+    /** DEC Q46: the file is at the target with its size and gone from the source. */
+    @Test
+    fun aMovedFileIsAtTheTargetAndNoLongerAtTheSource() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos", "done"), files = mapOf("videos/clip.mp4" to 42)))
+
+        val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
+
+        assertEquals(FileChange.Done, change)
+        assertEquals(42L, fs.stat("$root/done/clip.mp4")?.size)
+        assertNull(fs.stat("$root/videos/clip.mp4"))
+    }
+
+    /** DEC Q46: an existing target is never overwritten; both files stay as they are. */
+    @Test
+    fun aMoveOntoAnExistingFileFailsAndChangesNothing() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos", "done"), files = mapOf("videos/clip.mp4" to 42, "done/clip.mp4" to 7)))
+
+        val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
+
+        assertTrue(change is FileChange.Failed)
+        assertEquals(listOf(42L, 7L), listOf(fs.stat("$root/videos/clip.mp4")?.size, fs.stat("$root/done/clip.mp4")?.size))
+    }
+
+    /** DEC Q46: a missing target directory is created with its parents; an existing one is fine. */
+    @Test
+    fun aDirectoryIsCreatedWithItsMissingParents() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("done")))
+
+        val changes = listOf(fs.createDirectory("$root/archive/2026"), fs.createDirectory("$root/done"))
+
+        assertEquals(listOf<FileChange>(FileChange.Done, FileChange.Done), changes)
+        assertEquals(listOf(true, true), listOf(fs.stat("$root/archive")?.isDirectory, fs.stat("$root/archive/2026")?.isDirectory))
+    }
+
+    /** A move needs the target directory; the source stays where it was. */
+    @Test
+    fun aMoveIntoAMissingDirectoryFails() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos"), files = mapOf("videos/clip.mp4" to 42)))
+
+        val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
+
+        assertTrue(change is FileChange.Failed)
+        assertEquals(42L, fs.stat("$root/videos/clip.mp4")?.size)
     }
 }
