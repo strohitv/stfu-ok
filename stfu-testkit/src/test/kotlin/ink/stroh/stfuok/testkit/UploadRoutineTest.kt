@@ -734,6 +734,29 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
     }
 
+    /**
+     * DEC Q51: a playlist changed after the video was added adds it to the new one; nothing removes it from the old
+     * one, and changing back adds it there a second time, as in the old app.
+     */
+    @Test
+    fun aChangedPlaylistAddsTheVideoAgainWithoutRemovingItFromTheOldOne() {
+        val entry = queued("/videos/a.mp4", VideoDetails(playlistId = "PL1"))
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        edit(entry.id) { it.copy(playlistId = "PL2") }
+        uploads.finish(StepOutcome.Succeeded())
+        edit(entry.id) { it.copy(playlistId = "PL1") }
+        repeat(2) { uploads.finish(StepOutcome.Succeeded()) }
+
+        assertEquals(
+            listOf("VIDEO", "DETAILS", "PLAYLIST PL1", "PLAYLIST PL2", "PLAYLIST PL1"),
+            uploads.requests.map { "${it.step} ${if (it.step == UploadStep.PLAYLIST) it.details.playlistId else ""}".trim() },
+        )
+        assertNull(queue.find(entry.id))
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))
