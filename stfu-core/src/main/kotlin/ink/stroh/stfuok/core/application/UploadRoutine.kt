@@ -44,7 +44,7 @@ class UploadRoutine(
 
     private fun candidates(): List<QueueEntry> =
         queue.query(QueueFilter(states = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)), PageRequest(0, Int.MAX_VALUE))
-            .items.filter { it.readyForUpload }
+            .items.filter { it.readyForUpload && fs.stat(it.videoFile) != null }
 
     private fun run(entry: QueueEntry, step: UploadStep) {
         if (attempts?.isFor(entry.id, step) != true) attempts = Attempts(entry.id, step)
