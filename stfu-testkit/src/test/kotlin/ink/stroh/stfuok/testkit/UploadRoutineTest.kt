@@ -534,6 +534,18 @@ class UploadRoutineTest {
         assertEquals(Triple(JobState.RUNNING, JobNotice.RESTARTED_SESSION_EXPIRED, null), queue.find(a.id)!!.let { Triple(it.state, it.notice, it.resumeData) })
     }
 
+    /** DEC Q34g: starting over after an expired session is not a failed attempt. */
+    @Test
+    fun anExpiredSessionIsNotAnAttempt() {
+        val a = queued("/videos/a.mp4")
+        routine(UploadRetry(maxAttempts = 2)).start()
+
+        uploads.finish(StepOutcome.SessionExpired)
+        uploads.finish(StepOutcome.Failed("timeout"))
+
+        assertEquals(JobState.BROKE, state(a.id))
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
