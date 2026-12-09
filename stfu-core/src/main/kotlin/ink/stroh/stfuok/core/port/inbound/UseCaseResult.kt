@@ -30,6 +30,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     ARCHIVE_ENTRY_NOT_FOUND(ResultCategory.NOT_FOUND, "error.archiveEntryNotFound"),
     WATCH_PATH_NOT_FOUND(ResultCategory.NOT_FOUND, "error.watchPathNotFound"),
     NO_ACTIVE_DIRECTORY(ResultCategory.INVALID_INPUT, "error.noActiveDirectory"),
+    YOUTUBE_QUOTA_EXCEEDED(ResultCategory.QUOTA, "error.youtubeQuotaExceeded"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

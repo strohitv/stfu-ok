@@ -3,7 +3,9 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.PlaylistService
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.PlaylistListing
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +25,16 @@ class PlaylistServiceTest {
 
         assertEquals(UseCaseResult.Success(listed), service.refreshPlaylists(caller, TestAccounts.A.id))
         assertEquals(UseCaseResult.Success(listed), service.playlists(caller, TestAccounts.A.id))
+    }
+
+    /** DEC Q50: a failed refresh keeps the cached list (the old app did not catch the error). */
+    @Test
+    fun aRefreshBeyondTheQuotaKeepsTheCachedList() {
+        repository.replace(TestAccounts.A.id, listed)
+        source.failing = PlaylistListing.QuotaExceeded
+
+        assertEquals(ErrorCode.YOUTUBE_QUOTA_EXCEEDED, (service.refreshPlaylists(caller, TestAccounts.A.id) as UseCaseResult.Failure).error.code)
+        assertEquals(listed, repository.findByAccount(TestAccounts.A.id))
     }
 
     private fun playlist(id: String, title: String) = Playlist(id, title, Instant.parse("2026-01-02T03:04:05Z"))

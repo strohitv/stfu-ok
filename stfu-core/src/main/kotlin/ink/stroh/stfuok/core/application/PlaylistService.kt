@@ -3,7 +3,9 @@ package ink.stroh.stfuok.core.application
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.PlaylistListing
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
@@ -18,7 +20,8 @@ class PlaylistService(
         UseCaseResult.Success(repository.findByAccount(accountId))
 
     override fun refreshPlaylists(caller: CallerContext, accountId: AccountId): UseCaseResult<List<Playlist>> {
-        val listing = source.list(accountId) as PlaylistListing.Listed
+        val listing = source.list(accountId)
+        if (listing !is PlaylistListing.Listed) return UseCaseResult.Failure(UseCaseError(ErrorCode.YOUTUBE_QUOTA_EXCEEDED))
         repository.replace(accountId, listing.playlists)
         return UseCaseResult.Success(listing.playlists)
     }
