@@ -6,7 +6,10 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.application.ScriptSessions
+import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -20,6 +23,7 @@ import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -52,9 +56,21 @@ class UseCaseConfiguration {
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
         PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events))
 
+    /** The global extra-JAR list is stored in a later step (DEC Q39d). */
     @Bean
-    fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher): QueuePort =
-        PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events))
+    fun templateEvaluator(scripts: ScriptPort, rules: PathRules): TemplateEvaluator = TemplateEvaluator(scripts, rules)
+
+    @Bean
+    fun scriptSessions(evaluator: TemplateEvaluator, templates: TemplateRepository, eventBus: EventBus): ScriptSessions =
+        ScriptSessions(evaluator, templates, eventBus)
+
+    @Bean
+    fun videoQueuing(queue: QueueRepository, events: EventPublisher, evaluator: TemplateEvaluator, sessions: ScriptSessions): VideoQueuing =
+        VideoQueuing(queue, events, evaluator, sessions)
+
+    @Bean
+    fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =
+        PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing))
 
     @Bean
     fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock): ArchiveService =
@@ -78,9 +94,10 @@ class UseCaseConfiguration {
         scheduler: SchedulerPort,
         clock: Clock,
         changes: DirectoryChangeSource,
+        videoQueuing: VideoQueuing,
     ): AutoUploaderPort = PermissionEnforcement.protect(
         AutoUploaderPort::class.java,
-        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes),
+        AutoUploaderService(fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing),
     )
 
     /** For the random delay after the quota reset (analysis/04 3.2). */

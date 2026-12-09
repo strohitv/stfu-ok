@@ -43,7 +43,7 @@ class QueueServiceTest {
     private val templateOfA = Template(TemplateId(1), TestAccounts.A.id)
     private val templateOfB = Template(TemplateId(2), TestAccounts.B.id)
     private val repository = InMemoryQueueRepository()
-    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events)
+    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, testVideoQueuing(repository, events))
 
     @Test
     fun anEnqueuedVideoBelongsToTheAccountOfItsTemplate() {
@@ -118,7 +118,7 @@ class QueueServiceTest {
         val racingRepository = object : QueueRepository by repository {
             override fun find(id: QueueEntryId) = repository.find(id)?.also { repository.update(it.copy(skipped = true)) }
         }
-        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events)
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events))
         val entry = racingService.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
 
         val result = racingService.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
@@ -276,6 +276,17 @@ class QueueServiceTest {
         val view = service.list(caller, QueueQuery()).orFail().items.single()
 
         assertEquals(JobNotice.RESTARTED_FILE_CHANGED, view.notice)
+    }
+
+    /** DEC Q33c: a video queued through the port carries the details of its template. */
+    @Test
+    fun anEnqueuedVideoCarriesTheDetailsOfItsTemplate() {
+        val titled = templateOfA.copy(title = "Folge 1")
+        val titledService = QueueService(repository, InMemoryTemplateRepository(titled), events, testVideoQueuing(repository, events))
+
+        val added = titledService.enqueue(caller, Enqueue("/videos/clip.mp4", titled.id)).orFail()
+
+        assertEquals("Folge 1", added.details.title)
     }
 
     private fun subscribe(): List<Event> {

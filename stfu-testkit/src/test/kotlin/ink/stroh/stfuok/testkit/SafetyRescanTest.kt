@@ -258,7 +258,7 @@ class SafetyRescanTest {
 
     private fun service(settings: AutoUploaderSettings) = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
-        ArchiveService(queue, archive, events, clock), scheduler, clock, source, settings,
+        ArchiveService(queue, archive, events, clock), scheduler, clock, source, testVideoQueuing(queue, events), settings,
     )
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.videoFile }

@@ -43,6 +43,16 @@ data class Template(
     /** Extra JARs for scripts, one per line (DEC QL2, parsed in C10). */
     val extraJars: String = "",
 ) {
+    /** analysis/06 1.4: the first entry named like the file, with or without extension, case-insensitive. */
+    fun plannedVideoFor(fileName: String, fileNameWithExtension: String): PlannedVideo? =
+        plannedVideos.firstOrNull { it.name.equals(fileName, ignoreCase = true) || it.name.equals(fileNameWithExtension, ignoreCase = true) }
+
+    /** The old validity check (analysis/06 1.8): the evaluated fields with an unclosed `<` or `<<<`. */
+    fun malformedFields(): List<String> =
+        listOf("title" to title, "description" to description, "tags" to tags, "thumbnail" to thumbnailPath)
+            .filterNot { (_, text) -> TemplateText.isWellFormed(text) }
+            .map { (name, _) -> name }
+
     companion object {
         /** Id of the empty default template, which is never stored. */
         val EMPTY_ID = TemplateId(0)

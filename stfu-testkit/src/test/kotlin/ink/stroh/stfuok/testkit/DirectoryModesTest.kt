@@ -35,7 +35,7 @@ class DirectoryModesTest {
     private val source = FakeDirectoryChangeSource()
     private val service = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
-        ArchiveService(queue, archive, events, clock), scheduler, clock, source,
+        ArchiveService(queue, archive, events, clock), scheduler, clock, source, testVideoQueuing(queue, events),
     )
 
     @Test

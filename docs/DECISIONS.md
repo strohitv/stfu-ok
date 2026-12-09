@@ -248,6 +248,21 @@
 - Q38 (a): a change applies at once to the running step; the upload port
   can change the limit of a running step.
 
+## Answers during C10 (test list accepted)
+- Q39a Text inserted by a placeholder or code block is not evaluated again
+  (the old app did; deliberate difference). Q39b Tags: split at ",", each
+  tag trimmed, empty tags dropped (deliberate difference). Q39c A script
+  problem writes one log entry with template, field, block number and
+  reason, never the script text or results. Q39d The global extra-JAR list
+  is passed in as configuration and stored later; the global list comes
+  before the template's; paths are resolved in E1. Q39e The script session
+  of a queued video stays in memory until its cleanup or until the entry
+  leaves the queue; after a restart it is recreated (preparation and fields
+  run again, SC13); C12 triggers the cleanup. Q39f The Kotlin script header
+  is a German comment from the resource bundle, filled in by the template
+  editor (F5); the core default stays empty. Q39g The timeout is enforced
+  by the script adapter (E1); the core handles the timeout outcome.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

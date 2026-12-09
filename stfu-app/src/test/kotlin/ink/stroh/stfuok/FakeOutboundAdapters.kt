@@ -8,10 +8,12 @@ import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
+import ink.stroh.stfuok.testkit.FakeScriptPort
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
@@ -53,6 +55,9 @@ class FakeOutboundAdapters {
 
     @Bean
     fun uploadPort(): UploadPort = FakeUploadPort()
+
+    @Bean
+    fun scriptPort(): ScriptPort = FakeScriptPort()
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)
