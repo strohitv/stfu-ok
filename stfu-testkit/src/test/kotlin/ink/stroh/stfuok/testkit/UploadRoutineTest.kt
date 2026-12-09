@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.Template
@@ -16,6 +17,7 @@ import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Enqueue
+import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import java.time.Duration
 import java.time.Instant
@@ -272,11 +274,30 @@ class UploadRoutineTest {
         assertEquals(JobState.NOT_STARTED, state(a2.id))
     }
 
+    /** DEC Q33h: a paused job frees the slot; resume data stays (C8 uses it). */
+    @Test
+    fun pausingCancelsTheRunningStepAndTheNextJobStarts() {
+        val a = queued("/videos/a.mp4")
+        queued("/videos/b.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-a"))
+
+        execute(a.id, QueueCommand.PAUSE)
+
+        assertEquals(listOf("DETAILS /videos/a.mp4"), uploads.cancelled.map { "${it.step} ${it.videoFile}" })
+        assertEquals(JobState.PAUSED, state(a.id))
+        assertEquals("VIDEO /videos/b.mp4 account-a", requests().last())
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
     /** Moves the test clock (and runs what is due on the way) to [instant]. */
     private fun moveClockTo(instant: String) = scheduler.advance(Duration.between(clock.instant(), Instant.parse(instant)))
+
+    private fun execute(id: QueueEntryId, command: QueueCommand) {
+        queueService.execute(CallerContext.LOCAL_DESKTOP, ExecuteQueueCommand(id, queue.find(id)!!.version, command)).orFail()
+    }
 
     private fun enqueue(file: String) {
         fs.file(file)

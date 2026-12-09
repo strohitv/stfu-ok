@@ -13,6 +13,7 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.RunningStep
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
@@ -48,7 +49,21 @@ class UploadRoutine(
 
     init {
         // Entries added or changed elsewhere (queue, scan, archive) may be new candidates.
-        events.subscribe(CallerContext.LOCAL_DESKTOP) { next() }
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { queueChanged() }
+    }
+
+    /** The step that runs now. */
+    private var runningStep: RunningStep? = null
+
+    /** A job paused, cancelled or removed elsewhere gives up the slot (DEC Q33h); then the next one may start. */
+    private fun queueChanged() {
+        val holder = current
+        if (holder != null && queue.find(holder)?.state.let { it == null || it in GIVEN_UP }) {
+            runningStep?.cancel()
+            runningStep = null
+            current = null
+        }
+        next()
     }
 
     fun start() {
@@ -75,7 +90,7 @@ class UploadRoutine(
 
     private fun run(entry: QueueEntry, step: UploadStep) {
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
-        uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step))
+        runningStep = uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step))
     }
 
     private fun succeeded(entry: QueueEntry, step: UploadStep, videoId: String?): QueueEntry =
@@ -210,5 +225,8 @@ class UploadRoutine(
     private companion object {
         /** Where the YouTube Data API quota resets at midnight (ADD 5). */
         val QUOTA_ZONE: ZoneId = ZoneId.of("America/Los_Angeles")
+
+        /** States in which a job no longer holds the slot because the user acted. */
+        val GIVEN_UP = setOf(JobState.PAUSED, JobState.CANCELED)
     }
 }
