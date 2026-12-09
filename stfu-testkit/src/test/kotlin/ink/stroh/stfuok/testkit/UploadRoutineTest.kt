@@ -722,6 +722,18 @@ class UploadRoutineTest {
         queueService.enqueue(CallerContext.LOCAL_DESKTOP, Enqueue(file, TemplateId(1))).orFail()
     }
 
+    /** analysis/03 Y10: like a missing playlist, an empty playlist id skips the playlist step. */
+    @Test
+    fun anEmptyPlaylistIdSkipsThePlaylistStep() {
+        queued("/videos/a.mp4", VideoDetails(playlistId = " "))
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))
