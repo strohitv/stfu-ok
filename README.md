@@ -382,6 +382,27 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   wins. "Upload private" forces private without publish time. The
   start-times dialog and the add-videos dialog come later (Q42f).
 
+## Post-upload actions
+
+- The move target is decided when a video is queued and stored on the
+  entry (`QueueEntry.moveTarget`, DEC Q43): the AutoUploader takes the
+  directory that found the video, the queue port the nearest directory of
+  the entry's account; only directories with "move after upload" count.
+- After a successful upload `UploadRoutine` runs `PostUploadActions`
+  synchronously before the next job (Q45): the cleanup script on the
+  session kept since queueing, then `MoveAfterUpload`; then the entry is
+  archived with its final path and one `QUEUE_ENTRY_COMPLETED` event
+  follows (for end actions and notifications).
+- `MoveAfterUpload` (analysis/05 2.5, Q46): a video that is gone is
+  skipped, a missing target directory is created, a taken name becomes
+  "<name> (2)<ext>", "(3)", ... (a leading dot counts as extension, like
+  .NET). `FileSystemPort.move` never overwrites; `createDirectory` creates
+  parents. Deliberate difference: a failure (move or cleanup) is logged at
+  WARNING with the paths; the job stays successful, no notice.
+- An entry moved back from the archive with its template runs no cleanup
+  script and no move (`runsCleanup = false`, Q44); a manual archive entry
+  moved back gets its template by path and is treated like a new one.
+
 ## Upload pipeline
 
 - `UploadPort` (outbound, asynchronous): starts one step of a job for its
