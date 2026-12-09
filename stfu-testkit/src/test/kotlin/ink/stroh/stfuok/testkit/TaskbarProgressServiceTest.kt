@@ -193,6 +193,25 @@ class TaskbarProgressServiceTest {
         assertEquals(listOf("state NORMAL", "progress 0.0", "state INDETERMINATE", "state NORMAL", "progress 0.25"), taskbar.calls)
     }
 
+    /** DEC Q55: at most one value per 250 ms; the latest held-back value follows at the end of the interval. */
+    @Test
+    fun valuesAreThrottledAndTheLatestOneFollows() {
+        running()
+        val entry = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        scheduler.advance(Duration.ofSeconds(1))
+        progress(entry, 100)
+        scheduler.advance(Duration.ofMillis(100))
+        progress(entry, 200)
+        scheduler.advance(Duration.ofMillis(100))
+        progress(entry, 300)
+        val withinTheInterval = values()
+
+        scheduler.advance(Duration.ofMillis(50))
+
+        assertEquals(listOf("progress 0.0", "progress 0.25"), withinTheInterval)
+        assertEquals(listOf("progress 0.0", "progress 0.25", "progress 0.75"), values())
+    }
+
     /** The value once the throttle interval is over (DEC Q55). */
     private fun settledProgress(): Double? {
         scheduler.advance(Duration.ofMillis(250))
@@ -202,6 +221,8 @@ class TaskbarProgressServiceTest {
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))
+
+    private fun values() = taskbar.calls.filter { it.startsWith("progress") }
 
     private fun queued(path: String, size: Long): QueueEntry {
         fs.file(path, size)
