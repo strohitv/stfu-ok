@@ -9,9 +9,11 @@ import ink.stroh.stfuok.core.domain.ScriptConstants
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class TemplateEvaluatorTest {
 
@@ -150,5 +152,18 @@ class TemplateEvaluatorTest {
         withJars.evaluate(template.copy(extraJars = "  /libs/template.jar \n//old.jar"), "/videos/a.mp4")
 
         assertEquals(listOf("/libs/global.jar", "/libs/template.jar"), scripts.sessions.single().context.extraJars)
+    }
+
+    /** spec/06 rule 10, DEC Q7: scripts get the constants and the JAR list only; no account, no planned values. */
+    @Test
+    fun scriptsReceiveOnlyTheDefinedInformation() {
+        val planned = template.copy(plannedVideos = listOf(PlannedVideo("a", mapOf("secret" to "s3cr3t"))))
+
+        evaluator.evaluate(planned, "/videos/a.mp4")
+
+        val context = scripts.sessions.single().context
+        assertEquals(listOf("constants", "extraJars"), ScriptContext::class.java.declaredFields.map { it.name }.sorted())
+        assertEquals(setOf("file", "filename", "fileext", "filenameext", "folder", "foldername", "template"), context.constants.keys)
+        assertFalse("s3cr3t" in context.toString() || TestAccounts.A.id.value in context.toString())
     }
 }
