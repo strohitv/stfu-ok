@@ -153,7 +153,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] pipeline of steps (video, thumbnail, playlist, playlist service disabled, change details) with a fake upload port
   - [x] per-step retry (attempts and wait as constants), progress resets the counter
   - [x] quota-reached wait with an explicit time zone and random delay (injected clock)
-  - [ ] failure isolation between two accounts, pause, continue, cancel
+  - [x] failure isolation between two accounts, pause, continue, cancel
   - [ ] editing a job re-runs the affected steps
 
 - [ ] **C8 Resume logic**

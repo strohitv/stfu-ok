@@ -359,6 +359,21 @@ class UploadRoutineTest {
         assertEquals(2, uploads.requests.size)
     }
 
+    /** spec/06 rule 7: a failed authorization of one account never stops the jobs of another. */
+    @Test
+    fun aFailedAuthorizationOfOneAccountDoesNotStopAnother() {
+        queued("/videos/a.mp4")
+        val b = queued("/videos/b.mp4", account = TestAccounts.B.id)
+        routine.start()
+
+        uploads.finish(StepOutcome.AuthorizationFailed("token revoked"))
+        uploads.finish(StepOutcome.Succeeded("vid-b"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertNull(queue.find(b.id))
+        assertEquals(listOf("/videos/b.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
