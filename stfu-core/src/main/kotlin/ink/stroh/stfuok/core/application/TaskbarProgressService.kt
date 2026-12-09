@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
@@ -49,10 +50,13 @@ class TaskbarProgressService(
         entries.filter { it.state == JobState.SUCCESSFUL }.forEach { finished.getOrPut(it.id) { size(it) } }
         val open = entries.filter { it.state in OPEN }
         val total = finished.values.sum() + open.sumOf(::size)
-        val done = finished.values.sum() + open.sumOf { confirmed[it.id] ?: 0L }
+        val done = finished.values.sum() + open.sumOf(::doneBytes)
         taskbar.setState(TaskbarState.NORMAL)
         taskbar.setProgress(if (total == 0L) 0.0 else done.toDouble() / total)
     }
+
+    private fun doneBytes(entry: QueueEntry): Long =
+        if (UploadStep.VIDEO in entry.doneSteps) size(entry) else confirmed[entry.id] ?: 0L
 
     private fun size(entry: QueueEntry): Long = fs.stat(entry.videoFile)?.size ?: 0L
 

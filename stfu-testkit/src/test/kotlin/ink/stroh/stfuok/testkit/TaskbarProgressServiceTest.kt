@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.application.TaskbarProgressService
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.RunState
+import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
 import kotlin.test.Test
@@ -50,6 +51,17 @@ class TaskbarProgressServiceTest {
         progress(changed(b.copy(state = JobState.RUNNING)), 300)
 
         assertEquals(0.7, taskbar.progress)
+    }
+
+    /** DEC Q53: only the video step has bytes; once it is done, the job counts as fully done. */
+    @Test
+    fun aJobWhoseVideoStepIsDoneCountsAsFullyDone() {
+        running()
+        queued("/videos/b.mp4", 600)
+
+        changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING, doneSteps = setOf(UploadStep.VIDEO)))
+
+        assertEquals(0.4, taskbar.progress)
     }
 
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
