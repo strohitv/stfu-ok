@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.ScriptConstants
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -82,5 +83,18 @@ class TemplateEvaluatorTest {
             off,
         )
         assertEquals(listOf(null, "PL1"), listOf(off.playlistId, on.playlistId))
+    }
+
+    /** DEC QL14: a compile error, runtime error or timeout empties only its own block; the rest goes on. */
+    @Test
+    fun aFailingBlockGivesAnEmptyResultAndTheRestGoesOn() {
+        scripts.outcomes["bad"] = ScriptOutcome.CompileError("unresolved reference")
+        scripts.outcomes["boom"] = ScriptOutcome.RuntimeError("division by zero")
+        scripts.outcomes["slow"] = ScriptOutcome.TimedOut
+        val failing = template.copy(title = "A <<<bad>>> B <<<fine>>>", description = "<<<boom>>>.", tags = "x, <<<slow>>>")
+
+        val details = evaluator.evaluate(failing, "/videos/a.mp4").details
+
+        assertEquals(listOf("A  B fine!", ".", "x"), listOf(details.title, details.description, details.tags.joinToString()))
     }
 }
