@@ -51,12 +51,13 @@ class TaskbarProgressService(
     }
 
     private fun refresh() {
-        val entries = queue.query(QueueFilter(states = OPEN + JobState.SUCCESSFUL), PageRequest(0, Int.MAX_VALUE)).items
+        val entries = queue.query(QueueFilter(states = OPEN + JobState.SUCCESSFUL + JobState.ERROR), PageRequest(0, Int.MAX_VALUE)).items
         entries.filter { it.state == JobState.SUCCESSFUL }.forEach { finished.getOrPut(it.id) { size(it) } }
         val open = entries.filter { it.state in OPEN && !it.skipped }
         val total = finished.values.sum() + open.sumOf(::size)
         val done = finished.values.sum() + open.sumOf(::doneBytes)
         val state = when {
+            entries.any { it.state == JobState.ERROR } -> TaskbarState.ERROR
             stopped && open.isNotEmpty() -> TaskbarState.PAUSED
             open.none { it.state == JobState.RUNNING } && open.any { it.state in WAITING } -> TaskbarState.PAUSED
             open.any(::waitsForFirstProgress) -> TaskbarState.INDETERMINATE

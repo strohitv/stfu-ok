@@ -138,6 +138,18 @@ class TaskbarProgressServiceTest {
         assertEquals(listOf(TaskbarState.NORMAL, TaskbarState.PAUSED, TaskbarState.PAUSED, TaskbarState.PAUSED), listOf(before) + shown)
     }
 
+    /** DEC Q54: "error" comes first while any entry needs attention; the value stays the batch progress without it. */
+    @Test
+    fun anEntryInErrorShowsErrorBeforeAnythingElse() {
+        running()
+        val entry = changed(queued("/videos/a.mp4", 400).copy(state = JobState.RUNNING))
+        progress(entry, 200)
+
+        changed(queued("/videos/b.mp4", 400).copy(state = JobState.ERROR))
+
+        assertEquals(TaskbarState.ERROR to 0.5, taskbar.state to taskbar.progress)
+    }
+
     private fun running() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.QUEUE_ONLY.name))
 
     private fun stopped() = events.publish(EventType.RUN_STATE_CHANGED, "run", null, mapOf("state" to RunState.STOPPED.name))
