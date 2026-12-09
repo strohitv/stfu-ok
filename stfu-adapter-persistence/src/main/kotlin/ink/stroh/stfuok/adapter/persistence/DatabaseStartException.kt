@@ -8,6 +8,7 @@ import java.util.ResourceBundle
 enum class DatabaseProblem(val key: String) {
     UNKNOWN_VENDOR("database.unknownVendor"),
     INVALID_PORT("database.invalidPort"),
+    PASSWORD_FILE_UNREADABLE("database.passwordFileUnreadable"),
 }
 
 /** Ends the start: the database is not usable. The message is the German text of [problem], never with a password. */

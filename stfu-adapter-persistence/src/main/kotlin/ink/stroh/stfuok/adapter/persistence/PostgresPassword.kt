@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -11,5 +12,11 @@ object PostgresPassword {
     const val VARIABLE = "STFU_DATABASE_PASSWORD"
 
     fun resolve(environment: Map<String, String>, passwordFile: Path?): String? =
-        environment[VARIABLE] ?: passwordFile?.let { Files.readString(it).removeSuffix("\n").removeSuffix("\r") }
+        environment[VARIABLE] ?: passwordFile?.let(::read)
+
+    private fun read(file: Path): String = try {
+        Files.readString(file).removeSuffix("\n").removeSuffix("\r")
+    } catch (failure: IOException) {
+        throw DatabaseStartException(DatabaseProblem.PASSWORD_FILE_UNREADABLE, listOf(file.toString()), failure)
+    }
 }

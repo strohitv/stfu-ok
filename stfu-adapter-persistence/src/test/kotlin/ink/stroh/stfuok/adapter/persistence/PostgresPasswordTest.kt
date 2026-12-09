@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** DEC Q74: the PostgreSQL password comes from STFU_DATABASE_PASSWORD or a password file, never the config file. */
 class PostgresPasswordTest {
@@ -31,5 +32,14 @@ class PostgresPasswordTest {
     @Test
     fun withoutVariableAndFileThereIsNoPassword() {
         assertEquals(null, PostgresPassword.resolve(emptyMap(), null))
+    }
+
+    @Test
+    fun aPasswordFileThatCannotBeReadStopsTheStartWithAClearProblem() {
+        val missing = directory.resolve("missing")
+
+        val failure = assertFailsWith<DatabaseStartException> { PostgresPassword.resolve(emptyMap(), missing) }
+
+        assertEquals(DatabaseProblem.PASSWORD_FILE_UNREADABLE to listOf(missing.toString()), failure.problem to failure.arguments)
     }
 }
