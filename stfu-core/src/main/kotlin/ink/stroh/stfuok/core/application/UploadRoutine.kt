@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -127,12 +128,23 @@ class UploadRoutine(
             .items.filter { it.readyForUpload && quotaUntil[it.accountId]?.isAfter(now) != true && fs.stat(it.videoFile) != null }
     }
 
-    private fun run(entry: QueueEntry, step: UploadStep) {
+    private fun run(job: QueueEntry, step: UploadStep) {
+        val entry = if (step == UploadStep.VIDEO) withResumableSession(job) else job
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
         val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
         val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle)
         runningStep = uploads.start(request, listener)
+    }
+
+    /** Drops the handle of a file that changed since its session started: the upload starts over (spec/05). */
+    private fun withResumableSession(entry: QueueEntry): QueueEntry {
+        val data = entry.resumeData ?: return entry
+        val file = fs.stat(entry.videoFile)
+        if (file != null && file.size == data.fileSize && file.lastModified == data.fileModified) return entry
+        val restarted = queue.update(entry.copy(resumeData = null, notice = JobNotice.RESTARTED_FILE_CHANGED))!!
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, restarted)
+        return restarted
     }
 
     /** The file as the upload session started with it: from the resume data, else from the file now (DEC Q34b). */

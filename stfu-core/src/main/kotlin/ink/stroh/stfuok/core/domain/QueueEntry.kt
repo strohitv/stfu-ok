@@ -22,6 +22,7 @@ data class QueueEntry(
     val error: JobError? = null,
     /** The pipeline steps this job finished (DEC Q33h); a resumed job goes on with the others. */
     val doneSteps: Set<UploadStep> = emptySet(),
+    val notice: JobNotice? = null,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

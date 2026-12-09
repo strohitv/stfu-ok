@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
@@ -505,6 +506,19 @@ class UploadRoutineTest {
         routine.start()
 
         assertEquals(listOf("DETAILS vid-1"), uploads.requests.map { "${it.step} ${it.videoId}" })
+    }
+
+    /** spec/05: a changed file never resumes the old session; it starts over, with a notice, never a failure. */
+    @Test
+    fun aChangedFileStartsTheUploadOver() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.INTERRUPTED, resumeData = ResumeData("session-1", 250, 100, Instant.EPOCH, Instant.EPOCH)))
+        fs.file("/videos/a.mp4", size = 100, lastModified = Instant.parse("2026-01-01T09:00:00Z"))
+
+        routine.start()
+
+        assertEquals(listOf<String?>(null), uploads.requests.map { it.resumeHandle })
+        assertEquals(JobNotice.RESTARTED_FILE_CHANGED to null, queue.find(a.id)!!.let { it.notice to it.resumeData })
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
