@@ -43,6 +43,10 @@ data class Template(
     /** Extra JARs for scripts, one per line (DEC QL2, parsed in C10). */
     val extraJars: String = "",
 ) {
+    /** analysis/06 1.4: the first entry named like the file, with or without extension, case-insensitive. */
+    fun plannedVideoFor(fileName: String, fileNameWithExtension: String): PlannedVideo? =
+        plannedVideos.firstOrNull { it.name.equals(fileName, ignoreCase = true) || it.name.equals(fileNameWithExtension, ignoreCase = true) }
+
     companion object {
         /** Id of the empty default template, which is never stored. */
         val EMPTY_ID = TemplateId(0)
