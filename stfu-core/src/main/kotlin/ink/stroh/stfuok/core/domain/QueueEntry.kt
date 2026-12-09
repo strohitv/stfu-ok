@@ -34,12 +34,15 @@ data class QueueEntry(
     fun execute(command: QueueCommand): QueueEntry? = when (command) {
         QueueCommand.PAUSE -> if (state in BUSY) copy(state = JobState.PAUSED) else null
         QueueCommand.CONTINUE -> if (state == JobState.PAUSED) copy(state = JobState.INTERRUPTED) else null
-        QueueCommand.CANCEL -> if (state in CANCELABLE) copy(state = JobState.CANCELED, resumeData = null) else null
+        QueueCommand.CANCEL -> if (state in CANCELABLE) startedOver().copy(state = JobState.CANCELED) else null
         QueueCommand.RETRY -> if (state in RETRYABLE) copy(state = JobState.NOT_STARTED) else null
         QueueCommand.SKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = true) else null
         QueueCommand.UNSKIP -> if (state != JobState.SUCCESSFUL) copy(skipped = false) else null
-        QueueCommand.RESET -> if (state != JobState.SUCCESSFUL) copy(state = JobState.NOT_STARTED, resumeData = null) else null
+        QueueCommand.RESET -> if (state != JobState.SUCCESSFUL) startedOver().copy(state = JobState.NOT_STARTED) else null
     }
+
+    /** Cancel and reset start the job over, as in the old app (analysis/04 1.3): no resume data, no finished steps. */
+    private fun startedOver() = copy(resumeData = null, videoId = null, doneSteps = emptySet())
 
     companion object {
         private val BUSY = setOf(JobState.RUNNING, JobState.BROKE, JobState.QUOTA_REACHED)
