@@ -1,11 +1,14 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.TemplateEvaluator
+import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.PlannedVideo
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.ScriptConstants
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.VideoDetails
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -61,5 +64,23 @@ class TemplateEvaluatorTest {
         val tags = evaluator.evaluate(tagged, "/videos/a.mp4").details.tags
 
         assertEquals(listOf("Let's Play", "Gaming", "x".repeat(500 - 22)), tags)
+    }
+
+    /** analysis/06 1.1: the settings that are not evaluated are copied; the playlist only when it is switched on. */
+    @Test
+    fun thePlainSettingsAreCopiedAndThePlaylistOnlyWhenSwitchedOn() {
+        val settings = template.copy(
+            categoryId = 22, defaultLanguage = "en", license = License.CREATIVE_COMMONS, privacy = Privacy.UNLISTED,
+            embeddable = false, publicStatsViewable = true, playlistId = "PL1",
+        )
+
+        val off = evaluator.evaluate(settings, "/videos/a.mp4").details
+        val on = evaluator.evaluate(settings.copy(addToPlaylist = true), "/videos/a.mp4").details
+
+        assertEquals(
+            VideoDetails(category = "22", language = "en", license = License.CREATIVE_COMMONS, privacy = Privacy.UNLISTED, embeddable = false, publicStats = true, thumbnail = ""),
+            off,
+        )
+        assertEquals(listOf(null, "PL1"), listOf(off.playlistId, on.playlistId))
     }
 }

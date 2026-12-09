@@ -27,6 +27,13 @@ class TemplateEvaluator(
             description = text(template.description).take(DESCRIPTION_LIMIT),
             thumbnail = text(template.thumbnailPath),
             tags = text(template.tags).take(TAGS_LIMIT).split(',').map { it.trim() }.filter { it.isNotEmpty() },
+            category = template.categoryId.toString(),
+            language = template.defaultLanguage,
+            license = template.license,
+            privacy = template.privacy,
+            embeddable = template.embeddable,
+            publicStats = template.publicStatsViewable,
+            playlistId = template.playlistId.takeIf { template.addToPlaylist },
         )
         return EvaluatedVideo(details, session)
     }
