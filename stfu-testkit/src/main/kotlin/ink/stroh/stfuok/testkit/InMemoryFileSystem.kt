@@ -61,6 +61,7 @@ class InMemoryFileSystem : FileSystemPort {
     override fun canOpenForWriting(path: String): Boolean = path in entries && path !in locked
 
     override fun move(source: String, target: String): FileChange {
+        if (target in entries) return FileChange.Failed("target exists (fake)")
         val entry = entries.remove(source) ?: return FileChange.Failed("no such file (fake)")
         put(entry.copy(path = target, name = target.substringAfterLast('/')))
         return FileChange.Done

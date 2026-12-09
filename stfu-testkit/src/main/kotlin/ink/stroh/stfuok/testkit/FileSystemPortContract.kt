@@ -82,4 +82,15 @@ abstract class FileSystemPortContract {
         assertEquals(42L, fs.stat("$root/done/clip.mp4")?.size)
         assertNull(fs.stat("$root/videos/clip.mp4"))
     }
+
+    /** DEC Q46: an existing target is never overwritten; both files stay as they are. */
+    @Test
+    fun aMoveOntoAnExistingFileFailsAndChangesNothing() {
+        val (fs, root) = createFileSystem(Tree(directories = listOf("videos", "done"), files = mapOf("videos/clip.mp4" to 42, "done/clip.mp4" to 7)))
+
+        val change = fs.move("$root/videos/clip.mp4", "$root/done/clip.mp4")
+
+        assertTrue(change is FileChange.Failed)
+        assertEquals(listOf(42L, 7L), listOf(fs.stat("$root/videos/clip.mp4")?.size, fs.stat("$root/done/clip.mp4")?.size))
+    }
 }
