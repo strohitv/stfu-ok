@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -95,6 +96,23 @@ class UploadRoutineTest {
 
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
         assertNull(queue.find(entry.id))
+    }
+
+    /** analysis/04 1.5: the same step runs again after 90 s; the pipeline does not start over. */
+    @Test
+    fun aFailedAttemptBreaksTheJobAndRunsTheSameStepAgainAfterTheWait() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        uploads.finish(StepOutcome.Failed("network"))
+        val broke = state(entry.id)
+        scheduler.advance(Duration.ofSeconds(89))
+        val early = uploads.requests.size
+        scheduler.advance(Duration.ofSeconds(1))
+
+        assertEquals(listOf<Any>(JobState.BROKE, 2, JobState.RUNNING), listOf(broke, early, state(entry.id)))
+        assertEquals(listOf("VIDEO", "DETAILS", "DETAILS"), uploads.requests.map { it.step.name })
     }
 
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {

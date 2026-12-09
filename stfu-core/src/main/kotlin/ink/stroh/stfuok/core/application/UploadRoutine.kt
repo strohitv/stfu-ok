@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
+import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -31,6 +32,7 @@ class UploadRoutine(
     private val random: RandomGenerator,
     private val events: EventBus,
     private val archive: ArchiveService,
+    private val retry: UploadRetry = UploadRetry(),
 ) {
     fun start() {
         val entry = candidates().firstOrNull() ?: return
@@ -62,6 +64,15 @@ class UploadRoutine(
         else -> true
     }
 
+    /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
+    private fun retryLater(entry: QueueEntry, step: UploadStep) {
+        changeState(entry, JobState.BROKE)
+        scheduler.schedule(retry.wait) {
+            val waited = queue.find(entry.id) ?: return@schedule
+            run(changeState(waited, JobState.RUNNING), step)
+        }
+    }
+
     /** A successful job goes to the archive at once (DEC Q22h, Q33b); then the next job starts. */
     private fun complete(entry: QueueEntry) {
         changeState(entry, JobState.SUCCESSFUL)
@@ -83,6 +94,7 @@ class UploadRoutine(
             val entry = queue.find(entryId) ?: return
             when (outcome) {
                 is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
+                is StepOutcome.Failed -> retryLater(entry, step)
                 else -> Unit
             }
         }
