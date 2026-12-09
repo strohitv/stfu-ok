@@ -521,6 +521,19 @@ class UploadRoutineTest {
         assertEquals(JobNotice.RESTARTED_FILE_CHANGED to null, queue.find(a.id)!!.let { it.notice to it.resumeData })
     }
 
+    /** spec/05: an expired or unknown session starts over at once, with a notice, never a failure. */
+    @Test
+    fun anExpiredSessionStartsTheUploadOverAtOnce() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(state = JobState.INTERRUPTED, resumeData = ResumeData("session-1", 250, 100, Instant.EPOCH, Instant.EPOCH)))
+        routine.start()
+
+        uploads.finish(StepOutcome.SessionExpired)
+
+        assertEquals(listOf("session-1", null), uploads.requests.map { it.resumeHandle })
+        assertEquals(Triple(JobState.RUNNING, JobNotice.RESTARTED_SESSION_EXPIRED, null), queue.find(a.id)!!.let { Triple(it.state, it.notice, it.resumeData) })
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 

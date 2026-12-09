@@ -51,6 +51,9 @@ sealed interface StepOutcome {
     data object QuotaExceeded : StepOutcome
 
     data class AuthorizationFailed(val reason: String) : StepOutcome
+
+    /** The server no longer knows or rejects the resume handle; the upload must start over (spec/05, DEC Q34a). */
+    data object SessionExpired : StepOutcome
 }
 
 /** A step that runs; cancelling stops it without an outcome. */

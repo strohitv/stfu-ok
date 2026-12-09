@@ -147,6 +147,13 @@ class UploadRoutine(
         return restarted
     }
 
+    /** The server dropped the session: forget its handle and upload again at once, not as an attempt (DEC Q34g). */
+    private fun startOver(entry: QueueEntry, step: UploadStep) {
+        val restarted = queue.update(entry.copy(resumeData = null, notice = JobNotice.RESTARTED_SESSION_EXPIRED))!!
+        events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, restarted)
+        run(restarted, step)
+    }
+
     /** The file as the upload session started with it: from the resume data, else from the file now (DEC Q34b). */
     private fun fingerprint(entry: QueueEntry): Fingerprint? =
         entry.resumeData?.let { Fingerprint(it.fileSize, it.fileModified) }
@@ -313,6 +320,7 @@ class UploadRoutine(
                 is StepOutcome.Failed -> failedAttempt(entry, step)
                 is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
                 is StepOutcome.AuthorizationFailed -> fail(entry, JobError.AUTHORIZATION_FAILED)
+                is StepOutcome.SessionExpired -> startOver(entry, step)
             }
         }
     }
