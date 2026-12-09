@@ -52,7 +52,8 @@ class RunControlServiceTest {
         changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
     )
     private val endActions = FakeEndActionPort()
-    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock)
+    private val log = RecordingLogger()
+    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, log)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -297,6 +298,19 @@ class RunControlServiceTest {
 
         assertEquals(RunStatus(RunState.STOPPED), status)
         assertEquals(emptyList(), endActions.performed)
+    }
+
+    /** ADD 8: a failing end action is logged; the run has ended anyway. */
+    @Test
+    fun aFailingEndActionIsLogged() {
+        endActions.failing = "not allowed"
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf("WARNING End action CLOSE_PROGRAM failed: not allowed"), log.entries)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
     }
 
     /** Lets every step of the running job succeed. */

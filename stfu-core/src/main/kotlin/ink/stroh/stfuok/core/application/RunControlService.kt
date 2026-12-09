@@ -17,6 +17,7 @@ import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
+import ink.stroh.stfuok.core.port.outbound.EndActionResult
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -34,6 +35,7 @@ class RunControlService(
     private val endActions: EndActionPort,
     private val scheduler: SchedulerPort,
     private val clock: Clock,
+    private val log: System.Logger = System.getLogger(RunControlService::class.java.name),
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
 
@@ -87,7 +89,13 @@ class RunControlService(
         if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
         val action = status.endAction
         stopEverything()
-        if (action == EndAction.SHUT_DOWN) announceShutdown() else endActions.perform(action)
+        if (action == EndAction.SHUT_DOWN) announceShutdown() else perform(action)
+    }
+
+    /** A failure is logged; the run has ended anyway (ADD 8). */
+    private fun perform(action: EndAction) {
+        val result = endActions.perform(action)
+        if (result is EndActionResult.Failed) log.log(System.Logger.Level.WARNING, "End action {0} failed: {1}", action, result.reason)
     }
 
     /** DEC Q47b: like the old "shutdown -s -t 60", but the wait is the app's, announced and cancellable. */
@@ -98,7 +106,7 @@ class RunControlService(
         pendingShutdown = scheduler.schedule(SHUTDOWN_DELAY) {
             pendingShutdown = null
             change(RunStatus(RunState.STOPPED))
-            endActions.perform(EndAction.SHUT_DOWN)
+            perform(EndAction.SHUT_DOWN)
         }
     }
 
