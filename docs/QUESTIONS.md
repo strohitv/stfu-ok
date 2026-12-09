@@ -175,11 +175,11 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   rule of Q26. Recommendation: (b), flagged as a deliberate difference. Decision: (b)
 
 ## Open questions from C6b
-- [ ] Q32 (C6b, spec/07 Diagnostics, DEC Q16) Files found by a rescan that
+- [x] Q32 (C6b, spec/07 Diagnostics, DEC Q16) Files found by a rescan that
   an overflow signal triggered are counted as misses now (the spec says
   "a rescan"). So one overflow that lost 3 files switches the directory to
   polling. Options: (a) keep it: every rescan counts; (b) overflow rescans
   log and count for diagnostics but do not count toward the switch to
   polling; (c) overflow rescans neither count nor warn (the loss was
   reported). Recommendation: (b). Not blocking; C6b behaves as (a) until
-  decided.
+  decided. Decision: (b)
