@@ -330,6 +330,14 @@
   Jobs further back stay untouched until their turn. ERROR does not hold
   back the end of a run (SC18); the user retries it once the file is back.
 
+## Answer after C14 was blocked
+- Q49 (a) A video's notification settings (eight flags: found, started,
+  finished, failed for desktop and mail, plus the mail receiver) are copied
+  from its template when it is queued and stored on the queue entry; later
+  template changes do not affect queued videos. A video moved back from the
+  archive with its template gets the template's current settings. Per-video
+  editing comes with the queue UI.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
