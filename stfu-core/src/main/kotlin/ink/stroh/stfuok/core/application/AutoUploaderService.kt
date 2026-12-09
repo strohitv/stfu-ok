@@ -42,7 +42,7 @@ class AutoUploaderService(
     private val fs: FileSystemPort,
     private val queue: QueueRepository,
     private val archive: ArchiveRepository,
-    templates: TemplateRepository,
+    private val templates: TemplateRepository,
     private val events: EventPublisher,
     private val rules: PathRules,
     private val watchPaths: WatchPathRepository,
@@ -309,9 +309,10 @@ class AutoUploaderService(
         val private = run.startOptionsOf(directory.id).uploadPrivate
         val template = if (private) selected.copy(privacy = Privacy.PRIVATE) else selected
         videos.add(template, path, publishAt)
+        if (publishAt != null) templates.saveNextUploadSuggestion(selected.id, schedules.getValue(directory.id).suggestion())
     }
 
-    /** The next publish time of [directory]'s calculator for this run (analysis/06 2.1, 2.6). */
+    /** The next publish time of [directory]'s calculator for this run (analysis/06 2.1, 2.6); queuing saves the suggestion (SC11 a). */
     private fun publishTime(directory: WatchPath, template: Template): Instant? {
         val options = run.startOptionsOf(directory.id)
         if (!template.publishes || options.uploadPrivate) return null

@@ -137,6 +137,27 @@ class PublishSchedulingTest {
         assertEquals(listOf("2026-12-07T17:00:00Z", "2026-12-09T17:00:00Z"), publishTimes())
     }
 
+    /** SC11 (a): each queued video advances the suggestion and saves it at once. */
+    @Test
+    fun eachQueuedVideoSavesTheAdvancedSuggestion() {
+        videos("/videos/a.mp4", "/videos/b.mp4")
+
+        service().start(AutoUploaderRun(listOf(directory(1, "/videos"))))
+
+        assertEquals(LocalDateTime.parse("2026-12-14T18:00"), templates.find(publishing.id)?.nextUploadSuggestion)
+    }
+
+    /** analysis/06 2.1: a directory without publish times does not touch the suggestion. */
+    @Test
+    fun aDirectoryUploadedPrivateKeepsTheSuggestion() {
+        videos("/videos/a.mp4")
+        val run = AutoUploaderRun(listOf(directory(1, "/videos")), defaultStartOptions = StartOptions(uploadPrivate = true))
+
+        service().start(run)
+
+        assertEquals(LocalDateTime.parse("2026-12-07T10:00"), templates.find(publishing.id)?.nextUploadSuggestion)
+    }
+
     private fun videos(vararg paths: String) {
         paths.forEach { fs.directory(it.substringBeforeLast('/')); fs.file(it) }
     }
