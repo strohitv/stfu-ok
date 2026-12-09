@@ -118,6 +118,7 @@ class RunControlServiceTest {
     /** DEC Q47: the UI follows the run through its events. */
     @Test
     fun everyStateChangeIsPublished() {
+        queued("/videos/a.mp4")
         val seen = mutableListOf<String>()
         events.subscribe(caller) { if (it.type == EventType.RUN_STATE_CHANGED) seen += "${it.entityId} ${it.data["state"]} ${it.data["endAction"]}" }
 
@@ -229,6 +230,14 @@ class RunControlServiceTest {
 
         assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
+    /** SC18: one rule for both kinds of run; an empty queue ends a queue run at once. */
+    @Test
+    fun aQueueRunWithAnEmptyQueueEndsRightAfterItsStart() {
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
     }
 
     /** Lets every step of the running job succeed. */

@@ -56,6 +56,7 @@ class RunControlService(
     override fun startQueue(caller: CallerContext, command: StartQueue): UseCaseResult<RunStatus> {
         change(RunStatus(RunState.QUEUE_ONLY, command.endAction))
         routine.start()
+        checkEnd()
         return UseCaseResult.Success(status)
     }
 
