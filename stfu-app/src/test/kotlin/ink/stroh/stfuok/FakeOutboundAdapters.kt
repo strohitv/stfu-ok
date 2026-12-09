@@ -19,6 +19,7 @@ import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -31,6 +32,7 @@ import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
 import ink.stroh.stfuok.testkit.FakeScriptPort
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
+import ink.stroh.stfuok.testkit.FakeTransactions
 import ink.stroh.stfuok.testkit.FakeUpdateAdapters
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
@@ -115,6 +117,9 @@ class FakeOutboundAdapters {
 
     @Bean
     fun updaterSettingsRepository(): UpdaterSettingsRepository = InMemoryUpdaterSettingsRepository()
+
+    @Bean
+    fun transactionPort(): TransactionPort = FakeTransactions()
 
     @Bean
     fun templateRepository(): TemplateRepository = InMemoryTemplateRepository(TEMPLATE_OF_A)

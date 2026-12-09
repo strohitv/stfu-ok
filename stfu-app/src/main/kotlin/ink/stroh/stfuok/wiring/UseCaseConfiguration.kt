@@ -47,6 +47,7 @@ import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import ink.stroh.stfuok.core.port.outbound.UpdateDownloader
 import ink.stroh.stfuok.core.port.outbound.UpdateInstaller
 import ink.stroh.stfuok.core.port.outbound.UpdateVerifier
@@ -161,8 +162,15 @@ class UseCaseConfiguration {
         PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing))
 
     @Bean
-    fun archiveService(queue: QueueRepository, archive: ArchiveRepository, events: EventPublisher, clock: Clock, videoQueuing: VideoQueuing): ArchiveService =
-        ArchiveService(queue, archive, events, clock, videoQueuing)
+    fun archiveService(
+        queue: QueueRepository,
+        archive: ArchiveRepository,
+        events: EventPublisher,
+        clock: Clock,
+        videoQueuing: VideoQueuing,
+        transactions: TransactionPort,
+    ): ArchiveService =
+        ArchiveService(queue, archive, events, clock, transactions, videoQueuing)
 
     /** Primary, because the unprotected archive service is an ArchivePort too. */
     @Bean

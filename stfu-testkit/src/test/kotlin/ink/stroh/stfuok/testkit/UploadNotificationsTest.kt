@@ -28,7 +28,7 @@ class UploadNotificationsTest {
     private val desktop = FakeDesktopNotificationPort()
     private val routine = UploadRoutine(
         queue, uploads, fs, scheduler, clock, FixedRandom(17), events,
-        ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
+        ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
         NotificationService(desktop, FakeMailNotificationPort(), RecordingLogger()),
     )
     private val everything = NotificationSettings(desktop = NotificationEvent.entries.toSet())
@@ -102,7 +102,7 @@ class UploadNotificationsTest {
         val log = RecordingLogger()
         val routine = UploadRoutine(
             queue, uploads, fs, scheduler, clock, FixedRandom(17), events,
-            ArchiveService(queue, archive, events, clock, testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
+            ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
             NotificationService(desktop, mail, log),
         )
         val entry = queued("/videos/a.mp4")

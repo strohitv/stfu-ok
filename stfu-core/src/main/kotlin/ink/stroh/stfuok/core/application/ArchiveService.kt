@@ -18,6 +18,7 @@ import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import java.time.Clock
 
 class ArchiveService(
@@ -25,6 +26,7 @@ class ArchiveService(
     private val archive: ArchiveRepository,
     private val events: EventPublisher,
     private val clock: Clock,
+    private val transactions: TransactionPort,
     private val videos: VideoQueuing,
 ) : ArchivePort {
 
@@ -66,8 +68,9 @@ class ArchiveService(
     fun archiveSuccessful(entryId: QueueEntryId): UseCaseResult<ArchiveEntryView> {
         val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
         if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
-        val archived = archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant()))
-        queue.remove(entry.id)
+        val archived = transactions.inTransaction {
+            archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant())).also { queue.remove(entry.id) }
+        }
         events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
         publish(EventType.ARCHIVE_ENTRY_ADDED, archived)
         return UseCaseResult.Success(archived.toView())
