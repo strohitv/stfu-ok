@@ -39,7 +39,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         ).bind(entry).param("accountId", entry.accountId.value).update(keys, "id")
         val id = keys.generatedId()
         insertChildren(id, entry)
-        entry.copy(id = QueueEntryId(id), version = 1)
+        entry.storedPrecision().copy(id = QueueEntryId(id), version = 1)
     }
 
     override fun find(id: QueueEntryId): QueueEntry? = database.inTransaction {
@@ -56,7 +56,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         if (rows == 0) return@inTransaction null
         CHILD_TABLES.forEach { table -> jdbc.sql("DELETE FROM $table WHERE job_id = ?").param(changed.id.value).update() }
         insertChildren(changed.id.value, changed)
-        changed.copy(version = changed.version + 1)
+        changed.storedPrecision().copy(version = changed.version + 1)
     }
 
     override fun remove(id: QueueEntryId) {
@@ -116,6 +116,12 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             .param("thumbnail", details.thumbnail)
             .param("playlistId", details.playlistId)
     }
+
+    /** The entry as it comes back: its times keep milliseconds (DEC Q68). */
+    private fun QueueEntry.storedPrecision() = copy(
+        resumeData = resumeData?.let { it.copy(fileModified = it.fileModified.storedPrecision(), updatedAt = it.updatedAt.storedPrecision()) },
+        details = details.copy(publishAt = details.publishAt?.storedPrecision()),
+    )
 
     private fun insertChildren(id: Long, entry: QueueEntry) {
         entry.details.tags.forEachIndexed { position, tag ->

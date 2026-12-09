@@ -202,5 +202,20 @@ abstract class QueueRepositoryContract {
         assertNull(repository.find(added.id)?.resumeData)
     }
 
+    /** What add and update return is what is found later, even for times below a millisecond. */
+    @Test
+    fun anEntryIsFoundExactlyAsAddAndUpdateReturnedIt() {
+        val repository = createRepository()
+        val fine = Instant.parse("2026-01-01T10:00:00.123456789Z")
+        val resume = ResumeData("session-1", 256, 1024, fine, fine)
+
+        val added = repository.add(entry(accountA, "/videos/1.mp4").copy(resumeData = resume, details = VideoDetails(publishAt = fine)))
+        val foundAfterAdd = repository.find(added.id)
+        val updated = repository.update(added.copy(resumeData = resume.copy(updatedAt = fine.plusNanos(1))))
+
+        assertEquals(added, foundAfterAdd)
+        assertEquals(updated, repository.find(added.id))
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }
