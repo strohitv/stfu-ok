@@ -15,6 +15,7 @@ import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 class PlaylistService(
     private val source: PlaylistSourcePort,
     private val repository: PlaylistRepository,
+    private val log: System.Logger = System.getLogger(PlaylistService::class.java.name),
 ) : PlaylistPort {
     override fun playlists(caller: CallerContext, accountId: AccountId): UseCaseResult<List<Playlist>> =
         UseCaseResult.Success(repository.findByAccount(accountId))
@@ -27,7 +28,10 @@ class PlaylistService(
             }
             PlaylistListing.QuotaExceeded -> ErrorCode.YOUTUBE_QUOTA_EXCEEDED
             is PlaylistListing.AuthorizationFailed -> ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED
-            is PlaylistListing.Failed -> ErrorCode.PLAYLISTS_NOT_LOADED
+            is PlaylistListing.Failed -> {
+                log.log(System.Logger.Level.WARNING, "Playlist refresh of {0} failed: {1}", accountId.value, listing.reason)
+                ErrorCode.PLAYLISTS_NOT_LOADED
+            }
         }
         return UseCaseResult.Failure(UseCaseError(failure))
     }

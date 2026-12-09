@@ -16,7 +16,8 @@ class PlaylistServiceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val source = FakePlaylistSource()
     private val repository = InMemoryPlaylistRepository()
-    private val service = PlaylistService(source, repository)
+    private val log = RecordingLogger()
+    private val service = PlaylistService(source, repository, log)
     private val listed = listOf(playlist("PL-1", "Let's Play"), playlist("PL-2", "Shorts"))
 
     @Test
@@ -48,6 +49,15 @@ class PlaylistServiceTest {
 
         assertEquals(listOf(ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED, ErrorCode.PLAYLISTS_NOT_LOADED), codes)
         assertEquals(listed, repository.findByAccount(TestAccounts.A.id))
+    }
+
+    @Test
+    fun theReasonOfAFailedRefreshIsLogged() {
+        source.failing = PlaylistListing.Failed("timeout")
+
+        service.refreshPlaylists(caller, TestAccounts.A.id)
+
+        assertEquals(listOf("WARNING Playlist refresh of account-a failed: timeout"), log.entries)
     }
 
     private fun playlist(id: String, title: String) = Playlist(id, title, Instant.parse("2026-01-02T03:04:05Z"))
