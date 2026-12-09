@@ -544,6 +544,36 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
 - Deliberate differences to the old app (average of the started jobs,
   always "normal", a full bar when idle, never cleared): see DEC Q53-Q54.
 
+## Updater (Automatic Update)
+
+- `UpdatePort` (ADD 10, DEC Q10, Q61-Q66, SC14). The core decides; the
+  adapters (GitHub Releases, download, SHA-256 plus signature check with
+  the built-in key, per-OS installer) come later and are faked in tests.
+- `check` (READ): offers the highest release above the installed version
+  (`stfu.version`, the Maven project version filled into
+  `application.yaml`). Versions follow Semantic Versioning with an
+  optional "v"; drafts and tags that are no version are skipped (logged);
+  pre-releases only with the opt-in. A failed or throwing release source
+  is logged and offers nothing. An offer is logged ("Update {v}
+  available"), which is all headless modes do (Q63). On Linux the offer
+  only links to the release (`installable = false`).
+- `install` (CHANGE_CONFIGURATION), only for the current offer
+  (`NO_UPDATE`, `UPDATE_NOT_INSTALLABLE`): download, verify, hand over;
+  then `UPDATE_HANDED_OVER` tells the app to exit. A failed verification
+  discards the download. Failures give `UPDATE_DOWNLOAD_FAILED`,
+  `UPDATE_VERIFICATION_FAILED` or `UPDATE_INSTALL_FAILED` (a throwing
+  adapter too); calling `install` again is "try again" (Q66).
+- While a run is active, `install` without timing gives `UPLOADS_RUNNING`
+  so the UI can ask (Q62): `NOW` verifies first, then stops the run, then
+  hands over; `AFTER_UPLOADS` verifies now (`PENDING`) and hands over when
+  the run has ended (`UPDATE_FAILED` event if that fails);
+  `cancelPendingInstall` drops it. A failed update never stops the run.
+- `releaseNotesAtStart` (once per start): the installed version's notes
+  while "show at next start" is on (default, as in the old app) or once
+  after an update (the last started version is stored, Q65);
+  `releaseNotes` at any time; `options` / `changeOptions` for both
+  settings.
+
 ## Run control
 
 - `RunControlPort` (start, stop, finish-then-stop, cancel end action:
