@@ -53,6 +53,17 @@ class UploadRoutineTest {
         assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
     }
 
+    @Test
+    fun theVideoIdOfTheVideoStepGoesToTheLaterSteps() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertEquals(listOf(null, "vid-1"), uploads.requests.map { it.videoId })
+        assertEquals("vid-1", queue.find(entry.id)!!.videoId)
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))

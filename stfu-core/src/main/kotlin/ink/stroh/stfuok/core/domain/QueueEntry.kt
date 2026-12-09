@@ -16,6 +16,8 @@ data class QueueEntry(
     val id: QueueEntryId = QueueEntryId(0),
     val version: Long = 0,
     val details: VideoDetails = VideoDetails(),
+    /** Set once the video step succeeded; the later steps need it. */
+    val videoId: String? = null,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

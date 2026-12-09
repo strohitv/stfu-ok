@@ -42,8 +42,11 @@ class UploadRoutine(
             .items.filter { it.readyForUpload }
 
     private fun run(entry: QueueEntry, step: UploadStep) {
-        uploads.start(StepRequest(entry.accountId, step, entry.videoFile, null, entry.details), Listener(entry.id, step))
+        uploads.start(StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details), Listener(entry.id, step))
     }
+
+    private fun withVideoId(entry: QueueEntry, videoId: String?): QueueEntry =
+        if (videoId == null) entry else queue.update(entry.copy(videoId = videoId))!!
 
     /** Runs the next step the job needs after [done], or completes the job. */
     private fun continueAfter(entry: QueueEntry, done: UploadStep) {
@@ -74,7 +77,7 @@ class UploadRoutine(
         override fun finished(outcome: StepOutcome) {
             val entry = queue.find(entryId) ?: return
             when (outcome) {
-                is StepOutcome.Succeeded -> continueAfter(entry, step)
+                is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
                 else -> Unit
             }
         }
