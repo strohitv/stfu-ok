@@ -9,12 +9,15 @@ import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
+import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -108,6 +111,23 @@ class PostUploadTest {
 
         assertEquals(emptyList(), scripts.sessions)
         assertEquals(listOf("/videos/a.mp4"), archived())
+    }
+
+    /** DEC Q44, Q40: a manual archive entry moved back gets its template by path and is treated like a new one. */
+    @Test
+    fun aManualArchiveEntryMovedBackRunsTheCleanupScriptAndTheMove() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val watched = InMemoryWatchPathRepository()
+        watched.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", template.id).copy(moveAfterUpload = true, moveTarget = "/done"))
+        val byPath = VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watched)
+        val manual = archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/a.mp4", null, clock.instant()))
+        ArchiveService(queue, archive, events, clock, byPath).moveBack(CallerContext.LOCAL_DESKTOP, MoveBackToQueue(manual.id)).orFail()
+
+        upload()
+
+        assertEquals(listOf(listOf("clean")), scripts.sessions.map { it.ran })
+        assertEquals(listOf("/done/a.mp4"), archived())
     }
 
     /** Starts the routine and lets every step of the one job succeed. */
