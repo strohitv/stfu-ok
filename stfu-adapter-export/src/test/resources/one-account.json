@@ -1,0 +1,160 @@
+{
+  "formatVersion" : 1,
+  "exportedAt" : "2026-12-10T08:30:00Z",
+  "appVersion" : "1.2.3",
+  "accounts" : [
+    {
+      "account" : {
+        "id" : "account-a",
+        "channelId" : "UC123",
+        "title" : "Kanal A",
+        "region" : "DE",
+        "mailPermission" : true
+      },
+      "templates" : [
+        {
+          "id" : 1,
+          "name" : "Let's Play",
+          "title" : "<<<title>>> #<<<number>>>",
+          "description" : "Teil <<<number>>>",
+          "tags" : "lp, spiel",
+          "thumbnailPath" : "/thumbs/<<<number>>>.png",
+          "categoryId" : 22,
+          "defaultLanguage" : "en",
+          "privacy" : "UNLISTED",
+          "license" : "CREATIVE_COMMONS",
+          "embeddable" : false,
+          "publicStatsViewable" : true,
+          "notifySubscribers" : false,
+          "autoLevels" : true,
+          "stabilize" : true,
+          "shouldPublishAt" : true,
+          "publishTimes" : [
+            {
+              "dayOfWeek" : "WEDNESDAY",
+              "time" : "18:00",
+              "skipDays" : 0
+            }
+          ],
+          "nextUploadSuggestion" : "2026-12-14T18:00",
+          "addToPlaylist" : true,
+          "playlistId" : "PL1",
+          "sendToPlaylistService" : false,
+          "playlistServiceAccountId" : null,
+          "playlistServicePlaylistId" : "",
+          "playlistServicePlaylistTitle" : "",
+          "plannedVideos" : [
+            {
+              "name" : "Teil 2",
+              "fields" : {
+                "Titel" : "Boss",
+                "Ort" : "Höhle"
+              }
+            }
+          ],
+          "expertMode" : true,
+          "preparationScript" : "prepare()",
+          "cleanupScript" : "cleanup()",
+          "extraJars" : "/jars/a.jar",
+          "notifications" : {
+            "desktop" : [
+              "VIDEO_FOUND",
+              "UPLOAD_FAILED"
+            ],
+            "mail" : [
+              "UPLOAD_FINISHED"
+            ],
+            "mailReceiver" : "me@example.org"
+          }
+        }
+      ],
+      "watchPaths" : [
+        {
+          "id" : 4,
+          "directory" : "/videos/lp",
+          "templateId" : 1,
+          "filterPatterns" : "*.mp4;*.mkv",
+          "recursive" : true,
+          "includeHidden" : false,
+          "inactive" : false,
+          "searchOrder" : "NAME_ASCENDING",
+          "moveAfterUpload" : true,
+          "moveTarget" : "/videos/done"
+        }
+      ],
+      "queueEntries" : [
+        {
+          "id" : 7,
+          "videoFile" : "/videos/lp/1.mp4",
+          "templateId" : 1,
+          "state" : "ERROR",
+          "skipped" : false,
+          "details" : {
+            "title" : "Boss #1",
+            "description" : "Teil 1",
+            "tags" : [
+              "lp",
+              "boss"
+            ],
+            "category" : "22",
+            "language" : "en",
+            "license" : "YOUTUBE",
+            "privacy" : "PRIVATE",
+            "publishAt" : "2026-12-14T17:00:00Z",
+            "embeddable" : true,
+            "publicStats" : null,
+            "thumbnail" : "/thumbs/1.png",
+            "playlistId" : "PL1"
+          },
+          "videoId" : "abc123",
+          "error" : "UPLOAD_FAILED",
+          "doneSteps" : [
+            "VIDEO",
+            "THUMBNAIL"
+          ],
+          "notice" : "RESTARTED_FILE_CHANGED",
+          "moveTarget" : "/videos/done",
+          "runsCleanup" : true,
+          "notifications" : {
+            "desktop" : [
+              "UPLOAD_FINISHED",
+              "UPLOAD_FAILED"
+            ],
+            "mail" : [ ],
+            "mailReceiver" : ""
+          },
+          "uploadStarted" : true
+        }
+      ],
+      "archiveEntries" : [
+        {
+          "id" : 2,
+          "videoFile" : "/videos/lp/0.mp4",
+          "templateId" : 1,
+          "archivedAt" : "2026-01-01T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "settings" : {
+    "autoUploader" : {
+      "stabilityPeriod" : "PT5S",
+      "ignoredFiles" : "*.part;*.tmp;*.crdownload",
+      "pollingInterval" : "PT10S",
+      "safetyRescanInterval" : "PT10M",
+      "missesForPolling" : 3,
+      "missWindow" : "PT1H"
+    },
+    "updater" : {
+      "showReleaseNotes" : true,
+      "includePreReleases" : false,
+      "lastStartedVersion" : null
+    },
+    "playlistService" : {
+      "enabled" : false,
+      "host" : "",
+      "port" : null,
+      "user" : ""
+    }
+  }
+}

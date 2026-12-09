@@ -1,14 +1,40 @@
 package ink.stroh.stfuok.adapter.export
 
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountData
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.ArchiveEntry
+import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.DataExport
+import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
+import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.PublishTime
+import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.SettingsData
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UpdaterSettings
+import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -64,4 +90,50 @@ class JacksonExportWriterTest {
             written(export),
         )
     }
+
+    private val accountA = Account(AccountId("account-a"), channelId = "UC123", title = "Kanal A", region = "DE", mailPermission = true)
+
+    private val template = Template(
+        TemplateId(1), accountA.id, name = "Let's Play", title = "<<<title>>> #<<<number>>>", description = "Teil <<<number>>>",
+        tags = "lp, spiel", thumbnailPath = "/thumbs/<<<number>>>.png", categoryId = 22, defaultLanguage = "en",
+        privacy = Privacy.UNLISTED, license = License.CREATIVE_COMMONS, embeddable = false, publicStatsViewable = true,
+        notifySubscribers = false, autoLevels = true, stabilize = true, shouldPublishAt = true,
+        publishTimes = listOf(PublishTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 0), 0)),
+        nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00"), addToPlaylist = true, playlistId = "PL1",
+        plannedVideos = listOf(PlannedVideo("Teil 2", linkedMapOf("Titel" to "Boss", "Ort" to "Höhle"))),
+        expertMode = true, preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar",
+        notifications = NotificationSettings(
+            desktop = setOf(NotificationEvent.UPLOAD_FAILED, NotificationEvent.VIDEO_FOUND),
+            mail = setOf(NotificationEvent.UPLOAD_FINISHED),
+            mailReceiver = "me@example.org",
+        ),
+    )
+
+    private val queueEntry = QueueEntry(
+        accountA.id, TemplateId(1), "/videos/lp/1.mp4", JobState.ERROR, id = QueueEntryId(7), version = 3,
+        details = VideoDetails(
+            "Boss #1", "Teil 1", listOf("lp", "boss"), "22", "en", License.YOUTUBE, Privacy.PRIVATE,
+            Instant.parse("2026-12-14T17:00:00Z"), embeddable = true, publicStats = null, thumbnail = "/thumbs/1.png", playlistId = "PL1",
+        ),
+        videoId = "abc123", error = JobError.UPLOAD_FAILED, doneSteps = setOf(UploadStep.THUMBNAIL, UploadStep.VIDEO),
+        notice = JobNotice.RESTARTED_FILE_CHANGED, moveTarget = "/videos/done", uploadStarted = true,
+    )
+
+    private val accountData = AccountData(
+        accountA,
+        listOf(template),
+        listOf(WatchPath(WatchPathId(4), accountA.id, "/videos/lp", TemplateId(1), "*.mp4;*.mkv", true, false, false, SearchOrder.NAME_ASCENDING, true, "/videos/done")),
+        listOf(queueEntry),
+        listOf(ArchiveEntry(accountA.id, "/videos/lp/0.mp4", TemplateId(1), Instant.parse("2026-01-01T10:00:00Z"), ArchiveEntryId(2))),
+    )
+
+    /** DEC Q80: every value of the account's data, in the order of the golden file. */
+    @Test
+    fun anAccountIsWrittenWithEveryValueOfItsData() {
+        val export = DataExport(1, Instant.parse("2026-12-10T08:30:00Z"), "1.2.3", listOf(accountData), settings)
+
+        assertEquals(golden("one-account.json"), written(export))
+    }
+
+    private fun golden(name: String): String = requireNotNull(javaClass.getResource("/$name")).readText()
 }
