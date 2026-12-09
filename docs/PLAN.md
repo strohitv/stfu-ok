@@ -229,7 +229,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase D: Persistence
 
-- [ ] **D1 SQLite and Flyway**
+- [x] **D1 SQLite and Flyway**
   Depends: C3b, C4 | Read: spec/11-data-storage.md, spec/06 (rule 5), analysis/08 | Gate: test list
   - [x] data access technology chosen and justified (record in DEC)
   - [x] schema v1 in db/migration/sqlite covering templates, paths, jobs, archive, planned videos, settings, notification settings, playlists, categories, languages
