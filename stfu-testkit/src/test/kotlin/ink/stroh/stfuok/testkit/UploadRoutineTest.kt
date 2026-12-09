@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadRetry
@@ -301,6 +302,20 @@ class UploadRoutineTest {
 
         assertEquals(listOf("VIDEO", "DETAILS", "DETAILS"), uploads.requests.map { it.step.name })
         assertEquals("vid-a", uploads.requests.last().videoId)
+    }
+
+    @Test
+    fun cancellingStopsTheRunningStepClearsTheResumeDataAndTheNextJobStarts() {
+        val a = queued("/videos/a.mp4")
+        queue.update(queue.find(a.id)!!.copy(resumeData = ResumeData("handle", 10, 100, Instant.EPOCH, Instant.EPOCH)))
+        queued("/videos/b.mp4")
+        routine.start()
+
+        execute(a.id, QueueCommand.CANCEL)
+
+        assertEquals(listOf("VIDEO /videos/a.mp4"), uploads.cancelled.map { "${it.step} ${it.videoFile}" })
+        assertEquals(JobState.CANCELED to null, queue.find(a.id)!!.let { it.state to it.resumeData })
+        assertEquals("VIDEO /videos/b.mp4 account-a", requests().last())
     }
 
     private fun routine(retry: UploadRetry = UploadRetry()) =
