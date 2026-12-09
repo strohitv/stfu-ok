@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.License
@@ -35,6 +36,8 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+
+
 
 class ArchiveServiceTest {
 
@@ -329,5 +332,17 @@ class ArchiveServiceTest {
         service.archiveSuccessful(entry.id).orFail()
 
         assertEquals(listOf(true to 1), atTheEnd)
+    }
+
+    /** spec/11, DEC Q71: leaving the archive and entering the queue happen in one transaction. */
+    @Test
+    fun movingAnEntryBackIsOneTransaction() {
+        val archived = archive.add(ArchiveEntry(TestAccounts.A.id, "/videos/a.mp4", null, clock.instant()))
+        val atTheEnd = mutableListOf<Pair<Int, String?>>()
+        transactions.atEnd = { atTheEnd += archive.query(null, PageRequest(0, 10)).total to queue.findByVideoFile("/videos/a.mp4")?.videoFile }
+
+        service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(listOf<Pair<Int, String?>>(0 to "/videos/a.mp4"), atTheEnd)
     }
 }

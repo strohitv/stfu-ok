@@ -45,14 +45,19 @@ class ArchiveService(
 
     override fun moveBack(caller: CallerContext, command: MoveBackToQueue): UseCaseResult<QueueEntryView> {
         val entry = archive.find(command.entryId) ?: return failure(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, command.entryId.value)
-        archive.remove(entry.id)
+        // Announced in the old order; queued first, then removed, so that template scripts run before the first
+        // write of the transaction and no other writer waits for them (SQLite has a single writer).
         publish(EventType.ARCHIVE_ENTRY_REMOVED, entry)
-        val queued = queue.findByVideoFile(entry.videoFile)
-            ?: if (entry.templateId == null) {
-                videos.addByPath(entry.accountId, entry.videoFile)
-            } else {
-                videos.addWithoutTemplate(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
-            }
+        val queued = transactions.inTransaction {
+            val queued = queue.findByVideoFile(entry.videoFile)
+                ?: if (entry.templateId == null) {
+                    videos.addByPath(entry.accountId, entry.videoFile)
+                } else {
+                    videos.addWithoutTemplate(QueueEntry(entry.accountId, entry.templateId, entry.videoFile))
+                }
+            archive.remove(entry.id)
+            queued
+        }
         return UseCaseResult.Success(queued.toView())
     }
 
