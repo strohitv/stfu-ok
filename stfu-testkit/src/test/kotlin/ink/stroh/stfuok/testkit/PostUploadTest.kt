@@ -66,6 +66,19 @@ class PostUploadTest {
         assertEquals(listOf("WARNING Move after upload of /videos/a.mp4 to /done failed: disk full"), log.entries)
     }
 
+    /** ADD 3, DEC Q39e, Q45: the cleanup script runs once, on the session kept since the video was queued. */
+    @Test
+    fun theCleanupScriptRunsOnTheSessionOfTheQueuedVideo() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        videos.add(template, "/videos/a.mp4")
+
+        upload()
+
+        assertEquals(listOf(listOf("clean")), scripts.sessions.map { it.ran })
+        assertEquals(true, scripts.sessions.single().closed)
+    }
+
     /** Starts the routine and lets every step of the one job succeed. */
     private fun upload() {
         routine.start()
