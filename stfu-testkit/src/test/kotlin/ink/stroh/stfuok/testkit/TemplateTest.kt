@@ -1,8 +1,11 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -38,5 +41,14 @@ class TemplateTest {
         assertEquals(emptyList(), empty.plannedVideos)
         assertEquals(false, empty.expertMode)
         assertEquals(listOf("", "", ""), listOf(empty.preparationScript, empty.cleanupScript, empty.extraJars))
+    }
+
+    /** analysis/07 1.1: by default the desktop tells about finished and failed uploads; no mail. */
+    @Test
+    fun aNewTemplateNotifiesOnTheDesktopAboutFinishedAndFailedUploads() {
+        assertEquals(
+            NotificationSettings(desktop = setOf(NotificationEvent.UPLOAD_FINISHED, NotificationEvent.UPLOAD_FAILED), mail = emptySet(), mailReceiver = ""),
+            Template(TemplateId(1), TestAccounts.A.id).notifications,
+        )
     }
 }

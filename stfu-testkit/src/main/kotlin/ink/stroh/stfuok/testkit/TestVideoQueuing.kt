@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.MoveAfterUpload
+import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.ScriptSessions
 import ink.stroh.stfuok.core.application.TemplateEvaluator
@@ -20,10 +21,11 @@ fun testVideoQueuing(
     scripts: FakeScriptPort = FakeScriptPort(),
     log: System.Logger = RecordingLogger(),
     watchPaths: WatchPathRepository = InMemoryWatchPathRepository(),
+    notifications: NotificationService = testNotifications(),
 ): VideoQueuing {
     val evaluator = TemplateEvaluator(scripts, PathRules.LINUX, log)
     val sessions = ScriptSessions(evaluator, templates, events)
-    return VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watchPaths)
+    return VideoQueuing(queue, events, evaluator, sessions, TemplateSelector(templates, PathRules.LINUX), watchPaths, templates, notifications)
 }
 
 /** PostUploadActions on a fake script engine, for upload tests that are not about them. */
@@ -31,3 +33,6 @@ fun testPostUploadActions(fs: InMemoryFileSystem, events: EventBus, templates: T
     val evaluator = TemplateEvaluator(FakeScriptPort(), PathRules.LINUX, RecordingLogger())
     return PostUploadActions(ScriptSessions(evaluator, templates, events), MoveAfterUpload(fs, PathRules.LINUX, RecordingLogger()))
 }
+
+/** A NotificationService on fake ports, for tests that are not about notifications. */
+fun testNotifications(): NotificationService = NotificationService(FakeDesktopNotificationPort(), FakeMailNotificationPort(), RecordingLogger())

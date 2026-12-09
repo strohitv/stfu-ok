@@ -1,11 +1,13 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import java.time.Instant
 
@@ -20,6 +22,8 @@ class VideoQueuing(
     private val sessions: ScriptSessions,
     private val selector: TemplateSelector,
     private val watchPaths: WatchPathRepository,
+    private val templates: TemplateRepository,
+    private val notifications: NotificationService,
 ) {
     /** [directory] gives the "move after upload" target (DEC Q43); by default the nearest of the account's. */
     fun add(
@@ -31,9 +35,10 @@ class VideoQueuing(
         val evaluated = evaluator.evaluate(template, videoFile)
         val details = evaluated.details.copy(publishAt = publishAt)
         val moveTarget = directory?.takeIf { it.moveAfterUpload }?.moveTarget
-        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget))
+        val added = queue.add(QueueEntry.forTemplate(template, videoFile).copy(details = details, moveTarget = moveTarget, notifications = template.notifications))
         sessions.keep(added.id, evaluated.session)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        notifications.notify(NotificationEvent.VIDEO_FOUND, added)
         return added
     }
 
@@ -41,10 +46,15 @@ class VideoQueuing(
     fun addByPath(accountId: AccountId, videoFile: String): QueueEntry =
         add(selector.select(videoFile, watchPaths.findByAccount(accountId), accountId), videoFile)
 
-    /** Queues a video as it is, without applying a template (DEC Q40), and so without a cleanup script (DEC Q44). */
+    /**
+     * Queues a video as it is, without applying a template (DEC Q40), and so without a cleanup script (DEC Q44);
+     * its notification settings are its template's current ones (DEC Q49).
+     */
     fun addWithoutTemplate(entry: QueueEntry): QueueEntry {
-        val added = queue.add(entry.copy(runsCleanup = false))
+        val settings = entry.templateId?.let(templates::find)?.notifications ?: entry.notifications
+        val added = queue.add(entry.copy(runsCleanup = false, notifications = settings))
         events.publishQueueEntry(EventType.QUEUE_ENTRY_ADDED, added)
+        notifications.notify(NotificationEvent.VIDEO_FOUND, added)
         return added
     }
 }

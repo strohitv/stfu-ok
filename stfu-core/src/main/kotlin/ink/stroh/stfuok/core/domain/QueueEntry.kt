@@ -27,6 +27,10 @@ data class QueueEntry(
     val moveTarget: String? = null,
     /** False for an entry moved back from the archive with its template: no cleanup script runs (DEC Q44). */
     val runsCleanup: Boolean = true,
+    /** Copied from the template when queued (DEC Q49). */
+    val notifications: NotificationSettings = NotificationSettings(),
+    /** Whether the routine has started this job before; "started" is notified only the first time (SC15). */
+    val uploadStarted: Boolean = false,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

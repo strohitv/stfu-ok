@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
@@ -48,6 +49,7 @@ class UploadRoutine(
     private val events: EventBus,
     private val archive: ArchiveService,
     private val postUpload: PostUploadActions,
+    private val notifications: NotificationService,
     private val retry: UploadRetry = UploadRetry(),
 ) : BandwidthLimitPort {
     /** Whether the routine runs (C13 adds full run control). */
@@ -156,7 +158,8 @@ class UploadRoutine(
         val entry = candidates().firstOrNull() ?: return
         if (fs.stat(entry.videoFile) == null) return fail(entry, JobError.VIDEO_FILE_MISSING)
         current = entry.id
-        val running = changeState(entry, JobState.RUNNING)
+        val running = changeState(entry.copy(uploadStarted = true), JobState.RUNNING)
+        if (!entry.uploadStarted) notifications.notify(NotificationEvent.UPLOAD_STARTED, running)
         val step = stepAfter(running, null)
         if (step == null) complete(running) else run(running, step)
     }
@@ -314,6 +317,7 @@ class UploadRoutine(
         val failed = queue.update(entry.copy(state = JobState.ERROR, error = error))!!
         current = null
         attempts -= entry.id
+        notifications.notify(NotificationEvent.UPLOAD_FAILED, failed)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, failed)
         next()
     }
@@ -329,8 +333,8 @@ class UploadRoutine(
     }
 
     /**
-     * A successful job runs its post-upload actions, then goes to the archive with its final path, then one
-     * completed event follows (DEC Q22h, Q33b, Q45); then the next job starts.
+     * A successful job runs its post-upload actions, then goes to the archive with its final path; "finished" is
+     * notified before the completed event, which may end the run (DEC Q22h, Q33b, Q45); then the next job starts.
      */
     private fun complete(entry: QueueEntry) {
         val successful = changeState(entry, JobState.SUCCESSFUL)
@@ -339,6 +343,7 @@ class UploadRoutine(
         val finished = postUpload.afterSuccess(successful)
         val final = if (finished.videoFile != successful.videoFile) queue.update(finished)!! else successful
         archive.archiveSuccessful(entry.id)
+        notifications.notify(NotificationEvent.UPLOAD_FINISHED, final)
         events.publishQueueEntry(EventType.QUEUE_ENTRY_COMPLETED, final)
         next()
     }
