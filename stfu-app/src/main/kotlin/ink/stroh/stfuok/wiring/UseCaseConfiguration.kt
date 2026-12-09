@@ -6,6 +6,8 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.EventPublisher
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.application.ScriptSessions
+import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
@@ -21,6 +23,7 @@ import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
+import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -53,8 +56,17 @@ class UseCaseConfiguration {
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
         PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events))
 
+    /** The global extra-JAR list is stored in a later step (DEC Q39d). */
     @Bean
-    fun videoQueuing(queue: QueueRepository, events: EventPublisher): VideoQueuing = VideoQueuing(queue, events)
+    fun templateEvaluator(scripts: ScriptPort, rules: PathRules): TemplateEvaluator = TemplateEvaluator(scripts, rules)
+
+    @Bean
+    fun scriptSessions(evaluator: TemplateEvaluator, templates: TemplateRepository, eventBus: EventBus): ScriptSessions =
+        ScriptSessions(evaluator, templates, eventBus)
+
+    @Bean
+    fun videoQueuing(queue: QueueRepository, events: EventPublisher, evaluator: TemplateEvaluator, sessions: ScriptSessions): VideoQueuing =
+        VideoQueuing(queue, events, evaluator, sessions)
 
     @Bean
     fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =

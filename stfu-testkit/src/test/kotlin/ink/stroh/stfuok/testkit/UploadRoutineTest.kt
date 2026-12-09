@@ -5,7 +5,6 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.UploadRoutine
-import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
@@ -54,7 +53,7 @@ class UploadRoutineTest {
     private val uploads = FakeUploadPort()
     private val random = FixedRandom(17)
     private val routine = routine()
-    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, VideoQueuing(queue, events))
+    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, testVideoQueuing(queue, events))
 
     @Test
     fun startingRunsTheVideoStepOfTheFirstJob() {

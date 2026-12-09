@@ -3,7 +3,6 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
-import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
@@ -44,7 +43,7 @@ class QueueServiceTest {
     private val templateOfA = Template(TemplateId(1), TestAccounts.A.id)
     private val templateOfB = Template(TemplateId(2), TestAccounts.B.id)
     private val repository = InMemoryQueueRepository()
-    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, VideoQueuing(repository, events))
+    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, testVideoQueuing(repository, events))
 
     @Test
     fun anEnqueuedVideoBelongsToTheAccountOfItsTemplate() {
@@ -119,7 +118,7 @@ class QueueServiceTest {
         val racingRepository = object : QueueRepository by repository {
             override fun find(id: QueueEntryId) = repository.find(id)?.also { repository.update(it.copy(skipped = true)) }
         }
-        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, VideoQueuing(racingRepository, events))
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events))
         val entry = racingService.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
 
         val result = racingService.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
