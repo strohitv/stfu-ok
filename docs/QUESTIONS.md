@@ -255,3 +255,18 @@ StandardUploader packaging is settled by Q1 (no separate StandardUploader).
   entry. The file port gets "move" and "create directory" operations
   (fake now, real adapter in its E step; moving across drives is the
   adapter's job). Options: (a) as proposed; (b) changes (please describe). Decision: (a)
+
+## Open questions from C14
+- [ ] Q49 (C14, ADD 7, analysis/07 1.1) Where a video's notification
+  settings come from. ADD 7 says "per template". The old app copies the
+  template's eight flags (found, started, finished, failed; desktop and
+  mail) and the mail receiver into the job when it is queued; after that
+  they belong to the job, can be edited per video (C3 tab
+  "Benachrichtigungen"), and later template changes do not affect queued
+  videos. Options: (a) as in the old app: copied to the queue entry when
+  queued (stored with it, like the move target, DEC Q43); a video moved
+  back from the archive with its template (Q44) gets the template's current
+  settings, since the archive keeps none; per-video editing comes with the
+  queue UI; (b) read from the template when each event happens (a template
+  change applies to queued videos at once; no per-video settings).
+  Recommendation: (a).
