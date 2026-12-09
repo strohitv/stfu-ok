@@ -157,7 +157,7 @@ class UploadRoutine(
                 is StepOutcome.Succeeded -> continueAfter(withVideoId(entry, outcome.videoId), step)
                 is StepOutcome.Failed -> failedAttempt(entry, step)
                 is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
-                else -> Unit
+                is StepOutcome.AuthorizationFailed -> fail(entry, JobError.AUTHORIZATION_FAILED)
             }
         }
     }

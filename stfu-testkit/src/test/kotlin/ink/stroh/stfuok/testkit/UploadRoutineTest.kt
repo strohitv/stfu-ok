@@ -199,6 +199,19 @@ class UploadRoutineTest {
         assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
     }
 
+    /** DEC Q33e: a failed authorization is not retried. */
+    @Test
+    fun aFailedAuthorizationEndsTheJobWithAnErrorAtOnce() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.AuthorizationFailed("token revoked"))
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(JobState.ERROR to JobError.AUTHORIZATION_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
+        assertEquals(1, uploads.requests.size)
+    }
+
     private fun routine(retry: UploadRetry = UploadRetry()) =
         UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, ArchiveService(queue, archive, events, clock), retry)
 
