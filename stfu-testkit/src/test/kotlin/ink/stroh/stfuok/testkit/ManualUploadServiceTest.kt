@@ -28,6 +28,7 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -194,6 +195,17 @@ class ManualUploadServiceTest {
 
         assertEquals(ErrorCode.DRAFT_NOT_FOUND, (result as UseCaseResult.Failure).error.code)
         assertEquals(listOf("/videos/a.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
+    /** DEC Q58: confirm saves the suggestion of a template that gave a confirmed draft a slot; slots are not given back. */
+    @Test
+    fun confirmSavesTheSuggestionAfterAllSlotsGiven() {
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/videos", letsPlay.id))
+        val (a, _) = prepare("/videos/a.mp4", "/videos/b.mp4").drafts
+
+        service.confirm(caller, listOf(ConfirmDraft(a.id, a.details, a.notifications))).orFail()
+
+        assertEquals(LocalDateTime.parse("2026-01-12T18:00"), templates.find(letsPlay.id)!!.nextUploadSuggestion)
     }
 
     private fun prepare(vararg files: String): PreparedVideos {

@@ -45,7 +45,14 @@ class ManualUploadService(
     private val schedules = mutableMapOf<TemplateId, PublishSchedule>()
 
     /** What the core keeps of each draft until it is confirmed or discarded (DEC Q56). */
-    private class Prepared(val template: Template, val videoFile: String, val moveTarget: String?, val session: ScriptSession)
+    private class Prepared(
+        val template: Template,
+        val videoFile: String,
+        val moveTarget: String?,
+        val session: ScriptSession,
+        /** Whether the template's schedule gave this draft a slot (DEC Q58). */
+        val slotted: Boolean,
+    )
 
     private val prepared = mutableMapOf<DraftId, Prepared>()
 
@@ -57,7 +64,7 @@ class ManualUploadService(
             val publishAt = if (template.publishes) schedules.getOrPut(template.id) { scheduleOf(template) }.next() else null
             val moveTarget = selector.closest(file, directories)?.takeIf { it.moveAfterUpload }?.moveTarget
             val id = DraftId(++lastDraftId)
-            prepared[id] = Prepared(template, file, moveTarget, evaluated.session)
+            prepared[id] = Prepared(template, file, moveTarget, evaluated.session, publishAt != null)
             VideoDraft(
                 id, file, template.accountId, template.id.takeIf { it != Template.EMPTY_ID },
                 evaluated.details.copy(publishAt = publishAt), template.notifications, moveTarget, duplicate(file),
@@ -100,10 +107,13 @@ class ManualUploadService(
 
     override fun confirm(caller: CallerContext, drafts: List<ConfirmDraft>): UseCaseResult<List<QueueEntryView>> {
         drafts.firstOrNull { it.draftId !in prepared }?.let { return failure(ErrorCode.DRAFT_NOT_FOUND, it.draftId.value) }
+        val suggesting = linkedSetOf<TemplateId>()
         val queued = drafts.map { draft ->
             val kept = prepared.remove(draft.draftId)!!
             videos.addEvaluated(kept.template, kept.videoFile, draft.details, draft.notifications, kept.moveTarget, kept.session)
+                .also { if (kept.slotted) suggesting += kept.template.id }
         }
+        suggesting.forEach { templates.saveNextUploadSuggestion(it, schedules.getValue(it).suggestion()) }
         return UseCaseResult.Success(queued.map { it.toView() })
     }
 
