@@ -202,7 +202,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **C13b Missing video file**
   Depends: C13 | Read: DECISIONS Q48
-  - [ ] a job whose file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING) and no longer holds back the end of a run
+  - [x] a job whose file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING) and no longer holds back the end of a run
 
 - [ ] **C14 Notifications core**
   Depends: C2, C4 | Read: ADD section 7, analysis/07

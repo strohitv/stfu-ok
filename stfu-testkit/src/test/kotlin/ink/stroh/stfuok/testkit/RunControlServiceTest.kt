@@ -468,6 +468,16 @@ class RunControlServiceTest {
         )
     }
 
+    /** DEC Q48: a job whose file is missing fails at its turn and so does not hold back the end. */
+    @Test
+    fun aJobWhoseFileIsMissingDoesNotHoldBackTheEnd() {
+        queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/gone.mp4"))
+
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
     /** Lets every step of the running job succeed. */
     private fun uploadTheRunningJob() {
         uploads.finish(StepOutcome.Succeeded("vid-1"))

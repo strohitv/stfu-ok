@@ -263,6 +263,17 @@ class UploadRoutineTest {
         assertEquals(JobState.ERROR to JobError.VIDEO_FILE_MISSING, queue.find(missing.id)?.let { it.state to it.error })
     }
 
+    /** DEC Q48: a missing file is noticed only at the job's turn; until then the job waits untouched. */
+    @Test
+    fun aMissingFileFurtherBackIsNotTouchedBeforeItsTurn() {
+        queued("/videos/a.mp4")
+        val later = queue.add(QueueEntry(TestAccounts.A.id, null, "/videos/gone.mp4"))
+
+        routine.start()
+
+        assertEquals(JobState.NOT_STARTED, state(later.id))
+    }
+
     @Test
     fun aJobQueuedWhileTheRoutineIsIdleStartsAndOneQueuedWhileItIsBusyWaits() {
         routine.start()
