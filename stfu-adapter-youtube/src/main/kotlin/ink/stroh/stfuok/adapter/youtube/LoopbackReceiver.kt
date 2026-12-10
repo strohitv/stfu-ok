@@ -18,6 +18,9 @@ sealed interface Redirect {
 
     /** The "state" is not the one of this sign-in: the redirect was not started by this app. */
     data object WrongState : Redirect
+
+    /** The user refused the consent. */
+    data object Denied : Redirect
 }
 
 /**
@@ -60,6 +63,7 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
             name to URLDecoder.decode(value, Charsets.UTF_8)
         }
         if (parameters["state"] != expectedState) return Redirect.WrongState
+        if (parameters["error"] == "access_denied") return Redirect.Denied
         return Redirect.Code(parameters.getValue("code"))
     }
 

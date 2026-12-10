@@ -39,4 +39,11 @@ class LoopbackReceiverTest {
 
         assertEquals(Redirect.WrongState, receiver.await())
     }
+
+    @Test
+    fun aRefusedConsentIsDenied() {
+        redirect("error=access_denied&state=state-1")
+
+        assertEquals(Redirect.Denied, receiver.await())
+    }
 }
