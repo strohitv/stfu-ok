@@ -74,4 +74,13 @@ class GoogleClientSourceTest {
 
         assertEquals(ClientLookup.NotConfigured("the client file $file holds no desktop client"), lookup)
     }
+
+    @Test
+    fun theClientFileOfAWebClientIsNotConfigured() {
+        val file = folder.resolve("web.json").also { it.writeText("{\"web\":{\"client_id\":\"id-web\",\"client_secret\":\"secret-web\"}}") }
+
+        val lookup = GoogleClientSource(emptyMap(), file).lookup()
+
+        assertEquals(ClientLookup.NotConfigured("the client file $file holds no desktop client"), lookup)
+    }
 }

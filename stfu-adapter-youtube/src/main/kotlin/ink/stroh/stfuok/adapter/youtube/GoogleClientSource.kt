@@ -24,8 +24,8 @@ sealed interface ClientLookup {
 class GoogleClientSource(private val environment: Map<String, String>, private val clientFile: Path?) {
 
     fun lookup(): ClientLookup {
-        val id = environment[CLIENT_ID]
-        if (id != null) return ClientLookup.Configured(GoogleClient(id, environment.getValue(CLIENT_SECRET)))
+        val environmentId = environment[CLIENT_ID]
+        if (environmentId != null) return ClientLookup.Configured(GoogleClient(environmentId, environment.getValue(CLIENT_SECRET)))
         if (clientFile == null) {
             return ClientLookup.NotConfigured("neither $CLIENT_ID and $CLIENT_SECRET nor $CLIENT_FILE_PROPERTY is set")
         }
@@ -35,10 +35,15 @@ class GoogleClientSource(private val environment: Map<String, String>, private v
             return ClientLookup.NotConfigured("the client file $clientFile cannot be read")
         } catch (_: RuntimeException) {
             // The JSON parser fails with unchecked exceptions (even NullPointerException) on damaged text.
-            return ClientLookup.NotConfigured("the client file $clientFile holds no desktop client")
+            return noDesktopClient()
         }
-        return ClientLookup.Configured(GoogleClient(installed.clientId, installed.clientSecret))
+        val id = installed?.clientId
+        val secret = installed?.clientSecret
+        if (id.isNullOrBlank() || secret.isNullOrBlank()) return noDesktopClient()
+        return ClientLookup.Configured(GoogleClient(id, secret))
     }
+
+    private fun noDesktopClient() = ClientLookup.NotConfigured("the client file $clientFile holds no desktop client")
 
     companion object {
         const val CLIENT_ID = "STFU_GOOGLE_CLIENT_ID"
