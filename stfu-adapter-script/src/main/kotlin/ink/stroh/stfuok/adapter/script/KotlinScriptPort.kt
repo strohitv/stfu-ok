@@ -72,7 +72,10 @@ class KotlinScriptPort internal constructor(
         private val compiler = lazy { newCompiler(jars) }
 
         /** The listed JARs' classes for the compiled code (DEC QL2). */
-        private val jarLoader = URLClassLoader(jars.map { it.toURI().toURL() }.toTypedArray(), KotlinScriptPort::class.java.classLoader)
+        private val jarLoader = URLClassLoader(
+            jars.map { it.toURI().toURL() }.toTypedArray(),
+            ScriptParentClassLoader(KotlinScriptPort::class.java.classLoader),
+        )
         private val evaluation = ScriptEvaluationConfiguration { jvm { baseClassLoader(jarLoader) } }
 
         /** The code compiled without error in this session, in order; its compiler has seen [compiledByOwnCompiler]. */
