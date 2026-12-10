@@ -3,10 +3,14 @@ package ink.stroh.stfuok.adapter.script
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** The Kotlin script runtime (spec/04 Scripting, ADD 1, DEC Q83-Q87), with the real K2 REPL compiler. */
 class KotlinScriptPortTest {
@@ -125,6 +129,21 @@ class KotlinScriptPortTest {
         session.run("while (true) {}")
 
         assertEquals(ScriptOutcome.RuntimeError("an earlier script of this video timed out"), session.run("warm"))
+    }
+
+    /** DEC Q84: the thread of a timed-out script is interrupted, so a waiting script ends and cleans up. */
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    fun aWaitingScriptIsInterruptedAtItsTimeout(@TempDir directory: Path) {
+        val marker = directory.resolve("interrupted")
+        val session = KotlinScriptPort(timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+        session.run("val warm = 1")
+
+        session.run("try { Thread.sleep(60_000) } finally { Files.writeString(Path.of(\"${marker.toString().replace("\\", "/")}\"), \"x\") }")
+
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        while (!Files.exists(marker) && System.nanoTime() < deadline) Thread.onSpinWait()
+        assertTrue(Files.exists(marker))
     }
 
     private companion object {
