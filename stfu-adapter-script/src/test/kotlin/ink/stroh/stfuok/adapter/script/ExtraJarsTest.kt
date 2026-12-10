@@ -125,4 +125,18 @@ class ExtraJarsTest {
         assertFalse(Files.exists(old))
         assertTrue(Files.isDirectory(copies))
     }
+
+    /** Like an unreadable entry (DEC Q87): a JAR that cannot be copied is logged and skipped, the script still runs. */
+    @Test
+    fun aJarThatCannotBeCopiedIsLoggedAndSkipped() {
+        val jar = TestJars.greeting(directory, "greeting", "Hallo")
+        val blocked = Files.writeString(directory.resolve("not-a-folder"), "")
+        val port = KotlinScriptPort(directory, log = log, jarCopies = blocked)
+
+        val outcome = port.open(ScriptContext(mapOf("template" to "Let's Play"), listOf(jar.toString()))).run("1 + 1")
+
+        assertEquals(ScriptOutcome.Value("2"), outcome)
+        assertEquals(1, log.entries.size, "${log.entries}")
+        assertTrue(log.entries.single().startsWith("WARNING Extra JAR $jar of template Let's Play skipped: it cannot be copied to $blocked"), log.entries.single())
+    }
 }

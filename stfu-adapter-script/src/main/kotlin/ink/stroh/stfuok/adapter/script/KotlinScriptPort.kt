@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.script.api.ScriptEnvironment
 import java.io.File
+import java.io.IOException
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -108,10 +109,24 @@ class KotlinScriptPort internal constructor(
                 }
             }
         }
-        private val jarStamps = jars.map(::JarStamp)
-
         /** Compiler and class loader see only copies: Windows cannot replace a JAR they hold open or mapped. */
-        private val copies = jarStamps.map(::copyOf)
+        private val copied = jars.map(::JarStamp).mapNotNull { stamp ->
+            try {
+                stamp to copyOf(stamp)
+            } catch (failure: IOException) {
+                log.log(
+                    System.Logger.Level.WARNING,
+                    "Extra JAR {0} of template {1} skipped: it cannot be copied to {2} ({3})",
+                    stamp.file,
+                    context.constants["template"],
+                    jarCopies,
+                    failure.toString(),
+                )
+                null
+            }
+        }
+        private val jarStamps = copied.map { it.first }
+        private val copies = copied.map { it.second }
         private val compiler = lazy { newCompiler(copies) }
 
         /** The listed JARs' classes for the compiled code (DEC QL2). */
