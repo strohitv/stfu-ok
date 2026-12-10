@@ -1,5 +1,7 @@
 # Unit tests on Windows, Linux and macOS (spec/13, spec/14); unit and integration tests, including the
-# PostgreSQL ones through Testcontainers (DEC Q73), on Linux, where the runner has Docker.
+# PostgreSQL ones through Testcontainers (DEC Q73), on Linux, where the runner has Docker. The credential
+# adapter's integration tests run against the real OS store on every OS (DEC Q93): on Linux an unlocked
+# gnome-keyring in a private D-Bus session, on Windows the Credential Manager, on macOS the login keychain.
 # Uses the Maven installed on the runner image (no Maven wrapper).
 name: ci
 
@@ -29,6 +31,9 @@ jobs:
         run: mvn -v
       - name: unit tests
         run: mvn -B --no-transfer-progress test
+      - name: credential store integration tests (Credential Manager, Keychain)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-adapter-credentials -am
 
   integration-tests:
     name: unit and integration tests (ubuntu-latest, PostgreSQL via Testcontainers)
@@ -42,5 +47,10 @@ jobs:
           cache: maven
       - name: show versions
         run: mvn -v && docker version
+      - name: install the Secret Service (gnome-keyring)
+        run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus
       - name: unit and integration tests
-        run: mvn -B --no-transfer-progress verify
+        run: >-
+          dbus-run-session -- bash -c
+          'echo -n ci-keyring | gnome-keyring-daemon --unlock --components=secrets
+          && mvn -B --no-transfer-progress verify'
