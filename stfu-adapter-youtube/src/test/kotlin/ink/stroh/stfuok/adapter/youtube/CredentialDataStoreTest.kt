@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -40,5 +41,23 @@ class CredentialDataStoreTest {
         assertNotNull(credentials.load(CredentialKey(AccountId("UC-channel-1"), "google-oauth")))
         assertNotNull(credentials.load(CredentialKey(null, "google-mail")))
         assertEquals(token("access-mail", "refresh-mail", null), mail.get(CredentialDataStore.MAIL_USER))
+    }
+
+    @Test
+    fun listingOrClearingAllTokensFailsClearly() {
+        val calls = listOf<Pair<String, () -> Any?>>(
+            "keySet" to { channels.keySet() },
+            "values" to { channels.values() },
+            "size" to { channels.size() },
+            "isEmpty" to { channels.isEmpty() },
+            "containsValue" to { channels.containsValue(token("a", null, null)) },
+            "clear" to { channels.clear() },
+            "getDataStoreFactory" to { channels.dataStoreFactory },
+        )
+
+        calls.forEach { (name, call) ->
+            val failure = assertFailsWith<UnsupportedOperationException>(name) { call() }
+            assertEquals("The credential store cannot list or clear all tokens ($name)", failure.message)
+        }
     }
 }

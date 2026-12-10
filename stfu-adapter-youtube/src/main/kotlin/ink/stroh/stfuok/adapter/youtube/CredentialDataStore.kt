@@ -47,21 +47,24 @@ class CredentialDataStore private constructor(
 
     override fun getId(): String = StoredCredential.DEFAULT_DATA_STORE_ID
 
-    override fun getDataStoreFactory(): DataStoreFactory = throw UnsupportedOperationException()
+    override fun getDataStoreFactory(): DataStoreFactory = unsupported("getDataStoreFactory")
 
-    override fun size(): Int = throw UnsupportedOperationException()
+    override fun size(): Int = unsupported("size")
 
-    override fun isEmpty(): Boolean = throw UnsupportedOperationException()
+    override fun isEmpty(): Boolean = unsupported("isEmpty")
 
-    override fun containsKey(key: String): Boolean = throw UnsupportedOperationException()
+    override fun containsKey(key: String): Boolean = unsupported("containsKey")
 
-    override fun containsValue(value: StoredCredential): Boolean = throw UnsupportedOperationException()
+    override fun containsValue(value: StoredCredential): Boolean = unsupported("containsValue")
 
-    override fun keySet(): Set<String> = throw UnsupportedOperationException()
+    override fun keySet(): Set<String> = unsupported("keySet")
 
-    override fun values(): Collection<StoredCredential> = throw UnsupportedOperationException()
+    override fun values(): Collection<StoredCredential> = unsupported("values")
 
-    override fun clear(): DataStore<StoredCredential> = throw UnsupportedOperationException()
+    override fun clear(): DataStore<StoredCredential> = unsupported("clear")
+
+    private fun unsupported(operation: String): Nothing =
+        throw UnsupportedOperationException("The credential store cannot list or clear all tokens ($operation)")
 
     /** The stored text of one token. */
     class TokenJson : GenericJson() {
