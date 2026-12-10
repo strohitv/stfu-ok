@@ -2,6 +2,8 @@ package ink.stroh.stfuok.adapter.script
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import org.junit.jupiter.api.Timeout
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -102,5 +104,19 @@ class KotlinScriptPortTest {
         )
 
         assertEquals(ScriptOutcome.Value("12|2|7|8|||a.txt|false"), outcome)
+    }
+
+    /** DEC Q84: the timeout counts compiling and running; the session is warmed up so only the loop can hit it. */
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    fun codeThatRunsTooLongTimesOut() {
+        val session = KotlinScriptPort(timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+        session.run("val warm = 1")
+
+        assertEquals(ScriptOutcome.TimedOut, session.run("while (true) {}"))
+    }
+
+    private companion object {
+        val SHORT_TIMEOUT: Duration = Duration.ofSeconds(2)
     }
 }

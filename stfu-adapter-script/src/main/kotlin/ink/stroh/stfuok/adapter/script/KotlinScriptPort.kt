@@ -9,6 +9,10 @@ import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompiler
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.ScriptDiagnosticsMessageCollector
+import java.time.Duration
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -20,10 +24,12 @@ import kotlin.script.experimental.host.toScriptSource
 import kotlin.script.experimental.jvm.K2ReplEvaluator
 
 /** Runs template scripts with the Kotlin K2 REPL compiler, one REPL session per video (DEC Q83, SC13). */
-class KotlinScriptPort : ScriptPort {
-    override fun open(context: ScriptContext): ScriptSession = Session(context)
+class KotlinScriptPort(private val timeout: Duration = Duration.ofSeconds(10)) : ScriptPort {
+    override fun open(context: ScriptContext): ScriptSession = Session(context, timeout)
 
-    private class Session(private val context: ScriptContext) : ScriptSession {
+    private class Session(private val context: ScriptContext, private val timeout: Duration) : ScriptSession {
+        /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
+        private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
         private val disposable = Disposer.newDisposable()
         private val compiler = K2ReplCompiler(
             K2ReplCompiler.createCompilationState(
@@ -37,11 +43,19 @@ class KotlinScriptPort : ScriptPort {
         private var constantsDefined = false
 
         override fun run(code: String): ScriptOutcome {
-            if (!constantsDefined) {
-                constantsDefined = true
-                evaluate(StfuScriptDefinition.constantDefinitions(context.constants.keys))
+            val running = worker.submit<ScriptOutcome> {
+                if (!constantsDefined) {
+                    constantsDefined = true
+                    evaluate(StfuScriptDefinition.constantDefinitions(context.constants.keys))
+                }
+                evaluate(code)
             }
-            return evaluate(code)
+            return try {
+                running.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
+            } catch (_: TimeoutException) {
+                running.cancel(true)
+                ScriptOutcome.TimedOut
+            }
         }
 
         private fun evaluate(code: String): ScriptOutcome = ScriptEnvironment.withConstants(context.constants) {
@@ -62,6 +76,7 @@ class KotlinScriptPort : ScriptPort {
         }
 
         override fun close() {
+            worker.shutdownNow()
             Disposer.dispose(disposable)
         }
     }
