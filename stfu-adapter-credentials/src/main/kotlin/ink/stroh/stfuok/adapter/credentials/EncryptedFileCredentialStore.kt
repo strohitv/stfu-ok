@@ -60,8 +60,13 @@ class EncryptedFileCredentialStore(
 
     private fun read(): MutableMap<CredentialKey, String> {
         if (!Files.exists(file)) return mutableMapOf()
+        val sealed = try {
+            Files.readAllBytes(file)
+        } catch (failure: IOException) {
+            throw CredentialStoreException("The credential file $file cannot be read", failure)
+        }
         return try {
-            decode(FileCipher.open(Files.readAllBytes(file), machine))
+            decode(FileCipher.open(sealed, machine))
         } catch (_: GeneralSecurityException) {
             setAside()
             mutableMapOf()

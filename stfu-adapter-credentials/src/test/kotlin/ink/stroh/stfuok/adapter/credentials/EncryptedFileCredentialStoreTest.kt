@@ -16,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
 
@@ -130,5 +131,15 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
 
         assertEquals("The credential file $blocked cannot be written", failure.message)
         assertNull(store.load(oauthOfA))
+    }
+
+    @Test
+    fun aFileThatCannotBeReadFailsWithItsPathAndIsKept() {
+        Files.createDirectory(file)
+
+        val failure = assertFailsWith<CredentialStoreException> { createStore().load(oauthOfA) }
+
+        assertEquals("The credential file $file cannot be read", failure.message)
+        assertTrue(Files.isDirectory(file))
     }
 }
