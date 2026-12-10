@@ -10,6 +10,7 @@ import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ChoosingCredentialStoreTest {
@@ -79,5 +80,35 @@ class ChoosingCredentialStoreTest {
         store.deleteAll(AccountId("a"))
 
         listOf(os, file).forEach { listOf(oauthOfA, mailOfA, oauthOfB).forEach { key -> assertNull(it.load(key)) } }
+    }
+
+    /** DEC Q91: a refused unlock prompt is an error of that call, never a silent fallback to the file. */
+    @Test
+    fun aFailingOsCallFailsAndNeverFallsBackToTheFile() {
+        file.save(oauthOfA, "token-in-file")
+        val refusing = object : CredentialStore by os {
+            override fun load(key: CredentialKey): String? = throw CredentialStoreException("the unlock prompt was dismissed")
+            override fun save(key: CredentialKey, secret: String) = throw CredentialStoreException("the unlock prompt was dismissed")
+        }
+        val store = ChoosingCredentialStore({ refusing }, file, log)
+
+        assertEquals("the unlock prompt was dismissed", assertFailsWith<CredentialStoreException> { store.load(oauthOfA) }.message)
+        assertFailsWith<CredentialStoreException> { store.save(CredentialKey(null, "password"), "secret") }
+
+        assertEquals("token-in-file", file.load(oauthOfA))
+        assertNull(file.load(CredentialKey(null, "password")))
+    }
+
+    @Test
+    fun inAFallbackRunOnlyTheFileIsUsedAndTheOsStoreIsOpenedOnce() {
+        var openings = 0
+        file.save(oauthOfA, "token-in-file")
+        val store = ChoosingCredentialStore({ openings++; throw CredentialStoreException("no keyring") }, file, log)
+
+        assertEquals("token-in-file", store.load(oauthOfA))
+        store.delete(oauthOfA)
+
+        assertNull(file.load(oauthOfA))
+        assertEquals(1, openings)
     }
 }
