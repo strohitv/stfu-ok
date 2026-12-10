@@ -2,6 +2,8 @@ package ink.stroh.stfuok.adapter.credentials
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import ink.stroh.stfuok.core.port.outbound.CredentialStoreKind
 import ink.stroh.stfuok.core.port.outbound.CredentialStoreStatus
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
@@ -16,6 +18,7 @@ class ChoosingCredentialStoreTest {
     private val file = InMemoryCredentialStore()
     private val log = RecordingLogger()
     private val oauthOfA = CredentialKey(AccountId("a"), "google-oauth")
+    private val unavailable: () -> CredentialStore = { throw CredentialStoreException("org.freedesktop.secrets is not on the session bus") }
 
     @Test
     fun theOsStoreIsUsedWhenItOpens() {
@@ -27,5 +30,21 @@ class ChoosingCredentialStoreTest {
         assertEquals("token-of-a", os.load(oauthOfA))
         assertNull(file.load(oauthOfA))
         assertEquals(emptyList(), log.entries)
+    }
+
+    @Test
+    fun theFileIsUsedWhenTheOsStoreDoesNotOpenAndTheReasonIsLoggedAndShown() {
+        val store = ChoosingCredentialStore(unavailable, file, log)
+
+        store.save(oauthOfA, "token-of-a")
+
+        val reason = "org.freedesktop.secrets is not on the session bus"
+        assertEquals(CredentialStoreStatus(CredentialStoreKind.FILE_FALLBACK, reason), store.status())
+        assertEquals("token-of-a", file.load(oauthOfA))
+        assertEquals(
+            listOf("WARNING The secure storage of the operating system is unavailable ($reason); " +
+                "secrets are kept in the encrypted credential file for this run."),
+            log.entries,
+        )
     }
 }
