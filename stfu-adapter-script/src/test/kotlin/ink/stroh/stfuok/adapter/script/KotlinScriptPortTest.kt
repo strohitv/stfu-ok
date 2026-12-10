@@ -116,6 +116,17 @@ class KotlinScriptPortTest {
         assertEquals(ScriptOutcome.TimedOut, session.run("while (true) {}"))
     }
 
+    /** DEC Q84: a runaway script may still change the session's variables, so the session is not used again. */
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    fun afterATimeoutTheSessionRunsNothingMore() {
+        val session = KotlinScriptPort(timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+        session.run("val warm = 1")
+        session.run("while (true) {}")
+
+        assertEquals(ScriptOutcome.RuntimeError("an earlier script of this video timed out"), session.run("warm"))
+    }
+
     private companion object {
         val SHORT_TIMEOUT: Duration = Duration.ofSeconds(2)
     }

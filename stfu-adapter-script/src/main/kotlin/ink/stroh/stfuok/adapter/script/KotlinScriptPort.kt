@@ -42,7 +42,10 @@ class KotlinScriptPort(private val timeout: Duration = Duration.ofSeconds(10)) :
         private var snippets = 0
         private var constantsDefined = false
 
+        private var timedOut = false
+
         override fun run(code: String): ScriptOutcome {
+            if (timedOut) return ScriptOutcome.RuntimeError("an earlier script of this video timed out")
             val running = worker.submit<ScriptOutcome> {
                 if (!constantsDefined) {
                     constantsDefined = true
@@ -54,6 +57,7 @@ class KotlinScriptPort(private val timeout: Duration = Duration.ofSeconds(10)) :
                 running.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
             } catch (_: TimeoutException) {
                 running.cancel(true)
+                timedOut = true
                 ScriptOutcome.TimedOut
             }
         }
