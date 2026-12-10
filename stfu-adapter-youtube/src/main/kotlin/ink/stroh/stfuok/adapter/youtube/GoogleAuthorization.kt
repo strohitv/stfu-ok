@@ -8,6 +8,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.GenericUrl
+import com.google.api.client.http.HttpResponseException
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.UrlEncodedContent
 import com.google.api.client.json.gson.GsonFactory
@@ -106,9 +107,15 @@ class GoogleAuthorization(
         credentials.delete(MAIL_ADDRESS)
     }
 
+    /** Revokes [token] at Google; a failure is logged (without the token) and never stops the sign-out. */
     private fun revoke(token: StoredCredential) {
         val content = UrlEncodedContent(mapOf("token" to (token.refreshToken ?: token.accessToken)))
-        transport.createRequestFactory().buildPostRequest(GenericUrl(REVOKE_URL), content).execute()
+        try {
+            transport.createRequestFactory().buildPostRequest(GenericUrl(REVOKE_URL), content).execute().disconnect()
+        } catch (e: IOException) {
+            val reason = if (e is HttpResponseException) "HttpResponseException ${e.statusCode}" else e.javaClass.simpleName
+            log.log(System.Logger.Level.WARNING, "Revoking a token at Google failed, it is deleted here anyway: {0}", reason)
+        }
     }
 
     /** A credential that can refresh itself at Google's token endpoint. */

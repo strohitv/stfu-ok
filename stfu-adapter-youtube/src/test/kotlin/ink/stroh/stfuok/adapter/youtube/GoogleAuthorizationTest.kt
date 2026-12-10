@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.outbound.SignInListener
 import ink.stroh.stfuok.core.port.outbound.SignInOutcome
@@ -19,8 +20,10 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -113,5 +116,35 @@ class GoogleAuthorizationTest {
 
         assertEquals(SignInStart.NotConfigured("no client"), port.start(SignInKind.CHANNEL, listener))
         assertTrue(google.requests.isEmpty())
+    }
+
+    private fun signedIn(kind: SignInKind) {
+        google.consentInBrowser(started(kind))
+        when (val outcome = nextOutcome()) {
+            is SignInOutcome.ChannelAuthorized -> port.keep(outcome.grant)
+            is SignInOutcome.MailAuthorized -> port.keep(outcome.grant)
+            else -> fail("not authorized: $outcome")
+        }
+    }
+
+    @Test
+    fun aFailedRevocationIsLoggedAndTheTokenIsDeletedAnyway() {
+        signedIn(SignInKind.CHANNEL)
+        signedIn(SignInKind.MAIL)
+        google.revokeStatus = 503
+
+        port.signOut(AccountId("UC-1"))
+        google.offline = true
+        port.signOutMail()
+
+        assertFalse(port.isAuthorized(AccountId("UC-1")))
+        assertNull(port.mailLogin())
+        assertEquals(
+            listOf(
+                "WARNING Revoking a token at Google failed, it is deleted here anyway: HttpResponseException 503",
+                "WARNING Revoking a token at Google failed, it is deleted here anyway: SocketTimeoutException",
+            ),
+            log.entries,
+        )
     }
 }
