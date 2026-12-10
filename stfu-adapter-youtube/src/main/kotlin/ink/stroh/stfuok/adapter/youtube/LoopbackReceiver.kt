@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.youtube
 import com.google.api.client.extensions.java6.auth.oauth2.VerificationCodeReceiver
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URI
@@ -53,7 +54,10 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
     /** Waits until the sign-in came back. */
     fun await(): Redirect = result.get()
 
-    override fun waitForCode(): String = TODO()
+    override fun waitForCode(): String = when (val redirect = await()) {
+        is Redirect.Code -> redirect.code
+        else -> throw IOException("The sign-in did not return a code: $redirect")
+    }
 
     override fun stop() {
         result.complete(Redirect.Cancelled)

@@ -81,4 +81,14 @@ class LoopbackReceiverTest {
         assertEquals(Redirect.Cancelled, receiver.await())
         assertFailsWith<IOException> { redirect("state=state-1&code=late") }
     }
+
+    @Test
+    fun theLibrarysWaitGivesTheCodeOrFailsWithTheReason() {
+        val denied = LoopbackReceiver("state-2")
+        receiver.accept("http://127.0.0.1:1/?state=state-1&code=code-7")
+        denied.accept("http://127.0.0.1:1/?state=state-2&error=access_denied")
+
+        assertEquals("code-7", receiver.waitForCode())
+        assertEquals("The sign-in did not return a code: Denied", assertFailsWith<IOException> { denied.waitForCode() }.message)
+    }
 }
