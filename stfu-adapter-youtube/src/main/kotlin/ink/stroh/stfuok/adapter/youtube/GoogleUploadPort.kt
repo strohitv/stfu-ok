@@ -22,6 +22,9 @@ import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.UploadProgress
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -44,21 +47,45 @@ class GoogleUploadPort(
     private val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
+        val step = Step(listener)
         runInBackground {
-            val outcome = upload(request, listener)
-            if (outcome !is StepOutcome.Succeeded) log.log(System.Logger.Level.WARNING, "The YouTube step {0} did not succeed: {1}", request.step, outcome)
-            listener.finished(outcome)
+            val outcome = upload(request, step)
+            if (!step.cancelled) {
+                if (outcome !is StepOutcome.Succeeded) log.log(System.Logger.Level.WARNING, "The YouTube step {0} did not succeed: {1}", request.step, outcome)
+                listener.finished(outcome)
+            }
         }
-        return object : RunningStep {
-            override fun cancel() = Unit
+        return step
+    }
 
-            override fun changeBandwidthLimit(bytesPerSecond: Long?) = Unit
+    /** A running step: after [cancel] its file reads fail and its listener hears nothing more. */
+    private class Step(private val listener: StepListener) : RunningStep {
+        @Volatile
+        var cancelled = false
+            private set
+
+        override fun cancel() {
+            cancelled = true
+        }
+
+        override fun changeBandwidthLimit(bytesPerSecond: Long?) = Unit
+
+        fun progress(progress: UploadProgress) {
+            if (!cancelled) listener.progress(progress)
+        }
+
+        fun read(file: Path): InputStream = object : FilterInputStream(Files.newInputStream(file)) {
+            override fun read(): Int = checked { super.read() }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int = checked { super.read(b, off, len) }
+
+            private fun checked(read: () -> Int): Int = if (cancelled) throw IOException("the upload was cancelled") else read()
         }
     }
 
-    private fun upload(request: StepRequest, listener: StepListener): StepOutcome {
+    private fun upload(request: StepRequest, step: Step): StepOutcome {
         val call = try {
-            insert(request, listener)
+            insert(request, step)
         } catch (e: GoogleJsonResponseException) {
             return outcomeOf(e)
         }
@@ -82,9 +109,10 @@ class GoogleUploadPort(
 
     /**
      * Server errors and network failures are retried in the same request after waits that double from 1 s to at
-     * most 32 s, for at most 2 minutes. A 401 is still the credential's, which refreshes the token.
+     * most 32 s, for at most 2 minutes. A 401 is still the credential's, which refreshes the token. A cancelled
+     * [step] is not retried.
      */
-    private fun retryWithin(request: HttpRequest) {
+    private fun retryWithin(request: HttpRequest, step: Step) {
         val backOff = ExponentialBackOff.Builder()
             .setInitialIntervalMillis(1_000)
             .setMultiplier(2.0)
@@ -98,17 +126,18 @@ class GoogleUploadPort(
         request.setUnsuccessfulResponseHandler { sent, response, retry ->
             credential?.handleResponse(sent, response, retry) == true || serverErrors.handleResponse(sent, response, retry)
         }
-        request.setIOExceptionHandler(HttpBackOffIOExceptionHandler(backOff).setSleeper(sleeper))
+        val networkFailures = HttpBackOffIOExceptionHandler(backOff).setSleeper(sleeper)
+        request.setIOExceptionHandler { sent, retry -> !step.cancelled && networkFailures.handleIOException(sent, retry) }
     }
 
     /** Status, reason and YouTube's message; never the request, which holds the upload address. */
     private fun textOf(e: GoogleJsonResponseException) = "${e.statusCode} ${e.details?.errors?.firstOrNull()?.reason}: ${e.details?.message}"
 
-    private fun insert(request: StepRequest, listener: StepListener): GoogleCall<String> {
+    private fun insert(request: StepRequest, step: Step): GoogleCall<String> {
         val file = Path.of(request.videoFile)
         val details = request.details
-        return google.withYouTube(request.accountId, ::retryWithin) { youTube ->
-            Files.newInputStream(file).use { stream ->
+        return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
+            step.read(file).use { stream ->
                 val content = InputStreamContent(mediaTypeOf(file), stream).setLength(Files.size(file))
                 val insert = youTube.videos().insert(PARTS, videoOf(details), content)
                     .setNotifySubscribers(details.notifySubscribers)
@@ -116,7 +145,7 @@ class GoogleUploadPort(
                     .setStabilize(details.stabilize)
                 insert.requestHeaders.set("Slug", slugOf(file))
                 insert.mediaHttpUploader.setChunkSize(chunkSize).setProgressListener { uploader ->
-                    if (uploader.uploadState in CONFIRMED) listener.progress(UploadProgress(uploader.numBytesUploaded))
+                    if (uploader.uploadState in CONFIRMED) step.progress(UploadProgress(uploader.numBytesUploaded))
                 }
                 insert.execute().id
             }

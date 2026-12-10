@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.RunningStep
 import ink.stroh.stfuok.core.port.outbound.SignedInChannel
 import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
@@ -23,6 +24,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.time.Instant
 import java.util.Collections
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -286,5 +288,24 @@ class GoogleUploadPortTest {
         val texts = dropped + rejected + log.entries
         assertEquals(listOf("Failed", "Rejected"), listOf(dropped, rejected).map { it.last().substringAfter("finished ").substringBefore('(') })
         assertEquals(emptyList(), texts.filter { "access-1" in it || "upload_id" in it || "session-" in it })
+    }
+
+
+    /** C7: a cancelled step stops at the next read of the file; no progress and no outcome follow, nothing is retried. */
+    @Test
+    fun aCancelledUploadStopsAndNothingFollows() {
+        val threads = mutableListOf<Thread>()
+        val chunked = GoogleUploadPort(
+            authorization, chunkSize = 256 * 1024, retryClock = clock, sleeper = sleeper, jitter = 0.0,
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+        val running = CompletableFuture<RunningStep>()
+        google.onChunk = { received -> if (received == 262144L) running.get(10, TimeUnit.SECONDS).cancel() }
+
+        running.complete(chunked.start(request(video("a.mp4", 600 * 1024)), listener))
+        threads.single().join(10_000)
+
+        assertEquals(listOf(false, emptyList<String>(), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
+        assertEquals(262144, google.uploads.single().received.size())
     }
 }
