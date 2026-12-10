@@ -31,4 +31,13 @@ class BuiltInsTest {
             ),
         )
     }
+
+    /** DEC Q86 (b): one separator per number, digits 0-9 only (the old app took any Unicode digit), n < 1 finds nothing. */
+    @Test
+    fun aNumberHasOneSeparatorAtMostAndOnlyAsciiDigits() {
+        assertEquals(
+            listOf("1,2", "3", "", "", ""),
+            listOf(FindNumber("1,2,3"), FindNumber("1,2,3", 2), FindNumber("Folge \u0663"), FindNumber("Folge 12", 0), FindNumber("Folge 12", -1)),
+        )
+    }
 }
