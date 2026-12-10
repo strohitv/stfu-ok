@@ -148,6 +148,12 @@ object ArchitectureRules {
             .and().resideOutsideOfPackage("$root.adapter.persistence..")
             .should().dependOnClassesThat(persistence.`as`("database technology"))
 
+    /** The Kotlin compiler and scripting libraries appear only in the script adapter (spec/04 Scripting, DEC Q83). */
+    fun scriptingOnlyInTheScriptAdapter(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root..")
+            .and().resideOutsideOfPackage("$root.adapter.script..")
+            .should().dependOnClassesThat().resideInAnyPackage("kotlin.script..", "org.jetbrains.kotlin..")
+
     /** Package of the types of Google's YouTube client library. */
     const val YOUTUBE_LIBRARY = "com.google.api.services.youtube.."
 

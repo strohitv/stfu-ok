@@ -34,3 +34,9 @@ class DomainInternalsController(val entity: InternalEntity)
 
 /** Fixture: a controller that uses persistence classes. */
 class JdbcController(val connection: Connection)
+
+/** Fixture: a controller that compiles scripts itself. */
+class ScriptingController(val configuration: kotlin.script.experimental.api.ScriptCompilationConfiguration)
+
+/** Fixture: a controller that uses the Kotlin compiler directly. */
+class CompilerController(val collector: org.jetbrains.kotlin.cli.common.messages.MessageCollector)
