@@ -13,7 +13,9 @@ class InMemoryCredentialStore : CredentialStore {
 
     override fun load(key: CredentialKey): String? = secrets[key]
 
-    override fun delete(key: CredentialKey) = TODO()
+    override fun delete(key: CredentialKey) {
+        secrets.remove(key)
+    }
 
     override fun deleteAll(account: AccountId) = TODO()
 }

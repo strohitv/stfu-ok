@@ -27,4 +27,18 @@ abstract class CredentialStoreContract {
         assertEquals("token-of-a", store.load(oauthOfA))
         assertNull(store.load(CredentialKey(accountA, "unknown")))
     }
+
+    @Test
+    fun deletingRemovesOnlyThatSecretAndDeletingAMissingOneDoesNothing() {
+        val store = createStore()
+        val mailOfA = CredentialKey(accountA, "mail")
+        store.save(oauthOfA, "token-of-a")
+        store.save(mailOfA, "mail-of-a")
+
+        store.delete(oauthOfA)
+        store.delete(oauthOfA)
+
+        assertNull(store.load(oauthOfA))
+        assertEquals("mail-of-a", store.load(mailOfA))
+    }
 }
