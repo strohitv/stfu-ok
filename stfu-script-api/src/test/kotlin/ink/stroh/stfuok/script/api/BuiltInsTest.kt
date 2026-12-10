@@ -1,10 +1,16 @@
 package ink.stroh.stfuok.script.api
 
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The built-in functions of every script (ADD 1, analysis/06 1.7, DEC Q85, Q86). */
 class BuiltInsTest {
+
+    @TempDir
+    lateinit var directory: Path
 
     /** Characterization: analysis/06 1.7. */
     @Test
@@ -39,5 +45,14 @@ class BuiltInsTest {
             listOf("1,2", "3", "", "", ""),
             listOf(FindNumber("1,2,3"), FindNumber("1,2,3", 2), FindNumber("Folge \u0663"), FindNumber("Folge 12", 0), FindNumber("Folge 12", -1)),
         )
+    }
+
+    /** DEC Q85: UTF-8, a byte order mark is dropped (the old StreamReader detected it). */
+    @Test
+    fun readFileGivesTheTextWithoutAByteOrderMark() {
+        val file = directory.resolve("Folge 1.txt")
+        Files.write(file, byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "Grüße".toByteArray())
+
+        assertEquals("Grüße", ReadFile(file.toString()))
     }
 }
