@@ -22,4 +22,16 @@ class MachineIdentityTest {
 
         assertEquals(MachineIdentity("0f1e2d3c4b5a69788796a5b4c3d2e1f0", "marco"), identity)
     }
+
+    @Test
+    fun onWindowsTheMachineIdIsTheMachineGuidFromTheRegistry() {
+        val commands = mutableListOf<List<String>>()
+        val output = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Cryptography\r\n" +
+            "    MachineGuid    REG_SZ    5f1d2c3b-aaaa-bbbb-cccc-0123456789ab\r\n\r\n"
+
+        val identity = MachineIdentity.current("Windows 11", "Marco", emptyList()) { commands += it; output }
+
+        assertEquals(MachineIdentity("5f1d2c3b-aaaa-bbbb-cccc-0123456789ab", "Marco"), identity)
+        assertEquals(listOf(listOf("reg", "query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid")), commands)
+    }
 }

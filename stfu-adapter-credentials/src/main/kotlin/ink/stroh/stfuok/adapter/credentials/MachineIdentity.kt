@@ -8,8 +8,14 @@ data class MachineIdentity(val machineId: String, val userName: String) {
     companion object {
         /** [linuxIdFiles] are tried in order (systemd, then D-Bus); [run] runs a command and gives its output. */
         fun current(osName: String, userName: String, linuxIdFiles: List<Path>, run: (List<String>) -> String): MachineIdentity {
-            val id = linuxIdFiles.firstOrNull(Files::isRegularFile)?.let { Files.readString(it).trim() }
+            val id = when {
+                osName.startsWith("Windows") -> REGISTRY_GUID.find(run(REGISTRY_QUERY))?.groupValues?.get(1)
+                else -> linuxIdFiles.firstOrNull(Files::isRegularFile)?.let { Files.readString(it).trim() }
+            }
             return MachineIdentity(id!!, userName)
         }
+
+        private val REGISTRY_QUERY = listOf("reg", "query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid")
+        private val REGISTRY_GUID = Regex("""MachineGuid\s+REG_SZ\s+(\S+)""")
     }
 }
