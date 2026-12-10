@@ -131,4 +131,15 @@ class AccountServiceTest {
         )
         assertEquals(listOf("WARNING Sign-in failed: token exchange: 400"), log.entries)
     }
+
+    @Test
+    fun aMailSignInKeepsTheGlobalMailLogin() {
+        authorization.mailAddress = "sender@example.com"
+        service.startSignIn(caller, SignInKind.MAIL)
+
+        authorization.consent()
+
+        assertEquals("sender@example.com", authorization.mailLogin())
+        assertEquals(listOf("MAIL_SIGNED_IN mail null {}"), events())
+    }
 }

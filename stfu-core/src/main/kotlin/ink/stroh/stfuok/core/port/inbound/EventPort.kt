@@ -35,6 +35,9 @@ enum class EventType(val progress: Boolean) {
 
     /** A sign-in ended without authorization; entity "signIn", data "code" (an ErrorCode name). */
     SIGN_IN_FAILED(false),
+
+    /** The global mail login was signed in (DEC Q97); entity "mail". */
+    MAIL_SIGNED_IN(false),
 }
 
 /**

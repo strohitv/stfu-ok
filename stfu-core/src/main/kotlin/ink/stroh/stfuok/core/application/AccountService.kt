@@ -42,7 +42,10 @@ class AccountService(
     private fun finished(caller: CallerContext, outcome: SignInOutcome) {
         when (outcome) {
             is SignInOutcome.ChannelAuthorized -> channelAuthorized(caller, outcome)
-            is SignInOutcome.MailAuthorized -> TODO()
+            is SignInOutcome.MailAuthorized -> {
+                authorization.keep(outcome.grant)
+                events.publish(EventType.MAIL_SIGNED_IN, MAIL_ENTITY, null)
+            }
             SignInOutcome.Denied -> signInFailed(ErrorCode.SIGN_IN_DENIED)
             SignInOutcome.Cancelled -> signInFailed(ErrorCode.SIGN_IN_CANCELLED)
             SignInOutcome.NoChannel -> signInFailed(ErrorCode.NO_CHANNEL)
@@ -83,4 +86,8 @@ class AccountService(
     override fun signOutMail(caller: CallerContext): UseCaseResult<Unit> = TODO()
 
     override fun accounts(caller: CallerContext): UseCaseResult<AccountOverview> = TODO()
+
+    private companion object {
+        const val MAIL_ENTITY = "mail"
+    }
 }
