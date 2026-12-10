@@ -16,6 +16,7 @@ import kotlin.coroutines.startCoroutine
 import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptCompilationConfiguration
+import kotlin.script.experimental.api.ScriptDiagnostic
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
 import kotlin.script.experimental.host.toScriptSource
 import kotlin.script.experimental.jvm.K2ReplEvaluator
@@ -48,7 +49,10 @@ class KotlinScriptPort : ScriptPort {
         }
 
         private fun evaluate(code: String): ScriptOutcome = ScriptEnvironment.withConstants(context.constants) {
-            val compiled = blocking { compiler.compile(code.toScriptSource("snippet${++snippets}.kts")) }.valueOrNull()!!
+            val compiled = when (val result = blocking { compiler.compile(code.toScriptSource("snippet${++snippets}.kts")) }) {
+                is ResultWithDiagnostics.Success -> result.value
+                is ResultWithDiagnostics.Failure -> return@withConstants ScriptOutcome.CompileError(reason(result.reports))
+            }
             val evaluated = blocking { evaluator.eval(compiled, ScriptEvaluationConfiguration()) }.valueOrNull()!!
             val result = evaluated.get().result
             ScriptOutcome.Value((result as? ResultValue.Value)?.value?.toString() ?: "")
@@ -63,6 +67,11 @@ class KotlinScriptPort : ScriptPort {
 /** One value per constant, read from [ScriptEnvironment]: the code is the same for every video (DEC Q83). */
 private fun constantDefinitions(names: Set<String>): String =
     names.sorted().joinToString("\n") { "val $it: String = ${ScriptEnvironment::class.qualifiedName}.constant(\"$it\")" }
+
+/** The compiler's errors, each with its line, for the log (DEC Q39c). */
+private fun reason(reports: List<ScriptDiagnostic>): String =
+    reports.filter { it.severity >= ScriptDiagnostic.Severity.ERROR }
+        .joinToString("; ") { report -> report.message + (report.location?.let { " (line ${it.start.line})" } ?: "") }
 
 private fun locationOf(type: Class<*>): File = File(type.protectionDomain.codeSource.location.toURI())
 

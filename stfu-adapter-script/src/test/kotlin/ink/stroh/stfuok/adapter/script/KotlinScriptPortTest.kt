@@ -49,4 +49,18 @@ class KotlinScriptPortTest {
 
         assertEquals(listOf(ScriptOutcome.Value(""), ScriptOutcome.Value("S2 E5")), outcomes)
     }
+
+    /** ADD 1, DEC QL14: the reason names the compiler's message and line; later code still sees the earlier state. */
+    @Test
+    fun aCompileErrorNamesItsReasonAndTheSessionGoesOn() {
+        val session = session()
+        session.run("val kept = 7")
+
+        val error = session.run("val x = 1\nunknownName")
+
+        assertEquals(
+            listOf(ScriptOutcome.CompileError("Unresolved reference 'unknownName'. (line 2)"), ScriptOutcome.Value("7")),
+            listOf(error, session.run("kept")),
+        )
+    }
 }
