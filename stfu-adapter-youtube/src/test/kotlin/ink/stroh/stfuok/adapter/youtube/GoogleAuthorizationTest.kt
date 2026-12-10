@@ -249,4 +249,15 @@ class GoogleAuthorizationTest {
     fun theDefaultTimeoutsAreTwentySecondsToConnectAndSixtyToRead() {
         assertEquals(GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)), GoogleTimeouts())
     }
+
+    /** The receiver's server thread must not keep the app alive after it closed. */
+    @Test
+    fun closingCancelsAPendingSignInAndClosesTheReceiver() {
+        val address = started(SignInKind.CHANNEL)
+
+        port.close()
+
+        assertEquals(SignInOutcome.Cancelled, nextOutcome())
+        receiverIsClosed(address)
+    }
 }

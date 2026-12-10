@@ -47,7 +47,7 @@ class GoogleAuthorization(
     private val random: SecureRandom = SecureRandom(),
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("google-sign-in").start(it) },
     private val log: System.Logger = System.getLogger(GoogleAuthorization::class.java.name),
-) : AuthorizationPort {
+) : AuthorizationPort, AutoCloseable {
     private val channelTokens = CredentialDataStore.forChannels(credentials)
     private val mailTokens = CredentialDataStore.forMail(credentials)
     private val grants = ConcurrentHashMap<SignInGrant, Granted>()
@@ -79,6 +79,9 @@ class GoogleAuthorization(
     override fun cancel() {
         synchronized(lock) { pending.also { pending = null } }?.receiver?.stop()
     }
+
+    /** Cancels a pending sign-in, so that its receiver stops and the app can exit. */
+    override fun close() = cancel()
 
     override fun keep(grant: SignInGrant) {
         val granted = grants.remove(grant) ?: return
