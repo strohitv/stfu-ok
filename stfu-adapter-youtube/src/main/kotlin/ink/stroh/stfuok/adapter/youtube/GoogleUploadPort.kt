@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import com.google.api.client.googleapis.media.MediaHttpUploader
 import com.google.api.client.http.InputStreamContent
 import com.google.api.client.util.DateTime
 import com.google.api.services.youtube.model.Video
@@ -13,6 +14,7 @@ import ink.stroh.stfuok.core.port.outbound.StepListener
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -22,12 +24,14 @@ import java.nio.file.Path
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
+    /** The bytes sent per request; YouTube confirms each chunk, which is the progress the core gets. */
+    private val chunkSize: Int = MediaHttpUploader.DEFAULT_CHUNK_SIZE,
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("youtube-upload").start(it) },
     private val log: System.Logger = System.getLogger(GoogleUploadPort::class.java.name),
 ) : UploadPort {
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
-        runInBackground { listener.finished(upload(request)) }
+        runInBackground { listener.finished(upload(request, listener)) }
         return object : RunningStep {
             override fun cancel() = Unit
 
@@ -35,7 +39,7 @@ class GoogleUploadPort(
         }
     }
 
-    private fun upload(request: StepRequest): StepOutcome {
+    private fun upload(request: StepRequest, listener: StepListener): StepOutcome {
         val file = Path.of(request.videoFile)
         val details = request.details
         val call = google.withYouTube(request.accountId) { youTube ->
@@ -46,6 +50,9 @@ class GoogleUploadPort(
                     .setAutoLevels(details.autoLevels)
                     .setStabilize(details.stabilize)
                 insert.requestHeaders.set("Slug", slugOf(file))
+                insert.mediaHttpUploader.setChunkSize(chunkSize).setProgressListener { uploader ->
+                    if (uploader.uploadState in CONFIRMED) listener.progress(UploadProgress(uploader.numBytesUploaded))
+                }
                 insert.execute().id
             }
         }
@@ -59,6 +66,9 @@ class GoogleUploadPort(
     private companion object {
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
         val PARTS = listOf("snippet", "status", "contentDetails")
+
+        /** The states after YouTube confirmed a chunk. */
+        val CONFIRMED = setOf(MediaHttpUploader.UploadState.MEDIA_IN_PROGRESS, MediaHttpUploader.UploadState.MEDIA_COMPLETE)
 
         /** analysis/03 1.3: the old app's values for a video without category or language (Gaming, German). */
         const val DEFAULT_CATEGORY = "20"

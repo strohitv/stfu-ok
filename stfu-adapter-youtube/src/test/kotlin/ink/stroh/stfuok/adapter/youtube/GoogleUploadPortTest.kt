@@ -135,4 +135,20 @@ class GoogleUploadPortTest {
 
         assertEquals(expected.values.toList(), google.uploads.map { it.headers["x-upload-content-type"] })
     }
+
+
+    /** analysis/04 1.5, C7: the file goes in chunks; every chunk YouTube confirms is reported, then the video id. */
+    @Test
+    fun theFileGoesInChunksAndEveryConfirmedChunkIsReported() {
+        val chunked = GoogleUploadPort(authorization, chunkSize = 256 * 1024)
+
+        chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+
+        assertEquals(listOf("progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(
+            listOf("bytes 0-262143/614400", "bytes 262144-524287/614400", "bytes 524288-614399/614400"),
+            google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter("upload_id=session-1 ") },
+        )
+        assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+    }
 }
