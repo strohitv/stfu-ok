@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariDataSource
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
@@ -32,11 +33,14 @@ class PersistenceConfiguration {
         DatabaseLocation.defaultFile(System.getProperty("os.name"), System.getProperty("user.home"), System.getenv()),
     )
 
+    /** The credential store is asked for the PostgreSQL password only when neither variable nor file gives it (DEC Q92). */
     @Bean
-    fun dataSource(settings: DatabaseSettings): HikariDataSource = when (settings.vendor) {
+    fun dataSource(settings: DatabaseSettings, credentials: CredentialStore): HikariDataSource = when (settings.vendor) {
         DatabaseVendor.SQLITE -> SqliteDataSource.create(settings.sqliteFile).also { PersistenceCheck.verify(it.jdbcUrl) }
-        DatabaseVendor.POSTGRESQL ->
-            PostgresDataSource.open(settings.postgres, PostgresPassword.resolve(System.getenv(), settings.postgres.passwordFile))
+        DatabaseVendor.POSTGRESQL -> PostgresDataSource.open(
+            settings.postgres,
+            PostgresPassword.resolve(System.getenv(), settings.postgres.passwordFile, credentials),
+        )
     }
 
     /** DEC Q76: no automatic backup of the user's PostgreSQL server; the README points to pg_dump. */

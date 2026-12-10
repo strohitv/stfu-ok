@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.TestAccounts
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.autoconfigure.AutoConfigurations
@@ -27,6 +29,7 @@ class PostgresPersistenceConfigurationIT {
             .withConfiguration(AutoConfigurations.of(FlywayAutoConfiguration::class.java))
             .withUserConfiguration(PersistenceConfiguration::class.java)
             .withBean(Clock::class.java, { Clock.systemUTC() })
+            .withBean(CredentialStore::class.java, { InMemoryCredentialStore() })
             .withPropertyValues(
                 "spring.flyway.locations=classpath:db/migration/{vendor}",
                 "stfu.database.file=${directory.resolve("stfu.db")}",

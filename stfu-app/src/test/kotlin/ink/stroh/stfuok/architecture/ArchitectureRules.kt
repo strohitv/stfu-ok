@@ -154,6 +154,12 @@ object ArchitectureRules {
             .and().resideOutsideOfPackage("$root.adapter.script..")
             .should().dependOnClassesThat().resideInAnyPackage("kotlin.script..", "org.jetbrains.kotlin..")
 
+    /** The OS keyring libraries appear only in the credential adapter (spec/06 rule 4, DEC Q88). */
+    fun keyringLibrariesOnlyInTheCredentialAdapter(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root..")
+            .and().resideOutsideOfPackage("$root..adapter.credentials..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.github.javakeyring..", "pt.davidafsilva.apple..")
+
     /** Package of the types of Google's YouTube client library. */
     const val YOUTUBE_LIBRARY = "com.google.api.services.youtube.."
 
