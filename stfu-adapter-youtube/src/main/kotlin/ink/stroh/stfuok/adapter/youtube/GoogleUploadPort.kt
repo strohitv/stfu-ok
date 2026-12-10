@@ -60,6 +60,10 @@ class GoogleUploadPort(
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
         val PARTS = listOf("snippet", "status", "contentDetails")
 
+        /** analysis/03 1.3: the old app's values for a video without category or language (Gaming, German). */
+        const val DEFAULT_CATEGORY = "20"
+        const val DEFAULT_LANGUAGE = "de-de"
+
         val MEDIA_TYPES = mapOf("mp4" to "video/mp4")
 
         fun mediaTypeOf(file: Path): String =
@@ -74,9 +78,9 @@ class GoogleUploadPort(
                     .setTitle(details.title)
                     .setDescription(details.description)
                     .setTags(details.tags)
-                    .setCategoryId(details.category)
-                    .setDefaultLanguage(details.language)
-                    .setDefaultAudioLanguage(details.language),
+                    .setCategoryId(details.category ?: DEFAULT_CATEGORY)
+                    .setDefaultLanguage(details.language ?: DEFAULT_LANGUAGE)
+                    .setDefaultAudioLanguage(details.language ?: DEFAULT_LANGUAGE),
             )
             .setStatus(
                 VideoStatus()

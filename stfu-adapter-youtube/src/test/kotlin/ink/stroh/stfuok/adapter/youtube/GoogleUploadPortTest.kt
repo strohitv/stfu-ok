@@ -104,4 +104,16 @@ class GoogleUploadPortTest {
         )
         assertEquals(1000, upload.received.size())
     }
+
+
+    /** analysis/03 1.3: category 20 and "de-de" when the video has none; unset fields and publishAt are not sent. */
+    @Test
+    fun aVideoWithoutCategoryAndLanguageGetsTheOldDefaultsAndUnsetFieldsAreNotSent() {
+        port.start(request(video("a.mp4", 10), VideoDetails(title = "A")), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        val video = GsonFactory.getDefaultInstance().fromString(google.uploads.single().metadata, Video::class.java)
+        assertEquals(listOf("20", "de-de", "de-de"), with(video.snippet) { listOf(categoryId, defaultLanguage, defaultAudioLanguage) })
+        assertEquals(setOf("selfDeclaredMadeForKids"), video.status.keys)
+    }
 }
