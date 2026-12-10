@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.CredentialStoreKind
 import ink.stroh.stfuok.core.domain.CredentialStoreStatus
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CredentialStoreInfo
+import ink.stroh.stfuok.core.port.inbound.Message
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,5 +22,16 @@ class CredentialStoreServiceTest {
         val result = CredentialStoreService { status }.credentialStore(caller)
 
         assertEquals(UseCaseResult.Success(CredentialStoreInfo(status, null)), result)
+    }
+
+    @Test
+    fun theFileFallbackComesWithANoticeNamingTheReason() {
+        val status = CredentialStoreStatus(CredentialStoreKind.FILE_FALLBACK, "no keyring")
+
+        val result = CredentialStoreService { status }.credentialStore(caller)
+
+        val notice = Message(CredentialStoreService.FILE_FALLBACK_NOTICE, listOf("no keyring"))
+        assertEquals(UseCaseResult.Success(CredentialStoreInfo(status, notice)), result)
+        assertEquals("credentials.fileFallback", CredentialStoreService.FILE_FALLBACK_NOTICE)
     }
 }
