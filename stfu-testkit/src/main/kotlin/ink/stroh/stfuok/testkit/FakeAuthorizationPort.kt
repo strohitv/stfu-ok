@@ -18,8 +18,10 @@ class FakeAuthorizationPort(
     var mailAddress: String = "fake@example.com",
 ) : AuthorizationPort {
     private var pending: Pair<SignInKind, SignInListener>? = null
-    private val grants = mutableMapOf<SignInGrant, AccountId>()
+    private val channelGrants = mutableMapOf<SignInGrant, AccountId>()
+    private val mailGrants = mutableMapOf<SignInGrant, String>()
     private val tokens = mutableSetOf<AccountId>()
+    private var mail: String? = null
     private var nextGrant = 1
 
     override fun start(kind: SignInKind, listener: SignInListener): SignInStart {
@@ -30,11 +32,19 @@ class FakeAuthorizationPort(
 
     /** The user consents in the browser. */
     fun consent() {
-        val (_, listener) = pending ?: error("no pending sign-in")
+        val (kind, listener) = pending ?: error("no pending sign-in")
         pending = null
         val grant = SignInGrant("fake-grant-${nextGrant++}")
-        grants[grant] = AccountId(channel.id)
-        listener.finished(SignInOutcome.ChannelAuthorized(grant, channel))
+        when (kind) {
+            SignInKind.CHANNEL -> {
+                channelGrants[grant] = AccountId(channel.id)
+                listener.finished(SignInOutcome.ChannelAuthorized(grant, channel))
+            }
+            SignInKind.MAIL -> {
+                mailGrants[grant] = mailAddress
+                listener.finished(SignInOutcome.MailAuthorized(grant, mailAddress))
+            }
+        }
     }
 
     override fun finish(redirectUrl: String) {
@@ -48,22 +58,26 @@ class FakeAuthorizationPort(
     }
 
     override fun keep(grant: SignInGrant) {
-        tokens += grants.remove(grant) ?: error("unknown grant $grant")
+        channelGrants.remove(grant)?.let { tokens += it }
+        mailGrants.remove(grant)?.let { mail = it }
     }
 
     override fun discard(grant: SignInGrant) {
-        grants.remove(grant)
+        channelGrants.remove(grant)
+        mailGrants.remove(grant)
     }
 
     override fun isAuthorized(account: AccountId): Boolean = account in tokens
 
-    override fun mailLogin(): String? = TODO("not needed yet")
+    override fun mailLogin(): String? = mail
 
     override fun signOut(account: AccountId) {
         tokens -= account
     }
 
-    override fun signOutMail() = TODO("not needed yet")
+    override fun signOutMail() {
+        mail = null
+    }
 
     companion object {
         /** The address the browser shows after the user consented; finishing with it is a consent (DEC Q4). */

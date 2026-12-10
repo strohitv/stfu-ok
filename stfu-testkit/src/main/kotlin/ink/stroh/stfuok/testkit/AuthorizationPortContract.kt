@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -110,5 +111,23 @@ abstract class AuthorizationPortContract {
 
         assertFalse(port.isAuthorized(AccountId(channel.id)))
         port.signOut(AccountId(channel.id))
+    }
+
+    @Test
+    fun theKeptMailLoginShowsItsAddressUntilItIsSignedOut() {
+        val port = createPort()
+        val outcomes = Outcomes()
+        consentInBrowser(port.started(SignInKind.MAIL, outcomes))
+
+        val authorized = assertIs<SignInOutcome.MailAuthorized>(outcomes.next())
+        assertEquals(mailAddress, authorized.address)
+        assertNull(port.mailLogin())
+        port.keep(authorized.grant)
+        assertEquals(mailAddress, port.mailLogin())
+
+        port.signOutMail()
+
+        assertNull(port.mailLogin())
+        port.signOutMail()
     }
 }
