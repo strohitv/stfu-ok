@@ -253,7 +253,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] script definition, built-in functions, constants, compile cache, timeout, compile errors
   - [x] extra JARs loaded from the configured list, sandbox approach and its limits documented
 
-- [ ] **E2 Credential store**
+- [!] **E2 Credential store**
   Depends: C1 | Read: spec/06 (rule 4)
   - [ ] port contract, OS secure storage adapter, encrypted file fallback, clear message when unavailable
 

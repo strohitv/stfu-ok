@@ -658,3 +658,82 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   cache key; (b) as (a), relative to the working directory like the old
   app; (c) absolute paths only, relative entries logged and skipped.
   Recommendation: (a).
+
+## Open questions from E2
+- [ ] Q88 (E2, DEC Q11, Q13) Keyring library on Linux. Checked in a
+  throw-away spike on this KDE desktop (ksecretd offers
+  org.freedesktop.secrets): java-keyring 1.0.4 (last release 2023-08) uses
+  secret-service 1.8.1 on dbus-java 4.2.1 and stores, reads and deletes.
+  With dbus-java 5.2.2 (checked in B1 for the taskbar adapter, Q13) it
+  fails with "No available keyring backend found", the B1 failure.
+  secret-service 3.0.0-alpha (2026-06, dbus-java 5.2.0) stores and reads,
+  but its delete threw a SecurityException although the item was gone,
+  and its simple API is deprecated for removal. Options: (a) java-keyring
+  for Windows (Credential Manager) and macOS (Keychain); on Linux an own
+  small Secret Service client on dbus-java 5.2.2 (session bus, "plain"
+  session, so the secret crosses only the user's own bus; search, create
+  or replace, unlock prompt, delete); java-keyring's Linux dependencies
+  excluded, one dbus-java version in the app; (b) java-keyring everywhere
+  and dbus-java pinned to 4.x for the whole app, the taskbar adapter
+  included (last 4.x release 4.3.1); (c) java-keyring for Windows and
+  macOS, secret-service 3.0.0-alpha on Linux. Recommendation: (a).
+- [ ] Q89 (E2, spec/06 rules 3 and 4) Port shape. Options: (a) an outbound
+  port CredentialStore with plain types: save(key, secret), load(key)
+  gives the text or null, delete(key), deleteAll(account id); a key is an
+  account id, or none for global secrets (PostgreSQL password Q74,
+  playlist service password Q52), plus a name such as "google-oauth";
+  secrets are opaque text (E3 serializes the tokens); a fake in the
+  testkit; one contract test for the fake, the file fallback and the OS
+  adapter; OS entries under service "stfu-ok", account
+  "<account id or global>/<name>"; a new module stfu-adapter-credentials;
+  (b) as (a), but account-scoped keys only, global secrets later.
+  Recommendation: (a).
+- [ ] Q90 (E2, DEC Q11) Fallback file and machine-bound key. Options:
+  (a) one file "credentials.enc" in the stfu-ok app data folder (Q72),
+  AES-256-GCM, rewritten atomically (temp file, then move), POSIX
+  permissions 600 where supported; key by HKDF-SHA256 (JDK 25 KDF API, no
+  new dependency) from the OS machine id (Linux /etc/machine-id, Windows
+  MachineGuid from the registry, macOS IOPlatformUUID) plus the OS user
+  name, with a random salt stored in the file; a file that cannot be
+  decrypted (other machine, changed id, damaged) is renamed to
+  "credentials.enc.unreadable-<UTC time>", logged at WARNING, and the
+  store starts empty (the user signs in again); (b) as (a), but the key is
+  a random key file beside it (not machine-bound; protects only against
+  copying the one file); (c) as (a), but Windows uses DPAPI (bound to the
+  user by the OS) instead of the machine id. Note: as the README says,
+  scripts can read any file, so the fallback stops casual reading and
+  copying to another machine, not code running as the user.
+  Recommendation: (a).
+- [ ] Q91 (E2, spec/06 rule 4 "fall back cleanly and tell the user")
+  Choosing the store. Options: (a) at startup the OS store is probed once
+  (connect and search, no write); if it is unavailable, the file is used
+  for this run, logged at WARNING with the reason (never a secret), and a
+  status (OS store, or file fallback with the reason) is offered through
+  a query on an inbound port, so the UI (F) shows a German notice; the
+  message keys are added now. Reading looks in the active store, then in
+  the other one if it is reachable; an entry found only there is moved to
+  the active store (so a keyring that comes back takes the entries over);
+  delete removes from both. A locked keyring whose unlock prompt the user
+  refuses is an error of that call, never a silent fallback; (b) as (a),
+  without moving entries between the stores (switching means signing in
+  again); (c) no automatic fallback; the user turns the file on in the
+  settings. Recommendation: (a).
+- [ ] Q92 (E2, DEC Q74 "E2 adds the keyring") PostgreSQL password from the
+  credential store. Options: (a) a third source after the environment
+  variable and the password file: global entry "postgresql-password",
+  read through the credential store (OS store or fallback file) before
+  the data source is built; writing it comes with the first-run UI (F);
+  (b) as (a), but before the password file; (c) not in E2, with the F
+  settings view. Recommendation: (a).
+- [ ] Q93 (E2, CLAUDE.md contract tests, CI) Testing the real OS stores.
+  The OS adapter needs a real keyring: it works here (Linux, KDE); CI runs
+  unit tests on ubuntu, windows and macos, and ubuntu-latest has no Secret
+  Service. Options: (a) the OS adapter's contract test is an IT (mvn
+  verify) under a separate service name "stfu-ok-test" that removes its
+  entries; the Linux CI verify job starts an unlocked gnome-keyring-daemon
+  inside dbus-run-session; the Windows and macOS CI jobs also run verify
+  for this one module (Credential Manager and the login keychain exist
+  there); locally only Linux runs, and I report Windows and macOS as "CI
+  only, not seen"; (b) as (a), without the Windows and macOS CI part;
+  (c) no automatic test of the OS adapters, a manual check list instead.
+  Recommendation: (a).
