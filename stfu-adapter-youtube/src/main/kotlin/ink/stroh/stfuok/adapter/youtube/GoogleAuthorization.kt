@@ -107,6 +107,12 @@ class GoogleAuthorization(
         credentials.delete(MAIL_ADDRESS)
     }
 
+    /** Runs [call] with the YouTube client of [account]'s stored token (for the upload and playlist adapters). */
+    fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> {
+        channelTokens.get(account.value) ?: return GoogleCall.AuthorizationRequired("no token stored")
+        TODO()
+    }
+
     /** Revokes [token] at Google; a failure is logged (without the token) and never stops the sign-out. */
     private fun revoke(token: StoredCredential) {
         val content = UrlEncodedContent(mapOf("token" to (token.refreshToken ?: token.accessToken)))

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import com.google.api.services.youtube.YouTube
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.outbound.SignInListener
@@ -159,5 +160,13 @@ class GoogleAuthorizationTest {
 
         assertEquals("POST ${FakeGoogle.REVOKE_URL} token=refresh-code-1", google.requests.last())
         assertEquals(calls, google.requests.size)
+    }
+
+    private fun ownChannelId(youTube: YouTube): String = youTube.channels().list(listOf("snippet")).setMine(true).execute().items.first().id
+
+    @Test
+    fun aCallWithoutStoredTokenNeedsAuthorizationAndDoesNotReachGoogle() {
+        assertEquals(GoogleCall.AuthorizationRequired("no token stored"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
+        assertTrue(google.requests.isEmpty())
     }
 }
