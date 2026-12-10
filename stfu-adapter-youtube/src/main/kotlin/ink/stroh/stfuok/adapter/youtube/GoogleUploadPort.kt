@@ -36,8 +36,8 @@ class GoogleUploadPort(
     private val google: GoogleAuthorization,
     /** The bytes sent per request, rounded down to steps of 256 KiB, at least one; each confirmed chunk is progress. */
     chunkSize: Int = MediaHttpUploader.DEFAULT_CHUNK_SIZE,
-    /** Clock, sleeper and random spread of the waits between retries within one request. */
-    private val retryClock: NanoClock = NanoClock.SYSTEM,
+    /** Clock and sleeper of every wait (retries and the bandwidth limit); random spread of the retry waits. */
+    private val clock: NanoClock = NanoClock.SYSTEM,
     private val sleeper: Sleeper = Sleeper.DEFAULT,
     private val jitter: Double = ExponentialBackOff.DEFAULT_RANDOMIZATION_FACTOR,
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("youtube-upload").start(it) },
@@ -119,7 +119,7 @@ class GoogleUploadPort(
             .setMaxIntervalMillis(32_000)
             .setMaxElapsedTimeMillis(120_000)
             .setRandomizationFactor(jitter)
-            .setNanoClock(retryClock)
+            .setNanoClock(clock)
             .build()
         val credential = request.unsuccessfulResponseHandler
         val serverErrors = HttpBackOffUnsuccessfulResponseHandler(backOff).setSleeper(sleeper)
