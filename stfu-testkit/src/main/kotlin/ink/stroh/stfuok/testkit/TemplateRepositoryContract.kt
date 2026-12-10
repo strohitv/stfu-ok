@@ -65,7 +65,7 @@ abstract class TemplateRepositoryContract {
             TemplateId(0), TestAccounts.A.id, name = "Let's Play", title = "<<<title>>> #<<<number>>>",
             description = "Teil <<<number>>>", tags = "lp, spiel", thumbnailPath = "/thumbs/<<<number>>>.png", categoryId = 22,
             defaultLanguage = "en", privacy = Privacy.UNLISTED, license = License.CREATIVE_COMMONS, embeddable = false,
-            publicStatsViewable = true, notifySubscribers = false, autoLevels = true, stabilize = true, shouldPublishAt = true,
+            publicStatsViewable = true, notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true, shouldPublishAt = true,
             publishTimes = listOf(PublishTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 0), 0), PublishTime(DayOfWeek.MONDAY, LocalTime.of(17, 30), 1)),
             nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00"), addToPlaylist = true, playlistId = "PL1",
             sendToPlaylistService = true, playlistServiceAccountId = 7, playlistServicePlaylistId = "PL2",
