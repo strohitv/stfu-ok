@@ -11,6 +11,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
 import com.google.api.client.http.GenericUrl
+import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpResponseException
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.UrlEncodedContent
@@ -116,8 +117,11 @@ class GoogleAuthorization(
     }
 
     /** Runs [call] with the YouTube client of [account]'s stored token (for the upload and playlist adapters). */
-    fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> =
-        withToken(channelTokens, account.value) { call(youTubeOf(it)) }
+    fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> = withYouTube(account, null, call)
+
+    /** Like [withYouTube]; [extra] runs on every request after the token and the timeouts are set, for retries. */
+    fun <T> withYouTube(account: AccountId, extra: HttpRequestInitializer?, call: (YouTube) -> T): GoogleCall<T> =
+        withToken(channelTokens, account.value) { call(youTubeOf(it, extra)) }
 
     /** Runs [call] with the credential of the global mail login (DEC Q97, A5), for the mail adapter. */
     fun <T> withMail(call: (Credential) -> T): GoogleCall<T> = withToken(mailTokens, CredentialDataStore.MAIL_USER, call)
@@ -158,9 +162,10 @@ class GoogleAuthorization(
         }
     }
 
-    private fun youTubeOf(credential: Credential): YouTube = YouTube.Builder(transport, JSON) { request ->
+    private fun youTubeOf(credential: Credential, extra: HttpRequestInitializer?): YouTube = YouTube.Builder(transport, JSON) { request ->
         credential.initialize(request)
         timeouts.initialize(request)
+        extra?.initialize(request)
     }.setApplicationName(APPLICATION).build()
 
     /** A credential that can refresh itself at Google's token endpoint and tells [refreshListeners] about it. */
@@ -241,7 +246,7 @@ class GoogleAuthorization(
         }
 
         private fun ownChannel(credential: Credential): SignedInChannel? {
-            val youTube = youTubeOf(credential)
+            val youTube = youTubeOf(credential, null)
             val found = youTube.channels().list(listOf("snippet")).setMine(true).execute().items?.firstOrNull() ?: return null
             return SignedInChannel(found.id, found.snippet.title, found.snippet.country)
         }
