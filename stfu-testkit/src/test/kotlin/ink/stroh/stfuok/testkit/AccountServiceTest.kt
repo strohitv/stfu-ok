@@ -85,4 +85,15 @@ class AccountServiceTest {
         assertFalse(authorization.isAuthorized(AccountId("UC-new")))
         assertEquals("SIGN_IN_FAILED signIn null {code=ONLY_ONE_ACCOUNT}", events().last())
     }
+
+    @Test
+    fun signingInToAKnownChannelAgainReauthorizesItAndUpdatesItsTitle() {
+        signIn(SignedInChannel("UC-old", "Old channel", null))
+
+        signIn(SignedInChannel("UC-old", "Renamed channel", "DE"))
+
+        assertEquals(Account(AccountId("UC-old"), channelId = "UC-old", title = "Renamed channel", region = "DE"), accounts.find(AccountId("UC-old")))
+        assertTrue(authorization.isAuthorized(AccountId("UC-old")))
+        assertEquals("ACCOUNT_SIGNED_IN account:UC-old UC-old {}", events().last())
+    }
 }
