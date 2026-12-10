@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.services.youtube.YouTube
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SignInKind
@@ -203,5 +204,16 @@ class GoogleAuthorizationTest {
         google.offline = true
 
         assertEquals(GoogleCall.Temporary("SocketTimeoutException: Read timed out"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
+    }
+
+    /** Quota and invalid requests are mapped by the calling adapter (E4), never retried as network failures. */
+    @Test
+    fun anErrorAnswerOfTheApiIsLeftToTheCaller() {
+        signedIn(SignInKind.CHANNEL)
+        google.channelsFailure = 403 to """{"error":{"code":403,"errors":[{"reason":"quotaExceeded"}]}}"""
+
+        val failure = assertFailsWith<GoogleJsonResponseException> { port.withYouTube(AccountId("UC-1"), ::ownChannelId) }
+
+        assertEquals("quotaExceeded", failure.details.errors.first().reason)
     }
 }

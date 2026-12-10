@@ -25,6 +25,9 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** When set, the token endpoint answers with this status and body. */
     var tokenFailure: Pair<Int, String>? = null
 
+    /** When set, the YouTube channel list answers with this status and body. */
+    var channelsFailure: Pair<Int, String>? = null
+
     /** When set, the revocation endpoint answers with this status. */
     var revokeStatus = 200
 
@@ -44,7 +47,8 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         method == "POST" && url.toString() == TOKEN_URL -> tokenFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, tokens(form))
         method == "POST" && url.toString().startsWith(REVOKE_URL) -> json(revokeStatus, "{}")
-        method == "GET" && url.path == "/youtube/v3/channels" -> json(200, channels())
+        method == "GET" && url.path == "/youtube/v3/channels" -> channelsFailure?.let { (status, body) -> json(status, body) }
+            ?: json(200, channels())
         else -> json(404, """{"error":"unexpected $method $url"}""")
     }
 
