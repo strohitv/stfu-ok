@@ -20,3 +20,12 @@ fun ReadFile(path: String): String {
     val file = Path.of(path)
     return if (Files.isRegularFile(file)) Files.readString(file).removePrefix("\uFEFF") else ""
 }
+
+/** Kotlin spelling of [ReadFile] (DEC Q85). */
+fun readFile(path: String): String = ReadFile(path)
+
+/** Kotlin spelling of [FindNumber] (DEC Q85). */
+fun findNumber(input: String, numberToFind: Int = 1): String = FindNumber(input, numberToFind)
+
+/** Kotlin spelling of [RemoveLeadingZeros] (DEC Q85). */
+fun removeLeadingZeros(input: String): String = RemoveLeadingZeros(input)

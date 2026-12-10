@@ -61,4 +61,16 @@ class BuiltInsTest {
     fun readFileGivesNothingForAMissingFileOrADirectory() {
         assertEquals(listOf("", ""), listOf(ReadFile(directory.resolve("fehlt.txt").toString()), ReadFile(directory.toString())))
     }
+
+    /** DEC Q85 (c): every function also in Kotlin spelling, with the same result. */
+    @Test
+    fun theKotlinSpellingsGiveTheSameResults() {
+        val file = directory.resolve("a.txt")
+        Files.writeString(file, "Text")
+
+        assertEquals(
+            listOf(ReadFile(file.toString()), FindNumber("a 1 b 2", 2), FindNumber("Folge 7"), RemoveLeadingZeros("042")),
+            listOf(readFile(file.toString()), findNumber("a 1 b 2", 2), findNumber("Folge 7"), removeLeadingZeros("042")),
+        )
+    }
 }
