@@ -32,8 +32,9 @@ class BackupBeforeMigrationTest {
     private fun toTestVersion(dataSource: DataSource) =
         Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION, "classpath:db/migration/test-next").load()
 
+    /** The version of the last applied migration; the version column is text, so MAX would compare "2" > "1000". */
     private fun schemaVersion(jdbc: JdbcClient) =
-        jdbc.sql("SELECT MAX(version) FROM flyway_schema_history WHERE success = 1").query(String::class.java).single()
+        jdbc.sql("SELECT version FROM flyway_schema_history WHERE success = 1 ORDER BY installed_rank DESC LIMIT 1").query(String::class.java).list().first()
 
     @Test
     fun aNonEmptyDatabaseIsCopiedBeforeItIsMigrated() {
