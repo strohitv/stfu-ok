@@ -6,4 +6,6 @@ class FakeAuthorizationPortTest : AuthorizationPortContract() {
     override fun createPort() = port
 
     override fun consentInBrowser(authorizationUrl: String) = port.consent()
+
+    override fun consentWithoutRedirect(authorizationUrl: String) = FakeAuthorizationPort.CONSENTED
 }

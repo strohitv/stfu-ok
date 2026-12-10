@@ -37,7 +37,9 @@ class FakeAuthorizationPort(
         listener.finished(SignInOutcome.ChannelAuthorized(grant, channel))
     }
 
-    override fun finish(redirectUrl: String) = TODO("not needed yet")
+    override fun finish(redirectUrl: String) {
+        if (redirectUrl == CONSENTED && pending != null) consent()
+    }
 
     override fun cancel() {
         val (_, listener) = pending ?: return
@@ -60,4 +62,9 @@ class FakeAuthorizationPort(
     override fun signOut(account: AccountId) = TODO("not needed yet")
 
     override fun signOutMail() = TODO("not needed yet")
+
+    companion object {
+        /** The address the browser shows after the user consented; finishing with it is a consent (DEC Q4). */
+        const val CONSENTED = "http://127.0.0.1:1/?state=fake&code=fake-code"
+    }
 }

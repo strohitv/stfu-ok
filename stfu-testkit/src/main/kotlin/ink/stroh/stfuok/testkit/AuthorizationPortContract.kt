@@ -31,6 +31,9 @@ abstract class AuthorizationPortContract {
     /** The user consents in the browser opened at [authorizationUrl], and the browser follows the redirect. */
     protected abstract fun consentInBrowser(authorizationUrl: String)
 
+    /** The user consents, but the browser cannot reach the app: returns the address it shows (DEC Q4). */
+    protected abstract fun consentWithoutRedirect(authorizationUrl: String): String
+
     /** A listener that keeps the outcomes it hears; outcomes may come from another thread. */
     protected class Outcomes : SignInListener {
         private val heard = LinkedBlockingQueue<SignInOutcome>()
@@ -83,5 +86,16 @@ abstract class AuthorizationPortContract {
         assertEquals(SignInOutcome.Cancelled, first.next())
         assertEquals(SignInOutcome.Cancelled, second.next())
         port.cancel()
+    }
+
+    @Test
+    fun aPastedRedirectAddressFinishesTheSignIn() {
+        val port = createPort()
+        val outcomes = Outcomes()
+        val shown = consentWithoutRedirect(port.started(SignInKind.CHANNEL, outcomes))
+
+        port.finish(shown)
+
+        assertEquals(channel, assertIs<SignInOutcome.ChannelAuthorized>(outcomes.next()).channel)
     }
 }
