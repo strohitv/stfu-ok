@@ -120,4 +120,15 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
         assertNull(store.load(oauthOfA))
         assertFalse(Files.exists(file))
     }
+
+    @Test
+    fun aFileThatCannotBeWrittenFailsWithItsPath() {
+        val blocked = Files.writeString(folder.resolve("not-a-folder"), "").resolve("credentials.enc")
+        val store = EncryptedFileCredentialStore(blocked, { thisMachine }, clock, log)
+
+        val failure = assertFailsWith<CredentialStoreException> { store.save(oauthOfA, "token-of-a") }
+
+        assertEquals("The credential file $blocked cannot be written", failure.message)
+        assertNull(store.load(oauthOfA))
+    }
 }

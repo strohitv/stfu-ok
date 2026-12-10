@@ -3,10 +3,12 @@ package ink.stroh.stfuok.adapter.credentials
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -80,14 +82,19 @@ class EncryptedFileCredentialStore(
 
     /** Atomic: a temporary file in the same folder replaces the old file in one move; memory changes only after. */
     private fun write(secrets: Map<CredentialKey, String>) {
-        val folder = file.toAbsolutePath().parent
-        Files.createDirectories(folder)
-        val temporary = Files.createTempFile(folder, file.fileName.toString(), ".tmp")
+        val sealed = FileCipher.seal(encode(secrets), machine, random)
         try {
-            Files.write(temporary, FileCipher.seal(encode(secrets), machine, random))
-            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        } finally {
-            Files.deleteIfExists(temporary)
+            val folder = file.toAbsolutePath().parent
+            Files.createDirectories(folder)
+            val temporary = Files.createTempFile(folder, file.fileName.toString(), ".tmp")
+            try {
+                Files.write(temporary, sealed)
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        } catch (failure: IOException) {
+            throw CredentialStoreException("The credential file $file cannot be written", failure)
         }
     }
 
