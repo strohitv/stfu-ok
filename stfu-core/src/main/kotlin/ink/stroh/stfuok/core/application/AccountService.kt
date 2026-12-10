@@ -5,7 +5,9 @@ import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.AuthorizationPort
@@ -23,8 +25,14 @@ class AccountService(
     override fun startSignIn(caller: CallerContext, kind: SignInKind): UseCaseResult<String> =
         when (val start = authorization.start(kind) {}) {
             is SignInStart.Started -> UseCaseResult.Success(start.authorizationUrl)
-            else -> TODO()
+            is SignInStart.NotConfigured -> notStarted(ErrorCode.GOOGLE_CLIENT_NOT_CONFIGURED, start.reason)
+            is SignInStart.Failed -> notStarted(ErrorCode.SIGN_IN_NOT_STARTED, start.reason)
         }
+
+    private fun notStarted(code: ErrorCode, reason: String): UseCaseResult<String> {
+        log.log(System.Logger.Level.WARNING, "Sign-in not started: {0}", reason)
+        return UseCaseResult.Failure(UseCaseError(code))
+    }
 
     override fun finishSignIn(caller: CallerContext, redirectUrl: String): UseCaseResult<Unit> = TODO()
 

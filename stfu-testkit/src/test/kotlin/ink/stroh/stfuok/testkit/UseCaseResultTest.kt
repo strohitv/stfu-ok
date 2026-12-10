@@ -50,6 +50,8 @@ class UseCaseResultTest {
                 "UPDATE_VERIFICATION_FAILED NEEDS_ATTENTION error.updateVerificationFailed",
                 "UPDATE_INSTALL_FAILED NEEDS_ATTENTION error.updateInstallFailed",
                 "EXPORT_FAILED NEEDS_ATTENTION error.exportFailed",
+                "GOOGLE_CLIENT_NOT_CONFIGURED NEEDS_ATTENTION error.googleClientNotConfigured",
+                "SIGN_IN_NOT_STARTED TEMPORARY_FAILURE error.signInNotStarted",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

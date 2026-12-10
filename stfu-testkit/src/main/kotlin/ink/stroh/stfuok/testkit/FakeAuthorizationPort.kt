@@ -24,7 +24,11 @@ class FakeAuthorizationPort(
     private var mail: String? = null
     private var nextGrant = 1
 
+    /** When set, every sign-in fails to start with this. */
+    var refusedStart: SignInStart? = null
+
     override fun start(kind: SignInKind, listener: SignInListener): SignInStart {
+        refusedStart?.let { return it }
         cancel()
         pending = kind to listener
         return SignInStart.Started("https://accounts.example/fake-sign-in?kind=$kind")
