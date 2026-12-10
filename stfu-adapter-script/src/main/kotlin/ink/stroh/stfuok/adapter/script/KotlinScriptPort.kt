@@ -23,12 +23,19 @@ class KotlinScriptPort internal constructor(
     /** [timeout] applies to each run, compiling included (DEC Q84). */
     constructor(timeout: Duration = Duration.ofSeconds(10)) : this(timeout, ::K2SnippetCompiler)
 
+    /** Compiled snippets by the chain of code they end: the same chain compiles to the same snippet. */
+    private val cache = mutableMapOf<List<String>, CompiledSnippet>()
+
     override fun open(context: ScriptContext): ScriptSession = Session(context)
 
     private inner class Session(private val context: ScriptContext) : ScriptSession {
         /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
         private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
         private val compiler = lazy(newCompiler)
+
+        /** The code compiled without error in this session, in order; its compiler has seen [compiledByOwnCompiler]. */
+        private val chain = mutableListOf<String>()
+        private var compiledByOwnCompiler = 0
         private val evaluator = K2ReplEvaluator()
         private var constantsDefined = false
         private var timedOut = false
@@ -54,7 +61,7 @@ class KotlinScriptPort internal constructor(
         }
 
         private fun evaluate(code: String): ScriptOutcome = ScriptEnvironment.withConstants(context.constants) {
-            val compiled = when (val snippet = compiler.value.compile(code)) {
+            val compiled = when (val snippet = compileNext(code)) {
                 is CompiledSnippet.Snippet -> snippet.linked
                 is CompiledSnippet.Error -> return@withConstants ScriptOutcome.CompileError(snippet.reason)
             }
@@ -68,6 +75,23 @@ class KotlinScriptPort internal constructor(
                     .getOrElse { ScriptOutcome.RuntimeError(it.toString()) }
                 else -> ScriptOutcome.Value("")
             }
+        }
+
+        /**
+         * The snippet for [code] after this session's chain: from the cache, else from the session's own compiler,
+         * which first catches up with the code that came from the cache, so later code sees it.
+         */
+        private fun compileNext(code: String): CompiledSnippet {
+            val key = chain + code
+            val snippet = synchronized(cache) { cache[key] } ?: compileWithOwnCompiler(code).also { synchronized(cache) { cache[key] = it } }
+            if (snippet is CompiledSnippet.Snippet) chain += code
+            return snippet
+        }
+
+        private fun compileWithOwnCompiler(code: String): CompiledSnippet {
+            val own = compiler.value
+            chain.drop(compiledByOwnCompiler).forEach { own.compile(it) }
+            return own.compile(code).also { compiledByOwnCompiler = chain.size + if (it is CompiledSnippet.Snippet) 1 else 0 }
         }
 
         override fun close() {
