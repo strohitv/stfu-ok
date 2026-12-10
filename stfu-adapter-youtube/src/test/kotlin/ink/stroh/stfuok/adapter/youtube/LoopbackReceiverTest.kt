@@ -91,4 +91,11 @@ class LoopbackReceiverTest {
         assertEquals("code-7", receiver.waitForCode())
         assertEquals("The sign-in did not return a code: Denied", assertFailsWith<IOException> { denied.waitForCode() }.message)
     }
+
+    @Test
+    fun pastedTextThatIsNoAddressIsAnError() {
+        receiver.accept("the code is 4/0Ab")
+
+        assertEquals(Redirect.Error("the pasted text is not an address"), receiver.await())
+    }
 }

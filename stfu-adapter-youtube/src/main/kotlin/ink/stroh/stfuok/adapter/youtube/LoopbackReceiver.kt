@@ -7,6 +7,7 @@ import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.util.ResourceBundle
 import java.util.concurrent.CompletableFuture
@@ -48,7 +49,12 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
 
     /** Finishes with the address the browser shows after consent, pasted by the user (DEC Q4). */
     fun accept(address: String) {
-        result.complete(parse(URI(address.trim())))
+        val uri = try {
+            URI(address.trim())
+        } catch (_: URISyntaxException) {
+            null
+        }
+        result.complete(if (uri == null) Redirect.Error("the pasted text is not an address") else parse(uri))
     }
 
     /** Waits until the sign-in came back. */
