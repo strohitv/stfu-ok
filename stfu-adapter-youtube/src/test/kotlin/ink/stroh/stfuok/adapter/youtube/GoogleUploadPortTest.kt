@@ -1,0 +1,107 @@
+package ink.stroh.stfuok.adapter.youtube
+
+import com.google.api.client.auth.oauth2.StoredCredential
+import com.google.api.client.json.gson.GsonFactory
+import com.google.api.services.youtube.model.Video
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.SignedInChannel
+import ink.stroh.stfuok.core.port.outbound.StepListener
+import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import ink.stroh.stfuok.core.port.outbound.StepRequest
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
+import ink.stroh.stfuok.testkit.InMemoryCredentialStore
+import ink.stroh.stfuok.testkit.RecordingLogger
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.fail
+
+/** The video upload on the mock transport (spec/05, analysis/03 1.3, analysis/04, DEC B1-B4). */
+class GoogleUploadPortTest {
+
+    @TempDir
+    lateinit var directory: Path
+
+    private val google = FakeGoogle(SignedInChannel("UC-1", "Channel one", "DE"), "sender@example.com")
+    private val credentials = InMemoryCredentialStore().also { store ->
+        CredentialDataStore.forChannels(store).set(
+            "UC-1",
+            StoredCredential().setAccessToken("access-1").setRefreshToken("refresh-1").setExpirationTimeMilliseconds(Long.MAX_VALUE / 2),
+        )
+    }
+    private val client = ClientLookup.Configured(GoogleClient("id-1.apps.googleusercontent.com", "secret-1"))
+    private val authorization = GoogleAuthorization({ client }, credentials, google, GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)))
+    private val log = RecordingLogger()
+    private val port = GoogleUploadPort(authorization, log = log)
+
+    /** "progress <bytes>" and "finished <outcome>", in the order the listener got them. */
+    private val events = LinkedBlockingQueue<String>()
+    private val listener = object : StepListener {
+        override fun progress(progress: UploadProgress) {
+            events += "progress ${progress.confirmedBytes}"
+        }
+
+        override fun finished(outcome: StepOutcome) {
+            events += "finished $outcome"
+        }
+    }
+
+    private fun video(name: String, size: Int): String =
+        Files.write(directory.resolve(name), ByteArray(size) { (it % 251).toByte() }).toString()
+
+    private fun request(file: String, details: VideoDetails = VideoDetails(title = "Folge 1"), limit: Long? = null) =
+        StepRequest(AccountId("UC-1"), UploadStep.VIDEO, file, null, details, bandwidthLimit = limit)
+
+    /** Every event up to the outcome; fails when no outcome comes within 10 s. */
+    private fun eventsUntilFinished(): List<String> = buildList {
+        while (true) {
+            val event = events.poll(10, TimeUnit.SECONDS) ?: fail("no outcome within 10 s, got $this")
+            add(event)
+            if (event.startsWith("finished")) return@buildList
+        }
+    }
+
+    /** analysis/03 1.3: the old app's fields, flags and headers; publishAt as an instant (deliberate difference). */
+    @Test
+    fun theInsertSendsEveryFieldAndOptionTheOldAppSent() {
+        val file = video("Folge ä 1.mp4", 1000)
+        val details = VideoDetails(
+            title = "Folge 1", description = "Teil 1", tags = listOf("lp", "spiel"), category = "22", language = "en",
+            license = License.CREATIVE_COMMONS, privacy = Privacy.PRIVATE, publishAt = Instant.parse("2026-12-14T17:00:00Z"),
+            embeddable = false, publicStats = true, notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true,
+        )
+
+        port.start(request(file, details), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        val upload = google.uploads.single()
+        val video = GsonFactory.getDefaultInstance().fromString(upload.metadata, Video::class.java)
+        assertEquals(
+            listOf("Folge 1", "Teil 1", listOf("lp", "spiel"), "22", "en", "en"),
+            with(video.snippet) { listOf(title, description, tags, categoryId, defaultLanguage, defaultAudioLanguage) },
+        )
+        assertEquals(
+            listOf("private", "creativeCommon", false, true, "2026-12-14T17:00:00.000Z", true),
+            with(video.status) { listOf(privacyStatus, license, embeddable, publicStatsViewable, publishAt.toStringRfc3339(), selfDeclaredMadeForKids) },
+        )
+        assertEquals(
+            listOf("resumable", "snippet,status,contentDetails", "false", "true", "true"),
+            listOf("uploadType", "part", "notifySubscribers", "autoLevels", "stabilize").map { upload.query[it] },
+        )
+        assertEquals(
+            listOf("Folge  1.mp4", "video/mp4", "1000"),
+            listOf("slug", "x-upload-content-type", "x-upload-content-length").map { upload.headers[it] },
+        )
+        assertEquals(1000, upload.received.size())
+    }
+}

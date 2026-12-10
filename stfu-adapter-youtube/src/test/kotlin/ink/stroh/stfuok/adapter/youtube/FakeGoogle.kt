@@ -14,10 +14,13 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.Base64
 import java.util.Collections
+import java.util.Queue
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * Google's token, revocation and YouTube endpoints for adapter tests, on the library's mock transport: no real
- * Google call. Also plays the user's browser. [requests] keeps "<method> <url> <form or empty>" of every call.
+ * Google call. Also plays the user's browser. [requests] keeps "<method> <url> <form or empty>" of every call; for
+ * a video upload "<method> <url> <content range>".
  */
 class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockHttpTransport() {
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -37,12 +40,30 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** When set, every call fails like a dropped connection. */
     var offline = false
 
+    /** A resumable video upload as YouTube saw it: its start and the bytes received so far. */
+    class Upload(val query: Map<String, String>, val headers: Map<String, String>, val metadata: String) {
+        val received = ByteArrayOutputStream()
+    }
+
+    val uploads: MutableList<Upload> = Collections.synchronizedList(mutableListOf())
+
+    /** The id of the video an upload creates. */
+    var videoId = "vid-1"
+
+    /** Answers (status, body) that replace the next answers to upload calls, in order; status 0 drops the connection. */
+    val uploadAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
+    /** Called with the bytes received so far after each chunk. */
+    @Volatile
+    var onChunk: (Long) -> Unit = {}
+
     override fun buildRequest(method: String, url: String): LowLevelHttpRequest = object : MockLowLevelHttpRequest(url) {
         override fun setTimeout(connectTimeout: Int, readTimeout: Int) {
             timeouts += connectTimeout to readTimeout
         }
 
         override fun execute(): LowLevelHttpResponse {
+            if (URI(url).path.startsWith(UPLOAD_PATH)) return upload(method, URI(url), this)
             val form = ByteArrayOutputStream().also { streamingContent?.writeTo(it) }.toString(Charsets.UTF_8)
             requests += "$method $url $form".trim()
             if (offline) throw java.net.SocketTimeoutException("Read timed out")
@@ -57,6 +78,31 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         method == "GET" && url.path == "/youtube/v3/channels" -> channelsFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, channels())
         else -> json(404, """{"error":"unexpected $method $url"}""")
+    }
+
+    private fun upload(method: String, url: URI, request: MockLowLevelHttpRequest): LowLevelHttpResponse {
+        val range = request.getFirstHeaderValue("content-range").orEmpty()
+        requests += "$method $url $range".trim()
+        uploadAnswers.poll()?.let { (status, body) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            return json(status, body)
+        }
+        if (method == "POST") {
+            uploads += Upload(parameters(url.rawQuery), request.headers.mapValues { it.value.first() }, request.contentAsString)
+            return MockLowLevelHttpResponse().setStatusCode(200).addHeader("Location", "https://youtube.googleapis.com$UPLOAD_PATH?uploadType=resumable&upload_id=session-${uploads.size}")
+        }
+        val upload = uploads.last()
+        val total = range.substringAfter('/').toLong()
+        if (!range.startsWith("bytes */")) {
+            val start = range.removePrefix("bytes ").substringBefore('-').toLong()
+            val bytes = ByteArrayOutputStream().also { request.streamingContent.writeTo(it) }.toByteArray()
+            val known = upload.received.size() - start
+            upload.received.write(bytes, known.toInt(), bytes.size - known.toInt())
+            onChunk(upload.received.size().toLong())
+        }
+        val got = upload.received.size()
+        if (got.toLong() == total) return json(200, """{"kind":"youtube#video","id":"$videoId"}""")
+        return MockLowLevelHttpResponse().setStatusCode(308).apply { if (got > 0) addHeader("Range", "bytes=0-${got - 1}") }
     }
 
     private fun tokens(form: Map<String, String>): String {
@@ -95,10 +141,12 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     companion object {
         const val TOKEN_URL = "https://oauth2.googleapis.com/token"
         const val REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+        const val UPLOAD_PATH = "/upload/youtube/v3/videos"
 
-        fun parameters(query: String?): Map<String, String> = query.orEmpty().split("&").filter { "=" in it }.associate {
-            val (name, value) = it.split("=", limit = 2)
-            URLDecoder.decode(name, Charsets.UTF_8) to URLDecoder.decode(value, Charsets.UTF_8)
-        }
+        /** The parameters of a query or form; a repeated one (part=a&part=b) gives its values joined by commas. */
+        fun parameters(query: String?): Map<String, String> = query.orEmpty().split("&").filter { "=" in it }
+            .map { it.split("=", limit = 2).map { part -> URLDecoder.decode(part, Charsets.UTF_8) } }
+            .groupBy({ it[0] }, { it[1] })
+            .mapValues { (_, values) -> values.joinToString(",") }
     }
 }

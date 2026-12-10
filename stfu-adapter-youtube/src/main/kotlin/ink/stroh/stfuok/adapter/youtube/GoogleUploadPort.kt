@@ -1,0 +1,102 @@
+package ink.stroh.stfuok.adapter.youtube
+
+import com.google.api.client.http.InputStreamContent
+import com.google.api.client.util.DateTime
+import com.google.api.services.youtube.model.Video
+import com.google.api.services.youtube.model.VideoSnippet
+import com.google.api.services.youtube.model.VideoStatus
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.RunningStep
+import ink.stroh.stfuok.core.port.outbound.StepListener
+import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import ink.stroh.stfuok.core.port.outbound.StepRequest
+import ink.stroh.stfuok.core.port.outbound.UploadPort
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
+ * with every field and option the old app sent. Each step runs on its own background thread.
+ */
+class GoogleUploadPort(
+    private val google: GoogleAuthorization,
+    private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("youtube-upload").start(it) },
+    private val log: System.Logger = System.getLogger(GoogleUploadPort::class.java.name),
+) : UploadPort {
+
+    override fun start(request: StepRequest, listener: StepListener): RunningStep {
+        runInBackground { listener.finished(upload(request)) }
+        return object : RunningStep {
+            override fun cancel() = Unit
+
+            override fun changeBandwidthLimit(bytesPerSecond: Long?) = Unit
+        }
+    }
+
+    private fun upload(request: StepRequest): StepOutcome {
+        val file = Path.of(request.videoFile)
+        val details = request.details
+        val call = google.withYouTube(request.accountId) { youTube ->
+            Files.newInputStream(file).use { stream ->
+                val content = InputStreamContent(mediaTypeOf(file), stream).setLength(Files.size(file))
+                val insert = youTube.videos().insert(PARTS, videoOf(details), content)
+                    .setNotifySubscribers(details.notifySubscribers)
+                    .setAutoLevels(details.autoLevels)
+                    .setStabilize(details.stabilize)
+                insert.requestHeaders.set("Slug", slugOf(file))
+                insert.execute().id
+            }
+        }
+        return when (call) {
+            is GoogleCall.Done -> StepOutcome.Succeeded(call.value)
+            is GoogleCall.AuthorizationRequired -> StepOutcome.AuthorizationFailed(call.reason)
+            is GoogleCall.Temporary -> StepOutcome.Failed(call.reason)
+        }
+    }
+
+    private companion object {
+        /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
+        val PARTS = listOf("snippet", "status", "contentDetails")
+
+        val MEDIA_TYPES = mapOf("mp4" to "video/mp4")
+
+        fun mediaTypeOf(file: Path): String =
+            MEDIA_TYPES[file.fileName.toString().substringAfterLast('.', "").lowercase()] ?: "application/octet-stream"
+
+        /** analysis/03 1.3: the file name without the characters outside ASCII. */
+        fun slugOf(file: Path): String = file.fileName.toString().filter { it.code < 128 }
+
+        fun videoOf(details: VideoDetails): Video = Video()
+            .setSnippet(
+                VideoSnippet()
+                    .setTitle(details.title)
+                    .setDescription(details.description)
+                    .setTags(details.tags)
+                    .setCategoryId(details.category)
+                    .setDefaultLanguage(details.language)
+                    .setDefaultAudioLanguage(details.language),
+            )
+            .setStatus(
+                VideoStatus()
+                    .setPrivacyStatus(details.privacy?.let(::privacyOf))
+                    .setLicense(details.license?.let(::licenseOf))
+                    .setEmbeddable(details.embeddable)
+                    .setPublicStatsViewable(details.publicStats)
+                    .setPublishAt(details.publishAt?.let { DateTime(false, it.toEpochMilli(), 0) })
+                    .setSelfDeclaredMadeForKids(details.madeForKids),
+            )
+
+        fun privacyOf(privacy: Privacy) = when (privacy) {
+            Privacy.PUBLIC -> "public"
+            Privacy.UNLISTED -> "unlisted"
+            Privacy.PRIVATE -> "private"
+        }
+
+        fun licenseOf(license: License) = when (license) {
+            License.YOUTUBE -> "youtube"
+            License.CREATIVE_COMMONS -> "creativeCommon"
+        }
+    }
+}
