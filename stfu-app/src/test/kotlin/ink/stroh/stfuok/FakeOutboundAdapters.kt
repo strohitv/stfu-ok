@@ -16,7 +16,6 @@ import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
-import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UploadPort
@@ -27,7 +26,6 @@ import ink.stroh.stfuok.testkit.FakeMailNotificationPort
 import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
-import ink.stroh.stfuok.testkit.FakeScriptPort
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
 import ink.stroh.stfuok.testkit.FakeUpdateAdapters
 import ink.stroh.stfuok.testkit.FakeUploadPort
@@ -61,9 +59,6 @@ class FakeOutboundAdapters {
 
     @Bean
     fun uploadPort(): UploadPort = FakeUploadPort()
-
-    @Bean
-    fun scriptPort(): ScriptPort = FakeScriptPort()
 
     @Bean
     fun endActionPort(): EndActionPort = FakeEndActionPort()

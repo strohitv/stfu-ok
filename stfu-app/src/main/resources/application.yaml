@@ -8,3 +8,6 @@ spring:
 # The installed version for the Updater (ADD 10), filled in from the Maven project version at build time.
 stfu:
   version: '@project.version@'
+  scripts:
+    # Each run of a script or code block, compiling included (DEC Q84); at least 1 s.
+    timeout: 10s
