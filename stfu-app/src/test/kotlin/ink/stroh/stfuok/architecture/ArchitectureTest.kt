@@ -41,6 +41,10 @@ class ArchitectureTest {
     fun scriptingOnlyInTheScriptAdapter() = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root).check(production)
 
     @Test
+    fun keyringLibrariesOnlyInTheCredentialAdapter() =
+        ArchitectureRules.keyringLibrariesOnlyInTheCredentialAdapter(root).check(production)
+
+    @Test
     fun noSecretsInToString() = ArchitectureRules.noSecretsInToString(root).check(production)
 
     @Test

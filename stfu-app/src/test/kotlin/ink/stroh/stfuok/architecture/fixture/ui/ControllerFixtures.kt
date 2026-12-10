@@ -40,3 +40,9 @@ class ScriptingController(val configuration: kotlin.script.experimental.api.Scri
 
 /** Fixture: a controller that uses the Kotlin compiler directly. */
 class CompilerController(val collector: org.jetbrains.kotlin.cli.common.messages.MessageCollector)
+
+/** Fixture: talks to the OS keyring itself instead of going through the credential store port. */
+class KeyringController(val keyring: com.github.javakeyring.Keyring)
+
+/** Fixture: uses the macOS keychain binding directly. */
+class KeychainController(val keychain: pt.davidafsilva.apple.OSXKeychain)

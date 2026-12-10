@@ -80,6 +80,13 @@ class ArchitectureRulesTest {
     }
 
     @Test
+    fun credentialRuleReportsKeyringLibrariesOutsideTheCredentialAdapter() {
+        val rule = ArchitectureRules.keyringLibrariesOnlyInTheCredentialAdapter(root)
+        assertReported(rule, "ui.KeyringController", "ui.KeychainController")
+        assertNotReported(rule, "adapter.credentials.FixtureCredentialAdapter")
+    }
+
+    @Test
     fun youTubeRuleReportsLibraryTypesOutsideTheYouTubeAdapter() {
         val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, "ink.stroh.stfuok.architecture.fakelib.youtube..")
         assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
