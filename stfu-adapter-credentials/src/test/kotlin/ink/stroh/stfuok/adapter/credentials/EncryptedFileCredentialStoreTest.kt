@@ -6,6 +6,7 @@ import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermission
 import java.nio.file.Path
 import java.time.Clock
 import java.time.Instant
@@ -90,5 +91,16 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
             assertEquals(content.toList(), Files.readAllBytes(setAside).toList())
             Files.delete(setAside)
         }
+    }
+
+    /** DEC Q90: only the owner may read the file where the file system has POSIX permissions (not on Windows). */
+    @Test
+    fun onlyTheOwnerMayReadOrWriteTheFileAndNoTemporaryFileIsLeft() {
+        createStore().save(oauthOfA, "token-of-a")
+
+        if (folder.fileSystem.supportedFileAttributeViews().contains("posix")) {
+            assertEquals(setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE), Files.getPosixFilePermissions(file))
+        }
+        assertEquals(listOf("credentials.enc"), Files.list(folder).use { files -> files.map { it.fileName.toString() }.toList() })
     }
 }
