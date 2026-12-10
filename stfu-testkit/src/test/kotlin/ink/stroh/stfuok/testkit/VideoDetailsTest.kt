@@ -37,4 +37,13 @@ class VideoDetailsTest {
         )
         assertEquals(emptySet(), before.stepsAffectedBy(before))
     }
+
+    /** analysis/03 3.4, DEC B3: insert options cannot change after the upload; "made for kids" is a detail. */
+    @Test
+    fun insertOptionsRerunNoStepAndMadeForKidsRerunsTheDetails() {
+        val details = VideoDetails(title = "A")
+
+        assertEquals(emptySet(), details.stepsAffectedBy(details.copy(notifySubscribers = false, autoLevels = true, stabilize = true)))
+        assertEquals(setOf(UploadStep.DETAILS), details.stepsAffectedBy(details.copy(madeForKids = true)))
+    }
 }
