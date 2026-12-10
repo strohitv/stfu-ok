@@ -151,4 +151,17 @@ class GoogleUploadPortTest {
         )
         assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
     }
+
+
+    /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
+    @Test
+    fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
+        listOf(300 * 1024, 100).forEach { size ->
+            GoogleUploadPort(authorization, chunkSize = size).start(request(video("a.mp4", 600 * 1024)), listener)
+            eventsUntilFinished()
+        }
+
+        val ranges = google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter(" bytes ").substringBefore('/') }
+        assertEquals(listOf("0-262143", "262144-524287", "524288-614399").let { it + it }, ranges)
+    }
 }

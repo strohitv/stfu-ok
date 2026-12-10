@@ -24,11 +24,13 @@ import java.nio.file.Path
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
-    /** The bytes sent per request; YouTube confirms each chunk, which is the progress the core gets. */
-    private val chunkSize: Int = MediaHttpUploader.DEFAULT_CHUNK_SIZE,
+    /** The bytes sent per request, rounded down to steps of 256 KiB, at least one; each confirmed chunk is progress. */
+    chunkSize: Int = MediaHttpUploader.DEFAULT_CHUNK_SIZE,
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("youtube-upload").start(it) },
     private val log: System.Logger = System.getLogger(GoogleUploadPort::class.java.name),
 ) : UploadPort {
+
+    private val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
         runInBackground { listener.finished(upload(request, listener)) }
@@ -66,6 +68,8 @@ class GoogleUploadPort(
     private companion object {
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
         val PARTS = listOf("snippet", "status", "contentDetails")
+
+        const val STEP = MediaHttpUploader.MINIMUM_CHUNK_SIZE
 
         /** The states after YouTube confirmed a chunk. */
         val CONFIRMED = setOf(MediaHttpUploader.UploadState.MEDIA_IN_PROGRESS, MediaHttpUploader.UploadState.MEDIA_COMPLETE)
