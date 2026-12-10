@@ -32,4 +32,11 @@ class LoopbackReceiverTest {
         assertEquals(200, page.statusCode())
         assertEquals("text/html; charset=utf-8", page.headers().firstValue("Content-Type").orElse(""))
     }
+
+    @Test
+    fun aRedirectWithAnotherStateIsRefused() {
+        redirect("state=state-of-someone-else&code=code-1")
+
+        assertEquals(Redirect.WrongState, receiver.await())
+    }
 }

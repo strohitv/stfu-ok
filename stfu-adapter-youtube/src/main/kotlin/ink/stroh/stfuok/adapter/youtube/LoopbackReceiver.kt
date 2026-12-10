@@ -15,6 +15,9 @@ sealed interface Redirect {
     data class Code(val code: String) : Redirect {
         override fun toString() = "Code"
     }
+
+    /** The "state" is not the one of this sign-in: the redirect was not started by this app. */
+    data object WrongState : Redirect
 }
 
 /**
@@ -56,6 +59,7 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
             val (name, value) = it.split("=", limit = 2)
             name to URLDecoder.decode(value, Charsets.UTF_8)
         }
+        if (parameters["state"] != expectedState) return Redirect.WrongState
         return Redirect.Code(parameters.getValue("code"))
     }
 
