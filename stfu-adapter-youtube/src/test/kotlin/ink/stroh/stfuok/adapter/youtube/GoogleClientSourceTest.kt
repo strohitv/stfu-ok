@@ -56,4 +56,13 @@ class GoogleClientSourceTest {
             lookup,
         )
     }
+
+    @Test
+    fun aMissingClientFileIsNotConfigured() {
+        val file = folder.resolve("missing.json")
+
+        val lookup = GoogleClientSource(emptyMap(), file).lookup()
+
+        assertEquals(ClientLookup.NotConfigured("the client file $file cannot be read"), lookup)
+    }
 }

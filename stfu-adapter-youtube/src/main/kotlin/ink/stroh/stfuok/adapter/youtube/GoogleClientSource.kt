@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.youtube
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
 import com.google.api.client.json.gson.GsonFactory
+import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.bufferedReader
 
@@ -28,7 +29,11 @@ class GoogleClientSource(private val environment: Map<String, String>, private v
         if (clientFile == null) {
             return ClientLookup.NotConfigured("neither $CLIENT_ID and $CLIENT_SECRET nor $CLIENT_FILE_PROPERTY is set")
         }
-        val installed = clientFile.bufferedReader().use { GoogleClientSecrets.load(GsonFactory.getDefaultInstance(), it) }.installed
+        val installed = try {
+            clientFile.bufferedReader().use { GoogleClientSecrets.load(GsonFactory.getDefaultInstance(), it) }.installed
+        } catch (_: IOException) {
+            return ClientLookup.NotConfigured("the client file $clientFile cannot be read")
+        }
         return ClientLookup.Configured(GoogleClient(installed.clientId, installed.clientSecret))
     }
 
