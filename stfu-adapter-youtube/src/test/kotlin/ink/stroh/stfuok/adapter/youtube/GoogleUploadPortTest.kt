@@ -269,4 +269,22 @@ class GoogleUploadPortTest {
         assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
         assertEquals(listOf(1000L), sleeps)
     }
+
+
+    /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
+    @Test
+    fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {
+        google.onChunk = { received -> if (received == 262144L) repeat(20) { google.uploadAnswers += 0 to "" } }
+        val chunked = GoogleUploadPort(authorization, chunkSize = 256 * 1024, retryClock = clock, sleeper = sleeper, jitter = 0.0, log = log)
+        chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+        val dropped = eventsUntilFinished()
+        google.uploadAnswers.clear()
+        google.onChunk = { received -> if (received == 262144L) google.uploadAnswers += error(400, "badRequest", "Bad Request") }
+        chunked.start(request(video("b.mp4", 600 * 1024)), listener)
+        val rejected = eventsUntilFinished()
+
+        val texts = dropped + rejected + log.entries
+        assertEquals(listOf("Failed", "Rejected"), listOf(dropped, rejected).map { it.last().substringAfter("finished ").substringBefore('(') })
+        assertEquals(emptyList(), texts.filter { "access-1" in it || "upload_id" in it || "session-" in it })
+    }
 }
