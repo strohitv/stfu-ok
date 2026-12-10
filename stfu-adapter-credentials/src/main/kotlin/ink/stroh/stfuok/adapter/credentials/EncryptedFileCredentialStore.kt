@@ -3,15 +3,22 @@ package ink.stroh.stfuok.adapter.credentials
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 
-/** The fallback when the OS secure storage is unavailable (DEC Q90). */
+/** The fallback when the OS secure storage is unavailable (DEC Q90). Read once, rewritten on every change. */
 class EncryptedFileCredentialStore(private val file: Path) : CredentialStore {
-    private val secrets = mutableMapOf<CredentialKey, String>()
+    private val secrets: MutableMap<CredentialKey, String> by lazy { read() }
 
     @Synchronized
     override fun save(key: CredentialKey, secret: String) {
         secrets[key] = secret
+        write()
     }
 
     @Synchronized
@@ -19,11 +26,63 @@ class EncryptedFileCredentialStore(private val file: Path) : CredentialStore {
 
     @Synchronized
     override fun delete(key: CredentialKey) {
-        secrets.remove(key)
+        if (secrets.remove(key) != null) write()
     }
 
     @Synchronized
     override fun deleteAll(account: AccountId) {
-        secrets.keys.removeIf { it.account == account }
+        if (secrets.keys.removeIf { it.account == account }) write()
+    }
+
+    private fun read(): MutableMap<CredentialKey, String> =
+        if (Files.exists(file)) decode(Files.readAllBytes(file)) else mutableMapOf()
+
+    /** Atomic: a temporary file in the same folder replaces the old file in one move. */
+    private fun write() {
+        val folder = file.toAbsolutePath().parent
+        Files.createDirectories(folder)
+        val temporary = Files.createTempFile(folder, file.fileName.toString(), ".tmp")
+        try {
+            Files.write(temporary, encode(secrets))
+            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
+    }
+
+    private companion object {
+        fun encode(secrets: Map<CredentialKey, String>): ByteArray {
+            val bytes = ByteArrayOutputStream()
+            DataOutputStream(bytes).use { out ->
+                out.writeInt(secrets.size)
+                secrets.forEach { (key, secret) ->
+                    out.writeBoolean(key.account != null)
+                    key.account?.let { out.writeText(it.value) }
+                    out.writeText(key.name)
+                    out.writeText(secret)
+                }
+            }
+            return bytes.toByteArray()
+        }
+
+        fun decode(bytes: ByteArray): MutableMap<CredentialKey, String> {
+            val secrets = mutableMapOf<CredentialKey, String>()
+            DataInputStream(ByteArrayInputStream(bytes)).use { input ->
+                repeat(input.readInt()) {
+                    val account = if (input.readBoolean()) AccountId(input.readText()) else null
+                    val name = input.readText()
+                    secrets[CredentialKey(account, name)] = input.readText()
+                }
+            }
+            return secrets
+        }
+
+        fun DataOutputStream.writeText(text: String) {
+            val bytes = text.toByteArray(Charsets.UTF_8)
+            writeInt(bytes.size)
+            write(bytes)
+        }
+
+        fun DataInputStream.readText(): String = String(readNBytes(readInt()), Charsets.UTF_8)
     }
 }
