@@ -2,13 +2,17 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.AccountService
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PlaylistService
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.domain.SignInKind
+import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.PlaylistListing
@@ -188,5 +192,19 @@ class AccountServiceTest {
 
         assertEquals(listOf("UC-new" to true, "UC-old" to false), overview.accounts.map { it.account.id.value to it.authorized })
         assertEquals("fake@example.com", overview.mailLogin)
+    }
+
+    @Test
+    fun aReaderMayListTheAccountsButNotSignInOrOut() {
+        val port = PermissionEnforcement.protect(AccountPort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val denied = UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION")))
+
+        assertEquals(emptyList(), port.accounts(reader).orFail().accounts)
+        assertEquals(denied, port.startSignIn(reader, SignInKind.CHANNEL))
+        assertEquals(denied, port.finishSignIn(reader, FakeAuthorizationPort.CONSENTED))
+        assertEquals(denied, port.cancelSignIn(reader))
+        assertEquals(denied, port.signOut(reader, AccountId("UC-old")))
+        assertEquals(denied, port.signOutMail(reader))
     }
 }
