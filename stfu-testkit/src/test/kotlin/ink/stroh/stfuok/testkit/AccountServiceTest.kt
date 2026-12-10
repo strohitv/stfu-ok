@@ -175,4 +175,18 @@ class AccountServiceTest {
         assertNull(authorization.mailLogin())
         assertEquals("MAIL_SIGNED_OUT mail null {}", events().last())
     }
+
+    @Test
+    fun theOverviewListsEachAccountWithItsStateAndTheMailLogin() {
+        signIn(SignedInChannel("UC-old", "Old channel", null))
+        service.signOut(caller, AccountId("UC-old"))
+        signIn(SignedInChannel("UC-new", "New channel", null))
+        service.startSignIn(caller, SignInKind.MAIL)
+        authorization.consent()
+
+        val overview = service.accounts(caller).orFail()
+
+        assertEquals(listOf("UC-new" to true, "UC-old" to false), overview.accounts.map { it.account.id.value to it.authorized })
+        assertEquals("fake@example.com", overview.mailLogin)
+    }
 }

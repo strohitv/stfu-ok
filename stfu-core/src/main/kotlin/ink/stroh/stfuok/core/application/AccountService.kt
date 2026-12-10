@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.domain.SingleAccountPolicy
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -96,7 +97,12 @@ class AccountService(
         return UseCaseResult.Success(Unit)
     }
 
-    override fun accounts(caller: CallerContext): UseCaseResult<AccountOverview> = TODO()
+    override fun accounts(caller: CallerContext): UseCaseResult<AccountOverview> = UseCaseResult.Success(
+        AccountOverview(
+            accounts.list().map { AccountState(it, authorization.isAuthorized(it.id)) },
+            authorization.mailLogin(),
+        ),
+    )
 
     private companion object {
         const val MAIL_ENTITY = "mail"
