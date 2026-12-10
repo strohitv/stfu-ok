@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** The Kotlin script runtime (spec/04 Scripting, ADD 1, DEC Q83-Q87), with the real K2 REPL compiler. */
 class KotlinScriptPortTest {
@@ -62,5 +63,12 @@ class KotlinScriptPortTest {
             listOf(ScriptOutcome.CompileError("Unresolved reference 'unknownName'. (line 2)"), ScriptOutcome.Value("7")),
             listOf(error, session.run("kept")),
         )
+    }
+
+    @Test
+    fun eachVideoHasItsOwnSession() {
+        session().run("val mine = 1")
+
+        assertIs<ScriptOutcome.CompileError>(session().run("mine"))
     }
 }
