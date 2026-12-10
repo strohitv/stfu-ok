@@ -5,6 +5,7 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** Where the app's Google desktop client comes from (spec/05, DEC Q95). */
 class GoogleClientSourceTest {
@@ -89,5 +90,12 @@ class GoogleClientSourceTest {
         val lookup = GoogleClientSource(mapOf("STFU_GOOGLE_CLIENT_ID" to "id-1", "STFU_GOOGLE_CLIENT_SECRET" to " "), null).lookup()
 
         assertEquals(ClientLookup.NotConfigured("STFU_GOOGLE_CLIENT_ID is set, but STFU_GOOGLE_CLIENT_SECRET is not"), lookup)
+    }
+
+    @Test
+    fun theClientsTextNeverShowsTheSecret() {
+        val text = GoogleClient("id-1", "secret-text").toString()
+
+        assertFalse("secret-text" in text, text)
     }
 }

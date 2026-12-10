@@ -6,8 +6,13 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.bufferedReader
 
-/** The app's OAuth client of type "Desktop app" (spec/05, DEC Q95). */
-data class GoogleClient(val id: String, val secret: String)
+/**
+ * The app's OAuth client of type "Desktop app" (spec/05, DEC Q95). A desktop
+ * app cannot keep [secret] confidential, but it is still never logged.
+ */
+data class GoogleClient(val id: String, val secret: String) {
+    override fun toString() = "GoogleClient(id=$id)"
+}
 
 sealed interface ClientLookup {
     data class Configured(val client: GoogleClient) : ClientLookup
