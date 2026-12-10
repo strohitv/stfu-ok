@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class MachineIdentityTest {
 
@@ -72,5 +73,15 @@ class MachineIdentityTest {
             listOf("Linux", "Linux", "Windows 11", "Windows 11", "Mac OS X").map { "No machine id found on $it" },
             messages,
         )
+    }
+
+    /** Windows and macOS read the id from a command (reg, ioreg); here the JVM itself stands in for it, on every OS. */
+    @Test
+    fun aCommandsOutputIsRead() {
+        val java = ProcessHandle.current().info().command().orElseThrow()
+
+        val output = MachineIdentity.runCommand(listOf(java, "-version"))
+
+        assertTrue("version" in output, output)
     }
 }

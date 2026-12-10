@@ -17,8 +17,9 @@ data class MachineIdentity(val machineId: String, val userName: String) {
         )
 
         /** The command's standard output; it must end within 10 seconds. */
-        private fun runCommand(command: List<String>): String {
-            val process = ProcessBuilder(command).redirectErrorStream(true).redirectInput(ProcessBuilder.Redirect.DISCARD).start()
+        internal fun runCommand(command: List<String>): String {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            process.outputStream.close()
             val output = process.inputStream.bufferedReader().use { it.readText() }
             if (!process.waitFor(10, TimeUnit.SECONDS)) {
                 process.destroyForcibly()

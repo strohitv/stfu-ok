@@ -35,8 +35,7 @@ the root `pom.xml`, so a new adapter module only has to follow the naming.
 `.github/workflows/ci.yml` runs `mvn test` (unit tests) on Windows, Linux
 and macOS with Temurin JDK 25 and the Maven installed on the runner image
 (no Maven wrapper). The directory monitoring integration tests and the
-packaging builds join the matrix in the steps that add them (spec/13). The
-repository has no remote yet, so the workflow has not run so far. A second
+packaging builds join the matrix in the steps that add them (spec/13). A second
 job runs `mvn verify` on Linux, where the runner has Docker, so the
 integration tests, the PostgreSQL ones included, run there too (DEC Q73).
 That job runs inside `dbus-run-session` with an unlocked gnome-keyring, so
@@ -542,6 +541,14 @@ Limits:
   for two JARs with the same class the first wins. The global list is not
   stored yet (empty in the wiring; storage and editing come with the F
   views).
+- JAR copies: compiler and class loader use a private copy of each listed
+  JAR in `script-jars/` in the app data folder, one folder per JAR version
+  (path, size, modification time). The Kotlin compiler keeps the JARs of
+  its classpath memory-mapped as long as the JVM runs, and Windows cannot
+  replace or delete a mapped file; with copies the user can always replace
+  a listed JAR. Copies of an earlier run are removed when the app starts
+  (a copy another process still holds stays until a later start). A JAR
+  that cannot be copied is skipped with a WARNING, like an unreadable one.
 
 #### What scripts can do (sandbox approach and limits)
 
