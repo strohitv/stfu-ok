@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.PlaylistListing
 import ink.stroh.stfuok.core.port.outbound.SignInStart
 import ink.stroh.stfuok.core.port.outbound.SignedInChannel
 import java.time.Instant
@@ -95,5 +96,16 @@ class AccountServiceTest {
         assertEquals(Account(AccountId("UC-old"), channelId = "UC-old", title = "Renamed channel", region = "DE"), accounts.find(AccountId("UC-old")))
         assertTrue(authorization.isAuthorized(AccountId("UC-old")))
         assertEquals("ACCOUNT_SIGNED_IN account:UC-old UC-old {}", events().last())
+    }
+
+    @Test
+    fun aFailedPlaylistLoadIsLoggedAndTheSignInStays() {
+        playlistSource.failing = PlaylistListing.Failed("timeout")
+
+        signIn(SignedInChannel("UC-new", "New channel", null))
+
+        assertTrue(authorization.isAuthorized(AccountId("UC-new")))
+        assertEquals(listOf("WARNING Playlist refresh of UC-new failed: timeout"), log.entries)
+        assertEquals("ACCOUNT_SIGNED_IN account:UC-new UC-new {}", events().last())
     }
 }
