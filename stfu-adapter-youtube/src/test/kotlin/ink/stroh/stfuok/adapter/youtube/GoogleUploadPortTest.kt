@@ -240,4 +240,18 @@ class GoogleUploadPortTest {
         assertEquals("finished Failed(reason=503 backendError: Backend Error)", eventsUntilFinished().last())
         assertEquals(listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
     }
+
+
+    /** A dropped connection is retried like a server error; when drops go on, the step ends as Failed. */
+    @Test
+    fun aDroppedConnectionIsRetriedAndEndsAsFailedWhenDropsGoOn() {
+        google.uploadAnswers += 0 to ""
+        port.start(request(video("a.mp4", 10)), listener)
+        val once = eventsUntilFinished().last()
+        repeat(20) { google.uploadAnswers += 0 to "" }
+        port.start(request(video("b.mp4", 10)), listener)
+
+        assertEquals(listOf(once, "finished Failed(reason=SocketTimeoutException: Read timed out)"), listOf("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last()))
+        assertEquals(listOf(1000L, 1000, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
 }
