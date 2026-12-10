@@ -255,4 +255,18 @@ class GoogleUploadPortTest {
         assertEquals(listOf("finished Succeeded(videoId=vid-1)", "finished Failed(reason=SocketTimeoutException: Read timed out)"), listOf(once, goingOn))
         assertEquals(listOf(1000L, 1000, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
     }
+
+
+    /** A chunk that meets a server error goes on from the last byte YouTube confirmed; no byte is lost or doubled. */
+    @Test
+    fun aFailedChunkGoesOnFromTheLastConfirmedByte() {
+        google.onChunk = { received -> if (received == 262144L) google.uploadAnswers += error(503, "backendError") }
+
+        GoogleUploadPort(authorization, chunkSize = 256 * 1024, retryClock = clock, sleeper = sleeper, jitter = 0.0)
+            .start(request(video("a.mp4", 600 * 1024)), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+        assertEquals(listOf(1000L), sleeps)
+    }
 }
