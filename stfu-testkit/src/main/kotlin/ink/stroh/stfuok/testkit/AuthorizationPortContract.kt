@@ -98,4 +98,17 @@ abstract class AuthorizationPortContract {
 
         assertEquals(channel, assertIs<SignInOutcome.ChannelAuthorized>(outcomes.next()).channel)
     }
+
+    @Test
+    fun aSignedOutChannelIsNoLongerAuthorized() {
+        val port = createPort()
+        val outcomes = Outcomes()
+        consentInBrowser(port.started(SignInKind.CHANNEL, outcomes))
+        port.keep(assertIs<SignInOutcome.ChannelAuthorized>(outcomes.next()).grant)
+
+        port.signOut(AccountId(channel.id))
+
+        assertFalse(port.isAuthorized(AccountId(channel.id)))
+        port.signOut(AccountId(channel.id))
+    }
 }

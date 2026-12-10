@@ -59,7 +59,9 @@ class FakeAuthorizationPort(
 
     override fun mailLogin(): String? = TODO("not needed yet")
 
-    override fun signOut(account: AccountId) = TODO("not needed yet")
+    override fun signOut(account: AccountId) {
+        tokens -= account
+    }
 
     override fun signOutMail() = TODO("not needed yet")
 
