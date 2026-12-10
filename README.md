@@ -68,7 +68,7 @@ re-checks for newer releases then.
 | PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike); D2: contracts green on PostgreSQL 18 |
 | Testcontainers (`testcontainers-postgresql`) | 2.0.5, pinned in the root `pom.xml` (DEC Q73) | D2: `postgres:18-alpine` started on Docker 29.9 |
 | `flyway-database-postgresql` (Boot-managed) | 12.11.0 | D2: migration applied on PostgreSQL 18 |
-| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport |
+| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport; E4a: resumable videos.insert on the mock transport |
 | google-api-services-gmail | v1-rev20261106-2.9.2 (B1 spike; v1-rev20261201-2.9.3 current on 2026-12-10, not a dependency yet) | client built |
 | google-api-client | 2.9.3, pinned | E3: desktop sign-in with PKCE on the mock transport |
 | google-http-client (BOM) | 2.2.1, pinned | E3 |
@@ -129,7 +129,7 @@ Flags:
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3); uploads follow in E4 |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a); details follow in E4b |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -241,16 +241,18 @@ Adapter (`stfu-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
   channel's token is the entry `google-oauth` of its account, the mail
   token the global entry `google-mail`, its address `google-mail-address`.
   A token is stored only when the core keeps the sign-in. `withYouTube` and
-  `withMail` (for E4 and the mail adapter) refresh an expired token and
+  `withMail` (for the upload and the mail adapter) refresh an expired token and
   save it; no token or a refused refresh (`invalid_grant`) is
   "authorization required", a network failure is temporary; API error
-  answers (quota, invalid requests) are left to the calling adapter (E4).
+  answers (quota, invalid requests) are left to the calling adapter (see
+  "YouTube video upload"). `withYouTube` takes an extra request initializer
+  that runs after the token and the timeouts, for the upload's retries.
   Sign-out revokes the refresh token at Google and deletes it even if
   revoking fails (logged without the token).
 - Timeouts (DEC Q99): every call to Google has a connect timeout of 20 s
   and a read timeout of 60 s (`stfu.google.connect-timeout`,
   `stfu.google.read-timeout`, for example `--stfu.google.read-timeout=2m`);
-  E4 tunes uploads.
+  the upload uses the same timeouts per request.
 - Proxy (DEC Q99): the transport is the JDK's `HttpURLConnection`, which
   follows the JVM's proxy selector. At startup the app sets
   `java.net.useSystemProxies=true` unless it is already set, so the
@@ -306,9 +308,9 @@ whose client version equals `google-api-client.version`, raise both
 together (and the http and oauth BOMs to what that client requests), then
 run `mvn verify` and resolve what the enforcer reports.
 
-Limits: no test calls the real Google API (the optional one comes with E4,
+Limits: no test calls the real Google API (the optional one comes with E4b,
 DEC A3); tests use the library's mock transport and a real loopback
-receiver. A refused API call with a valid token (401) is not yet mapped.
+receiver.
 
 ## Credential store
 
@@ -427,6 +429,9 @@ Limits:
   tables, watch_path (unique per account and directory), upload_job with
   tag, notification, done step and resume tables, archive_entry,
   youtube_playlist, youtube_category, youtube_language, app_setting.
+  V2 (`V2__upload_options.sql`, E4a): `made_for_kids` on template and
+  upload_job (existing rows "no", DEC B3) and the insert options
+  `notify_subscribers`, `auto_levels`, `stabilize` on upload_job.
   Instants are epoch milliseconds, wall-clock times ISO text (Q68); enums
   are TEXT without CHECK, an unknown value fails reading (Q69). Queue and
   archive keep a lowercase file key, because SQLite's `LOWER()` knows only
@@ -563,7 +568,9 @@ Limits:
 - `Template` (`core.domain`) holds the fields of the old template
   (analysis/06 1.1) as data, with the old defaults; `Template.empty(account)`
   is the empty default template (id 0, never stored). Notification settings
-  follow in C14 (DEC Q28a).
+  follow in C14 (DEC Q28a). New in E4a: `madeForKids` (DEC B3, a required
+  yes/no, "no" by default; the global default for new templates comes with
+  the options dialog in F3 and template creation in F5).
 - `PathRules` is the case and separator rule of the running OS (DEC Q26):
   `WINDOWS`, `MACOS` (case-insensitive) and `LINUX` (case-sensitive); the
   adapter injects it. Filters are ";"-separated patterns with only `*` and
@@ -805,8 +812,12 @@ Only scripts and JARs from trusted sources belong in a template.
 
 - `UploadPort` (outbound, asynchronous): starts one step of a job for its
   account and reports confirmed bytes and the outcome (success with video
-  id, failure, quota, authorization failure) on the core executor (Q33d).
-  The testkit's `FakeUploadPort` finishes steps by hand.
+  id, failure, quota, authorization failure, rejected) on the core executor
+  (Q33d). The testkit's `FakeUploadPort` finishes steps by hand;
+  `UploadPortContract` holds for it and the YouTube adapter.
+- `StepOutcome.Rejected` (spec/05, DEC B4): YouTube refused the request
+  itself; the job becomes ERROR (`UPLOAD_FAILED`) at once, without retry;
+  the adapter logs the reason.
 - `UploadRoutine` runs one job at a time in queue order. A job whose
   video file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING)
   and the next one starts (Q48; the old app let it wait, so it held back
@@ -844,7 +855,58 @@ Only scripts and JARs from trusted sources belong in a template.
   global limit goes as bytes per second (null = none) in `StepRequest` to
   video and thumbnail steps; a change reaches the running upload at once
   through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s.
-- The production context has no `UploadPort` yet (YouTube adapter, E4).
+- `VideoDetails` also carries the insert options `notifySubscribers`,
+  `autoLevels`, `stabilize` (they only matter for the insert, so changing
+  them reopens no step) and `madeForKids` (DEC B3, a details field), all
+  copied from the template.
+- The production context holds the YouTube adapter as `youTubeUploadPort`
+  and the single-thread `coreExecutor` (thread `stfu-core`, Q31h); the app
+  tests' fake upload port is `@Primary` over it. The routine is not yet
+  started in production (file system and scheduler adapters are missing).
+
+## YouTube video upload
+
+`GoogleUploadPort` (step E4a) runs the video step as a resumable
+`videos.insert` on a virtual thread per step, with the channel's token
+(`GoogleAuthorization.withYouTube`). The other steps end as `Rejected`
+until E4b (details) and E6 (thumbnail, playlist).
+
+- Fields (analysis/03 1.3): title, description, tags, category,
+  `defaultLanguage` and `defaultAudioLanguage` (same value), privacy,
+  license (`youtube`, `creativeCommon`), embeddable, public stats,
+  `publishAt` only when set, and `selfDeclaredMadeForKids` (always, DEC
+  B3); `part=snippet,status,contentDetails`; query flags
+  `notifySubscribers`, `autoLevels`, `stabilize`. A video without category
+  or language gets 20 and `de-de` (old defaults); other unset fields are
+  not sent. Deliberate difference: `publishAt` goes as a UTC instant
+  (RFC 3339), not as local time with offset.
+- Headers: `Slug` is the file name without non-ASCII characters; the type
+  comes from the extension: mp4, m4v, mov, avi, wmv, flv, mkv
+  (`video/x-matroska`), webm (`video/webm`), mpg/mpeg, 3gp, ts, otherwise
+  `application/octet-stream` (deliberate difference: mkv and webm were
+  octet-stream).
+- Chunks: `stfu.youtube.chunk-size` (default 10 MB, a Spring data size
+  such as `--stfu.youtube.chunk-size=4MB`), rounded down to steps of
+  256 KiB, at least one. Every chunk YouTube confirms is reported as
+  progress (the resume handle follows in E5).
+- Bandwidth limit: the file is read no faster than the request's limit,
+  counted from the start or from the last change; a change applies to the
+  running upload at once.
+- Cancel: the next read of the file fails, nothing is retried, and no
+  progress or outcome reaches the listener, also none that was already
+  waiting on the core executor.
+- Retries within a request: server errors (5xx) and network failures are
+  retried after waits of 1, 2, 4 ... at most 32 s (with random spread), for
+  at most 2 minutes; a failed chunk goes on from the last byte YouTube
+  confirmed. Then the routine's retry (90 s, 10 attempts) takes over.
+- Outcomes: 403 `quotaExceeded`, `dailyLimitExceeded` or
+  `uploadLimitExceeded` (DEC B2) is QuotaExceeded; 401 after a refused
+  refresh, or no token, is AuthorizationFailed; any other 4xx is Rejected;
+  5xx and network failures after the retries are Failed; an unexpected
+  exception is Failed (logged). Reasons hold status, YouTube's reason and
+  message, never the token or the upload address. Every outcome but
+  success is logged as a warning.
+- Results reach the listener on the core executor (Q31h).
 
 ## Notifications
 
