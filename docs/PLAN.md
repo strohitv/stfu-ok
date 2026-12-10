@@ -259,9 +259,9 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **E3 YouTube authorization**
   Depends: E2 | Read: spec/05 (Library, Authorization, Errors, Network, Dependencies), ADD section 7 | Gate: test list
-  - [ ] library setup and dependency convergence with Spring Boot, pinned versions
-  - [ ] desktop OAuth flow with a local receiver, DataStore backed by the credential port, error mapping, proxy and timeouts
-  - [ ] scopes for YouTube and for sending mail; check Google's current rules for the mail permission and for apps in testing mode, document the impact
+  - [x] library setup and dependency convergence with Spring Boot, pinned versions
+  - [x] desktop OAuth flow with a local receiver, DataStore backed by the credential port, error mapping, proxy and timeouts
+  - [x] scopes for YouTube and for sending mail; check Google's current rules for the mail permission and for apps in testing mode, document the impact
 
 - [ ] **E4 YouTube upload and video details**
   Depends: E3, C7 | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: test list
