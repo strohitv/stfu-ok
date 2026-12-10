@@ -228,4 +228,16 @@ class GoogleUploadPortTest {
         assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
         assertEquals(listOf(1000L), sleeps)
     }
+
+
+    /** After 2 minutes of waits (at most 32 s each) the step ends as Failed; the core's retry takes over. */
+    @Test
+    fun serverErrorsThatGoOnEndAsFailedAfterTwoMinutesOfWaits() {
+        repeat(20) { google.uploadAnswers += error(503, "backendError", "Backend Error") }
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        assertEquals("finished Failed(reason=503 backendError: Backend Error)", eventsUntilFinished().last())
+        assertEquals(listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
 }

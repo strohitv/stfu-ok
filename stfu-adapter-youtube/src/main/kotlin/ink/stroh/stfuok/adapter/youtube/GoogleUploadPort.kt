@@ -76,7 +76,7 @@ class GoogleUploadPort(
             e.statusCode == 403 && reason in QUOTA_REASONS -> StepOutcome.QuotaExceeded
             e.statusCode == 401 -> StepOutcome.AuthorizationFailed(textOf(e))
             e.statusCode in 400..499 -> StepOutcome.Rejected(textOf(e))
-            else -> throw e
+            else -> StepOutcome.Failed(textOf(e))
         }
     }
 
