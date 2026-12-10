@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
 
+/** The credential store fake: secrets in a map. */
 class InMemoryCredentialStore : CredentialStore {
     private val secrets = mutableMapOf<CredentialKey, String>()
 
@@ -17,5 +18,7 @@ class InMemoryCredentialStore : CredentialStore {
         secrets.remove(key)
     }
 
-    override fun deleteAll(account: AccountId) = TODO()
+    override fun deleteAll(account: AccountId) {
+        secrets.keys.removeIf { it.account == account }
+    }
 }

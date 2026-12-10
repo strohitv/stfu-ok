@@ -17,6 +17,8 @@ abstract class CredentialStoreContract {
 
     protected val accountA = AccountId("contract-account-a")
     protected val oauthOfA = CredentialKey(accountA, "google-oauth")
+    protected val accountB = AccountId("contract-account-b")
+    protected val globalPassword = CredentialKey(null, "contract-password")
 
     @Test
     fun aSavedSecretIsLoadedAndAnUnknownKeyLoadsNothing() {
@@ -40,5 +42,22 @@ abstract class CredentialStoreContract {
 
         assertNull(store.load(oauthOfA))
         assertEquals("mail-of-a", store.load(mailOfA))
+    }
+
+    @Test
+    fun deletingAllOfAnAccountKeepsOtherAccountsAndGlobalSecrets() {
+        val store = createStore()
+        val oauthOfB = CredentialKey(accountB, "google-oauth")
+        store.save(oauthOfA, "token-of-a")
+        store.save(CredentialKey(accountA, "mail"), "mail-of-a")
+        store.save(oauthOfB, "token-of-b")
+        store.save(globalPassword, "global")
+
+        store.deleteAll(accountA)
+
+        assertNull(store.load(oauthOfA))
+        assertNull(store.load(CredentialKey(accountA, "mail")))
+        assertEquals("token-of-b", store.load(oauthOfB))
+        assertEquals("global", store.load(globalPassword))
     }
 }
