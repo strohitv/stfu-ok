@@ -125,6 +125,10 @@ class GoogleAuthorization(
             GoogleCall.Done(call(YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()))
         } catch (e: TokenResponseException) {
             GoogleCall.AuthorizationRequired("Google refused the token: ${e.details?.error ?: e.statusCode}")
+        } catch (e: HttpResponseException) {
+            throw e
+        } catch (e: IOException) {
+            GoogleCall.Temporary("${e.javaClass.simpleName}: ${e.message}")
         }
     }
 

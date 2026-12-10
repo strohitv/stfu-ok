@@ -196,4 +196,12 @@ class GoogleAuthorizationTest {
 
         assertEquals(GoogleCall.AuthorizationRequired("Google refused the token: invalid_grant"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
     }
+
+    @Test
+    fun aNetworkFailureDuringACallIsTemporary() {
+        signedIn(SignInKind.CHANNEL)
+        google.offline = true
+
+        assertEquals(GoogleCall.Temporary("SocketTimeoutException: Read timed out"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
+    }
 }
