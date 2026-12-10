@@ -2,8 +2,14 @@ package ink.stroh.stfuok.adapter.youtube
 
 import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.client.googleapis.media.MediaHttpUploader
+import com.google.api.client.http.HttpBackOffIOExceptionHandler
+import com.google.api.client.http.HttpBackOffUnsuccessfulResponseHandler
+import com.google.api.client.http.HttpRequest
 import com.google.api.client.http.InputStreamContent
 import com.google.api.client.util.DateTime
+import com.google.api.client.util.ExponentialBackOff
+import com.google.api.client.util.NanoClock
+import com.google.api.client.util.Sleeper
 import com.google.api.services.youtube.model.Video
 import com.google.api.services.youtube.model.VideoSnippet
 import com.google.api.services.youtube.model.VideoStatus
@@ -27,6 +33,10 @@ class GoogleUploadPort(
     private val google: GoogleAuthorization,
     /** The bytes sent per request, rounded down to steps of 256 KiB, at least one; each confirmed chunk is progress. */
     chunkSize: Int = MediaHttpUploader.DEFAULT_CHUNK_SIZE,
+    /** Clock, sleeper and random spread of the waits between retries within one request. */
+    private val retryClock: NanoClock = NanoClock.SYSTEM,
+    private val sleeper: Sleeper = Sleeper.DEFAULT,
+    private val jitter: Double = ExponentialBackOff.DEFAULT_RANDOMIZATION_FACTOR,
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("youtube-upload").start(it) },
     private val log: System.Logger = System.getLogger(GoogleUploadPort::class.java.name),
 ) : UploadPort {
@@ -70,13 +80,34 @@ class GoogleUploadPort(
         }
     }
 
+    /**
+     * Server errors and network failures are retried in the same request after waits that double from 1 s to at
+     * most 32 s, for at most 2 minutes. A 401 is still the credential's, which refreshes the token.
+     */
+    private fun retryWithin(request: HttpRequest) {
+        val backOff = ExponentialBackOff.Builder()
+            .setInitialIntervalMillis(1_000)
+            .setMultiplier(2.0)
+            .setMaxIntervalMillis(32_000)
+            .setMaxElapsedTimeMillis(120_000)
+            .setRandomizationFactor(jitter)
+            .setNanoClock(retryClock)
+            .build()
+        val credential = request.unsuccessfulResponseHandler
+        val serverErrors = HttpBackOffUnsuccessfulResponseHandler(backOff).setSleeper(sleeper)
+        request.setUnsuccessfulResponseHandler { sent, response, retry ->
+            credential?.handleResponse(sent, response, retry) == true || serverErrors.handleResponse(sent, response, retry)
+        }
+        request.setIOExceptionHandler(HttpBackOffIOExceptionHandler(backOff).setSleeper(sleeper))
+    }
+
     /** Status, reason and YouTube's message; never the request, which holds the upload address. */
     private fun textOf(e: GoogleJsonResponseException) = "${e.statusCode} ${e.details?.errors?.firstOrNull()?.reason}: ${e.details?.message}"
 
     private fun insert(request: StepRequest, listener: StepListener): GoogleCall<String> {
         val file = Path.of(request.videoFile)
         val details = request.details
-        return google.withYouTube(request.accountId) { youTube ->
+        return google.withYouTube(request.accountId, ::retryWithin) { youTube ->
             Files.newInputStream(file).use { stream ->
                 val content = InputStreamContent(mediaTypeOf(file), stream).setLength(Files.size(file))
                 val insert = youTube.videos().insert(PARTS, videoOf(details), content)

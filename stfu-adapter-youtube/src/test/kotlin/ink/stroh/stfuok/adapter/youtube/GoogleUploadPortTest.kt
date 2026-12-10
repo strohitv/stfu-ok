@@ -2,6 +2,8 @@ package ink.stroh.stfuok.adapter.youtube
 
 import com.google.api.client.auth.oauth2.StoredCredential
 import com.google.api.client.json.gson.GsonFactory
+import com.google.api.client.util.NanoClock
+import com.google.api.client.util.Sleeper
 import com.google.api.services.youtube.model.Video
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
@@ -20,8 +22,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import java.time.Instant
+import java.util.Collections
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -42,7 +46,13 @@ class GoogleUploadPortTest {
     private val client = ClientLookup.Configured(GoogleClient("id-1.apps.googleusercontent.com", "secret-1"))
     private val authorization = GoogleAuthorization({ client }, credentials, google, GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)))
     private val log = RecordingLogger()
-    private val port = GoogleUploadPort(authorization, log = log)
+
+    /** The retry waits: the sleeper records them and moves the clock on, nothing really waits. */
+    private val sleeps: MutableList<Long> = Collections.synchronizedList(mutableListOf())
+    private val nanos = AtomicLong()
+    private val clock = NanoClock { nanos.get() }
+    private val sleeper = Sleeper { millis -> sleeps += millis; nanos.addAndGet(millis * 1_000_000) }
+    private val port = GoogleUploadPort(authorization, retryClock = clock, sleeper = sleeper, jitter = 0.0, log = log)
 
     /** "progress <bytes>" and "finished <outcome>", in the order the listener got them. */
     private val events = LinkedBlockingQueue<String>()
@@ -205,5 +215,17 @@ class GoogleUploadPortTest {
         port.start(request(video("a.mp4", 10)), listener)
 
         assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
+
+
+    /** A server error is retried in the same request after a wait that doubles from 1 s (E4a item 9). */
+    @Test
+    fun aServerErrorIsRetriedAfterAWait() {
+        google.uploadAnswers += error(503, "backendError")
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(listOf(1000L), sleeps)
     }
 }
