@@ -55,7 +55,12 @@ class GoogleUploadPort(
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
         val step = Step(listener, callbacks, request.bandwidthLimit, clock, sleeper)
         runInBackground {
-            val outcome = upload(request, step)
+            val outcome = try {
+                upload(request, step)
+            } catch (e: Exception) {
+                log.log(System.Logger.Level.WARNING, "The YouTube step ${request.step} failed unexpectedly", e)
+                StepOutcome.Failed(e.javaClass.simpleName)
+            }
             if (!step.cancelled) {
                 if (outcome !is StepOutcome.Succeeded) log.log(System.Logger.Level.WARNING, "The YouTube step {0} did not succeed: {1}", request.step, outcome)
                 step.finished(outcome)

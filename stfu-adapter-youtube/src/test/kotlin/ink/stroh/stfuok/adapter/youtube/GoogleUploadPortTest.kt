@@ -404,4 +404,13 @@ class GoogleUploadPortTest {
         assertEquals(others.map { "finished Rejected(reason=the YouTube adapter cannot run the step $it yet)" }, outcomes)
         assertEquals(emptyList(), google.requests)
     }
+
+
+    /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
+    @Test
+    fun anUnexpectedExceptionEndsTheStepAsFailed() {
+        port.start(request("bad\u0000name.mp4"), listener)
+
+        assertEquals("finished Failed(reason=InvalidPathException)", eventsUntilFinished().last())
+    }
 }
