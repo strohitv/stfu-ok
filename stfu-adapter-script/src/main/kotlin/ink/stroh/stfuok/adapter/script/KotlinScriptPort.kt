@@ -7,8 +7,12 @@ import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.script.api.ScriptEnvironment
 import java.io.File
 import java.net.URLClassLoader
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.time.Duration
+import java.util.HexFormat
 import java.util.concurrent.Executors
 import java.util.jar.JarFile
 import java.util.concurrent.TimeUnit
@@ -27,6 +31,7 @@ class KotlinScriptPort internal constructor(
     cacheLimit: Int = 1000,
     private val jarFolder: Path = Path.of(""),
     private val log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
+    private val jarCopies: Path = jarFolder.resolve("script-jars"),
 ) : ScriptPort {
 
     /** Relative extra JAR paths are resolved against [jarFolder] (DEC Q87); [timeout] applies to each run, compiling included (DEC Q84). */
@@ -34,7 +39,8 @@ class KotlinScriptPort internal constructor(
         jarFolder: Path,
         timeout: Duration = Duration.ofSeconds(10),
         log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
-    ) : this(atLeastMinimum(timeout, log), ::K2SnippetCompiler, jarFolder = jarFolder, log = log)
+        jarCopies: Path = jarFolder.resolve("script-jars"),
+    ) : this(atLeastMinimum(timeout, log), ::K2SnippetCompiler, jarFolder = jarFolder, log = log, jarCopies = jarCopies)
 
     /**
      * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
@@ -53,6 +59,28 @@ class KotlinScriptPort internal constructor(
 
     override fun open(context: ScriptContext): ScriptSession = Session(context)
 
+    /**
+     * A private copy of a listed JAR, one per version (path, size and modification time), made once and then reused.
+     * The Kotlin compiler keeps the JARs of its classpath mapped as long as the JVM runs; on Windows that locks them.
+     */
+    private fun copyOf(stamp: JarStamp): File {
+        val version = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest("${stamp.file}|${stamp.size}|${stamp.modified}".toByteArray()),
+        ).take(32)
+        val copy = jarCopies.resolve(version).resolve(stamp.file.name)
+        if (!Files.isRegularFile(copy)) {
+            Files.createDirectories(copy.parent)
+            val temporary = Files.createTempFile(copy.parent, stamp.file.name, ".tmp")
+            try {
+                Files.copy(stamp.file.toPath(), temporary, StandardCopyOption.REPLACE_EXISTING)
+                Files.move(temporary, copy, StandardCopyOption.ATOMIC_MOVE)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        }
+        return copy.toFile()
+    }
+
     private inner class Session(private val context: ScriptContext) : ScriptSession {
         /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
         private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
@@ -69,11 +97,14 @@ class KotlinScriptPort internal constructor(
             }
         }
         private val jarStamps = jars.map(::JarStamp)
-        private val compiler = lazy { newCompiler(jars) }
+
+        /** Compiler and class loader see only copies: Windows cannot replace a JAR they hold open or mapped. */
+        private val copies = jarStamps.map(::copyOf)
+        private val compiler = lazy { newCompiler(copies) }
 
         /** The listed JARs' classes for the compiled code (DEC QL2). */
         private val jarLoader = URLClassLoader(
-            jars.map { it.toURI().toURL() }.toTypedArray(),
+            copies.map { it.toURI().toURL() }.toTypedArray(),
             ScriptParentClassLoader(KotlinScriptPort::class.java.classLoader),
         )
         private val evaluation = ScriptEvaluationConfiguration { jvm { baseClassLoader(jarLoader) } }

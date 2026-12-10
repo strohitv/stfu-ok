@@ -9,6 +9,8 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /** ADD 1, DEC QL2, Q39d, Q87: extra JARs that the user lists, globally or per template. */
 class ExtraJarsTest {
@@ -18,7 +20,10 @@ class ExtraJarsTest {
 
     private val log = RecordingLogger()
 
-    private val port by lazy { KotlinScriptPort(directory, log = log) }
+    /** Outside [directory]: on Windows the compiler keeps the copies mapped until the JVM ends, so they cannot be deleted. */
+    private val copies: Path = Files.createTempDirectory("stfu-ok-test-script-jars")
+
+    private val port by lazy { KotlinScriptPort(directory, log = log, jarCopies = copies) }
 
     private fun session(vararg jars: String) = port.open(ScriptContext(mapOf("template" to "Let's Play"), jars.toList()))
 
@@ -78,5 +83,17 @@ class ExtraJarsTest {
         val template = TestJars.greeting(directory, "template", "template")
 
         assertEquals(ScriptOutcome.Value("global"), session(global.toString(), template.toString()).run("extra.Greeting.hello()"))
+    }
+
+    /** Windows cannot replace or delete a JAR that is open or mapped; scripts use a copy, so the listed JAR stays free. */
+    @Test
+    fun scriptsLoadTheClassesOfACopyOfTheListedJar() {
+        val jar = TestJars.greeting(directory, "greeting", "Hallo")
+
+        val outcome = session(jar.toString()).run("java.nio.file.Path.of(extra.Greeting::class.java.protectionDomain.codeSource.location.toURI()).toString()")
+
+        val loadedFrom = Path.of(assertIs<ScriptOutcome.Value>(outcome).text)
+        assertTrue(loadedFrom.startsWith(copies), "$loadedFrom")
+        assertNotEquals(jar, loadedFrom)
     }
 }
