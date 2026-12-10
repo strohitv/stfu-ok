@@ -250,8 +250,9 @@ class GoogleUploadPortTest {
         val once = eventsUntilFinished().last()
         repeat(20) { google.uploadAnswers += 0 to "" }
         port.start(request(video("b.mp4", 10)), listener)
+        val goingOn = eventsUntilFinished().last()
 
-        assertEquals(listOf(once, "finished Failed(reason=SocketTimeoutException: Read timed out)"), listOf("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last()))
+        assertEquals(listOf("finished Succeeded(videoId=vid-1)", "finished Failed(reason=SocketTimeoutException: Read timed out)"), listOf(once, goingOn))
         assertEquals(listOf(1000L, 1000, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
     }
 }
