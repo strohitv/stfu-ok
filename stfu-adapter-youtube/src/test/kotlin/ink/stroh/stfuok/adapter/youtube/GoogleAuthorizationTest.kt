@@ -7,7 +7,11 @@ import ink.stroh.stfuok.core.port.outbound.SignInStart
 import ink.stroh.stfuok.core.port.outbound.SignedInChannel
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.RecordingLogger
+import java.io.IOException
 import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.LinkedBlockingQueue
@@ -15,6 +19,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -67,5 +72,46 @@ class GoogleAuthorizationTest {
     @Test
     fun theMailSignInAsksOnlyToSendAndForTheAddress() {
         assertEquals("https://www.googleapis.com/auth/gmail.send openid email", query(started(SignInKind.MAIL))["scope"])
+    }
+
+    private fun receiverIsClosed(address: String) {
+        val redirect = query(address).getValue("redirect_uri")
+        assertFailsWith<IOException> {
+            HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI("$redirect/?state=x&code=late")).build(), HttpResponse.BodyHandlers.discarding())
+        }
+    }
+
+    @Test
+    fun aSignInThatFailsEndsWithItsReasonAndClosesTheReceiver() {
+        fun endOf(prepare: () -> Unit, browser: (String) -> Unit): SignInOutcome {
+            prepare()
+            val address = started(SignInKind.CHANNEL)
+            browser(address)
+            return nextOutcome().also { receiverIsClosed(address) }
+        }
+        fun redirect(address: String, query: String) = HttpClient.newHttpClient().send(
+            HttpRequest.newBuilder(URI("${query(address).getValue("redirect_uri")}/?$query")).build(),
+            HttpResponse.BodyHandlers.discarding(),
+        )
+
+        val denied = endOf({}) { redirect(it, "error=access_denied&state=${query(it)["state"]}") }
+        val foreign = endOf({}) { redirect(it, "code=c&state=forged") }
+        val noChannel = endOf({ google.channel = null }) { google.consentInBrowser(it) }
+        val refused = endOf({ google.tokenFailure = 400 to """{"error":"invalid_grant"}""" }) { google.consentInBrowser(it) }
+        val offline = endOf({ google.offline = true }) { google.consentInBrowser(it) }
+
+        assertEquals(SignInOutcome.Denied, denied)
+        assertEquals(SignInOutcome.Failed("the redirect has a foreign state"), foreign)
+        assertEquals(SignInOutcome.NoChannel, noChannel)
+        assertTrue(assertIs<SignInOutcome.Failed>(refused).reason.contains("invalid_grant"), refused.toString())
+        assertEquals(SignInOutcome.Failed("SocketTimeoutException: Read timed out"), offline)
+    }
+
+    @Test
+    fun withoutAClientTheSignInIsNotConfigured() {
+        client = ClientLookup.NotConfigured("no client")
+
+        assertEquals(SignInStart.NotConfigured("no client"), port.start(SignInKind.CHANNEL, listener))
+        assertTrue(google.requests.isEmpty())
     }
 }
