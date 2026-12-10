@@ -10,5 +10,5 @@ request (1-32 s, 2 min), quota/upload limit/401/4xx/5xx mapping, results
 on the core executor; UploadPortContract (fake and adapter). App:
 coreExecutor bean, youTubeUploadPort bean (fake is @Primary in app tests).
 Open: real-API test and SC16 evidence (E4b); routine not started in prod.
-Last run: mvn clean verify green (unit 529+82+5+7+36+49+66+29,
+Last run: mvn clean verify green (unit 529+82+5+7+36+49+66+27,
 IT 63+7+29, none skipped). Windows/macOS CI result still to be seen.
