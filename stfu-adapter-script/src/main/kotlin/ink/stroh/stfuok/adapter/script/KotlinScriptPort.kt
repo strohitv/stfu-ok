@@ -34,7 +34,7 @@ class KotlinScriptPort internal constructor(
         jarFolder: Path,
         timeout: Duration = Duration.ofSeconds(10),
         log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
-    ) : this(timeout, ::K2SnippetCompiler, jarFolder = jarFolder, log = log)
+    ) : this(atLeastMinimum(timeout, log), ::K2SnippetCompiler, jarFolder = jarFolder, log = log)
 
     /**
      * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
@@ -150,3 +150,12 @@ class KotlinScriptPort internal constructor(
 }
 
 private fun isReadableJar(file: File): Boolean = file.isFile && runCatching { JarFile(file).close() }.isSuccess
+
+private val MINIMUM_TIMEOUT: Duration = Duration.ofSeconds(1)
+
+/** DEC Q84: at least 1 s; a lower value is replaced by the minimum and logged, like the bandwidth limit (Q41). */
+private fun atLeastMinimum(timeout: Duration, log: System.Logger): Duration {
+    if (timeout >= MINIMUM_TIMEOUT) return timeout
+    log.log(System.Logger.Level.WARNING, "Script timeout {0} is below the minimum {1}; using {1}", timeout, MINIMUM_TIMEOUT)
+    return MINIMUM_TIMEOUT
+}

@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.script
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -154,6 +155,20 @@ class KotlinScriptPortTest {
         session.close()
 
         assertEquals(ScriptOutcome.RuntimeError("the script session is closed"), session.run("a"))
+    }
+
+    /** DEC Q84 "at least 1 s", like Q41: a lower value is replaced by the minimum and logged. */
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    fun aTimeoutBelowOneSecondIsRaisedToOneSecond() {
+        session().run("val warm = 1")
+        val log = RecordingLogger()
+        val session = KotlinScriptPort(Path.of("."), timeout = Duration.ofMillis(10), log = log).open(ScriptContext(emptyMap(), emptyList()))
+
+        val outcome = session.run("Thread.sleep(300); 1")
+
+        assertEquals(ScriptOutcome.Value("1"), outcome)
+        assertEquals(listOf("WARNING Script timeout PT0.01S is below the minimum PT1S; using PT1S"), log.entries)
     }
 
     private companion object {
