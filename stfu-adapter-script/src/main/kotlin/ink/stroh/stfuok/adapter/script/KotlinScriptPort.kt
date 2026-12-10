@@ -9,20 +9,15 @@ import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompiler
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.ScriptDiagnosticsMessageCollector
-import java.io.File
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
-import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.api.ScriptDiagnostic
-import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
 import kotlin.script.experimental.host.toScriptSource
 import kotlin.script.experimental.jvm.K2ReplEvaluator
-import kotlin.script.experimental.jvm.jvm
-import kotlin.script.experimental.jvm.updateClasspath
 
 /** Runs template scripts with the Kotlin K2 REPL compiler, one REPL session per video (DEC Q83, SC13). */
 class KotlinScriptPort : ScriptPort {
@@ -34,10 +29,7 @@ class KotlinScriptPort : ScriptPort {
             K2ReplCompiler.createCompilationState(
                 ScriptDiagnosticsMessageCollector(MessageCollector.NONE),
                 disposable,
-                ScriptCompilationConfiguration {
-                    defaultImports("${ScriptEnvironment::class.java.packageName}.*", "java.io.*", "java.nio.file.*")
-                    jvm { updateClasspath(listOf(locationOf(Unit::class.java), locationOf(ScriptEnvironment::class.java))) }
-                },
+                StfuScriptDefinition.compilation,
             ),
         )
         private val evaluator = K2ReplEvaluator()
@@ -47,7 +39,7 @@ class KotlinScriptPort : ScriptPort {
         override fun run(code: String): ScriptOutcome {
             if (!constantsDefined) {
                 constantsDefined = true
-                evaluate(constantDefinitions(context.constants.keys))
+                evaluate(StfuScriptDefinition.constantDefinitions(context.constants.keys))
             }
             return evaluate(code)
         }
@@ -75,16 +67,10 @@ class KotlinScriptPort : ScriptPort {
     }
 }
 
-/** One value per constant, read from [ScriptEnvironment]: the code is the same for every video (DEC Q83). */
-private fun constantDefinitions(names: Set<String>): String =
-    names.sorted().joinToString("\n") { "val $it: String = ${ScriptEnvironment::class.qualifiedName}.constant(\"$it\")" }
-
 /** The compiler's errors, each with its line, for the log (DEC Q39c). */
 private fun reason(reports: List<ScriptDiagnostic>): String =
     reports.filter { it.severity >= ScriptDiagnostic.Severity.ERROR }
         .joinToString("; ") { report -> report.message + (report.location?.let { " (line ${it.start.line})" } ?: "") }
-
-private fun locationOf(type: Class<*>): File = File(type.protectionDomain.codeSource.location.toURI())
 
 /** The compiler's suspend functions finish without suspending; this runs one on the calling thread. */
 private fun <T> blocking(block: suspend () -> T): T {
