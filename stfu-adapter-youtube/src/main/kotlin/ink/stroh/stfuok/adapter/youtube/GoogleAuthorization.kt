@@ -14,6 +14,7 @@ import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpResponseException
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.UrlEncodedContent
+import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.youtube.YouTube
 import com.google.api.services.youtube.YouTubeScopes
@@ -254,6 +255,13 @@ class GoogleAuthorization(
 
         /** The address of the mail login, kept next to its token (DEC Q100). */
         private val MAIL_ADDRESS = CredentialKey(null, "google-mail-address")
+
+        /**
+         * The adapter on the network: the JDK's HttpURLConnection, which follows the JVM's proxy selector, so the
+         * proxy settings of the operating system apply (spec/05 "Network", DEC Q99).
+         */
+        fun onTheNetwork(clients: () -> ClientLookup, credentials: CredentialStore, timeouts: GoogleTimeouts) =
+            GoogleAuthorization(clients, credentials, NetHttpTransport(), timeouts)
 
         /** DEC Q98, Q100: one scope for a channel; sending only, plus the address, for the mail login. */
         fun scopesOf(kind: SignInKind): List<String> = when (kind) {
