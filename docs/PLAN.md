@@ -257,7 +257,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C1 | Read: spec/06 (rule 4)
   - [x] port contract, OS secure storage adapter, encrypted file fallback, clear message when unavailable
 
-- [ ] **E3 YouTube authorization**
+- [x] **E3 YouTube authorization**
   Depends: E2 | Read: spec/05 (Library, Authorization, Errors, Network, Dependencies), ADD section 7 | Gate: test list
   - [x] library setup and dependency convergence with Spring Boot, pinned versions
   - [x] desktop OAuth flow with a local receiver, DataStore backed by the credential port, error mapping, proxy and timeouts
