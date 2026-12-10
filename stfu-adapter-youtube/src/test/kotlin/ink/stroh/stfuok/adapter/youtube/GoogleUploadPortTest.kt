@@ -370,4 +370,23 @@ class GoogleUploadPortTest {
         assertEquals(emptyList(), before)
         assertEquals(listOf("progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
     }
+
+
+    /** C7: callbacks still waiting on the core's executor when the step is cancelled reach the listener no more. */
+    @Test
+    fun callbacksWaitingWhenTheStepIsCancelledAreDropped() {
+        val held = LinkedBlockingQueue<Runnable>()
+        val threads = mutableListOf<Thread>()
+        val holding = GoogleUploadPort(
+            authorization, callbacks = { task: Runnable -> held += task },
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+
+        val running = holding.start(request(video("a.mp4", 10)), listener)
+        threads.single().join(10_000)
+        running.cancel()
+        held.forEach(Runnable::run)
+
+        assertEquals(listOf(false, true), listOf(held.isEmpty(), events.isEmpty()))
+    }
 }

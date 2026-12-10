@@ -56,7 +56,7 @@ class GoogleUploadPort(
             val outcome = upload(request, step)
             if (!step.cancelled) {
                 if (outcome !is StepOutcome.Succeeded) log.log(System.Logger.Level.WARNING, "The YouTube step {0} did not succeed: {1}", request.step, outcome)
-                callbacks.execute { listener.finished(outcome) }
+                step.finished(outcome)
             }
         }
         return step
@@ -88,8 +88,13 @@ class GoogleUploadPort(
             windowBytes = 0
         }
 
-        fun progress(progress: UploadProgress) {
-            if (!cancelled) callbacks.execute { listener.progress(progress) }
+        fun progress(progress: UploadProgress) = tell { listener.progress(progress) }
+
+        fun finished(outcome: StepOutcome) = tell { listener.finished(outcome) }
+
+        /** On the core's executor, and only if the step is still not cancelled when it gets there. */
+        private fun tell(callback: () -> Unit) {
+            if (!cancelled) callbacks.execute { if (!cancelled) callback() }
         }
 
         fun read(file: Path): InputStream {
