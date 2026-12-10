@@ -43,8 +43,10 @@ class KotlinScriptPort(private val timeout: Duration = Duration.ofSeconds(10)) :
         private var constantsDefined = false
 
         private var timedOut = false
+        private var closed = false
 
         override fun run(code: String): ScriptOutcome {
+            if (closed) return ScriptOutcome.RuntimeError("the script session is closed")
             if (timedOut) return ScriptOutcome.RuntimeError("an earlier script of this video timed out")
             val running = worker.submit<ScriptOutcome> {
                 if (!constantsDefined) {
@@ -80,6 +82,8 @@ class KotlinScriptPort(private val timeout: Duration = Duration.ofSeconds(10)) :
         }
 
         override fun close() {
+            if (closed) return
+            closed = true
             worker.shutdownNow()
             Disposer.dispose(disposable)
         }

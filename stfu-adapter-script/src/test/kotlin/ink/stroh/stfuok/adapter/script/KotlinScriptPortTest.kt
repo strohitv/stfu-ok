@@ -146,6 +146,16 @@ class KotlinScriptPortTest {
         assertTrue(Files.exists(marker))
     }
 
+    @Test
+    fun aClosedSessionRunsNothingAndClosesQuietlyAgain() {
+        val session = session()
+        session.run("val a = 1")
+        session.close()
+        session.close()
+
+        assertEquals(ScriptOutcome.RuntimeError("the script session is closed"), session.run("a"))
+    }
+
     private companion object {
         val SHORT_TIMEOUT: Duration = Duration.ofSeconds(2)
     }
