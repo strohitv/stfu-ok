@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /**
  * spec/04 "Mark clearly where sandboxing is needed", DEC Q7: scripts are trusted code in the app's process, but they
@@ -23,5 +24,18 @@ class ScriptIsolationTest {
             .map { (load(it) as? ScriptOutcome.RuntimeError)?.reason?.substringBefore(":") }
 
         assertEquals(List(2) { "java.lang.ClassNotFoundException" }, outcomes)
+    }
+
+    @Test
+    fun theAppsClassesAreUnknownToTheCompiler() {
+        assertIs<ScriptOutcome.CompileError>(session.run("ink.stroh.stfuok.core.port.outbound.ScriptContext(emptyMap(), emptyList())"))
+    }
+
+    @Test
+    fun theJdkTheStandardLibraryAndTheScriptApiStayVisible() {
+        assertEquals(
+            listOf("UUID", "Regex", "ScriptEnvironment").map { ScriptOutcome.Value(it) },
+            listOf(load("java.util.UUID"), load("kotlin.text.Regex"), load("ink.stroh.stfuok.script.api.ScriptEnvironment")),
+        )
     }
 }
