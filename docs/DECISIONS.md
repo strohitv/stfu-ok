@@ -519,6 +519,45 @@
   rest runs; path, size and modification time of each JAR are part of the
   compile cache key.
 
+## Answers after E2 was blocked
+- Q88 (a) java-keyring for Windows (Credential Manager) and macOS
+  (Keychain); on Linux an own small Secret Service client on dbus-java
+  5.2.2 (session bus, "plain" session; search, create or replace, unlock
+  prompt, delete); java-keyring's Linux dependencies excluded, one
+  dbus-java version in the app.
+- Q89 (a) Outbound port CredentialStore with plain types: save(key,
+  secret), load(key) gives the text or null, delete(key), deleteAll(account
+  id); a key is an account id or none (global secrets: PostgreSQL password,
+  playlist service password) plus a name such as "google-oauth"; secrets
+  are opaque text; a fake in the testkit; one contract test for the fake,
+  the file fallback and the OS adapter; OS entries under service "stfu-ok",
+  account "<account id or global>/<name>"; new module
+  stfu-adapter-credentials.
+- Q90 (a) Fallback file "credentials.enc" in the stfu-ok app data folder,
+  AES-256-GCM, rewritten atomically, POSIX permissions 600 where
+  supported; key by HKDF-SHA256 (JDK 25 KDF API) from the OS machine id
+  (Linux /etc/machine-id, Windows MachineGuid, macOS IOPlatformUUID) plus
+  the OS user name, random salt stored in the file; a file that cannot be
+  decrypted is renamed to "credentials.enc.unreadable-<UTC time>", logged
+  at WARNING, and the store starts empty.
+- Q91 (a) The OS store is probed once at startup (connect and search, no
+  write); if unavailable, the file is used for this run, logged at WARNING
+  with the reason (never a secret), and the status (OS store, or file
+  fallback with the reason) is offered through a query on an inbound port
+  for a German notice in the UI (F); message keys now. Reading looks in the
+  active store, then in the other one if reachable; an entry found only
+  there is moved to the active store; delete removes from both. A refused
+  unlock prompt is an error of that call, never a silent fallback.
+- Q92 (a) The PostgreSQL password gets a third source after the
+  environment variable and the password file: global entry
+  "postgresql-password" read through the credential store before the data
+  source is built; writing it comes with the first-run UI (F).
+- Q93 (a) The OS adapter's contract test is an IT (mvn verify) under the
+  service name "stfu-ok-test" that removes its entries; the Linux CI verify
+  job starts an unlocked gnome-keyring-daemon inside dbus-run-session; the
+  Windows and macOS CI jobs also run verify for this module; locally only
+  Linux runs, Windows and macOS are reported as "CI only, not seen".
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

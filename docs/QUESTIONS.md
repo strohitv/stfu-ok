@@ -660,7 +660,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   Recommendation: (a).
 
 ## Open questions from E2
-- [ ] Q88 (E2, DEC Q11, Q13) Keyring library on Linux. Checked in a
+- [x] Q88 (E2, DEC Q11, Q13) Keyring library on Linux. Checked in a
   throw-away spike on this KDE desktop (ksecretd offers
   org.freedesktop.secrets): java-keyring 1.0.4 (last release 2023-08) uses
   secret-service 1.8.1 on dbus-java 4.2.1 and stores, reads and deletes.
@@ -677,7 +677,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   and dbus-java pinned to 4.x for the whole app, the taskbar adapter
   included (last 4.x release 4.3.1); (c) java-keyring for Windows and
   macOS, secret-service 3.0.0-alpha on Linux. Recommendation: (a).
-- [ ] Q89 (E2, spec/06 rules 3 and 4) Port shape. Options: (a) an outbound
+- [x] Q89 (E2, spec/06 rules 3 and 4) Port shape. Options: (a) an outbound
   port CredentialStore with plain types: save(key, secret), load(key)
   gives the text or null, delete(key), deleteAll(account id); a key is an
   account id, or none for global secrets (PostgreSQL password Q74,
@@ -688,7 +688,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   "<account id or global>/<name>"; a new module stfu-adapter-credentials;
   (b) as (a), but account-scoped keys only, global secrets later.
   Recommendation: (a).
-- [ ] Q90 (E2, DEC Q11) Fallback file and machine-bound key. Options:
+- [x] Q90 (E2, DEC Q11) Fallback file and machine-bound key. Options:
   (a) one file "credentials.enc" in the stfu-ok app data folder (Q72),
   AES-256-GCM, rewritten atomically (temp file, then move), POSIX
   permissions 600 where supported; key by HKDF-SHA256 (JDK 25 KDF API, no
@@ -704,7 +704,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   scripts can read any file, so the fallback stops casual reading and
   copying to another machine, not code running as the user.
   Recommendation: (a).
-- [ ] Q91 (E2, spec/06 rule 4 "fall back cleanly and tell the user")
+- [x] Q91 (E2, spec/06 rule 4 "fall back cleanly and tell the user")
   Choosing the store. Options: (a) at startup the OS store is probed once
   (connect and search, no write); if it is unavailable, the file is used
   for this run, logged at WARNING with the reason (never a secret), and a
@@ -718,14 +718,14 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   without moving entries between the stores (switching means signing in
   again); (c) no automatic fallback; the user turns the file on in the
   settings. Recommendation: (a).
-- [ ] Q92 (E2, DEC Q74 "E2 adds the keyring") PostgreSQL password from the
+- [x] Q92 (E2, DEC Q74 "E2 adds the keyring") PostgreSQL password from the
   credential store. Options: (a) a third source after the environment
   variable and the password file: global entry "postgresql-password",
   read through the credential store (OS store or fallback file) before
   the data source is built; writing it comes with the first-run UI (F);
   (b) as (a), but before the password file; (c) not in E2, with the F
   settings view. Recommendation: (a).
-- [ ] Q93 (E2, CLAUDE.md contract tests, CI) Testing the real OS stores.
+- [x] Q93 (E2, CLAUDE.md contract tests, CI) Testing the real OS stores.
   The OS adapter needs a real keyring: it works here (Linux, KDE); CI runs
   unit tests on ubuntu, windows and macos, and ubuntu-latest has no Secret
   Service. Options: (a) the OS adapter's contract test is an IT (mvn
