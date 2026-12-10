@@ -35,6 +35,7 @@ import ink.stroh.stfuok.testkit.MutableClock
 import ink.stroh.stfuok.testkit.TestAccounts
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Primary
 
 /** The in-memory fakes of the testkit as outbound adapters of a test application context. */
 @TestConfiguration(proxyBeanMethods = false)
@@ -57,7 +58,9 @@ class FakeOutboundAdapters {
     @Bean
     fun directoryChangeSource(): DirectoryChangeSource = FakeDirectoryChangeSource()
 
+    /** Wins over the YouTube adapter, which the context also holds (E4a). */
     @Bean
+    @Primary
     fun uploadPort(): UploadPort = FakeUploadPort()
 
     @Bean

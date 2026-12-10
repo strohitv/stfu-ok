@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
+import ink.stroh.stfuok.adapter.youtube.GoogleUploadPort
 import ink.stroh.stfuok.StfuOkApplication
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.inbound.AccountPort
@@ -53,5 +54,16 @@ class GoogleSignInIT {
             assertTrue(Regex("redirect_uri=http://127\\.0\\.0\\.1:\\d+&").containsMatchIn(address), address)
             assertEquals(UseCaseResult.Success(Unit), accounts.cancelSignIn(caller))
         }
+    }
+
+
+    /** E4a: the context uploads with the YouTube adapter, in chunks of stfu.youtube.chunk-size (default 10 MiB). */
+    @Test
+    fun theContextHasTheYouTubeUploadPortWithTheConfiguredChunkSize() {
+        val sizes = listOf(emptyArray(), arrayOf("--stfu.youtube.chunk-size=1MB")).map { arguments ->
+            app(*arguments).use { context -> context.getBean("youTubeUploadPort", GoogleUploadPort::class.java).chunkSize }
+        }
+
+        assertEquals(listOf(10 * 1024 * 1024, 1024 * 1024), sizes)
     }
 }

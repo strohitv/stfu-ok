@@ -267,7 +267,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: E3, C7 | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: test list (accepted, DEC B1-B4)
   - [x] insert flags and "made for kids" in the core, migration V2, Rejected outcome
   - [x] upload with every field and option the old app sets, chunks, progress mapping, bandwidth limit, cancel, error mapping, mock transport tests
-  - [ ] upload port contract, core executor and app wiring
+  - [x] upload port contract, core executor and app wiring
 
 - [ ] **E4b YouTube video details**
   Depends: E4a | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: none (list accepted with E4a, DEC B1)

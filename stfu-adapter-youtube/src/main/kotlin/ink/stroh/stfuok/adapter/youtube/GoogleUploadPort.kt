@@ -50,7 +50,8 @@ class GoogleUploadPort(
     private val log: System.Logger = System.getLogger(GoogleUploadPort::class.java.name),
 ) : UploadPort {
 
-    private val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
+    /** The chunk size in use: the configured one rounded down to steps of 256 KiB, at least one step. */
+    val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
         val step = Step(listener, callbacks, request.bandwidthLimit, clock, sleeper)
