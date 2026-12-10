@@ -1,9 +1,7 @@
 package ink.stroh.stfuok.core.port.outbound
 
 import ink.stroh.stfuok.core.domain.AccountId
-
-/** What a sign-in authorizes: one YouTube channel (DEC Q96) or the one global mail login (DEC Q97). */
-enum class SignInKind { CHANNEL, MAIL }
+import ink.stroh.stfuok.core.domain.SignInKind
 
 /**
  * Outbound port: Google sign-in in the system browser with a local receiver,

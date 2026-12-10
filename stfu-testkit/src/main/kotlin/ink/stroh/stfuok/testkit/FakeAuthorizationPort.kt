@@ -1,9 +1,9 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.outbound.AuthorizationPort
 import ink.stroh.stfuok.core.port.outbound.SignInGrant
-import ink.stroh.stfuok.core.port.outbound.SignInKind
 import ink.stroh.stfuok.core.port.outbound.SignInListener
 import ink.stroh.stfuok.core.port.outbound.SignInOutcome
 import ink.stroh.stfuok.core.port.outbound.SignInStart
