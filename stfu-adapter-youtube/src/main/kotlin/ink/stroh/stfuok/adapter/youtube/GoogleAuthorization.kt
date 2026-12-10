@@ -114,6 +114,9 @@ class GoogleAuthorization(
     fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> =
         withToken(channelTokens, account.value) { call(YouTube.Builder(transport, JSON, it).setApplicationName(APPLICATION).build()) }
 
+    /** Runs [call] with the credential of the global mail login (DEC Q97, A5), for the mail adapter. */
+    fun <T> withMail(call: (Credential) -> T): GoogleCall<T> = withToken(mailTokens, CredentialDataStore.MAIL_USER, call)
+
     /**
      * Runs [call] with a credential built from the token that [tokens] keeps for [user]. It refreshes the token when
      * needed and saves the refreshed one; a refused token needs a new sign-in, a network failure is temporary.

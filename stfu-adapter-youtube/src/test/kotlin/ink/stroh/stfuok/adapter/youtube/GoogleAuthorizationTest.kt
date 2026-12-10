@@ -216,4 +216,17 @@ class GoogleAuthorizationTest {
 
         assertEquals("quotaExceeded", failure.details.errors.first().reason)
     }
+
+    /** DEC A5: the mail login's token follows the same rules as a channel's. */
+    @Test
+    fun theMailTokenIsRefreshedAndSavedLikeAChannelToken() {
+        signedIn(SignInKind.MAIL)
+        val mailTokens = CredentialDataStore.forMail(credentials)
+        mailTokens.set(CredentialDataStore.MAIL_USER, mailTokens.get(CredentialDataStore.MAIL_USER)!!.setExpirationTimeMilliseconds(0))
+
+        val call = port.withMail { credential -> credential.refreshToken() }
+
+        assertEquals(GoogleCall.Done(true), call)
+        assertEquals("access-refreshed", mailTokens.get(CredentialDataStore.MAIL_USER)!!.accessToken)
+    }
 }
