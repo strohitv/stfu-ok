@@ -10,6 +10,9 @@ data class GoogleClient(val id: String, val secret: String)
 
 sealed interface ClientLookup {
     data class Configured(val client: GoogleClient) : ClientLookup
+
+    /** Sign-in is impossible; [reason] is for the log and names what is missing. */
+    data class NotConfigured(val reason: String) : ClientLookup
 }
 
 /**
@@ -22,12 +25,16 @@ class GoogleClientSource(private val environment: Map<String, String>, private v
     fun lookup(): ClientLookup {
         val id = environment[CLIENT_ID]
         if (id != null) return ClientLookup.Configured(GoogleClient(id, environment.getValue(CLIENT_SECRET)))
-        val installed = clientFile!!.bufferedReader().use { GoogleClientSecrets.load(GsonFactory.getDefaultInstance(), it) }.installed
+        if (clientFile == null) {
+            return ClientLookup.NotConfigured("neither $CLIENT_ID and $CLIENT_SECRET nor $CLIENT_FILE_PROPERTY is set")
+        }
+        val installed = clientFile.bufferedReader().use { GoogleClientSecrets.load(GsonFactory.getDefaultInstance(), it) }.installed
         return ClientLookup.Configured(GoogleClient(installed.clientId, installed.clientSecret))
     }
 
     companion object {
         const val CLIENT_ID = "STFU_GOOGLE_CLIENT_ID"
         const val CLIENT_SECRET = "STFU_GOOGLE_CLIENT_SECRET"
+        const val CLIENT_FILE_PROPERTY = "stfu.google.client-file"
     }
 }

@@ -46,4 +46,14 @@ class GoogleClientSourceTest {
 
         assertEquals(ClientLookup.Configured(GoogleClient("id-env", "secret-env")), lookup)
     }
+
+    @Test
+    fun withoutVariablesAndFileTheClientIsNotConfigured() {
+        val lookup = GoogleClientSource(emptyMap(), clientFile = null).lookup()
+
+        assertEquals(
+            ClientLookup.NotConfigured("neither STFU_GOOGLE_CLIENT_ID and STFU_GOOGLE_CLIENT_SECRET nor stfu.google.client-file is set"),
+            lookup,
+        )
+    }
 }
