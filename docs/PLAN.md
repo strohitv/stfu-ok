@@ -275,11 +275,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] optional real-API test in a Maven profile, never in CI
 
 - [ ] **E5 YouTube resume**
-  Depends: E4, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
+  Depends: E4b, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
   - [ ] opaque resume handle, status check and continuation, restart cases, finished-on-server detection
 
 - [ ] **E6 Thumbnails, playlists, categories, languages**
-  Depends: E4, C15 | Read: ADD sections 5, 6, analysis/03
+  Depends: E4b, C15 | Read: ADD sections 5, 6, analysis/03
   - [ ] thumbnail loading and resizing (library chosen and justified), thumbnail upload step
   - [ ] playlist listing and add-to-playlist, categories and languages with cache
 
