@@ -65,7 +65,7 @@ class GoogleUploadPort(
      */
     private class Step(
         private val listener: StepListener,
-        @Volatile private var limit: Long?,
+        private var limit: Long?,
         private val clock: NanoClock,
         private val sleeper: Sleeper,
     ) : RunningStep {
@@ -77,33 +77,63 @@ class GoogleUploadPort(
             cancelled = true
         }
 
-        override fun changeBandwidthLimit(bytesPerSecond: Long?) = Unit
+        @Synchronized
+        override fun changeBandwidthLimit(bytesPerSecond: Long?) {
+            limit = bytesPerSecond
+            windowStart = clock.nanoTime()
+            windowBytes = 0
+        }
 
         fun progress(progress: UploadProgress) {
             if (!cancelled) listener.progress(progress)
         }
 
-        fun read(file: Path): InputStream = object : FilterInputStream(Files.newInputStream(file)) {
-            override fun read(): Int = checked { super.read() }
+        fun read(file: Path): InputStream {
+            left = Files.size(file)
+            return object : FilterInputStream(Files.newInputStream(file)) {
+                override fun read(): Int = checked { super.read() }
 
-            override fun read(b: ByteArray, off: Int, len: Int): Int = checked { super.read(b, off, throttled(len)) }
+                override fun read(b: ByteArray, off: Int, len: Int): Int = checked {
+                    val allowed = allow(len)
+                    super.read(b, off, allowed.bytes).also { read -> count(allowed, read) }
+                }
 
-            private fun checked(read: () -> Int): Int = if (cancelled) throw IOException("the upload was cancelled") else read()
+                private fun checked(read: () -> Int): Int = if (cancelled) throw IOException("the upload was cancelled") else read()
+            }
         }
 
-        /** The bytes counted against the limit since [windowStart] (nanoseconds of [clock]). */
+        /** The bytes counted against the limit since [windowStart] (nanoseconds of [clock]); the bytes of the file left. */
         private var windowStart = clock.nanoTime()
         private var windowBytes = 0L
+        private var left = 0L
 
-        /** Waits until [wanted] more bytes are allowed, at most one second's worth; returns how many may be read. */
-        private fun throttled(wanted: Int): Int {
-            val limit = limit ?: return wanted
-            val bytes = minOf(wanted.toLong(), limit).toInt()
-            val due = windowStart + (windowBytes + bytes) * 1_000_000_000.0 / limit
-            val wait = ceil((due - clock.nanoTime()) / 1_000_000.0).toLong()
+        /** A read of at most [bytes]; [counted] when they were counted against the limit before the read. */
+        private class Allowance(val bytes: Int, val counted: Boolean)
+
+        /** Waits until the next read is within the limit: at most one second's worth and no more than the file has left. */
+        private fun allow(wanted: Int): Allowance {
+            val (allowance, wait) = next(wanted)
             if (wait > 0) sleeper.sleep(wait)
+            return allowance
+        }
+
+        /** The next read and the milliseconds to wait before it; the wait happens outside the lock. */
+        @Synchronized
+        private fun next(wanted: Int): Pair<Allowance, Long> {
+            val limit = limit
+            if (limit == null || left <= 0) return Allowance(wanted, counted = false) to 0L
+            val bytes = minOf(wanted.toLong(), limit, left).toInt()
             windowBytes += bytes
-            return bytes
+            val due = windowStart + windowBytes * 1_000_000_000.0 / limit
+            return Allowance(bytes, counted = true) to ceil((due - clock.nanoTime()) / 1_000_000.0).toLong()
+        }
+
+        /** A short read gives back what it did not take. */
+        @Synchronized
+        private fun count(allowance: Allowance, read: Int) {
+            val got = maxOf(read, 0)
+            left -= got
+            if (allowance.counted) windowBytes = maxOf(windowBytes - (allowance.bytes - got), 0)
         }
     }
 

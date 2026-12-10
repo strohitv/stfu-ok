@@ -332,4 +332,18 @@ class GoogleUploadPortTest {
         assertEquals(3000L, sleeps.sum())
         assertEquals((0 until 300_000).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
     }
+
+
+    /** DEC Q38: a new limit applies to the running upload at once and counts from the moment of the change. */
+    @Test
+    fun aChangedLimitAppliesAtOnceAndCountsFromTheChange() {
+        val chunked = GoogleUploadPort(authorization, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+        val running = CompletableFuture<RunningStep>()
+        google.onChunk = { received -> if (received == 262144L) running.get(10, TimeUnit.SECONDS).changeBandwidthLimit(100_000) }
+
+        running.complete(chunked.start(request(video("a.mp4", 600 * 1024), limit = 1_000_000), listener))
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(263L + 3523, sleeps.sum())
+    }
 }
