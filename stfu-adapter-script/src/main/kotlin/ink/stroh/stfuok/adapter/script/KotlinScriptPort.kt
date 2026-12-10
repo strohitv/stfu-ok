@@ -18,13 +18,19 @@ import kotlin.script.experimental.jvm.K2ReplEvaluator
 class KotlinScriptPort internal constructor(
     private val timeout: Duration,
     private val newCompiler: () -> SnippetCompiler,
+    cacheLimit: Int = 1000,
 ) : ScriptPort {
 
     /** [timeout] applies to each run, compiling included (DEC Q84). */
     constructor(timeout: Duration = Duration.ofSeconds(10)) : this(timeout, ::K2SnippetCompiler)
 
-    /** Compiled snippets by the chain of code they end: the same chain compiles to the same snippet. */
-    private val cache = mutableMapOf<List<String>, CompiledSnippet>()
+    /**
+     * Compiled snippets by the chain of code they end: the same chain compiles to the same snippet. In memory only,
+     * at most [cacheLimit] chains, the least recently used one goes first.
+     */
+    private val cache = object : LinkedHashMap<List<String>, CompiledSnippet>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<String>, CompiledSnippet>) = size > cacheLimit
+    }
 
     override fun open(context: ScriptContext): ScriptSession = Session(context)
 

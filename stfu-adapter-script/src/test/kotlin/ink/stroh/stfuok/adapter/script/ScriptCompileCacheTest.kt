@@ -12,7 +12,7 @@ class ScriptCompileCacheTest {
 
     private var compilations = 0
 
-    private val port = KotlinScriptPort(Duration.ofSeconds(30)) { Counting(K2SnippetCompiler()) }
+    private val port = KotlinScriptPort(Duration.ofSeconds(30), newCompiler = { Counting(K2SnippetCompiler()) })
 
     private inner class Counting(private val compiler: SnippetCompiler) : SnippetCompiler by compiler {
         override fun compile(code: String): CompiledSnippet = compiler.compile(code).also { compilations++ }
@@ -53,5 +53,19 @@ class ScriptCompileCacheTest {
         second.run("val y = 1")
 
         assertIs<ScriptOutcome.CompileError>(second.run("x + 1"))
+    }
+
+    /** Test list (proposal accepted): in memory only, at most a fixed number of chains, the least recently used first out. */
+    @Test
+    fun theCacheDropsTheLeastRecentlyUsedChainBeyondItsLimit() {
+        val small = KotlinScriptPort(Duration.ofSeconds(30), { Counting(K2SnippetCompiler()) }, cacheLimit = 2)
+        fun run(code: String) = small.open(ScriptContext(emptyMap(), emptyList())).run(code)
+        run("1")
+        run("2")
+        val before = compilations
+
+        run("1")
+
+        assertEquals(2, compilations - before, "the constants to catch up, then the dropped code")
     }
 }
