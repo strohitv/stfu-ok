@@ -34,7 +34,11 @@ class GoogleUploadPort(
     private val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
-        runInBackground { listener.finished(upload(request, listener)) }
+        runInBackground {
+            val outcome = upload(request, listener)
+            if (outcome !is StepOutcome.Succeeded) log.log(System.Logger.Level.WARNING, "The YouTube step {0} did not succeed: {1}", request.step, outcome)
+            listener.finished(outcome)
+        }
         return object : RunningStep {
             override fun cancel() = Unit
 
@@ -60,6 +64,7 @@ class GoogleUploadPort(
         val reason = e.details?.errors?.firstOrNull()?.reason
         return when {
             e.statusCode == 403 && reason in QUOTA_REASONS -> StepOutcome.QuotaExceeded
+            e.statusCode in 400..499 -> StepOutcome.Rejected("${e.statusCode} $reason: ${e.details?.message}")
             else -> throw e
         }
     }

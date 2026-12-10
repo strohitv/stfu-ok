@@ -180,4 +180,18 @@ class GoogleUploadPortTest {
 
         assertEquals(List(3) { "finished QuotaExceeded" }, outcomes)
     }
+
+
+    /** spec/05, DEC B4: a request YouTube rejects is sent once and ends as Rejected; the reason goes to the log. */
+    @Test
+    fun aRejectedRequestIsSentOnceAndItsReasonGoesToTheLog() {
+        google.uploadAnswers += error(400, "invalidTitle", "The request metadata specifies an invalid video title.")
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        val reason = "400 invalidTitle: The request metadata specifies an invalid video title."
+        assertEquals("finished Rejected(reason=$reason)", eventsUntilFinished().last())
+        assertEquals(1, google.requests.count { it.startsWith("POST") })
+        assertEquals(listOf("WARNING The YouTube step VIDEO did not succeed: Rejected(reason=$reason)"), log.entries)
+    }
 }
