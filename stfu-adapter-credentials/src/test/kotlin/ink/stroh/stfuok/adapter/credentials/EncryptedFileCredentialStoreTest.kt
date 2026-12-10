@@ -2,10 +2,14 @@ package ink.stroh.stfuok.adapter.credentials
 
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.testkit.CredentialStoreContract
+import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -19,7 +23,12 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
 
     private val thisMachine = MachineIdentity("4c4c4544-0042-3510-8051-b4c04f4e3332", "marco")
 
-    override fun createStore() = EncryptedFileCredentialStore(file, thisMachine)
+    private val clock = Clock.fixed(Instant.parse("2026-12-10T08:15:30Z"), ZoneOffset.UTC)
+    private val log = RecordingLogger()
+
+    override fun createStore() = store(thisMachine)
+
+    private fun store(identity: MachineIdentity) = EncryptedFileCredentialStore(file, identity, clock, log)
 
     @Test
     fun aNewStoreOnTheSameFileReadsWhatWasSaved() {
@@ -45,5 +54,25 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
         listOf("plain-token-of-a", "google-oauth", accountA.value, thisMachine.machineId).forEach {
             assertFalse(it in content, it)
         }
+    }
+
+    @Test
+    fun aFileOfAnotherMachineOrUserIsSetAsideAndTheStoreStartsEmpty() {
+        store(MachineIdentity("other-machine", "marco")).save(oauthOfA, "token-elsewhere")
+        val original = Files.readAllBytes(file)
+
+        val store = createStore()
+
+        assertNull(store.load(oauthOfA))
+        val setAside = folder.resolve("credentials.enc.unreadable-20261210T081530Z")
+        assertEquals(original.toList(), Files.readAllBytes(setAside).toList())
+        assertFalse(Files.exists(file))
+        assertEquals(
+            listOf("WARNING The credential file $file cannot be decrypted (another machine or user, or damaged); " +
+                "it was renamed to $setAside and the store starts empty."),
+            log.entries,
+        )
+        store.save(oauthOfA, "token-here")
+        assertEquals("token-here", createStore().load(oauthOfA))
     }
 }

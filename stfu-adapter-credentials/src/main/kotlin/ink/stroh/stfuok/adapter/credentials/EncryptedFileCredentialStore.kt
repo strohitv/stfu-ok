@@ -10,12 +10,18 @@ import java.io.DataOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.security.GeneralSecurityException
 import java.security.SecureRandom
+import java.time.Clock
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 /** The fallback when the OS secure storage is unavailable (DEC Q90). Read once, rewritten on every change. */
 class EncryptedFileCredentialStore(
     private val file: Path,
     private val identity: MachineIdentity,
+    private val clock: Clock,
+    private val log: System.Logger,
     private val random: SecureRandom = SecureRandom(),
 ) : CredentialStore {
     private val secrets: MutableMap<CredentialKey, String> by lazy { read() }
@@ -39,8 +45,27 @@ class EncryptedFileCredentialStore(
         if (secrets.keys.removeIf { it.account == account }) write()
     }
 
-    private fun read(): MutableMap<CredentialKey, String> =
-        if (Files.exists(file)) decode(FileCipher.open(Files.readAllBytes(file), identity)) else mutableMapOf()
+    private fun read(): MutableMap<CredentialKey, String> {
+        if (!Files.exists(file)) return mutableMapOf()
+        return try {
+            decode(FileCipher.open(Files.readAllBytes(file), identity))
+        } catch (_: GeneralSecurityException) {
+            setAside()
+            mutableMapOf()
+        }
+    }
+
+    /** DEC Q90: an unreadable file is kept for the user, never overwritten, and the store starts empty. */
+    private fun setAside() {
+        val target = file.resolveSibling("${file.fileName}.unreadable-${STAMP.format(clock.instant())}")
+        Files.move(file, target)
+        log.log(
+            System.Logger.Level.WARNING,
+            "The credential file {0} cannot be decrypted (another machine or user, or damaged); " +
+                "it was renamed to {1} and the store starts empty.",
+            file, target,
+        )
+    }
 
     /** Atomic: a temporary file in the same folder replaces the old file in one move. */
     private fun write() {
@@ -56,6 +81,8 @@ class EncryptedFileCredentialStore(
     }
 
     private companion object {
+        val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
+
         fun encode(secrets: Map<CredentialKey, String>): ByteArray {
             val bytes = ByteArrayOutputStream()
             DataOutputStream(bytes).use { out ->
