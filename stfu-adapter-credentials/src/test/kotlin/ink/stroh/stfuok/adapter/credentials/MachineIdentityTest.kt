@@ -1,10 +1,12 @@
 package ink.stroh.stfuok.adapter.credentials
 
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class MachineIdentityTest {
 
@@ -50,5 +52,25 @@ class MachineIdentityTest {
 
         assertEquals(MachineIdentity("A1B2C3D4-1111-2222-3333-444455556666", "marco"), identity)
         assertEquals(listOf(listOf("ioreg", "-rd1", "-c", "IOPlatformExpertDevice")), commands)
+    }
+
+    @Test
+    fun withoutAMachineIdTheIdentityFailsWithTheReason() {
+        val blank = Files.writeString(folder.resolve("blank-machine-id"), "\n")
+        val failingCommand: (List<String>) -> String = { throw java.io.IOException("reg not found") }
+        val cases = listOf(
+            { MachineIdentity.current("Linux", "marco", listOf(folder.resolve("missing")), noCommands) },
+            { MachineIdentity.current("Linux", "marco", listOf(blank), noCommands) },
+            { MachineIdentity.current("Windows 11", "marco", emptyList()) { "ERROR: nothing found" } },
+            { MachineIdentity.current("Windows 11", "marco", emptyList(), failingCommand) },
+            { MachineIdentity.current("Mac OS X", "marco", emptyList()) { "" } },
+        )
+
+        val messages = cases.map { assertFailsWith<CredentialStoreException> { it() }.message }
+
+        assertEquals(
+            listOf("Linux", "Linux", "Windows 11", "Windows 11", "Mac OS X").map { "No machine id found on $it" },
+            messages,
+        )
     }
 }
