@@ -88,9 +88,16 @@ class ArchitectureRulesTest {
 
     @Test
     fun youTubeRuleReportsLibraryTypesOutsideTheYouTubeAdapter() {
-        val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, "ink.stroh.stfuok.architecture.fakelib.youtube..")
+        val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, listOf("ink.stroh.stfuok.architecture.fakelib.youtube.."))
         assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
         assertNotReported(rule, "adapter.youtube.YouTubeUploadAdapter")
+    }
+
+    @Test
+    fun youTubeRuleCoversGooglesClientOAuthAndAuthLibraries() {
+        val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root)
+        assertReported(rule, "ui.GoogleSignInView", "ui.GoogleCredentialsView")
+        assertNotReported(rule, "adapter.youtube.FixtureOAuthAdapter")
     }
 
     @Test

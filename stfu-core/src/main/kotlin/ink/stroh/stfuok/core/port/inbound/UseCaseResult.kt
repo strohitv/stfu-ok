@@ -41,6 +41,13 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     UPDATE_VERIFICATION_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateVerificationFailed"),
     UPDATE_INSTALL_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateInstallFailed"),
     EXPORT_FAILED(ResultCategory.NEEDS_ATTENTION, "error.exportFailed"),
+    GOOGLE_CLIENT_NOT_CONFIGURED(ResultCategory.NEEDS_ATTENTION, "error.googleClientNotConfigured"),
+    SIGN_IN_NOT_STARTED(ResultCategory.TEMPORARY_FAILURE, "error.signInNotStarted"),
+    ONLY_ONE_ACCOUNT(ResultCategory.INVALID_INPUT, "error.onlyOneAccount"),
+    SIGN_IN_DENIED(ResultCategory.AUTHORIZATION_REQUIRED, "error.signInDenied"),
+    SIGN_IN_CANCELLED(ResultCategory.AUTHORIZATION_REQUIRED, "error.signInCancelled"),
+    NO_CHANNEL(ResultCategory.NEEDS_ATTENTION, "error.noChannel"),
+    SIGN_IN_FAILED(ResultCategory.TEMPORARY_FAILURE, "error.signInFailed"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

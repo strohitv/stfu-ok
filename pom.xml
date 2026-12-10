@@ -23,6 +23,7 @@
         <module>stfu-script-api</module>
         <module>stfu-adapter-script</module>
         <module>stfu-adapter-credentials</module>
+        <module>stfu-adapter-youtube</module>
         <module>stfu-app</module>
     </modules>
 
@@ -35,6 +36,21 @@
         <!-- Credential store (DEC Q11, Q88): java-keyring without its Linux backend, dbus-java 5 for all D-Bus use. -->
         <java-keyring.version>1.0.4</java-keyring.version>
         <dbus-java.version>5.2.2</dbus-java.version>
+        <!--
+            Google's client libraries (spec/05, DEC Q94), pinned. The YouTube service library has date-based
+            revisions (v3-revYYYYMMDD-<client version>); its client version must match google-api-client.
+        -->
+        <google-api-services-youtube.version>v3-rev20261204-2.9.3</google-api-services-youtube.version>
+        <google-api-client.version>2.9.3</google-api-client.version>
+        <google-http-client.version>2.2.1</google-http-client.version>
+        <google-oauth-client.version>1.39.0</google-oauth-client.version>
+        <!--
+            Not managed by Spring Boot; Google's libraries ask for 29.0-android up to 33.4.8-android (guava) and
+            2.35.1 up to 2.36.0 (error_prone_annotations). Pinned to the highest requested version, guava in its
+            -jre flavour for a desktop JVM. Checked by the convergence rule of stfu-adapter-youtube.
+        -->
+        <guava.version>33.4.8-jre</guava.version>
+        <error-prone-annotations.version>2.36.0</error-prone-annotations.version>
     </properties>
 
     <dependencyManagement>
@@ -73,6 +89,45 @@
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-adapter-credentials</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-adapter-youtube</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.apis</groupId>
+                <artifactId>google-api-services-youtube</artifactId>
+                <version>${google-api-services-youtube.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.api-client</groupId>
+                <artifactId>google-api-client</artifactId>
+                <version>${google-api-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.errorprone</groupId>
+                <artifactId>error_prone_annotations</artifactId>
+                <version>${error-prone-annotations.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.http-client</groupId>
+                <artifactId>google-http-client-bom</artifactId>
+                <version>${google-http-client.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.oauth-client</groupId>
+                <artifactId>google-oauth-client-bom</artifactId>
+                <version>${google-oauth-client.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <!-- Its Linux backend (secret-service 1.8.1) needs dbus-java 4 and fails on dbus-java 5 (DEC Q88). -->
             <dependency>

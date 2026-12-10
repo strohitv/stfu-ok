@@ -29,6 +29,21 @@ enum class EventType(val progress: Boolean) {
 
     /** An update waiting for the run's end could not be handed over (DEC Q62, Q66). Data "version" and "code". */
     UPDATE_FAILED(false),
+
+    /** A channel was signed in or re-authorized (DEC Q96); entity "account:<id>". */
+    ACCOUNT_SIGNED_IN(false),
+
+    /** A sign-in ended without authorization; entity "signIn", data "code" (an ErrorCode name). */
+    SIGN_IN_FAILED(false),
+
+    /** The global mail login was signed in (DEC Q97); entity "mail". */
+    MAIL_SIGNED_IN(false),
+
+    /** A channel was signed out; its data stays (DEC A1). Entity "account:<id>". */
+    ACCOUNT_SIGNED_OUT(false),
+
+    /** The global mail login was signed out (DEC Q97); entity "mail". */
+    MAIL_SIGNED_OUT(false),
 }
 
 /**

@@ -68,10 +68,12 @@ re-checks for newer releases then.
 | PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike); D2: contracts green on PostgreSQL 18 |
 | Testcontainers (`testcontainers-postgresql`) | 2.0.5, pinned in the root `pom.xml` (DEC Q73) | D2: `postgres:18-alpine` started on Docker 29.9 |
 | `flyway-database-postgresql` (Boot-managed) | 12.11.0 | D2: migration applied on PostgreSQL 18 |
-| google-api-services-youtube | v3-rev20261204-2.9.3 | client and videos.insert request built (no network) |
-| google-api-services-gmail | v1-rev20261106-2.9.2 | client built |
-| google-api-client | 2.9.3 | ok |
-| google-oauth-client-jetty | 1.39.0 | LocalServerReceiver class loads (brings Jetty, allowed by DEC Q4) |
+| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport |
+| google-api-services-gmail | v1-rev20261106-2.9.2 (B1 spike; v1-rev20261201-2.9.3 current on 2026-12-10, not a dependency yet) | client built |
+| google-api-client | 2.9.3, pinned | E3: desktop sign-in with PKCE on the mock transport |
+| google-http-client (BOM) | 2.2.1, pinned | E3 |
+| google-oauth-client (BOM; `-java6` for the receiver interface) | 1.39.0 (last release 2025-05), pinned | E3: no longer brings Jetty; its `LocalServerReceiver` is not used (DEC Q101) |
+| guava, error_prone_annotations | 33.4.8-jre, 2.36.0, pinned (convergence, see "Google sign-in") | E3 |
 | io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS) |
 | dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd |
 | Angus Mail (Jakarta Mail) | 2.0.5 | MIME message with UTF-8 subject written |
@@ -127,6 +129,7 @@ Flags:
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3); uploads follow in E4 |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -176,7 +179,7 @@ violating and compliant fixtures in `architecture/fixture`.
 | controllers | classes named `*Controller` (outside core) never use `core.application`, outbound ports or their implementations, persistence classes, or domain classes that no inbound port exposes |
 | no UI types in ports and core | no JavaFX, Swing, AWT or RichTextFX types in `core..` |
 | no console in ports and core | no `System.in/out/err`, `java.io.Console`, Kotlin console functions or terminal libraries in `core..` |
-| YouTube types | `com.google.api.services.youtube..` only in packages named `youtube` |
+| Google types | `com.google.api.services..`, `com.google.api.client..` and `com.google.auth..` only in packages named `youtube` |
 | no static account holder | no static field that can change and whose name, owner or type mentions "account" |
 | keyring libraries | `com.github.javakeyring..` and `pt.davidafsilva.apple..` only in `adapter.credentials` |
 | no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, resumehandle), nor the value of a value class named like one |
@@ -188,8 +191,9 @@ heuristic.
 
 ## Accounts
 
-An account is one Google identity (DEC Q2), `Account` with its `AccountId`;
-not an application user. Templates belong to exactly one account; a queue
+An account is one authorized YouTube channel (DEC Q96, replacing Q2):
+`Account` with its `AccountId`, which is the channel id; not an application
+user. Every further channel needs its own sign-in. Templates belong to exactly one account; a queue
 entry takes the account of its template when it is created
 (`QueueEntry.forTemplate`) and keeps it. The account is always passed
 explicitly (architecture rule: no static holder of the current account).
@@ -199,6 +203,112 @@ Single-account restriction: enforced only in `SingleAccountPolicy`
 re-authorize, a second one is rejected. To lift it, change `mayConnect`
 there; schema, ports and adapters stay multi-account. Tests use the two fake
 accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
+
+## Google sign-in
+
+Core: the inbound `AccountPort` (`AccountService`) starts a sign-in
+(CHANNEL or MAIL; it returns the address to open in the system browser),
+finishes it with a pasted address (DEC Q4), cancels it, signs a channel or
+the mail login out, and lists the accounts with "authorized" (a token is
+stored, DEC A1) and the mail login's address (READ; all others
+CHANGE_CONFIGURATION). The result of a sign-in arrives as an event:
+ACCOUNT_SIGNED_IN (the account is saved with title and country, its
+playlists are reloaded, DEC Q50; a failed reload is only logged),
+MAIL_SIGNED_IN, or SIGN_IN_FAILED with a stable code (ONLY_ONE_ACCOUNT,
+SIGN_IN_DENIED, SIGN_IN_CANCELLED, NO_CHANNEL, SIGN_IN_FAILED). A channel
+that `SingleAccountPolicy` refuses is not stored. ACCOUNT_SIGNED_OUT and
+MAIL_SIGNED_OUT follow a sign-out; the account's data stays. One sign-in
+at a time: a new one cancels the pending one (DEC A2). The outbound
+`AuthorizationPort` has a fake and a contract test (testkit); the views
+come in F.
+
+Adapter (`stfu-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
+
+- Desktop flow as Google recommends for desktop apps: the system browser,
+  a redirect to `http://127.0.0.1:<random port>`, PKCE (S256),
+  `access_type=offline`, `prompt=consent` and a random `state`. The
+  receiver (`LoopbackReceiver`) implements the library's
+  `VerificationCodeReceiver` on the JDK HTTP server, because the library's
+  `LocalServerReceiver` ignores `state` and cannot take a pasted address
+  (DEC Q101). After the code exchange the channel is read with
+  `channels.list(mine=true)`; a login without a channel ends as NO_CHANNEL.
+- Scopes (DEC Q98, Q100): `.../auth/youtube` for a channel (needed for
+  upload, details, thumbnails and playlists); `.../auth/gmail.send`,
+  `openid` and `email` for the one global mail login (DEC Q97), whose
+  address is read from the ID token of the token answer.
+- Tokens: never the library's plain file store. `CredentialDataStore`
+  implements the library's `DataStore` on the credential store port: a
+  channel's token is the entry `google-oauth` of its account, the mail
+  token the global entry `google-mail`, its address `google-mail-address`.
+  A token is stored only when the core keeps the sign-in. `withYouTube` and
+  `withMail` (for E4 and the mail adapter) refresh an expired token and
+  save it; no token or a refused refresh (`invalid_grant`) is
+  "authorization required", a network failure is temporary; API error
+  answers (quota, invalid requests) are left to the calling adapter (E4).
+  Sign-out revokes the refresh token at Google and deletes it even if
+  revoking fails (logged without the token).
+- Timeouts (DEC Q99): every call to Google has a connect timeout of 20 s
+  and a read timeout of 60 s (`stfu.google.connect-timeout`,
+  `stfu.google.read-timeout`, for example `--stfu.google.read-timeout=2m`);
+  E4 tunes uploads.
+- Proxy (DEC Q99): the transport is the JDK's `HttpURLConnection`, which
+  follows the JVM's proxy selector. At startup the app sets
+  `java.net.useSystemProxies=true` unless it is already set, so the
+  operating system's proxy settings apply. A user can instead start the
+  app with `-Dhttps.proxyHost=<host> -Dhttps.proxyPort=<port>` (and
+  `-Dhttp.nonProxyHosts=...`), or turn the system proxies off with
+  `-Djava.net.useSystemProxies=false`. Proxies that need a login are not
+  supported in version 1.
+
+Developer setup (DEC Q95). The OAuth client is never in the repository:
+
+1. In the Google Cloud console of the owner's project, enable the "YouTube
+   Data API v3" (and the "Gmail API" for mail), configure the consent
+   screen (audience "External") and add yourself as a test user.
+2. Create an OAuth client of type "Desktop app" and download its JSON.
+3. Either set `STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET` in the
+   environment, or start the app with
+   `--stfu.google.client-file=/path/outside/the/repository/client_secret.json`.
+   The variables win over the file. Without both, sign-in reports
+   GOOGLE_CLIENT_NOT_CONFIGURED. How releases get the client is decided
+   in G.
+
+The client secret of a desktop app is not confidential: anyone can read it
+from an installed app, and Google says so. The app therefore treats it like
+the client id: kept out of the repository and out of logs (`GoogleClient`
+hides it in its text), but not relied on. The sign-in is protected by PKCE,
+the random `state` and the loopback redirect instead.
+
+Google's rules (checked 2026-12-10) and their impact for the owner:
+
+- While the project's publishing status is "Testing", only the listed test
+  users (at most 100) can sign in, and their refresh tokens expire after 7
+  days: channels and the mail login must sign in again every week. Tokens
+  issued during Testing keep that limit after publishing; sign in again.
+- `youtube` and `gmail.send` are "sensitive" scopes (not "restricted"): a
+  published app needs Google's verification (privacy policy, demo video,
+  justification of each scope; about 10 days), but no third-party security
+  assessment. Until then users see the "unverified app" warning and the app
+  is limited to 100 users. `openid` and `email` need no verification.
+- Unused refresh tokens can still expire after about six months, and a user
+  can revoke access at any time; both end as "authorization required".
+
+Dependencies: the module's Maven Enforcer rules (`dependencyConvergence`,
+`requireUpperBoundDeps`) fail the build when Google's libraries and Spring
+Boot's managed versions meet in different versions. Result on 2026-12-10:
+guava (29.0 to 33.4.8 requested) and error_prone_annotations (2.35.1 and
+2.36.0) are not managed by Spring Boot and are pinned to the highest
+requested version (guava as `-jre`); gson, commons-codec, httpclient,
+commons-logging and grpc-context come in Spring Boot's versions, which are
+newer than requested. Updating: the YouTube library's version is
+`v3-rev<date>-<client version>`; take the newest revision on Maven Central
+whose client version equals `google-api-client.version`, raise both
+together (and the http and oauth BOMs to what that client requests), then
+run `mvn verify` and resolve what the enforcer reports.
+
+Limits: no test calls the real Google API (the optional one comes with E4,
+DEC A3); tests use the library's mock transport and a real loopback
+receiver. A refused API call with a valid token (401) is not yet mapped.
 
 ## Credential store
 
@@ -794,8 +904,9 @@ Only scripts and JARs from trusted sources belong in a template.
   list (`PlaylistRepository`, account-scoped, in memory until the database
   adapters); a failure keeps it, is logged and returns
   YOUTUBE_QUOTA_EXCEEDED, ACCOUNT_AUTHORIZATION_REQUIRED or
-  PLAYLISTS_NOT_LOADED. The refresh at start for every account and right
-  after a sign-in is wired when accounts and sign-in exist.
+  PLAYLISTS_NOT_LOADED. A successful channel sign-in refreshes the
+  account's playlists (E3); the refresh at start for every account is not
+  wired yet.
 - The PLAYLIST step runs after the details step and is skipped without a
   playlist id or with an empty one. A playlist changed while the video is
   queued adds it to the new playlist; it stays in the old one (DEC Q51).
