@@ -52,11 +52,14 @@ import ink.stroh.stfuok.testkit.TestAccounts
 import ink.stroh.stfuok.testkit.orFail
 import org.junit.jupiter.api.BeforeAll
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.context.ApplicationContext
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.core.env.Environment
 import java.awt.GraphicsEnvironment
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,6 +104,9 @@ class HeadlessStartupIT {
 
     @Autowired
     lateinit var uploadPort: UploadPort
+
+    @Autowired
+    lateinit var context: ApplicationContext
 
     @Autowired
     lateinit var bandwidthLimits: ObjectProvider<BandwidthLimitPort>
@@ -319,5 +325,16 @@ class HeadlessStartupIT {
             listOf("WATCH_PATH_ADDED /videos/followed"),
             client.receivedEvents.map { "${it.type} ${it.data["directory"]}" },
         )
+    }
+
+
+    /** DEC Q31h: the adapters hand their results to the core on one thread, one task after the other. */
+    @Test
+    fun theCoreExecutorRunsTasksOneAfterTheOtherOnOneThread() {
+        val executor = context.getBean("coreExecutor", ExecutorService::class.java)
+
+        val threads = (1..3).map { executor.submit<String> { Thread.currentThread().name } }.map { it.get(10, TimeUnit.SECONDS) }
+
+        assertEquals(listOf("stfu-core", "stfu-core", "stfu-core"), threads)
     }
 }
