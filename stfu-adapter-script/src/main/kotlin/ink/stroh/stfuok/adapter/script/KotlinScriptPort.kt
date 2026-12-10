@@ -29,12 +29,15 @@ class KotlinScriptPort internal constructor(
     constructor(timeout: Duration = Duration.ofSeconds(10)) : this(timeout, ::K2SnippetCompiler)
 
     /**
-     * Compiled snippets by the chain of code they end: the same chain compiles to the same snippet. In memory only,
+     * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
      * at most [cacheLimit] chains, the least recently used one goes first.
      */
-    private val cache = object : LinkedHashMap<List<String>, CompiledSnippet>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<String>, CompiledSnippet>) = size > cacheLimit
+    private val cache = object : LinkedHashMap<CacheKey, CompiledSnippet>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, CompiledSnippet>) = size > cacheLimit
     }
+
+    /** The same code compiles differently against other JARs (DEC Q87). */
+    private data class CacheKey(val jars: List<File>, val chain: List<String>)
 
     override fun open(context: ScriptContext): ScriptSession = Session(context)
 
@@ -97,7 +100,7 @@ class KotlinScriptPort internal constructor(
          * which first catches up with the code that came from the cache, so later code sees it.
          */
         private fun compileNext(code: String): CompiledSnippet {
-            val key = chain + code
+            val key = CacheKey(jars, chain + code)
             val snippet = synchronized(cache) { cache[key] } ?: compileWithOwnCompiler(code).also { synchronized(cache) { cache[key] = it } }
             if (snippet is CompiledSnippet.Snippet) chain += code
             return snippet
