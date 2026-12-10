@@ -70,4 +70,13 @@ class ExtraJarsTest {
             log.entries,
         )
     }
+
+    /** DEC Q39d: the global list comes before the template's, so its class wins when both have one. */
+    @Test
+    fun theFirstListedJarWinsWhenTwoHaveTheSameClass() {
+        val global = TestJars.greeting(directory, "global", "global")
+        val template = TestJars.greeting(directory, "template", "template")
+
+        assertEquals(ScriptOutcome.Value("global"), session(global.toString(), template.toString()).run("extra.Greeting.hello()"))
+    }
 }
