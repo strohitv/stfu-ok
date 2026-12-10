@@ -21,6 +21,9 @@ sealed interface Redirect {
 
     /** The user refused the consent. */
     data object Denied : Redirect
+
+    /** Google reported another error, or the redirect holds no code; [reason] is for the log. */
+    data class Error(val reason: String) : Redirect
 }
 
 /**
@@ -63,8 +66,11 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
             name to URLDecoder.decode(value, Charsets.UTF_8)
         }
         if (parameters["state"] != expectedState) return Redirect.WrongState
-        if (parameters["error"] == "access_denied") return Redirect.Denied
-        return Redirect.Code(parameters.getValue("code"))
+        val error = parameters["error"]
+        if (error == "access_denied") return Redirect.Denied
+        if (error != null) return Redirect.Error(error)
+        val code = parameters["code"] ?: return Redirect.Error("no code in the redirect")
+        return Redirect.Code(code)
     }
 
     private fun page(): String {

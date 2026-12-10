@@ -46,4 +46,18 @@ class LoopbackReceiverTest {
 
         assertEquals(Redirect.Denied, receiver.await())
     }
+
+    @Test
+    fun anyOtherErrorOrAMissingCodeIsAnError() {
+        val other = LoopbackReceiver("state-2")
+        val noCode = LoopbackReceiver("state-3")
+
+        browser.send(HttpRequest.newBuilder(URI("${other.redirectUri}/?error=invalid_scope&state=state-2")).build(), HttpResponse.BodyHandlers.discarding())
+        browser.send(HttpRequest.newBuilder(URI("${noCode.redirectUri}/?state=state-3")).build(), HttpResponse.BodyHandlers.discarding())
+
+        assertEquals(Redirect.Error("invalid_scope"), other.await())
+        assertEquals(Redirect.Error("no code in the redirect"), noCode.await())
+        other.stop()
+        noCode.stop()
+    }
 }
