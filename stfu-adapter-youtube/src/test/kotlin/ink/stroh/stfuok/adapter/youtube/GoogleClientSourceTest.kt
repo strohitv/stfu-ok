@@ -1,10 +1,24 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Where the app's Google desktop client comes from (spec/05, DEC Q95). */
 class GoogleClientSourceTest {
+
+    @TempDir
+    lateinit var folder: Path
+
+    /** The JSON the Google Cloud console offers for download for a client of type "Desktop app". */
+    private fun clientFile(id: String, secret: String): Path = folder.resolve("client_secret.json").also {
+        it.writeText(
+            """{"installed":{"client_id":"$id","project_id":"stfu-test","auth_uri":"https://accounts.google.com/o/oauth2/auth",""" +
+                """"token_uri":"https://oauth2.googleapis.com/token","client_secret":"$secret","redirect_uris":["http://localhost"]}}""",
+        )
+    }
 
     @Test
     fun theEnvironmentVariablesGiveTheClient() {
@@ -13,5 +27,14 @@ class GoogleClientSourceTest {
         val lookup = GoogleClientSource(environment, clientFile = null).lookup()
 
         assertEquals(ClientLookup.Configured(GoogleClient("id-1.apps.googleusercontent.com", "secret-1")), lookup)
+    }
+
+    @Test
+    fun theClientFileGivesTheClient() {
+        val file = clientFile("id-2.apps.googleusercontent.com", "secret-2")
+
+        val lookup = GoogleClientSource(emptyMap(), file).lookup()
+
+        assertEquals(ClientLookup.Configured(GoogleClient("id-2.apps.googleusercontent.com", "secret-2")), lookup)
     }
 }

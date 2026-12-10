@@ -1,6 +1,9 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets
+import com.google.api.client.json.gson.GsonFactory
 import java.nio.file.Path
+import kotlin.io.path.bufferedReader
 
 /** The app's OAuth client of type "Desktop app" (spec/05, DEC Q95). */
 data class GoogleClient(val id: String, val secret: String)
@@ -16,8 +19,12 @@ sealed interface ClientLookup {
  */
 class GoogleClientSource(private val environment: Map<String, String>, private val clientFile: Path?) {
 
-    fun lookup(): ClientLookup =
-        ClientLookup.Configured(GoogleClient(environment.getValue(CLIENT_ID), environment.getValue(CLIENT_SECRET)))
+    fun lookup(): ClientLookup {
+        val id = environment[CLIENT_ID]
+        if (id != null) return ClientLookup.Configured(GoogleClient(id, environment.getValue(CLIENT_SECRET)))
+        val installed = clientFile!!.bufferedReader().use { GoogleClientSecrets.load(GsonFactory.getDefaultInstance(), it) }.installed
+        return ClientLookup.Configured(GoogleClient(installed.clientId, installed.clientSecret))
+    }
 
     companion object {
         const val CLIENT_ID = "STFU_GOOGLE_CLIENT_ID"
