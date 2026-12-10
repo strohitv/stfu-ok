@@ -53,6 +53,9 @@ sealed interface StepOutcome {
 
     data object QuotaExceeded : StepOutcome
 
+    /** YouTube rejected the request itself (an invalid field, for example); retrying it would fail again (DEC B4). */
+    data class Rejected(val reason: String) : StepOutcome
+
     data class AuthorizationFailed(val reason: String) : StepOutcome
 
     /** The server no longer knows or rejects the resume handle; the upload must start over (spec/05, DEC Q34a). */

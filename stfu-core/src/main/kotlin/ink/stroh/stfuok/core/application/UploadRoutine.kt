@@ -375,6 +375,7 @@ class UploadRoutine(
                 is StepOutcome.Failed -> failedAttempt(entry, step)
                 is StepOutcome.QuotaExceeded -> failedAttempt(entry, step, quota = true)
                 is StepOutcome.AuthorizationFailed -> fail(entry, JobError.AUTHORIZATION_FAILED)
+                is StepOutcome.Rejected -> fail(entry, JobError.UPLOAD_FAILED)
                 is StepOutcome.SessionExpired -> startOver(entry, step)
             }
         }
