@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.credentials
 
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import ink.stroh.stfuok.testkit.CredentialStoreContract
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Test
@@ -12,6 +13,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
@@ -29,7 +31,7 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
 
     override fun createStore() = store(thisMachine)
 
-    private fun store(identity: MachineIdentity) = EncryptedFileCredentialStore(file, identity, clock, log)
+    private fun store(identity: MachineIdentity) = EncryptedFileCredentialStore(file, { identity }, clock, log)
 
     @Test
     fun aNewStoreOnTheSameFileReadsWhatWasSaved() {
@@ -102,5 +104,20 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
             assertEquals(setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE), Files.getPosixFilePermissions(file))
         }
         assertEquals(listOf("credentials.enc"), Files.list(folder).use { files -> files.map { it.fileName.toString() }.toList() })
+    }
+
+    /** The OS store reads and deletes in the file too (DEC Q91); a missing file needs no machine id. */
+    @Test
+    fun theMachineIdIsNeededOnlyWhenTheFileIsReadOrWritten() {
+        val store = EncryptedFileCredentialStore(file, { throw CredentialStoreException("No machine id found on Linux") }, clock, log)
+
+        assertNull(store.load(oauthOfA))
+        store.delete(oauthOfA)
+        store.deleteAll(accountA)
+        val failure = assertFailsWith<CredentialStoreException> { store.save(oauthOfA, "token-of-a") }
+
+        assertEquals("No machine id found on Linux", failure.message)
+        assertNull(store.load(oauthOfA))
+        assertFalse(Files.exists(file))
     }
 }

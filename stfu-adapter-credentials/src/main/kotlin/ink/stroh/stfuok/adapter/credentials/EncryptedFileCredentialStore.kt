@@ -16,20 +16,25 @@ import java.time.Clock
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** The fallback when the OS secure storage is unavailable (DEC Q90). Read once, rewritten on every change. */
+/**
+ * The fallback when the OS secure storage is unavailable (DEC Q90): one file, encrypted with a key bound to this
+ * machine and OS user ([FileCipher]). Read once, rewritten atomically on every change.
+ */
 class EncryptedFileCredentialStore(
     private val file: Path,
-    private val identity: MachineIdentity,
+    identity: () -> MachineIdentity,
     private val clock: Clock,
     private val log: System.Logger,
     private val random: SecureRandom = SecureRandom(),
 ) : CredentialStore {
+    /** Asked only when the file is read or written, so a missing machine id never hinders the OS store. */
+    private val machine: MachineIdentity by lazy(identity)
     private val secrets: MutableMap<CredentialKey, String> by lazy { read() }
 
     @Synchronized
     override fun save(key: CredentialKey, secret: String) {
+        write(secrets + (key to secret))
         secrets[key] = secret
-        write()
     }
 
     @Synchronized
@@ -37,18 +42,24 @@ class EncryptedFileCredentialStore(
 
     @Synchronized
     override fun delete(key: CredentialKey) {
-        if (secrets.remove(key) != null) write()
+        if (key in secrets) {
+            write(secrets - key)
+            secrets.remove(key)
+        }
     }
 
     @Synchronized
     override fun deleteAll(account: AccountId) {
-        if (secrets.keys.removeIf { it.account == account }) write()
+        if (secrets.keys.any { it.account == account }) {
+            write(secrets.filterKeys { it.account != account })
+            secrets.keys.removeIf { it.account == account }
+        }
     }
 
     private fun read(): MutableMap<CredentialKey, String> {
         if (!Files.exists(file)) return mutableMapOf()
         return try {
-            decode(FileCipher.open(Files.readAllBytes(file), identity))
+            decode(FileCipher.open(Files.readAllBytes(file), machine))
         } catch (_: GeneralSecurityException) {
             setAside()
             mutableMapOf()
@@ -67,13 +78,13 @@ class EncryptedFileCredentialStore(
         )
     }
 
-    /** Atomic: a temporary file in the same folder replaces the old file in one move. */
-    private fun write() {
+    /** Atomic: a temporary file in the same folder replaces the old file in one move; memory changes only after. */
+    private fun write(secrets: Map<CredentialKey, String>) {
         val folder = file.toAbsolutePath().parent
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, file.fileName.toString(), ".tmp")
         try {
-            Files.write(temporary, FileCipher.seal(encode(secrets), identity, random))
+            Files.write(temporary, FileCipher.seal(encode(secrets), machine, random))
             Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } finally {
             Files.deleteIfExists(temporary)
