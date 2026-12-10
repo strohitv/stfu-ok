@@ -57,7 +57,19 @@ class KotlinScriptPort internal constructor(
         constructor(file: File) : this(file, file.length(), file.lastModified())
     }
 
+    init {
+        removeEarlierCopies()
+    }
+
     override fun open(context: ScriptContext): ScriptSession = Session(context)
+
+    /** Best effort: a copy another process still holds (Windows) stays until a later start. */
+    private fun removeEarlierCopies() {
+        if (!Files.isDirectory(jarCopies)) return
+        Files.walk(jarCopies).use { paths ->
+            paths.sorted(Comparator.reverseOrder()).filter { it != jarCopies }.forEach { runCatching { Files.delete(it) } }
+        }
+    }
 
     /**
      * A private copy of a listed JAR, one per version (path, size and modification time), made once and then reused.

@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -111,5 +112,17 @@ class ExtraJarsTest {
         assertEquals(ScriptOutcome.Value("Hallo"), outcome)
         assertEquals(1, compiled.size)
         assertTrue(compiled.single().toPath().startsWith(copies), "${compiled.single()}")
+    }
+
+    /** The copies of an earlier run are no longer used; a new run removes them, so old JAR versions do not pile up. */
+    @Test
+    fun theCopiesOfAnEarlierRunAreRemovedWhenThePortStarts() {
+        val old = Files.createDirectories(copies.resolve("0123456789abcdef0123456789abcdef"))
+        Files.writeString(old.resolve("lib.jar"), "old copy")
+
+        KotlinScriptPort(directory, log = log, jarCopies = copies)
+
+        assertFalse(Files.exists(old))
+        assertTrue(Files.isDirectory(copies))
     }
 }
