@@ -1,15 +1,13 @@
 # Progress
-Last session: 2026-12-10, step E2 Credential store done, merged, tagged
-step-E2. Next open step: E3 YouTube authorization.
-E2 built (DEC Q88-Q93): CredentialStore port (testkit fake and contract),
-stfu-adapter-credentials with the Linux Secret Service client on dbus-java
-5.2.2, java-keyring for Windows and macOS (its Linux backend excluded), the
-encrypted fallback credentials.enc (AES-GCM, HKDF from the machine id and
-user), the choosing store (probe at startup, move from the file, delete
-from both), status port with German notice, PostgreSQL password source,
-keyring architecture rule, CI with gnome-keyring. After E2, fix/ci-windows-macos (merged): macOS machine id command had an
-invalid input redirect; Windows locked extra JARs (compiler keeps them
-mapped), now scripts use copies in script-jars/. Await the next CI run.
-Last run: mvn clean verify green, none skipped: unit 504/82/5/7/36/49/25
-(core+testkit, persistence, export, script-api, script, credentials, app);
-ITs persistence 63, credentials 7, app 25.
+Last session: 2026-12-10, step E3 YouTube authorization blocked [!] before
+any code; questions Q94-Q99 in docs/QUESTIONS.md (OAuth library, whose
+Google project and client config, account = channel because of brand
+accounts, separate mail authorization, scopes, sign-in use cases with
+timeouts and proxy). Branch step/e3-youtube-authorization holds only the
+questions commit (merged, no tag).
+Facts checked 2026-12-10 are at the top of the E3 questions: library
+versions, loopback redirect, 7-day tokens in Testing, sensitive scopes.
+Next: record the answers in DECISIONS.md, set E3 back to [ ], then write
+the E3 test list (Gate: test list) and wait for the owner's OK.
+E2 and the CI fixes are done; the Windows/macOS CI result is still to be
+seen. Last run: mvn clean verify green (see the E2 report).
