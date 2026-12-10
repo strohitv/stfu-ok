@@ -263,9 +263,16 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] desktop OAuth flow with a local receiver, DataStore backed by the credential port, error mapping, proxy and timeouts
   - [x] scopes for YouTube and for sending mail; check Google's current rules for the mail permission and for apps in testing mode, document the impact
 
-- [ ] **E4 YouTube upload and video details**
-  Depends: E3, C7 | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: test list
-  - [ ] upload with every field and option the old app sets, progress mapping, change details, mock transport tests
+- [ ] **E4a YouTube video upload**
+  Depends: E3, C7 | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: test list (accepted, DEC B1-B4)
+  - [ ] insert flags and "made for kids" in the core, migration V2, Rejected outcome
+  - [ ] upload with every field and option the old app sets, chunks, progress mapping, bandwidth limit, cancel, error mapping, mock transport tests
+  - [ ] upload port contract, core executor and app wiring
+
+- [ ] **E4b YouTube video details**
+  Depends: E4a | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: none (list accepted with E4a, DEC B1)
+  - [ ] changed-field set on the entry, details step reads the video and sends only changed fields (SC17), mock transport tests
+  - [ ] optional real-API test in a Maven profile, never in CI
 
 - [ ] **E5 YouTube resume**
   Depends: E4, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
@@ -321,7 +328,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **F3 Sign-in and settings views**
   Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02
-  - [ ] account connection view, settings for polling, safety rescan, stability, ignore patterns, bandwidth limit
+  - [ ] account connection view, settings for polling, safety rescan, stability, ignore patterns, bandwidth limit, default "made for kids" for new templates (DEC B3)
 
 - [ ] **F4 Paths (AutoUploader) management view**
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02
@@ -329,7 +336,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **F5 Templates view and script editor**
   Depends: F1, E1 | Read: ADD section 1, analysis/02, analysis/06 | Gate: test list
-  - [ ] template editor with all fields, expression validation, planned videos
+  - [ ] template editor with all fields ("made for kids" yes/no, new templates take the global default, DEC B3), expression validation, planned videos
   - [ ] script editor with syntax highlighting (library proposed and approved first), extra JAR list
 
 - [ ] **F6 Scheduling views**

@@ -609,6 +609,22 @@
   server: bound to 127.0.0.1, checks "state", finishable by a pasted
   address and by cancel. The rest of Q94 stays (PKCE, token storage).
 
+## Answers during E4 (test list accepted)
+- B1 E4 is split into E4a (video upload: insert with every field, progress,
+  limit, cancel, error mapping, core executor) and E4b (change details with
+  the changed-field set, optional real-API test in a Maven profile).
+- B2 YouTube's per-channel upload limit (uploadLimitExceeded) is handled
+  like the quota: wait for the reset.
+- B3 (changed by the owner) "Made for kids" is implemented: a required
+  yes/no per template and per video (Template.madeForKids,
+  VideoDetails.madeForKids), sent as status.selfDeclaredMadeForKids on
+  insert and on change; default "no". A global setting gives the default
+  for new templates (default "no"), shown in the options dialog (F3) and
+  used when a template is created (F5). Existing templates and queue
+  entries get "no" by migration.
+- B4 A rejected request (StepOutcome.Rejected, not retried) keeps the
+  error code UPLOAD_FAILED; the reason goes only to the log.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
