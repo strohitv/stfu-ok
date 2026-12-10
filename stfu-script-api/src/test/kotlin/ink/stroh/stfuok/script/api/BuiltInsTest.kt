@@ -55,4 +55,10 @@ class BuiltInsTest {
 
         assertEquals("Grüße", ReadFile(file.toString()))
     }
+
+    /** Characterization (analysis/06 1.7): a missing file gives "", other read problems are errors of the script. */
+    @Test
+    fun readFileGivesNothingForAMissingFileOrADirectory() {
+        assertEquals(listOf("", ""), listOf(ReadFile(directory.resolve("fehlt.txt").toString()), ReadFile(directory.toString())))
+    }
 }

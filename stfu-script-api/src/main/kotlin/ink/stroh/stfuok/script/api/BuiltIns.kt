@@ -12,5 +12,11 @@ fun RemoveLeadingZeros(input: String): String = input.trimStart('0').ifEmpty { i
 fun FindNumber(input: String, numberToFind: Int = 1): String =
     Regex("[0-9]+([.,][0-9]+)?").findAll(input).elementAtOrNull(numberToFind - 1)?.value ?: ""
 
-/** The whole file [path] as UTF-8 text without a byte order mark; "" if the file does not exist (DEC Q85). */
-fun ReadFile(path: String): String = Files.readString(Path.of(path)).removePrefix("\uFEFF")
+/**
+ * The whole file [path] as UTF-8 text without a byte order mark (DEC Q85); "" if it is no existing file, also for a
+ * directory (StandardFunctions.cs:31, File.Exists). A file that cannot be read is an error of the script.
+ */
+fun ReadFile(path: String): String {
+    val file = Path.of(path)
+    return if (Files.isRegularFile(file)) Files.readString(file).removePrefix("\uFEFF") else ""
+}
