@@ -20,6 +20,8 @@
         <module>stfu-testkit</module>
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
+        <module>stfu-script-api</module>
+        <module>stfu-adapter-script</module>
         <module>stfu-app</module>
     </modules>
 
@@ -52,6 +54,32 @@
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-adapter-export</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-script-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-adapter-script</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- The Kotlin script runtime (DEC Q83), on the project's Kotlin version. -->
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-scripting-jvm</artifactId>
+                <version>${kotlin.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-scripting-compiler-embeddable</artifactId>
+                <version>${kotlin.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-compiler-embeddable</artifactId>
+                <version>${kotlin.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>

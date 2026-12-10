@@ -59,7 +59,7 @@ re-checks for newer releases then.
 |---|---|---|
 | JavaFX (controls, fxml, swing) | 27.0.1.1 | FXML loaded, JFXPanel inside a Swing JFrame works |
 | RichTextFX | 0.11.7 | CodeArea created on the FX thread |
-| Kotlin scripting host (`kotlin-scripting-jvm-host`) | 2.5.0 | script evaluated (first run about 1.6 s) |
+| Kotlin scripting (`kotlin-scripting-jvm`, `kotlin-scripting-compiler-embeddable`, `kotlin-compiler-embeddable`) | 2.5.0, the project's Kotlin version | E1: K2 REPL sessions, first compile about 1.2-1.6 s, then 50-150 ms |
 | sqlite-jdbc | 3.54.1.0 | WAL and foreign keys enabled on a file database |
 | Flyway (Boot-managed) | 12.11.0 | migration applied on SQLite |
 | PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike); D2: contracts green on PostgreSQL 18 |
@@ -120,6 +120,8 @@ Flags:
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
 | `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
+| `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
+| `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -406,8 +408,8 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   fileext with dot, filenameext, folder, foldername, template) and the
   extra-JAR list (global first, then the template's; empty and `//` lines
   ignored). Outcomes: value, compile error, runtime error, timeout (the
-  adapter enforces it, E1). The Kotlin runtime and built-in functions are
-  E1; tests use `FakeScriptPort`.
+  adapter enforces it). `FakeScriptPort` stands in for core tests;
+  `ScriptPortContract` holds both to the same outcomes.
 - `TemplateEvaluator`: preparation script, title (cut to 100), description
   (5000), thumbnail, tags (text cut to 500, split at ",", trimmed, empties
   dropped, Q39b) on one session; plain settings copied, playlist only when
@@ -419,6 +421,83 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   a template comes back without applying it, DEC Q40); `ScriptSessions` keeps the session until `cleanup` (C12
   triggers it) or until the entry leaves the queue, and recreates it after
   a restart (SC13, Q39e).
+
+### Script runtime (`stfu-adapter-script`, step E1)
+
+- Engine (DEC Q83): `KotlinScriptPort`, one K2 REPL session per video, so
+  values, functions and variables of the preparation script and earlier
+  blocks are visible later, up to the cleanup script. The K2 REPL compiler
+  is public only in an experimental `impl` package of Kotlin 2.5.0
+  (`K2SnippetCompiler` wraps it); a Kotlin update may break it, and the
+  adapter tests show that. The stable host API has no shared state.
+- Script definition (`StfuScriptDefinition`): default imports of the
+  built-in functions, `java.io.*` and `java.nio.file.*` (Q85); compiled
+  against the Kotlin standard library, `stfu-script-api` and the extra
+  JARs only. The 7 constants are `val`s that read their values from
+  `ScriptEnvironment`, so compiled code does not depend on them; a `"` or
+  `$` in a template name is harmless (the old app broke).
+- Built-in functions (`stfu-script-api`), in both spellings (Q85):
+  `ReadFile`/`readFile(path)`: UTF-8, BOM dropped, "" when it is no
+  existing file (also a directory, as the old `File.Exists`), other read
+  errors are runtime errors. `FindNumber`/`findNumber(input, numberToFind
+  = 1)`: digits 0-9, "," or "." only between two digits, one per number,
+  "" when there are fewer numbers or n < 1 (Q86, deliberate difference:
+  "Teil 3, Folge 4" gives "3" then "4"). `RemoveLeadingZeros`/
+  `removeLeadingZeros`: "007" gives "7", "000" gives "0".
+- Outcomes: the last expression's value as text, "" for a statement, Unit
+  or null; a compile error names the compiler's messages and lines; a
+  runtime error names the exception (also a failing `toString`). A session
+  goes on after both.
+- Timeout (Q84): `stfu.scripts.timeout` (application.yaml, default 10s,
+  at least 1 s; lower values are raised and logged) for each run,
+  compiling included. Each session runs on its own daemon thread. On
+  timeout the thread is interrupted (a waiting script ends) and the
+  session is spoiled: later runs give "an earlier script of this video
+  timed out" without running.
+- Compile cache: in memory, keyed by the extra JARs (path, size,
+  modification time, Q87) and the chain of code a snippet ends, so the same
+  template compiles once and every later video only evaluates. A session
+  that leaves a cached chain lets its own compiler catch up first. At most
+  1000 chains, least recently used out.
+- Extra JARs (QL2, Q87): global list first, then the template's; a relative
+  path is resolved against the app data folder (beside `stfu.db`); an entry
+  that is no readable JAR is skipped with one WARNING naming template and
+  path. The JARs join the compile classpath and a class loader per session;
+  for two JARs with the same class the first wins. The global list is not
+  stored yet (empty in the wiring; storage and editing come with the F
+  views).
+
+#### What scripts can do (sandbox approach and limits)
+
+Scripts are trusted code in the app's process (DEC Q7). What the app does:
+- They see only the JDK, the Kotlin standard library, `stfu-script-api`
+  and their extra JARs: the app's own classes (Spring, persistence, the
+  YouTube and credential adapters) are neither on the compile classpath
+  nor loadable at run time (`ScriptParentClassLoader`). They receive no
+  account, token or password (spec/06 rule 10).
+- Every run has a timeout; a failing script never stops the AutoUploader
+  (QL14).
+
+What it cannot prevent (there is no Security Manager in Java 25):
+- Scripts can read, write and delete any file the user can, start
+  processes, open network connections and read environment variables,
+  including the database file, the credential fallback file (E2) or the
+  PostgreSQL password file. Extra JARs have the same power.
+- A script that ignores interruption keeps running in the background after
+  its timeout, using CPU, until the app ends (a Java 25 thread cannot be
+  stopped).
+- `System.exit` in a script ends the app.
+
+Only scripts and JARs from trusted sources belong in a template.
+
+#### Packaging notes (checked in G5)
+
+- The compiler needs the Kotlin standard library and `stfu-script-api` as
+  real files on disk (it reads their code source location), not nested in
+  another JAR; the packaged layout must keep them as plain JARs.
+- `kotlin-compiler-embeddable` adds about 60 MB, and the compiler prints
+  the `sun.misc.Unsafe::invokeCleaner` warning on Java 25 (section "JDK 25
+  warnings and native access").
 
 ## AutoUploader scan
 

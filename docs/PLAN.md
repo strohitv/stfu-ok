@@ -248,10 +248,10 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase E: Adapters
 
-- [!] **E1 Kotlin script runtime**
+- [x] **E1 Kotlin script runtime**
   Depends: C10 | Read: spec/04 (Scripting), ADD section 1, analysis/06 | Gate: test list
-  - [ ] script definition, built-in functions, constants, compile cache, timeout, compile errors
-  - [ ] extra JARs loaded from the configured list, sandbox approach and its limits documented
+  - [x] script definition, built-in functions, constants, compile cache, timeout, compile errors
+  - [x] extra JARs loaded from the configured list, sandbox approach and its limits documented
 
 - [ ] **E2 Credential store**
   Depends: C1 | Read: spec/06 (rule 4)

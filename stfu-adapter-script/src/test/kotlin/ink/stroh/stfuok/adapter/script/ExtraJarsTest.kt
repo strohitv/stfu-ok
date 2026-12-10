@@ -1,0 +1,82 @@
+package ink.stroh.stfuok.adapter.script
+
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.testkit.RecordingLogger
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/** ADD 1, DEC QL2, Q39d, Q87: extra JARs that the user lists, globally or per template. */
+class ExtraJarsTest {
+
+    @TempDir
+    lateinit var directory: Path
+
+    private val log = RecordingLogger()
+
+    private val port by lazy { KotlinScriptPort(directory, log = log) }
+
+    private fun session(vararg jars: String) = port.open(ScriptContext(mapOf("template" to "Let's Play"), jars.toList()))
+
+    @Test
+    fun aClassOfAListedJarCanBeUsed() {
+        val jar = TestJars.greeting(directory, "greeting", "Hallo")
+
+        assertEquals(ScriptOutcome.Value("Hallo"), session(jar.toString()).run("extra.Greeting.hello()"))
+    }
+
+    /** DEC Q87: the JARs are part of the compile cache key, so code compiled with a JAR is not reused without it. */
+    @Test
+    fun codeCompiledWithAJarIsNotReusedWithoutIt() {
+        val jar = TestJars.greeting(directory, "greeting", "Hallo")
+        session(jar.toString()).run("extra.Greeting.hello()")
+
+        assertIs<ScriptOutcome.CompileError>(session().run("extra.Greeting.hello()"))
+    }
+
+    /** DEC Q87: size and modification time of each JAR are part of the cache key. */
+    @Test
+    fun aChangedJarGivesANewCompile() {
+        val jar = TestJars.withBody(directory, "lib", "public static String hello() { return \"Hallo\"; }")
+        session(jar.toString()).run("extra.Greeting.hello()")
+        TestJars.withBody(directory, "lib", "public static int hello() { return 42; }")
+
+        assertEquals(ScriptOutcome.Value("42"), session(jar.toString()).run("extra.Greeting.hello()"))
+    }
+
+    /** DEC Q87: a relative path is resolved against the stfu-ok app data folder, beside stfu.db. */
+    @Test
+    fun aRelativePathIsResolvedAgainstTheAppDataFolder() {
+        TestJars.greeting(directory, "greeting", "Hallo")
+
+        assertEquals(ScriptOutcome.Value("Hallo"), session("greeting.jar").run("extra.Greeting.hello()"))
+    }
+
+    /** DEC Q87, as the old app (analysis/06 1.6): an entry that cannot be loaded is logged and skipped, the rest runs. */
+    @Test
+    fun anEntryThatIsNoReadableJarIsLoggedAndSkipped() {
+        TestJars.greeting(directory, "greeting", "Hallo")
+        Files.writeString(directory.resolve("notes.jar"), "no jar")
+
+        val outcome = session("missing.jar", "notes.jar", "greeting.jar").run("extra.Greeting.hello()")
+
+        assertEquals(ScriptOutcome.Value("Hallo"), outcome)
+        assertEquals(
+            listOf("missing.jar", "notes.jar").map { "WARNING Extra JAR ${directory.resolve(it)} of template Let's Play skipped: no readable JAR file" },
+            log.entries,
+        )
+    }
+
+    /** DEC Q39d: the global list comes before the template's, so its class wins when both have one. */
+    @Test
+    fun theFirstListedJarWinsWhenTwoHaveTheSameClass() {
+        val global = TestJars.greeting(directory, "global", "global")
+        val template = TestJars.greeting(directory, "template", "template")
+
+        assertEquals(ScriptOutcome.Value("global"), session(global.toString(), template.toString()).run("extra.Greeting.hello()"))
+    }
+}

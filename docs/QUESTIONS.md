@@ -609,7 +609,7 @@ their values; compiled snippets can run again in a new session, also
 continuing one, so a compile cache keyed by the chain of sources works.
 Compile time: about 1.2 s cold, 50-150 ms warm.
 
-- [ ] Q83 (E1, spec/04 "Kotlin Scripting host API", SC13) Session engine.
+- [x] Q83 (E1, spec/04 "Kotlin Scripting host API", SC13) Session engine.
   The stable host API (BasicJvmScriptingHost) runs one script at a time,
   without shared variables. The K2 REPL compiler, the only way to share
   them, is public only in an `impl` package in 2.5.0 (experimental, may
@@ -621,7 +621,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   old app and SC13); (c) the stable host API, re-running the preparation
   script and all earlier blocks before each block (side effects repeat,
   slow). Recommendation: (a).
-- [ ] Q84 (E1, DEC Q7, Q39g) Timeout. JDK 25 cannot stop a thread; a script
+- [x] Q84 (E1, DEC Q7, Q39g) Timeout. JDK 25 cannot stop a thread; a script
   that ignores interruption keeps running in the background until the app
   ends (scripts run in process, Q7). Options: (a) 10 s for each run
   (preparation script, each code block, cleanup script), application
@@ -630,7 +630,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   give a runtime error "an earlier script of this video timed out" without
   running; (b) as (a) with 30 s; (c) as (a), but the session stays usable
   (a runaway thread may still change its variables). Recommendation: (a).
-- [ ] Q85 (E1, ADD 1, analysis/06 1.7) Names of the built-in functions and
+- [x] Q85 (E1, ADD 1, analysis/06 1.7) Names of the built-in functions and
   default imports. Old scripts do not compile as Kotlin anyway (Q15).
   Options: (a) the old names and parameters: ReadFile(path),
   FindNumber(input, numberToFind = 1), RemoveLeadingZeros(input); default
@@ -639,7 +639,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   I/O errors are runtime errors (empty result and log, QL14); (b) as (a),
   with Kotlin names readFile, findNumber, removeLeadingZeros; (c) both
   spellings. Recommendation: (a).
-- [ ] Q86 (E1, SC10; SPEC-CHANGES.md is not on E1's Read list, so if SC10
+- [x] Q86 (E1, SC10; SPEC-CHANGES.md is not on E1's Read list, so if SC10
   is already decided, point me to it) FindNumber. Old: digits by
   char.IsDigit (also non-ASCII), at most one decimal separator of the
   current culture anywhere in the run: "Teil 3, Folge 4" gives "3,", "Folge,
@@ -649,7 +649,7 @@ Compile time: about 1.2 s cold, 50-150 ms warm.
   difference, like Q27): digits 0-9 only, "," or "." count only between
   two digits, no lone separator; "Teil 3, Folge 4" gives "3" then "4";
   (c) as (b), but only "," as separator. Recommendation: (b).
-- [ ] Q87 (E1, DEC QL2, Q39d) Extra JAR paths. Old: a DLL path relative to
+- [x] Q87 (E1, DEC QL2, Q39d) Extra JAR paths. Old: a DLL path relative to
   the working directory, an assembly name, or the GAC (Windows). Options:
   (a) absolute paths; a relative path is resolved against the stfu-ok app
   data folder (beside stfu.db, Q72); an entry that is not a readable JAR

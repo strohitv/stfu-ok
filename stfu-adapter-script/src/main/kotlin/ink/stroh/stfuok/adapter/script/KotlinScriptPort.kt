@@ -1,0 +1,161 @@
+package ink.stroh.stfuok.adapter.script
+
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.core.port.outbound.ScriptPort
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
+import ink.stroh.stfuok.script.api.ScriptEnvironment
+import java.io.File
+import java.net.URLClassLoader
+import java.nio.file.Path
+import java.time.Duration
+import java.util.concurrent.Executors
+import java.util.jar.JarFile
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.script.experimental.api.ResultValue
+import kotlin.script.experimental.api.ResultWithDiagnostics
+import kotlin.script.experimental.api.ScriptEvaluationConfiguration
+import kotlin.script.experimental.jvm.K2ReplEvaluator
+import kotlin.script.experimental.jvm.baseClassLoader
+import kotlin.script.experimental.jvm.jvm
+
+/** Runs template scripts with the Kotlin K2 REPL compiler, one REPL session per video (DEC Q83, SC13). */
+class KotlinScriptPort internal constructor(
+    private val timeout: Duration,
+    private val newCompiler: (extraJars: List<File>) -> SnippetCompiler,
+    cacheLimit: Int = 1000,
+    private val jarFolder: Path = Path.of(""),
+    private val log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
+) : ScriptPort {
+
+    /** Relative extra JAR paths are resolved against [jarFolder] (DEC Q87); [timeout] applies to each run, compiling included (DEC Q84). */
+    constructor(
+        jarFolder: Path,
+        timeout: Duration = Duration.ofSeconds(10),
+        log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
+    ) : this(atLeastMinimum(timeout, log), ::K2SnippetCompiler, jarFolder = jarFolder, log = log)
+
+    /**
+     * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
+     * at most [cacheLimit] chains, the least recently used one goes first.
+     */
+    private val cache = object : LinkedHashMap<CacheKey, CompiledSnippet>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, CompiledSnippet>) = size > cacheLimit
+    }
+
+    /** The same code compiles differently against other JARs, or against a JAR that changed (DEC Q87). */
+    private data class CacheKey(val jars: List<JarStamp>, val chain: List<String>)
+
+    private data class JarStamp(val file: File, val size: Long, val modified: Long) {
+        constructor(file: File) : this(file, file.length(), file.lastModified())
+    }
+
+    override fun open(context: ScriptContext): ScriptSession = Session(context)
+
+    private inner class Session(private val context: ScriptContext) : ScriptSession {
+        /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
+        private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
+        private val jars = context.extraJars.map { jarFolder.resolve(it).toAbsolutePath().normalize().toFile() }.filter { jar ->
+            isReadableJar(jar).also { readable ->
+                if (!readable) {
+                    log.log(
+                        System.Logger.Level.WARNING,
+                        "Extra JAR {0} of template {1} skipped: no readable JAR file",
+                        jar,
+                        context.constants["template"],
+                    )
+                }
+            }
+        }
+        private val jarStamps = jars.map(::JarStamp)
+        private val compiler = lazy { newCompiler(jars) }
+
+        /** The listed JARs' classes for the compiled code (DEC QL2). */
+        private val jarLoader = URLClassLoader(
+            jars.map { it.toURI().toURL() }.toTypedArray(),
+            ScriptParentClassLoader(KotlinScriptPort::class.java.classLoader),
+        )
+        private val evaluation = ScriptEvaluationConfiguration { jvm { baseClassLoader(jarLoader) } }
+
+        /** The code compiled without error in this session, in order; its compiler has seen [compiledByOwnCompiler]. */
+        private val chain = mutableListOf<String>()
+        private var compiledByOwnCompiler = 0
+        private val evaluator = K2ReplEvaluator()
+        private var constantsDefined = false
+        private var timedOut = false
+        private var closed = false
+
+        override fun run(code: String): ScriptOutcome {
+            if (closed) return ScriptOutcome.RuntimeError("the script session is closed")
+            if (timedOut) return ScriptOutcome.RuntimeError("an earlier script of this video timed out")
+            val running = worker.submit<ScriptOutcome> {
+                if (!constantsDefined) {
+                    constantsDefined = true
+                    evaluate(StfuScriptDefinition.constantDefinitions(context.constants.keys))
+                }
+                evaluate(code)
+            }
+            return try {
+                running.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
+            } catch (_: TimeoutException) {
+                running.cancel(true)
+                timedOut = true
+                ScriptOutcome.TimedOut
+            }
+        }
+
+        private fun evaluate(code: String): ScriptOutcome = ScriptEnvironment.withConstants(context.constants) {
+            val compiled = when (val snippet = compileNext(code)) {
+                is CompiledSnippet.Snippet -> snippet.linked
+                is CompiledSnippet.Error -> return@withConstants ScriptOutcome.CompileError(snippet.reason)
+            }
+            val evaluated = when (val result = blocking { evaluator.eval(compiled, evaluation) }) {
+                is ResultWithDiagnostics.Success -> result.value
+                is ResultWithDiagnostics.Failure -> return@withConstants ScriptOutcome.RuntimeError(reason(result.reports))
+            }
+            when (val result = evaluated.get().result) {
+                is ResultValue.Error -> ScriptOutcome.RuntimeError(result.error.toString())
+                is ResultValue.Value -> runCatching { ScriptOutcome.Value(result.value?.toString() ?: "") }
+                    .getOrElse { ScriptOutcome.RuntimeError(it.toString()) }
+                else -> ScriptOutcome.Value("")
+            }
+        }
+
+        /**
+         * The snippet for [code] after this session's chain: from the cache, else from the session's own compiler,
+         * which first catches up with the code that came from the cache, so later code sees it.
+         */
+        private fun compileNext(code: String): CompiledSnippet {
+            val key = CacheKey(jarStamps, chain + code)
+            val snippet = synchronized(cache) { cache[key] } ?: compileWithOwnCompiler(code).also { synchronized(cache) { cache[key] = it } }
+            if (snippet is CompiledSnippet.Snippet) chain += code
+            return snippet
+        }
+
+        private fun compileWithOwnCompiler(code: String): CompiledSnippet {
+            val own = compiler.value
+            chain.drop(compiledByOwnCompiler).forEach { own.compile(it) }
+            return own.compile(code).also { compiledByOwnCompiler = chain.size + if (it is CompiledSnippet.Snippet) 1 else 0 }
+        }
+
+        override fun close() {
+            if (closed) return
+            closed = true
+            worker.shutdownNow()
+            jarLoader.close()
+            if (compiler.isInitialized()) compiler.value.close()
+        }
+    }
+}
+
+private fun isReadableJar(file: File): Boolean = file.isFile && runCatching { JarFile(file).close() }.isSuccess
+
+private val MINIMUM_TIMEOUT: Duration = Duration.ofSeconds(1)
+
+/** DEC Q84: at least 1 s; a lower value is replaced by the minimum and logged, like the bandwidth limit (Q41). */
+private fun atLeastMinimum(timeout: Duration, log: System.Logger): Duration {
+    if (timeout >= MINIMUM_TIMEOUT) return timeout
+    log.log(System.Logger.Level.WARNING, "Script timeout {0} is below the minimum {1}; using {1}", timeout, MINIMUM_TIMEOUT)
+    return MINIMUM_TIMEOUT
+}

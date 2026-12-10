@@ -73,6 +73,13 @@ class ArchitectureRulesTest {
     }
 
     @Test
+    fun scriptingRuleReportsTheKotlinCompilerOutsideTheScriptAdapter() {
+        val rule = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root)
+        assertReported(rule, "ui.ScriptingController", "ui.CompilerController")
+        assertNotReported(rule, "adapter.script.FixtureScriptAdapter")
+    }
+
+    @Test
     fun youTubeRuleReportsLibraryTypesOutsideTheYouTubeAdapter() {
         val rule = ArchitectureRules.youTubeTypesOnlyInTheYouTubeAdapter(root, "ink.stroh.stfuok.architecture.fakelib.youtube..")
         assertReported(rule, "ui.VideoPreview", "core.port.outbound.VideoUploadPort")
