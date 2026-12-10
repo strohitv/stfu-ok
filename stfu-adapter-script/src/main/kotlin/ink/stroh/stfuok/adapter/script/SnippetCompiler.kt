@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompiler
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.ScriptDiagnosticsMessageCollector
+import java.io.File
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -26,13 +27,13 @@ internal sealed interface CompiledSnippet {
 }
 
 /** The K2 REPL compiler of Kotlin, public only in an experimental `impl` package (DEC Q83). */
-internal class K2SnippetCompiler : SnippetCompiler {
+internal class K2SnippetCompiler(classpath: List<File>) : SnippetCompiler {
     private val disposable = Disposer.newDisposable()
     private val compiler = K2ReplCompiler(
         K2ReplCompiler.createCompilationState(
             ScriptDiagnosticsMessageCollector(MessageCollector.NONE),
             disposable,
-            StfuScriptDefinition.compilation,
+            StfuScriptDefinition.compilation(classpath),
         ),
     )
     private var snippets = 0

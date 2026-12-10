@@ -5,6 +5,8 @@ import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.script.api.ScriptEnvironment
+import java.io.File
+import java.net.URLClassLoader
 import java.time.Duration
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -13,11 +15,13 @@ import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
 import kotlin.script.experimental.jvm.K2ReplEvaluator
+import kotlin.script.experimental.jvm.baseClassLoader
+import kotlin.script.experimental.jvm.jvm
 
 /** Runs template scripts with the Kotlin K2 REPL compiler, one REPL session per video (DEC Q83, SC13). */
 class KotlinScriptPort internal constructor(
     private val timeout: Duration,
-    private val newCompiler: () -> SnippetCompiler,
+    private val newCompiler: (extraJars: List<File>) -> SnippetCompiler,
     cacheLimit: Int = 1000,
 ) : ScriptPort {
 
@@ -37,7 +41,12 @@ class KotlinScriptPort internal constructor(
     private inner class Session(private val context: ScriptContext) : ScriptSession {
         /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
         private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
-        private val compiler = lazy(newCompiler)
+        private val jars = context.extraJars.map { File(it) }
+        private val compiler = lazy { newCompiler(jars) }
+
+        /** The listed JARs' classes for the compiled code (DEC QL2). */
+        private val jarLoader = URLClassLoader(jars.map { it.toURI().toURL() }.toTypedArray(), KotlinScriptPort::class.java.classLoader)
+        private val evaluation = ScriptEvaluationConfiguration { jvm { baseClassLoader(jarLoader) } }
 
         /** The code compiled without error in this session, in order; its compiler has seen [compiledByOwnCompiler]. */
         private val chain = mutableListOf<String>()
@@ -71,7 +80,7 @@ class KotlinScriptPort internal constructor(
                 is CompiledSnippet.Snippet -> snippet.linked
                 is CompiledSnippet.Error -> return@withConstants ScriptOutcome.CompileError(snippet.reason)
             }
-            val evaluated = when (val result = blocking { evaluator.eval(compiled, ScriptEvaluationConfiguration()) }) {
+            val evaluated = when (val result = blocking { evaluator.eval(compiled, evaluation) }) {
                 is ResultWithDiagnostics.Success -> result.value
                 is ResultWithDiagnostics.Failure -> return@withConstants ScriptOutcome.RuntimeError(reason(result.reports))
             }
@@ -104,6 +113,7 @@ class KotlinScriptPort internal constructor(
             if (closed) return
             closed = true
             worker.shutdownNow()
+            jarLoader.close()
             if (compiler.isInitialized()) compiler.value.close()
         }
     }

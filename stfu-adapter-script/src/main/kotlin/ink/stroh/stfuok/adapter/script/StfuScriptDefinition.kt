@@ -13,10 +13,10 @@ import kotlin.script.experimental.jvm.updateClasspath
  */
 internal object StfuScriptDefinition {
 
-    /** The built-in functions and java.io and java.nio.file need no import (DEC Q85). */
-    val compilation = ScriptCompilationConfiguration {
+    /** The built-in functions and java.io and java.nio.file need no import (DEC Q85); [extraJars] join the classpath. */
+    fun compilation(extraJars: List<File>) = ScriptCompilationConfiguration {
         defaultImports("${ScriptEnvironment::class.java.packageName}.*", "java.io.*", "java.nio.file.*")
-        jvm { updateClasspath(listOf(locationOf(Unit::class.java), locationOf(ScriptEnvironment::class.java))) }
+        jvm { updateClasspath(listOf(locationOf(Unit::class.java), locationOf(ScriptEnvironment::class.java)) + extraJars) }
     }
 
     /** One value per constant, read from [ScriptEnvironment]: the code is the same for every video (DEC Q83). */
