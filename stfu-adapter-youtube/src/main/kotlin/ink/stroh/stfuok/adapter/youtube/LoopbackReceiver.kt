@@ -24,6 +24,9 @@ sealed interface Redirect {
 
     /** Google reported another error, or the redirect holds no code; [reason] is for the log. */
     data class Error(val reason: String) : Redirect
+
+    /** The receiver was stopped before the sign-in came back. */
+    data object Cancelled : Redirect
 }
 
 /**
@@ -53,6 +56,7 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
     override fun waitForCode(): String = TODO()
 
     override fun stop() {
+        result.complete(Redirect.Cancelled)
         server.stop(0)
     }
 

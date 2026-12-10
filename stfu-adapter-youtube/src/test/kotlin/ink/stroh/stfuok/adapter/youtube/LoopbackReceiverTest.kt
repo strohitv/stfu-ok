@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -7,6 +8,7 @@ import java.net.http.HttpResponse
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** The local receiver of Google's redirect after consent (spec/05, DEC Q4, Q101). */
@@ -68,5 +70,15 @@ class LoopbackReceiverTest {
         receiver.accept("  http://127.0.0.1:50123/?state=state-1&code=4%2F0Ab-pasted&scope=x ")
 
         assertEquals(Redirect.Code("4/0Ab-pasted"), receiver.await())
+    }
+
+    @Test
+    fun stoppingEndsTheWaitAsCancelledAndClosesThePort() {
+        receiver.redirectUri
+
+        receiver.stop()
+
+        assertEquals(Redirect.Cancelled, receiver.await())
+        assertFailsWith<IOException> { redirect("state=state-1&code=late") }
     }
 }
