@@ -495,6 +495,30 @@
   analysis/08 (1.2, 1.3) and the legacy JSON model classes may be read for
   it; the README keeps a short pointer.
 
+## Answers after E1 was blocked
+- Q83 (a) Script sessions use the K2 REPL compiler (experimental `impl`
+  API in Kotlin 2.5.0) behind the ScriptPort, in a new module
+  stfu-adapter-script on the project's Kotlin version; the adapter tests
+  catch breakage on Kotlin updates.
+- Q84 (a) Timeout 10 s for each run (preparation script, each code block,
+  cleanup script), application property `stfu.scripts.timeout` (at least
+  1 s); on timeout the thread is interrupted and left (daemon), and the
+  session is spoiled: its later runs give a runtime error "an earlier
+  script of this video timed out" without running.
+- Q85 (c) Both spellings of the built-in functions: ReadFile, FindNumber,
+  RemoveLeadingZeros and readFile, findNumber, removeLeadingZeros, same
+  parameters (FindNumber(input, numberToFind = 1)); default imports
+  java.io.* and java.nio.file.*; ReadFile reads UTF-8 and drops a BOM,
+  gives "" for a missing file, other I/O errors are runtime errors.
+- Q86 (b) FindNumber is fixed (deliberate difference, like Q27): digits
+  0-9 only, "," or "." count only between two digits, no lone separator;
+  "Teil 3, Folge 4" gives "3" then "4".
+- Q87 (a) Extra JARs: absolute paths; a relative path is resolved against
+  the stfu-ok app data folder (beside stfu.db, Q72); an entry that is not a
+  readable JAR is logged (WARNING with template and path) and skipped, the
+  rest runs; path, size and modification time of each JAR are part of the
+  compile cache key.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
