@@ -14,7 +14,7 @@ class ExtraJarsTest {
     @TempDir
     lateinit var directory: Path
 
-    private val port by lazy { KotlinScriptPort() }
+    private val port by lazy { KotlinScriptPort(directory) }
 
     private fun session(vararg jars: String) = port.open(ScriptContext(mapOf("template" to "Let's Play"), jars.toList()))
 
@@ -42,5 +42,13 @@ class ExtraJarsTest {
         TestJars.withBody(directory, "lib", "public static int hello() { return 42; }")
 
         assertEquals(ScriptOutcome.Value("42"), session(jar.toString()).run("extra.Greeting.hello()"))
+    }
+
+    /** DEC Q87: a relative path is resolved against the stfu-ok app data folder, beside stfu.db. */
+    @Test
+    fun aRelativePathIsResolvedAgainstTheAppDataFolder() {
+        TestJars.greeting(directory, "greeting", "Hallo")
+
+        assertEquals(ScriptOutcome.Value("Hallo"), session("greeting.jar").run("extra.Greeting.hello()"))
     }
 }

@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 /** The Kotlin script runtime (spec/04 Scripting, ADD 1, DEC Q83-Q87), with the real K2 REPL compiler. */
 class KotlinScriptPortTest {
 
-    private val port = KotlinScriptPort()
+    private val port = KotlinScriptPort(Path.of("."))
 
     private fun session() = port.open(ScriptContext(emptyMap(), emptyList()))
 
@@ -114,7 +114,7 @@ class KotlinScriptPortTest {
     @Test
     @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun codeThatRunsTooLongTimesOut() {
-        val session = KotlinScriptPort(timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+        val session = KotlinScriptPort(Path.of("."), timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
         session.run("val warm = 1")
 
         assertEquals(ScriptOutcome.TimedOut, session.run("while (true) {}"))
@@ -124,7 +124,7 @@ class KotlinScriptPortTest {
     @Test
     @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun afterATimeoutTheSessionRunsNothingMore() {
-        val session = KotlinScriptPort(timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+        val session = KotlinScriptPort(Path.of("."), timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
         session.run("val warm = 1")
         session.run("while (true) {}")
 
@@ -136,7 +136,7 @@ class KotlinScriptPortTest {
     @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun aWaitingScriptIsInterruptedAtItsTimeout(@TempDir directory: Path) {
         val marker = directory.resolve("interrupted")
-        val session = KotlinScriptPort(timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+        val session = KotlinScriptPort(Path.of("."), timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
         session.run("val warm = 1")
 
         session.run("try { Thread.sleep(60_000) } finally { Files.writeString(Path.of(\"${marker.toString().replace("\\", "/")}\"), \"x\") }")

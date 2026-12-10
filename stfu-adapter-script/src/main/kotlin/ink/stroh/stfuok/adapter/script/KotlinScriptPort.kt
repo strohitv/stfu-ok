@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.script.api.ScriptEnvironment
 import java.io.File
 import java.net.URLClassLoader
+import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -23,10 +24,11 @@ class KotlinScriptPort internal constructor(
     private val timeout: Duration,
     private val newCompiler: (extraJars: List<File>) -> SnippetCompiler,
     cacheLimit: Int = 1000,
+    private val jarFolder: Path = Path.of(""),
 ) : ScriptPort {
 
-    /** [timeout] applies to each run, compiling included (DEC Q84). */
-    constructor(timeout: Duration = Duration.ofSeconds(10)) : this(timeout, ::K2SnippetCompiler)
+    /** Relative extra JAR paths are resolved against [jarFolder] (DEC Q87); [timeout] applies to each run, compiling included (DEC Q84). */
+    constructor(jarFolder: Path, timeout: Duration = Duration.ofSeconds(10)) : this(timeout, ::K2SnippetCompiler, jarFolder = jarFolder)
 
     /**
      * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
@@ -48,7 +50,7 @@ class KotlinScriptPort internal constructor(
     private inner class Session(private val context: ScriptContext) : ScriptSession {
         /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
         private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
-        private val jars = context.extraJars.map { File(it) }
+        private val jars = context.extraJars.map { jarFolder.resolve(it).toAbsolutePath().normalize().toFile() }
         private val jarStamps = jars.map(::JarStamp)
         private val compiler = lazy { newCompiler(jars) }
 
