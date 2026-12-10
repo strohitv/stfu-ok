@@ -37,4 +37,13 @@ class GoogleClientSourceTest {
 
         assertEquals(ClientLookup.Configured(GoogleClient("id-2.apps.googleusercontent.com", "secret-2")), lookup)
     }
+
+    @Test
+    fun theEnvironmentVariablesWinOverTheClientFile() {
+        val environment = mapOf("STFU_GOOGLE_CLIENT_ID" to "id-env", "STFU_GOOGLE_CLIENT_SECRET" to "secret-env")
+
+        val lookup = GoogleClientSource(environment, clientFile("id-file", "secret-file")).lookup()
+
+        assertEquals(ClientLookup.Configured(GoogleClient("id-env", "secret-env")), lookup)
+    }
 }
