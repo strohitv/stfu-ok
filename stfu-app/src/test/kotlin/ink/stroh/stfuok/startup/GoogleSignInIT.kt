@@ -40,4 +40,18 @@ class GoogleSignInIT {
             )
         }
     }
+
+    @Test
+    fun withATestClientTheSignInStartsOnTheLoopbackAddressAndCanBeCancelled() {
+        app("--STFU_GOOGLE_CLIENT_ID=test-id.apps.googleusercontent.com", "--STFU_GOOGLE_CLIENT_SECRET=test-secret").use { context ->
+            val accounts = context.getBean(AccountPort::class.java)
+
+            val address = assertIs<UseCaseResult.Success<String>>(accounts.startSignIn(caller, SignInKind.CHANNEL)).value
+
+            assertTrue(address.startsWith("https://accounts.google.com/o/oauth2/auth?"), address)
+            assertTrue("client_id=test-id.apps.googleusercontent.com" in address, address)
+            assertTrue(Regex("redirect_uri=http://127\\.0\\.0\\.1:\\d+&").containsMatchIn(address), address)
+            assertEquals(UseCaseResult.Success(Unit), accounts.cancelSignIn(caller))
+        }
+    }
 }
