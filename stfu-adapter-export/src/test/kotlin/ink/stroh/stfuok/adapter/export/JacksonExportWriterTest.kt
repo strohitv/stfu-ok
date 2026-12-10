@@ -101,7 +101,7 @@ class JacksonExportWriterTest {
         TemplateId(1), accountA.id, name = "Let's Play", title = "<<<title>>> #<<<number>>>", description = "Teil <<<number>>>",
         tags = "lp, spiel", thumbnailPath = "/thumbs/<<<number>>>.png", categoryId = 22, defaultLanguage = "en",
         privacy = Privacy.UNLISTED, license = License.CREATIVE_COMMONS, embeddable = false, publicStatsViewable = true,
-        notifySubscribers = false, autoLevels = true, stabilize = true, shouldPublishAt = true,
+        notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true, shouldPublishAt = true,
         publishTimes = listOf(PublishTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 0), 0)),
         nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00"), addToPlaylist = true, playlistId = "PL1",
         plannedVideos = listOf(PlannedVideo("Teil 2", linkedMapOf("Titel" to "Boss", "Ort" to "Höhle"))),
@@ -118,6 +118,7 @@ class JacksonExportWriterTest {
         details = VideoDetails(
             "Boss #1", "Teil 1", listOf("lp", "boss"), "22", "en", License.YOUTUBE, Privacy.PRIVATE,
             Instant.parse("2026-12-14T17:00:00Z"), embeddable = true, publicStats = null, thumbnail = "/thumbs/1.png", playlistId = "PL1",
+            notifySubscribers = false, autoLevels = true, stabilize = false, madeForKids = true,
         ),
         videoId = "abc123", error = JobError.UPLOAD_FAILED, doneSteps = setOf(UploadStep.THUMBNAIL, UploadStep.VIDEO),
         notice = JobNotice.RESTARTED_FILE_CHANGED, moveTarget = "/videos/done", uploadStarted = true,

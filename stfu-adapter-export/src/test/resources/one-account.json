@@ -28,6 +28,7 @@
           "notifySubscribers" : false,
           "autoLevels" : true,
           "stabilize" : true,
+          "madeForKids" : true,
           "shouldPublishAt" : true,
           "publishTimes" : [
             {
@@ -104,7 +105,11 @@
             "embeddable" : true,
             "publicStats" : null,
             "thumbnail" : "/thumbs/1.png",
-            "playlistId" : "PL1"
+            "playlistId" : "PL1",
+            "notifySubscribers" : false,
+            "autoLevels" : true,
+            "stabilize" : false,
+            "madeForKids" : true
           },
           "videoId" : "abc123",
           "error" : "UPLOAD_FAILED",
