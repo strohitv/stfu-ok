@@ -26,6 +26,8 @@ data class Template(
     val notifySubscribers: Boolean = true,
     val autoLevels: Boolean = false,
     val stabilize: Boolean = false,
+    /** Whether its videos are declared as made for kids (DEC B3); required, "no" by default. */
+    val madeForKids: Boolean = false,
     val shouldPublishAt: Boolean = false,
     val publishTimes: List<PublishTime> = emptyList(),
     /** Null until first read; then the next full hour (C11). */
