@@ -194,4 +194,16 @@ class GoogleUploadPortTest {
         assertEquals(1, google.requests.count { it.startsWith("POST") })
         assertEquals(listOf("WARNING The YouTube step VIDEO did not succeed: Rejected(reason=$reason)"), log.entries)
     }
+
+
+    /** DEC Q33e: a token Google no longer takes, not even after a refresh, ends as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsAsAuthorizationFailed() {
+        google.uploadAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
 }

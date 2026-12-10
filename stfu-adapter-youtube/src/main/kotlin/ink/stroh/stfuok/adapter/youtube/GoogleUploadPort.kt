@@ -64,10 +64,14 @@ class GoogleUploadPort(
         val reason = e.details?.errors?.firstOrNull()?.reason
         return when {
             e.statusCode == 403 && reason in QUOTA_REASONS -> StepOutcome.QuotaExceeded
-            e.statusCode in 400..499 -> StepOutcome.Rejected("${e.statusCode} $reason: ${e.details?.message}")
+            e.statusCode == 401 -> StepOutcome.AuthorizationFailed(textOf(e))
+            e.statusCode in 400..499 -> StepOutcome.Rejected(textOf(e))
             else -> throw e
         }
     }
+
+    /** Status, reason and YouTube's message; never the request, which holds the upload address. */
+    private fun textOf(e: GoogleJsonResponseException) = "${e.statusCode} ${e.details?.errors?.firstOrNull()?.reason}: ${e.details?.message}"
 
     private fun insert(request: StepRequest, listener: StepListener): GoogleCall<String> {
         val file = Path.of(request.videoFile)
