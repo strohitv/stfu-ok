@@ -81,5 +81,12 @@ class CredentialDataStore private constructor(
         /** A channel's token is the entry "google-oauth" of the channel's account; the user id is the channel id (DEC Q96). */
         fun forChannels(credentials: CredentialStore) =
             CredentialDataStore(credentials) { CredentialKey(AccountId(it), "google-oauth") }
+
+        /** The library's user id of the one global mail login (DEC Q97). */
+        const val MAIL_USER = "mail"
+
+        /** The global mail login's token is the global entry "google-mail", not tied to a channel (DEC Q97). */
+        fun forMail(credentials: CredentialStore) =
+            CredentialDataStore(credentials) { CredentialKey(null, "google-mail") }
     }
 }

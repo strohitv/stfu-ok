@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /** The library's token store on top of the credential store port, never the plain file (spec/05, DEC Q94). */
@@ -27,5 +28,17 @@ class CredentialDataStoreTest {
         channels.delete("UC-channel-1")
 
         assertNull(channels.get("UC-channel-1"))
+    }
+
+    @Test
+    fun aChannelTokenIsItsAccountsEntryAndTheMailTokenAGlobalEntry() {
+        val mail = CredentialDataStore.forMail(credentials)
+
+        channels.set("UC-channel-1", token("access-1", "refresh-1", null))
+        mail.set(CredentialDataStore.MAIL_USER, token("access-mail", "refresh-mail", null))
+
+        assertNotNull(credentials.load(CredentialKey(AccountId("UC-channel-1"), "google-oauth")))
+        assertNotNull(credentials.load(CredentialKey(null, "google-mail")))
+        assertEquals(token("access-mail", "refresh-mail", null), mail.get(CredentialDataStore.MAIL_USER))
     }
 }
