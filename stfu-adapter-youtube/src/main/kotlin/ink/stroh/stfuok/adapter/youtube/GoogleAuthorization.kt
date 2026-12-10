@@ -1,0 +1,212 @@
+package ink.stroh.stfuok.adapter.youtube
+
+import com.google.api.client.auth.oauth2.BearerToken
+import com.google.api.client.auth.oauth2.ClientParametersAuthentication
+import com.google.api.client.auth.oauth2.Credential
+import com.google.api.client.auth.oauth2.StoredCredential
+import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow
+import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
+import com.google.api.client.http.GenericUrl
+import com.google.api.client.http.HttpTransport
+import com.google.api.client.http.UrlEncodedContent
+import com.google.api.client.json.gson.GsonFactory
+import com.google.api.services.youtube.YouTube
+import com.google.api.services.youtube.YouTubeScopes
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.SignInKind
+import ink.stroh.stfuok.core.port.outbound.AuthorizationPort
+import ink.stroh.stfuok.core.port.outbound.CredentialKey
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.SignInGrant
+import ink.stroh.stfuok.core.port.outbound.SignInListener
+import ink.stroh.stfuok.core.port.outbound.SignInOutcome
+import ink.stroh.stfuok.core.port.outbound.SignInStart
+import ink.stroh.stfuok.core.port.outbound.SignedInChannel
+import java.io.IOException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * [AuthorizationPort] on Google's OAuth client library (spec/05, DEC Q94-Q101): the desktop flow with PKCE and the
+ * [LoopbackReceiver], tokens in the credential store through [CredentialDataStore]. Tokens, codes and the client
+ * secret are never logged.
+ */
+class GoogleAuthorization(
+    private val clients: () -> ClientLookup,
+    private val credentials: CredentialStore,
+    private val transport: HttpTransport,
+    private val random: SecureRandom = SecureRandom(),
+    private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("google-sign-in").start(it) },
+    private val log: System.Logger = System.getLogger(GoogleAuthorization::class.java.name),
+) : AuthorizationPort {
+    private val channelTokens = CredentialDataStore.forChannels(credentials)
+    private val mailTokens = CredentialDataStore.forMail(credentials)
+    private val grants = ConcurrentHashMap<SignInGrant, Granted>()
+    private val lock = Any()
+    private var pending: Attempt? = null
+
+    override fun start(kind: SignInKind, listener: SignInListener): SignInStart {
+        val client = when (val lookup = clients()) {
+            is ClientLookup.Configured -> lookup.client
+            is ClientLookup.NotConfigured -> return SignInStart.NotConfigured(lookup.reason)
+        }
+        cancel()
+        val receiver = LoopbackReceiver(randomText())
+        val attempt = Attempt(kind, client, listener, receiver)
+        val address = try {
+            attempt.authorizationUrl()
+        } catch (e: IOException) {
+            return SignInStart.Failed("the local receiver cannot start: ${e.message}")
+        }
+        synchronized(lock) { pending = attempt }
+        runInBackground(attempt)
+        return SignInStart.Started(address)
+    }
+
+    override fun finish(redirectUrl: String) {
+        synchronized(lock) { pending }?.receiver?.accept(redirectUrl)
+    }
+
+    override fun cancel() {
+        synchronized(lock) { pending.also { pending = null } }?.receiver?.stop()
+    }
+
+    override fun keep(grant: SignInGrant) {
+        val granted = grants.remove(grant) ?: return
+        when (granted.kind) {
+            SignInKind.CHANNEL -> channelTokens.set(granted.owner, granted.token)
+            SignInKind.MAIL -> {
+                mailTokens.set(CredentialDataStore.MAIL_USER, granted.token)
+                credentials.save(MAIL_ADDRESS, granted.owner)
+            }
+        }
+    }
+
+    override fun discard(grant: SignInGrant) {
+        grants.remove(grant)
+    }
+
+    override fun isAuthorized(account: AccountId): Boolean = channelTokens.get(account.value) != null
+
+    override fun mailLogin(): String? = mailTokens.get(CredentialDataStore.MAIL_USER)?.let { credentials.load(MAIL_ADDRESS) }
+
+    override fun signOut(account: AccountId) {
+        val token = channelTokens.get(account.value) ?: return
+        revoke(token)
+        channelTokens.delete(account.value)
+    }
+
+    override fun signOutMail() {
+        val token = mailTokens.get(CredentialDataStore.MAIL_USER) ?: return
+        revoke(token)
+        mailTokens.delete(CredentialDataStore.MAIL_USER)
+        credentials.delete(MAIL_ADDRESS)
+    }
+
+    private fun revoke(token: StoredCredential) {
+        val content = UrlEncodedContent(mapOf("token" to (token.refreshToken ?: token.accessToken)))
+        transport.createRequestFactory().buildPostRequest(GenericUrl(REVOKE_URL), content).execute()
+    }
+
+    /** A credential that can refresh itself at Google's token endpoint. */
+    private fun credentialOf(client: GoogleClient): Credential = Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
+        .setTransport(transport)
+        .setJsonFactory(JSON)
+        .setTokenServerEncodedUrl(GoogleOAuthConstants.TOKEN_SERVER_URL)
+        .setClientAuthentication(ClientParametersAuthentication(client.id, client.secret))
+        .build()
+
+    private fun randomText(): String = ByteArray(32).also(random::nextBytes).let(BASE64::encodeToString)
+
+    /** One sign-in: from the authorization address to the outcome (DEC A2: at most one pending). */
+    private inner class Attempt(
+        val kind: SignInKind,
+        val client: GoogleClient,
+        val listener: SignInListener,
+        val receiver: LoopbackReceiver,
+    ) : Runnable {
+        private val verifier = randomText()
+        private val state = receiver.expectedState
+        private val flow = GoogleAuthorizationCodeFlow.Builder(transport, JSON, client.id, client.secret, scopesOf(kind))
+            .setAccessType("offline")
+            .build()
+
+        fun authorizationUrl(): String = flow.newAuthorizationUrl()
+            .setRedirectUri(receiver.redirectUri)
+            .setState(state)
+            .set("prompt", "consent")
+            .set("code_challenge", BASE64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())))
+            .set("code_challenge_method", "S256")
+            .build()
+
+        override fun run() {
+            val outcome = try {
+                outcomeOf(receiver.await())
+            } catch (e: Exception) {
+                // Any failure ends the attempt; the listener must always hear the end.
+                SignInOutcome.Failed("${e.javaClass.simpleName}: ${e.message}")
+            } finally {
+                receiver.stop()
+                synchronized(lock) { if (pending === this) pending = null }
+            }
+            listener.finished(outcome)
+        }
+
+        private fun outcomeOf(redirect: Redirect): SignInOutcome = when (redirect) {
+            is Redirect.Code -> authorized(exchange(redirect.code))
+            Redirect.Denied -> SignInOutcome.Denied
+            Redirect.Cancelled -> SignInOutcome.Cancelled
+            Redirect.WrongState -> SignInOutcome.Failed("the redirect has a foreign state")
+            is Redirect.Error -> SignInOutcome.Failed("Google reported: ${redirect.reason}")
+        }
+
+        private fun exchange(code: String): GoogleTokenResponse =
+            flow.newTokenRequest(code).setRedirectUri(receiver.redirectUri).set("code_verifier", verifier).execute()
+
+        private fun authorized(token: GoogleTokenResponse): SignInOutcome {
+            val credential = credentialOf(client).setFromTokenResponse(token)
+            val stored = StoredCredential(credential)
+            val grant = SignInGrant(randomText())
+            return when (kind) {
+                SignInKind.CHANNEL -> {
+                    val channel = ownChannel(credential) ?: return SignInOutcome.NoChannel
+                    grants[grant] = Granted(kind, channel.id, stored)
+                    SignInOutcome.ChannelAuthorized(grant, channel)
+                }
+                SignInKind.MAIL -> {
+                    val address = token.parseIdToken().payload.email ?: return SignInOutcome.Failed("the ID token holds no address")
+                    grants[grant] = Granted(kind, address, stored)
+                    SignInOutcome.MailAuthorized(grant, address)
+                }
+            }
+        }
+
+        private fun ownChannel(credential: Credential): SignedInChannel? {
+            val youTube = YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()
+            val found = youTube.channels().list(listOf("snippet")).setMine(true).execute().items?.firstOrNull() ?: return null
+            return SignedInChannel(found.id, found.snippet.title, found.snippet.country)
+        }
+    }
+
+    /** The token of a finished sign-in that the core has not kept yet; [owner] is the channel id or the address. */
+    private class Granted(val kind: SignInKind, val owner: String, val token: StoredCredential)
+
+    companion object {
+        private val JSON = GsonFactory.getDefaultInstance()
+        private val BASE64 = Base64.getUrlEncoder().withoutPadding()
+        private const val APPLICATION = "stfu-ok"
+        private const val REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+
+        /** The address of the mail login, kept next to its token (DEC Q100). */
+        private val MAIL_ADDRESS = CredentialKey(null, "google-mail-address")
+
+        /** DEC Q98, Q100: one scope for a channel; sending only, plus the address, for the mail login. */
+        fun scopesOf(kind: SignInKind): List<String> = when (kind) {
+            SignInKind.CHANNEL -> listOf(YouTubeScopes.YOUTUBE)
+            SignInKind.MAIL -> listOf("https://www.googleapis.com/auth/gmail.send", "openid", "email")
+        }
+    }
+}

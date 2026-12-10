@@ -36,7 +36,7 @@ sealed interface Redirect {
  * receiver interface on the JDK HTTP server. Unlike the library's LocalServerReceiver it checks "state", and it
  * can be finished by a pasted address or stopped.
  */
-class LoopbackReceiver(private val expectedState: String) : VerificationCodeReceiver {
+class LoopbackReceiver(val expectedState: String) : VerificationCodeReceiver {
     private val result = CompletableFuture<Redirect>()
     private val server: HttpServer by lazy {
         HttpServer.create(InetSocketAddress(InetAddress.getByName(LOOPBACK), 0), 0).apply {
