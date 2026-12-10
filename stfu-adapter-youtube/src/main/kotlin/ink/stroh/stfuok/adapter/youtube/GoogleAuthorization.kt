@@ -42,6 +42,7 @@ class GoogleAuthorization(
     private val clients: () -> ClientLookup,
     private val credentials: CredentialStore,
     private val transport: HttpTransport,
+    private val timeouts: GoogleTimeouts,
     private val random: SecureRandom = SecureRandom(),
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("google-sign-in").start(it) },
     private val log: System.Logger = System.getLogger(GoogleAuthorization::class.java.name),
@@ -112,7 +113,7 @@ class GoogleAuthorization(
 
     /** Runs [call] with the YouTube client of [account]'s stored token (for the upload and playlist adapters). */
     fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> =
-        withToken(channelTokens, account.value) { call(YouTube.Builder(transport, JSON, it).setApplicationName(APPLICATION).build()) }
+        withToken(channelTokens, account.value) { call(youTubeOf(it)) }
 
     /** Runs [call] with the credential of the global mail login (DEC Q97, A5), for the mail adapter. */
     fun <T> withMail(call: (Credential) -> T): GoogleCall<T> = withToken(mailTokens, CredentialDataStore.MAIL_USER, call)
@@ -146,18 +147,24 @@ class GoogleAuthorization(
     private fun revoke(token: StoredCredential) {
         val content = UrlEncodedContent(mapOf("token" to (token.refreshToken ?: token.accessToken)))
         try {
-            transport.createRequestFactory().buildPostRequest(GenericUrl(REVOKE_URL), content).execute().disconnect()
+            transport.createRequestFactory(timeouts).buildPostRequest(GenericUrl(REVOKE_URL), content).execute().disconnect()
         } catch (e: IOException) {
             val reason = if (e is HttpResponseException) "HttpResponseException ${e.statusCode}" else e.javaClass.simpleName
             log.log(System.Logger.Level.WARNING, "Revoking a token at Google failed, it is deleted here anyway: {0}", reason)
         }
     }
 
+    private fun youTubeOf(credential: Credential): YouTube = YouTube.Builder(transport, JSON) { request ->
+        credential.initialize(request)
+        timeouts.initialize(request)
+    }.setApplicationName(APPLICATION).build()
+
     /** A credential that can refresh itself at Google's token endpoint and tells [refreshListeners] about it. */
     private fun credentialOf(client: GoogleClient, vararg refreshListeners: CredentialRefreshListener): Credential =
         Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
         .setRefreshListeners(refreshListeners.toList())
         .setTransport(transport)
+        .setRequestInitializer(timeouts)
         .setJsonFactory(JSON)
         .setTokenServerEncodedUrl(GoogleOAuthConstants.TOKEN_SERVER_URL)
         .setClientAuthentication(ClientParametersAuthentication(client.id, client.secret))
@@ -176,6 +183,7 @@ class GoogleAuthorization(
         private val state = receiver.expectedState
         private val flow = GoogleAuthorizationCodeFlow.Builder(transport, JSON, client.id, client.secret, scopesOf(kind))
             .setAccessType("offline")
+            .setRequestInitializer(timeouts)
             .build()
 
         fun authorizationUrl(): String = flow.newAuthorizationUrl()
@@ -229,7 +237,7 @@ class GoogleAuthorization(
         }
 
         private fun ownChannel(credential: Credential): SignedInChannel? {
-            val youTube = YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()
+            val youTube = youTubeOf(credential)
             val found = youTube.channels().list(listOf("snippet")).setMine(true).execute().items?.firstOrNull() ?: return null
             return SignedInChannel(found.id, found.snippet.title, found.snippet.country)
         }

@@ -16,6 +16,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.MessageDigest
+import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -36,7 +37,7 @@ class GoogleAuthorizationTest {
     private val credentials = InMemoryCredentialStore()
     private val log = RecordingLogger()
     private var client: ClientLookup = ClientLookup.Configured(GoogleClient("id-1.apps.googleusercontent.com", "secret-1"))
-    private val port = GoogleAuthorization({ client }, credentials, google, log = log)
+    private val port = GoogleAuthorization({ client }, credentials, google, GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)), log = log)
     private val outcomes = LinkedBlockingQueue<SignInOutcome>()
     private val listener = SignInListener { outcomes.add(it) }
 
@@ -228,5 +229,19 @@ class GoogleAuthorizationTest {
 
         assertEquals(GoogleCall.Done(true), call)
         assertEquals("access-refreshed", mailTokens.get(CredentialDataStore.MAIL_USER)!!.accessToken)
+    }
+
+    @Test
+    fun everyCallToGoogleHasTheConfiguredTimeouts() {
+        val timed = GoogleAuthorization({ client }, credentials, google, GoogleTimeouts(Duration.ofSeconds(5), Duration.ofSeconds(7)))
+        val address = assertIs<SignInStart.Started>(timed.start(SignInKind.CHANNEL, listener)).authorizationUrl
+        google.consentInBrowser(address)
+        timed.keep(assertIs<SignInOutcome.ChannelAuthorized>(nextOutcome()).grant)
+        expireTheStoredToken()
+        timed.withYouTube(AccountId("UC-1"), ::ownChannelId)
+        timed.signOut(AccountId("UC-1"))
+
+        assertEquals(5, google.timeouts.size, google.requests.toString())
+        assertEquals(setOf(5_000 to 7_000), google.timeouts.toSet())
     }
 }

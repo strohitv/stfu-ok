@@ -22,6 +22,9 @@ import java.util.Collections
 class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockHttpTransport() {
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
+    /** The connect and read timeout in milliseconds of every call. */
+    val timeouts: MutableList<Pair<Int, Int>> = Collections.synchronizedList(mutableListOf())
+
     /** When set, the token endpoint answers with this status and body. */
     var tokenFailure: Pair<Int, String>? = null
 
@@ -35,6 +38,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     var offline = false
 
     override fun buildRequest(method: String, url: String): LowLevelHttpRequest = object : MockLowLevelHttpRequest(url) {
+        override fun setTimeout(connectTimeout: Int, readTimeout: Int) {
+            timeouts += connectTimeout to readTimeout
+        }
+
         override fun execute(): LowLevelHttpResponse {
             val form = ByteArrayOutputStream().also { streamingContent?.writeTo(it) }.toString(Charsets.UTF_8)
             requests += "$method $url $form".trim()
