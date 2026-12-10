@@ -25,6 +25,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Collections
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -49,12 +50,15 @@ class GoogleUploadPortTest {
     private val authorization = GoogleAuthorization({ client }, credentials, google, GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)))
     private val log = RecordingLogger()
 
+    /** Runs the callbacks at once on the upload's thread; one test holds them back like the core's executor. */
+    private val direct = Executor(Runnable::run)
+
     /** The retry waits: the sleeper records them and moves the clock on, nothing really waits. */
     private val sleeps: MutableList<Long> = Collections.synchronizedList(mutableListOf())
     private val nanos = AtomicLong()
     private val clock = NanoClock { nanos.get() }
     private val sleeper = Sleeper { millis -> sleeps += millis; nanos.addAndGet(millis * 1_000_000) }
-    private val port = GoogleUploadPort(authorization, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
+    private val port = GoogleUploadPort(authorization, callbacks = direct, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
 
     /** "progress <bytes>" and "finished <outcome>", in the order the listener got them. */
     private val events = LinkedBlockingQueue<String>()
@@ -152,7 +156,7 @@ class GoogleUploadPortTest {
     /** analysis/04 1.5, C7: the file goes in chunks; every chunk YouTube confirms is reported, then the video id. */
     @Test
     fun theFileGoesInChunksAndEveryConfirmedChunkIsReported() {
-        val chunked = GoogleUploadPort(authorization, chunkSize = 256 * 1024)
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024)
 
         chunked.start(request(video("a.mp4", 600 * 1024)), listener)
 
@@ -169,7 +173,7 @@ class GoogleUploadPortTest {
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
         listOf(300 * 1024, 100).forEach { size ->
-            GoogleUploadPort(authorization, chunkSize = size).start(request(video("a.mp4", 600 * 1024)), listener)
+            GoogleUploadPort(authorization, callbacks = direct, chunkSize = size).start(request(video("a.mp4", 600 * 1024)), listener)
             eventsUntilFinished()
         }
 
@@ -264,7 +268,7 @@ class GoogleUploadPortTest {
     fun aFailedChunkGoesOnFromTheLastConfirmedByte() {
         google.onChunk = { received -> if (received == 262144L) google.uploadAnswers += error(503, "backendError") }
 
-        GoogleUploadPort(authorization, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
             .start(request(video("a.mp4", 600 * 1024)), listener)
 
         assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
@@ -277,7 +281,7 @@ class GoogleUploadPortTest {
     @Test
     fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {
         google.onChunk = { received -> if (received == 262144L) repeat(20) { google.uploadAnswers += 0 to "" } }
-        val chunked = GoogleUploadPort(authorization, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
         chunked.start(request(video("a.mp4", 600 * 1024)), listener)
         val dropped = eventsUntilFinished()
         google.uploadAnswers.clear()
@@ -296,7 +300,7 @@ class GoogleUploadPortTest {
     fun aCancelledUploadStopsAndNothingFollows() {
         val threads = mutableListOf<Thread>()
         val chunked = GoogleUploadPort(
-            authorization, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0,
+            authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0,
             runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
         )
         val running = CompletableFuture<RunningStep>()
@@ -315,7 +319,7 @@ class GoogleUploadPortTest {
     fun aNetworkThatStaysDownMidUploadEndsAsFailedWithinTwoMinutes() {
         google.onChunk = { received -> if (received == 262144L) repeat(10_000) { google.uploadAnswers += 0 to "" } }
 
-        GoogleUploadPort(authorization, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
             .start(request(video("a.mp4", 600 * 1024)), listener)
 
         assertEquals("finished Failed(reason=SocketTimeoutException: Read timed out)", eventsUntilFinished().last())
@@ -337,7 +341,7 @@ class GoogleUploadPortTest {
     /** DEC Q38: a new limit applies to the running upload at once and counts from the moment of the change. */
     @Test
     fun aChangedLimitAppliesAtOnceAndCountsFromTheChange() {
-        val chunked = GoogleUploadPort(authorization, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
         val running = CompletableFuture<RunningStep>()
         google.onChunk = { received -> if (received == 262144L) running.get(10, TimeUnit.SECONDS).changeBandwidthLimit(100_000) }
 
@@ -345,5 +349,25 @@ class GoogleUploadPortTest {
 
         assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
         assertEquals(263L + 3523, sleeps.sum())
+    }
+
+
+    /** DEC Q31h: progress and outcome reach the listener only through the core's executor, in their order. */
+    @Test
+    fun progressAndOutcomeReachTheListenerOnlyThroughTheCoreExecutor() {
+        val held = LinkedBlockingQueue<Runnable>()
+        val threads = mutableListOf<Thread>()
+        val chunked = GoogleUploadPort(
+            authorization, callbacks = { task: Runnable -> held += task }, chunkSize = 256 * 1024,
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+
+        chunked.start(request(video("a.mp4", 300 * 1024)), listener)
+        threads.single().join(10_000)
+        val before = events.toList()
+        held.forEach(Runnable::run)
+
+        assertEquals(emptyList(), before)
+        assertEquals(listOf("progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
     }
 }

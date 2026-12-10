@@ -28,6 +28,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import kotlin.math.ceil
 import java.nio.file.Path
+import java.util.concurrent.Executor
 
 /**
  * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
@@ -35,6 +36,8 @@ import java.nio.file.Path
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
+    /** The core's executor (DEC Q31h): progress and outcome reach the listener only through it. */
+    private val callbacks: Executor,
     /** The bytes sent per request, rounded down to steps of 256 KiB, at least one; each confirmed chunk is progress. */
     chunkSize: Int = MediaHttpUploader.DEFAULT_CHUNK_SIZE,
     /** Clock and sleeper of every wait (retries and the bandwidth limit); random spread of the retry waits. */
@@ -48,12 +51,12 @@ class GoogleUploadPort(
     private val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
-        val step = Step(listener, request.bandwidthLimit, clock, sleeper)
+        val step = Step(listener, callbacks, request.bandwidthLimit, clock, sleeper)
         runInBackground {
             val outcome = upload(request, step)
             if (!step.cancelled) {
                 if (outcome !is StepOutcome.Succeeded) log.log(System.Logger.Level.WARNING, "The YouTube step {0} did not succeed: {1}", request.step, outcome)
-                listener.finished(outcome)
+                callbacks.execute { listener.finished(outcome) }
             }
         }
         return step
@@ -65,6 +68,7 @@ class GoogleUploadPort(
      */
     private class Step(
         private val listener: StepListener,
+        private val callbacks: Executor,
         private var limit: Long?,
         private val clock: NanoClock,
         private val sleeper: Sleeper,
@@ -85,7 +89,7 @@ class GoogleUploadPort(
         }
 
         fun progress(progress: UploadProgress) {
-            if (!cancelled) listener.progress(progress)
+            if (!cancelled) callbacks.execute { listener.progress(progress) }
         }
 
         fun read(file: Path): InputStream {
