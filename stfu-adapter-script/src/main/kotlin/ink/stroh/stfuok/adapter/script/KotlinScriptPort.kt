@@ -36,8 +36,12 @@ class KotlinScriptPort internal constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, CompiledSnippet>) = size > cacheLimit
     }
 
-    /** The same code compiles differently against other JARs (DEC Q87). */
-    private data class CacheKey(val jars: List<File>, val chain: List<String>)
+    /** The same code compiles differently against other JARs, or against a JAR that changed (DEC Q87). */
+    private data class CacheKey(val jars: List<JarStamp>, val chain: List<String>)
+
+    private data class JarStamp(val file: File, val size: Long, val modified: Long) {
+        constructor(file: File) : this(file, file.length(), file.lastModified())
+    }
 
     override fun open(context: ScriptContext): ScriptSession = Session(context)
 
@@ -45,6 +49,7 @@ class KotlinScriptPort internal constructor(
         /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
         private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
         private val jars = context.extraJars.map { File(it) }
+        private val jarStamps = jars.map(::JarStamp)
         private val compiler = lazy { newCompiler(jars) }
 
         /** The listed JARs' classes for the compiled code (DEC QL2). */
@@ -100,7 +105,7 @@ class KotlinScriptPort internal constructor(
          * which first catches up with the code that came from the cache, so later code sees it.
          */
         private fun compileNext(code: String): CompiledSnippet {
-            val key = CacheKey(jars, chain + code)
+            val key = CacheKey(jarStamps, chain + code)
             val snippet = synchronized(cache) { cache[key] } ?: compileWithOwnCompiler(code).also { synchronized(cache) { cache[key] = it } }
             if (snippet is CompiledSnippet.Snippet) chain += code
             return snippet

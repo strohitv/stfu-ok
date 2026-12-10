@@ -6,13 +6,17 @@ import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import javax.tools.ToolProvider
 
-/** Builds small JARs for the tests: one class `extra.Greeting` whose `hello()` gives [greeting]. */
+/** Builds small JARs for the tests, each with one class `extra.Greeting`. */
 object TestJars {
-    fun greeting(directory: Path, name: String, greeting: String): Path {
+    /** `hello()` gives [greeting]. */
+    fun greeting(directory: Path, name: String, greeting: String): Path =
+        withBody(directory, name, "public static String hello() { return \"$greeting\"; }")
+
+    fun withBody(directory: Path, name: String, body: String): Path {
         val sources = Files.createDirectories(directory.resolve("$name-src/extra"))
         val source = Files.writeString(
             sources.resolve("Greeting.java"),
-            "package extra; public class Greeting { public static String hello() { return \"$greeting\"; } }",
+            "package extra; public class Greeting { $body }",
         )
         val classes = Files.createDirectories(directory.resolve("$name-classes"))
         check(ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", classes.toString(), source.toString()) == 0)

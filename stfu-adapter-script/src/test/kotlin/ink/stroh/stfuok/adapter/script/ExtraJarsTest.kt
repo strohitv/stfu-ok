@@ -33,4 +33,14 @@ class ExtraJarsTest {
 
         assertIs<ScriptOutcome.CompileError>(session().run("extra.Greeting.hello()"))
     }
+
+    /** DEC Q87: size and modification time of each JAR are part of the cache key. */
+    @Test
+    fun aChangedJarGivesANewCompile() {
+        val jar = TestJars.withBody(directory, "lib", "public static String hello() { return \"Hallo\"; }")
+        session(jar.toString()).run("extra.Greeting.hello()")
+        TestJars.withBody(directory, "lib", "public static int hello() { return 42; }")
+
+        assertEquals(ScriptOutcome.Value("42"), session(jar.toString()).run("extra.Greeting.hello()"))
+    }
 }
