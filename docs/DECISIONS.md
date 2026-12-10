@@ -603,6 +603,11 @@
   when the mail adapter is built.
 - A5 The mail token follows the same rules as a channel token (refresh,
   "authorization required", sign-out).
+- Q101 (asked during E3; changes Q94) The library's LocalServerReceiver
+  ignores "state" and cannot be finished by a pasted address. The adapter
+  implements the library's VerificationCodeReceiver itself on the JDK HTTP
+  server: bound to 127.0.0.1, checks "state", finishable by a pasted
+  address and by cancel. The rest of Q94 stays (PKCE, token storage).
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
