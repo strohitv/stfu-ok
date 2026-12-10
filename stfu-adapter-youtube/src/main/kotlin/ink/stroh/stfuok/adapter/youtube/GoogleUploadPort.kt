@@ -26,6 +26,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
+import kotlin.math.ceil
 import java.nio.file.Path
 
 /**
@@ -47,7 +48,7 @@ class GoogleUploadPort(
     private val chunkSize = maxOf(chunkSize / STEP * STEP, STEP)
 
     override fun start(request: StepRequest, listener: StepListener): RunningStep {
-        val step = Step(listener)
+        val step = Step(listener, request.bandwidthLimit, clock, sleeper)
         runInBackground {
             val outcome = upload(request, step)
             if (!step.cancelled) {
@@ -58,8 +59,16 @@ class GoogleUploadPort(
         return step
     }
 
-    /** A running step: after [cancel] its file reads fail and its listener hears nothing more. */
-    private class Step(private val listener: StepListener) : RunningStep {
+    /**
+     * A running step: its file is read no faster than [limit] bytes per second (null for no limit); after [cancel]
+     * its file reads fail and its listener hears nothing more.
+     */
+    private class Step(
+        private val listener: StepListener,
+        @Volatile private var limit: Long?,
+        private val clock: NanoClock,
+        private val sleeper: Sleeper,
+    ) : RunningStep {
         @Volatile
         var cancelled = false
             private set
@@ -77,9 +86,24 @@ class GoogleUploadPort(
         fun read(file: Path): InputStream = object : FilterInputStream(Files.newInputStream(file)) {
             override fun read(): Int = checked { super.read() }
 
-            override fun read(b: ByteArray, off: Int, len: Int): Int = checked { super.read(b, off, len) }
+            override fun read(b: ByteArray, off: Int, len: Int): Int = checked { super.read(b, off, throttled(len)) }
 
             private fun checked(read: () -> Int): Int = if (cancelled) throw IOException("the upload was cancelled") else read()
+        }
+
+        /** The bytes counted against the limit since [windowStart] (nanoseconds of [clock]). */
+        private var windowStart = clock.nanoTime()
+        private var windowBytes = 0L
+
+        /** Waits until [wanted] more bytes are allowed, at most one second's worth; returns how many may be read. */
+        private fun throttled(wanted: Int): Int {
+            val limit = limit ?: return wanted
+            val bytes = minOf(wanted.toLong(), limit).toInt()
+            val due = windowStart + (windowBytes + bytes) * 1_000_000_000.0 / limit
+            val wait = ceil((due - clock.nanoTime()) / 1_000_000.0).toLong()
+            if (wait > 0) sleeper.sleep(wait)
+            windowBytes += bytes
+            return bytes
         }
     }
 

@@ -321,4 +321,15 @@ class GoogleUploadPortTest {
         assertEquals("finished Failed(reason=SocketTimeoutException: Read timed out)", eventsUntilFinished().last())
         assertEquals(listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
     }
+
+
+    /** DEC Q35, Q37: the file is read no faster than the request's limit; 300,000 B at 100,000 B/s take 3 s of waits. */
+    @Test
+    fun theFileIsReadNoFasterThanTheLimit() {
+        port.start(request(video("a.mp4", 300_000), limit = 100_000), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(3000L, sleeps.sum())
+        assertEquals((0 until 300_000).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+    }
 }
