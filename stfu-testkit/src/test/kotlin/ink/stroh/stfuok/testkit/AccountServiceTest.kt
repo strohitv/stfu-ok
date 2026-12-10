@@ -3,14 +3,20 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.AccountService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PlaylistService
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.SignInStart
+import ink.stroh.stfuok.core.port.outbound.SignedInChannel
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Sign-in, re-authorization and sign-out of channels and of the mail login (spec/05, spec/06, DEC Q96-Q100, A1-A5). */
 class AccountServiceTest {
@@ -42,5 +48,22 @@ class AccountServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.GOOGLE_CLIENT_NOT_CONFIGURED)), notConfigured)
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.SIGN_IN_NOT_STARTED)), failed)
         assertEquals(listOf("WARNING Sign-in not started: no client", "WARNING Sign-in not started: no free port"), log.entries)
+    }
+
+    private fun events(): List<String> = events.snapshot(caller).orFail().sortedBy { it.timestamp }
+        .map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" }
+
+    @Test
+    fun aChannelSignInSavesTheAccountKeepsTheTokenAndLoadsThePlaylists() {
+        authorization.channel = SignedInChannel("UC-new", "New channel", "AT")
+        playlistSource.playlists[AccountId("UC-new")] = listOf(Playlist("PL-1", "Let's Play", Instant.EPOCH))
+        service.startSignIn(caller, SignInKind.CHANNEL)
+
+        authorization.consent()
+
+        assertEquals(Account(AccountId("UC-new"), channelId = "UC-new", title = "New channel", region = "AT"), accounts.find(AccountId("UC-new")))
+        assertTrue(authorization.isAuthorized(AccountId("UC-new")))
+        assertEquals(listOf("PL-1"), playlists.findByAccount(AccountId("UC-new")).map { it.id })
+        assertEquals(listOf("ACCOUNT_SIGNED_IN account:UC-new UC-new {}"), events())
     }
 }
