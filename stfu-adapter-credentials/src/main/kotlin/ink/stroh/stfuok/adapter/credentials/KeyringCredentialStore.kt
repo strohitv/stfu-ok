@@ -19,7 +19,7 @@ interface PasswordEntries {
  * the account name "<account id or global>/<name>". These stores cannot list entries, so the names of an account's
  * secrets are kept in one more entry named by the account id alone, for [deleteAll].
  */
-class KeyringCredentialStore(private val entries: PasswordEntries, private val service: String) : CredentialStore {
+class KeyringCredentialStore(private val entries: PasswordEntries, private val service: String) : CredentialStore, AutoCloseable {
 
     @Synchronized
     override fun save(key: CredentialKey, secret: String) {
@@ -40,6 +40,10 @@ class KeyringCredentialStore(private val entries: PasswordEntries, private val s
     override fun deleteAll(account: AccountId) {
         names(account).forEach { entries.delete(service, entryName(CredentialKey(account, it))) }
         entries.delete(service, account.value)
+    }
+
+    override fun close() {
+        (entries as? AutoCloseable)?.close()
     }
 
     private fun names(account: AccountId): List<String> =

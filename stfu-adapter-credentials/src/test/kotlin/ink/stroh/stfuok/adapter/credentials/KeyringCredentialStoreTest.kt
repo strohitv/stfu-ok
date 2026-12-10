@@ -34,11 +34,23 @@ class KeyringCredentialStoreTest : CredentialStoreContract() {
         store.delete(CredentialKey(accountA, "mail"))
         assertEquals(mapOf("stfu-ok|global/contract-password" to "global"), entries.entries)
     }
+
+    @Test
+    fun closingClosesTheKeyring() {
+        KeyringCredentialStore(entries, "stfu-ok").close()
+
+        assertEquals(true, entries.closed)
+    }
 }
 
-/** Password entries in a map, keyed "service|account". */
-class InMemoryPasswordEntries : PasswordEntries {
+/** Password entries in a map, keyed "service|account"; [closed] after close. */
+class InMemoryPasswordEntries : PasswordEntries, AutoCloseable {
     val entries = sortedMapOf<String, String>()
+    var closed = false
+
+    override fun close() {
+        closed = true
+    }
 
     override fun get(service: String, account: String) = entries["$service|$account"]
 
