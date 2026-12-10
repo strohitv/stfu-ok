@@ -164,4 +164,15 @@ class AccountServiceTest {
         signIn(SignedInChannel("UC-new", "New channel", null))
         assertTrue(authorization.isAuthorized(AccountId("UC-new")))
     }
+
+    @Test
+    fun theMailLoginCanBeSignedOut() {
+        service.startSignIn(caller, SignInKind.MAIL)
+        authorization.consent()
+
+        assertEquals(UseCaseResult.Success(Unit), service.signOutMail(caller))
+
+        assertNull(authorization.mailLogin())
+        assertEquals("MAIL_SIGNED_OUT mail null {}", events().last())
+    }
 }

@@ -41,6 +41,9 @@ enum class EventType(val progress: Boolean) {
 
     /** A channel was signed out; its data stays (DEC A1). Entity "account:<id>". */
     ACCOUNT_SIGNED_OUT(false),
+
+    /** The global mail login was signed out (DEC Q97); entity "mail". */
+    MAIL_SIGNED_OUT(false),
 }
 
 /**
