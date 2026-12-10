@@ -23,6 +23,7 @@ class FakeAuthorizationPort(
     private var nextGrant = 1
 
     override fun start(kind: SignInKind, listener: SignInListener): SignInStart {
+        cancel()
         pending = kind to listener
         return SignInStart.Started("https://accounts.example/fake-sign-in?kind=$kind")
     }
@@ -38,7 +39,11 @@ class FakeAuthorizationPort(
 
     override fun finish(redirectUrl: String) = TODO("not needed yet")
 
-    override fun cancel() = TODO("not needed yet")
+    override fun cancel() {
+        val (_, listener) = pending ?: return
+        pending = null
+        listener.finished(SignInOutcome.Cancelled)
+    }
 
     override fun keep(grant: SignInGrant) {
         tokens += grants.remove(grant) ?: error("unknown grant $grant")

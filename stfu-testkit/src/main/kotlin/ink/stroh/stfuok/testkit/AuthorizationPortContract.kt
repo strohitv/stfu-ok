@@ -69,4 +69,19 @@ abstract class AuthorizationPortContract {
 
         assertFalse(port.isAuthorized(AccountId(channel.id)))
     }
+
+    @Test
+    fun cancellingOrStartingAnotherSignInEndsThePendingOneAsCancelled() {
+        val port = createPort()
+        val first = Outcomes()
+        val second = Outcomes()
+        port.started(SignInKind.CHANNEL, first)
+
+        port.started(SignInKind.CHANNEL, second)
+        port.cancel()
+
+        assertEquals(SignInOutcome.Cancelled, first.next())
+        assertEquals(SignInOutcome.Cancelled, second.next())
+        port.cancel()
+    }
 }
