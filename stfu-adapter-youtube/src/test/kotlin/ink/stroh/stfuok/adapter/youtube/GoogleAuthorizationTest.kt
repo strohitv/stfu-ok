@@ -169,4 +169,22 @@ class GoogleAuthorizationTest {
         assertEquals(GoogleCall.AuthorizationRequired("no token stored"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
         assertTrue(google.requests.isEmpty())
     }
+
+    private fun expireTheStoredToken() {
+        val tokens = CredentialDataStore.forChannels(credentials)
+        tokens.set("UC-1", tokens.get("UC-1")!!.setExpirationTimeMilliseconds(0))
+    }
+
+    @Test
+    fun anExpiredTokenIsRefreshedBeforeTheCallAndSavedAgain() {
+        signedIn(SignInKind.CHANNEL)
+        expireTheStoredToken()
+
+        assertEquals(GoogleCall.Done("UC-1"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
+
+        val stored = CredentialDataStore.forChannels(credentials).get("UC-1")!!
+        assertEquals("access-refreshed", stored.accessToken)
+        assertEquals("refresh-code-1", stored.refreshToken)
+        assertTrue(google.requests.any { it.startsWith("POST ${FakeGoogle.TOKEN_URL} grant_type=refresh_token&refresh_token=refresh-code-1") }, google.requests.toString())
+    }
 }

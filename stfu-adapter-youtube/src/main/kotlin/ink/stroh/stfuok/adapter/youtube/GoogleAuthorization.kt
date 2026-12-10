@@ -3,6 +3,8 @@ package ink.stroh.stfuok.adapter.youtube
 import com.google.api.client.auth.oauth2.BearerToken
 import com.google.api.client.auth.oauth2.ClientParametersAuthentication
 import com.google.api.client.auth.oauth2.Credential
+import com.google.api.client.auth.oauth2.CredentialRefreshListener
+import com.google.api.client.auth.oauth2.DataStoreCredentialRefreshListener
 import com.google.api.client.auth.oauth2.StoredCredential
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
@@ -109,8 +111,16 @@ class GoogleAuthorization(
 
     /** Runs [call] with the YouTube client of [account]'s stored token (for the upload and playlist adapters). */
     fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> {
-        channelTokens.get(account.value) ?: return GoogleCall.AuthorizationRequired("no token stored")
-        TODO()
+        val token = channelTokens.get(account.value) ?: return GoogleCall.AuthorizationRequired("no token stored")
+        val client = when (val lookup = clients()) {
+            is ClientLookup.Configured -> lookup.client
+            is ClientLookup.NotConfigured -> return GoogleCall.AuthorizationRequired("the Google client is not configured: ${lookup.reason}")
+        }
+        val credential = credentialOf(client, DataStoreCredentialRefreshListener(account.value, channelTokens))
+            .setAccessToken(token.accessToken)
+            .setRefreshToken(token.refreshToken)
+            .setExpirationTimeMilliseconds(token.expirationTimeMilliseconds)
+        return GoogleCall.Done(call(YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()))
     }
 
     /** Revokes [token] at Google; a failure is logged (without the token) and never stops the sign-out. */
@@ -124,8 +134,10 @@ class GoogleAuthorization(
         }
     }
 
-    /** A credential that can refresh itself at Google's token endpoint. */
-    private fun credentialOf(client: GoogleClient): Credential = Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
+    /** A credential that can refresh itself at Google's token endpoint and tells [refreshListeners] about it. */
+    private fun credentialOf(client: GoogleClient, vararg refreshListeners: CredentialRefreshListener): Credential =
+        Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
+        .setRefreshListeners(refreshListeners.toList())
         .setTransport(transport)
         .setJsonFactory(JSON)
         .setTokenServerEncodedUrl(GoogleOAuthConstants.TOKEN_SERVER_URL)
