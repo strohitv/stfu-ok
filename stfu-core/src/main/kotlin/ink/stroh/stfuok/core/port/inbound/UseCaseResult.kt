@@ -43,6 +43,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     EXPORT_FAILED(ResultCategory.NEEDS_ATTENTION, "error.exportFailed"),
     GOOGLE_CLIENT_NOT_CONFIGURED(ResultCategory.NEEDS_ATTENTION, "error.googleClientNotConfigured"),
     SIGN_IN_NOT_STARTED(ResultCategory.TEMPORARY_FAILURE, "error.signInNotStarted"),
+    ONLY_ONE_ACCOUNT(ResultCategory.INVALID_INPUT, "error.onlyOneAccount"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

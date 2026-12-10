@@ -32,6 +32,9 @@ enum class EventType(val progress: Boolean) {
 
     /** A channel was signed in or re-authorized (DEC Q96); entity "account:<id>". */
     ACCOUNT_SIGNED_IN(false),
+
+    /** A sign-in ended without authorization; entity "signIn", data "code" (an ErrorCode name). */
+    SIGN_IN_FAILED(false),
 }
 
 /**

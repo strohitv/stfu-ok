@@ -16,6 +16,8 @@ import ink.stroh.stfuok.core.port.outbound.SignedInChannel
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Sign-in, re-authorization and sign-out of channels and of the mail login (spec/05, spec/06, DEC Q96-Q100, A1-A5). */
@@ -65,5 +67,22 @@ class AccountServiceTest {
         assertTrue(authorization.isAuthorized(AccountId("UC-new")))
         assertEquals(listOf("PL-1"), playlists.findByAccount(AccountId("UC-new")).map { it.id })
         assertEquals(listOf("ACCOUNT_SIGNED_IN account:UC-new UC-new {}"), events())
+    }
+
+    private fun signIn(channel: SignedInChannel) {
+        authorization.channel = channel
+        service.startSignIn(caller, SignInKind.CHANNEL)
+        authorization.consent()
+    }
+
+    @Test
+    fun aSecondChannelIsRefusedWhileAnotherIsSignedIn() {
+        signIn(SignedInChannel("UC-old", "Old channel", null))
+
+        signIn(SignedInChannel("UC-new", "New channel", null))
+
+        assertNull(accounts.find(AccountId("UC-new")))
+        assertFalse(authorization.isAuthorized(AccountId("UC-new")))
+        assertEquals("SIGN_IN_FAILED signIn null {code=ONLY_ONE_ACCOUNT}", events().last())
     }
 }

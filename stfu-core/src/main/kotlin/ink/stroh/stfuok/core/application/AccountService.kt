@@ -3,6 +3,7 @@ package ink.stroh.stfuok.core.application
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SignInKind
+import ink.stroh.stfuok.core.domain.SingleAccountPolicy
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -23,6 +24,7 @@ class AccountService(
     private val playlists: PlaylistPort,
     private val events: EventPublisher,
     private val log: System.Logger = System.getLogger(AccountService::class.java.name),
+    private val policy: SingleAccountPolicy = SingleAccountPolicy(),
 ) : AccountPort {
 
     override fun startSignIn(caller: CallerContext, kind: SignInKind): UseCaseResult<String> =
@@ -41,6 +43,12 @@ class AccountService(
         if (outcome is SignInOutcome.ChannelAuthorized) {
             val channel = outcome.channel
             val account = Account(AccountId(channel.id), channelId = channel.id, title = channel.title, region = channel.region)
+            val connected = accounts.list().filter { authorization.isAuthorized(it.id) }
+            if (!policy.mayConnect(connected, accounts.find(account.id) ?: account)) {
+                authorization.discard(outcome.grant)
+                events.publish(EventType.SIGN_IN_FAILED, "signIn", null, mapOf("code" to ErrorCode.ONLY_ONE_ACCOUNT.name))
+                return
+            }
             authorization.keep(outcome.grant)
             accounts.save(account)
             playlists.refreshPlaylists(caller, account.id)
