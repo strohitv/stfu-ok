@@ -244,4 +244,9 @@ class GoogleAuthorizationTest {
         assertEquals(5, google.timeouts.size, google.requests.toString())
         assertEquals(setOf(5_000 to 7_000), google.timeouts.toSet())
     }
+
+    @Test
+    fun theDefaultTimeoutsAreTwentySecondsToConnectAndSixtyToRead() {
+        assertEquals(GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)), GoogleTimeouts())
+    }
 }
