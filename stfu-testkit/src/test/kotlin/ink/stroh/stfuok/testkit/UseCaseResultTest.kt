@@ -53,6 +53,10 @@ class UseCaseResultTest {
                 "GOOGLE_CLIENT_NOT_CONFIGURED NEEDS_ATTENTION error.googleClientNotConfigured",
                 "SIGN_IN_NOT_STARTED TEMPORARY_FAILURE error.signInNotStarted",
                 "ONLY_ONE_ACCOUNT INVALID_INPUT error.onlyOneAccount",
+                "SIGN_IN_DENIED AUTHORIZATION_REQUIRED error.signInDenied",
+                "SIGN_IN_CANCELLED AUTHORIZATION_REQUIRED error.signInCancelled",
+                "NO_CHANNEL NEEDS_ATTENTION error.noChannel",
+                "SIGN_IN_FAILED TEMPORARY_FAILURE error.signInFailed",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

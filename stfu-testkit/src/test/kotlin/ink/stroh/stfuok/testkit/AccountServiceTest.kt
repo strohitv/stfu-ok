@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.PlaylistListing
+import ink.stroh.stfuok.core.port.outbound.SignInOutcome
 import ink.stroh.stfuok.core.port.outbound.SignInStart
 import ink.stroh.stfuok.core.port.outbound.SignedInChannel
 import java.time.Instant
@@ -107,5 +108,27 @@ class AccountServiceTest {
         assertTrue(authorization.isAuthorized(AccountId("UC-new")))
         assertEquals(listOf("WARNING Playlist refresh of UC-new failed: timeout"), log.entries)
         assertEquals("ACCOUNT_SIGNED_IN account:UC-new UC-new {}", events().last())
+    }
+
+    @Test
+    fun aSignInWithoutAuthorizationEndsWithAStableCode() {
+        val ends = listOf<() -> Unit>(
+            { authorization.end(SignInOutcome.Denied) },
+            { authorization.end(SignInOutcome.NoChannel) },
+            { authorization.end(SignInOutcome.Failed("token exchange: 400")) },
+            { service.cancelSignIn(caller).orFail() },
+        )
+
+        val codes = ends.map { end ->
+            service.startSignIn(caller, SignInKind.CHANNEL)
+            end()
+            events().last()
+        }
+
+        assertEquals(
+            listOf("SIGN_IN_DENIED", "NO_CHANNEL", "SIGN_IN_FAILED", "SIGN_IN_CANCELLED").map { "SIGN_IN_FAILED signIn null {code=$it}" },
+            codes,
+        )
+        assertEquals(listOf("WARNING Sign-in failed: token exchange: 400"), log.entries)
     }
 }

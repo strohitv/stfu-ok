@@ -40,25 +40,43 @@ class AccountService(
     }
 
     private fun finished(caller: CallerContext, outcome: SignInOutcome) {
-        if (outcome is SignInOutcome.ChannelAuthorized) {
-            val channel = outcome.channel
-            val account = Account(AccountId(channel.id), channelId = channel.id, title = channel.title, region = channel.region)
-            val connected = accounts.list().filter { authorization.isAuthorized(it.id) }
-            if (!policy.mayConnect(connected, accounts.find(account.id) ?: account)) {
-                authorization.discard(outcome.grant)
-                events.publish(EventType.SIGN_IN_FAILED, "signIn", null, mapOf("code" to ErrorCode.ONLY_ONE_ACCOUNT.name))
-                return
+        when (outcome) {
+            is SignInOutcome.ChannelAuthorized -> channelAuthorized(caller, outcome)
+            is SignInOutcome.MailAuthorized -> TODO()
+            SignInOutcome.Denied -> signInFailed(ErrorCode.SIGN_IN_DENIED)
+            SignInOutcome.Cancelled -> signInFailed(ErrorCode.SIGN_IN_CANCELLED)
+            SignInOutcome.NoChannel -> signInFailed(ErrorCode.NO_CHANNEL)
+            is SignInOutcome.Failed -> {
+                log.log(System.Logger.Level.WARNING, "Sign-in failed: {0}", outcome.reason)
+                signInFailed(ErrorCode.SIGN_IN_FAILED)
             }
-            authorization.keep(outcome.grant)
-            accounts.save(account)
-            playlists.refreshPlaylists(caller, account.id)
-            events.publish(EventType.ACCOUNT_SIGNED_IN, "account:${account.id.value}", account.id)
         }
+    }
+
+    private fun signInFailed(code: ErrorCode) =
+        events.publish(EventType.SIGN_IN_FAILED, "signIn", null, mapOf("code" to code.name))
+
+    private fun channelAuthorized(caller: CallerContext, outcome: SignInOutcome.ChannelAuthorized) {
+        val channel = outcome.channel
+        val account = Account(AccountId(channel.id), channelId = channel.id, title = channel.title, region = channel.region)
+        val connected = accounts.list().filter { authorization.isAuthorized(it.id) }
+        if (!policy.mayConnect(connected, accounts.find(account.id) ?: account)) {
+            authorization.discard(outcome.grant)
+            signInFailed(ErrorCode.ONLY_ONE_ACCOUNT)
+            return
+        }
+        authorization.keep(outcome.grant)
+        accounts.save(account)
+        playlists.refreshPlaylists(caller, account.id)
+        events.publish(EventType.ACCOUNT_SIGNED_IN, "account:${account.id.value}", account.id)
     }
 
     override fun finishSignIn(caller: CallerContext, redirectUrl: String): UseCaseResult<Unit> = TODO()
 
-    override fun cancelSignIn(caller: CallerContext): UseCaseResult<Unit> = TODO()
+    override fun cancelSignIn(caller: CallerContext): UseCaseResult<Unit> {
+        authorization.cancel()
+        return UseCaseResult.Success(Unit)
+    }
 
     override fun signOut(caller: CallerContext, accountId: AccountId): UseCaseResult<Unit> = TODO()
 

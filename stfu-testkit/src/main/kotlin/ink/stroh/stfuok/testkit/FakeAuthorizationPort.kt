@@ -51,6 +51,13 @@ class FakeAuthorizationPort(
         }
     }
 
+    /** The pending sign-in ends with [outcome], for example denied by the user. */
+    fun end(outcome: SignInOutcome) {
+        val (_, listener) = pending ?: error("no pending sign-in")
+        pending = null
+        listener.finished(outcome)
+    }
+
     override fun finish(redirectUrl: String) {
         if (redirectUrl == CONSENTED && pending != null) consent()
     }
