@@ -116,4 +116,23 @@ class GoogleUploadPortTest {
         assertEquals(listOf("20", "de-de", "de-de"), with(video.snippet) { listOf(categoryId, defaultLanguage, defaultAudioLanguage) })
         assertEquals(setOf("selfDeclaredMadeForKids"), video.status.keys)
     }
+
+
+    /** analysis/03 1.3: the type by extension, case ignored; mkv and webm get video types (deliberate difference). */
+    @Test
+    fun theUploadTypeComesFromTheExtension() {
+        val expected = linkedMapOf(
+            "a.MP4" to "video/mp4", "a.m4v" to "video/x-m4v", "a.mov" to "video/quicktime", "a.avi" to "video/x-msvideo",
+            "a.wmv" to "video/x-ms-wmv", "a.flv" to "video/x-flv", "a.mkv" to "video/x-matroska", "a.webm" to "video/webm",
+            "a.mpg" to "video/mpeg", "a.mpeg" to "video/mpeg", "a.3gp" to "video/3gpp", "a.ts" to "video/mp2t",
+            "a.xyz" to "application/octet-stream", "noextension" to "application/octet-stream",
+        )
+
+        expected.keys.forEach { name ->
+            port.start(request(video(name, 10)), listener)
+            eventsUntilFinished()
+        }
+
+        assertEquals(expected.values.toList(), google.uploads.map { it.headers["x-upload-content-type"] })
+    }
 }

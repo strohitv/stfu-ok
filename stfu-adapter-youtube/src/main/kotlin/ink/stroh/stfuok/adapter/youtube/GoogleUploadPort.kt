@@ -64,7 +64,12 @@ class GoogleUploadPort(
         const val DEFAULT_CATEGORY = "20"
         const val DEFAULT_LANGUAGE = "de-de"
 
-        val MEDIA_TYPES = mapOf("mp4" to "video/mp4")
+        /** analysis/03 1.3: the video types YouTube takes; mkv and webm were application/octet-stream before (deliberate difference). */
+        val MEDIA_TYPES = mapOf(
+            "mp4" to "video/mp4", "m4v" to "video/x-m4v", "mov" to "video/quicktime", "avi" to "video/x-msvideo",
+            "wmv" to "video/x-ms-wmv", "flv" to "video/x-flv", "mkv" to "video/x-matroska", "webm" to "video/webm",
+            "mpg" to "video/mpeg", "mpeg" to "video/mpeg", "3gp" to "video/3gpp", "ts" to "video/mp2t",
+        )
 
         fun mediaTypeOf(file: Path): String =
             MEDIA_TYPES[file.fileName.toString().substringAfterLast('.', "").lowercase()] ?: "application/octet-stream"
