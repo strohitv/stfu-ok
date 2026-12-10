@@ -13,7 +13,7 @@ class ChoosingCredentialStore(
     openOsStore: () -> CredentialStore,
     private val file: CredentialStore,
     private val log: System.Logger,
-) : CredentialStore, CredentialStoreStatusSource {
+) : CredentialStore, CredentialStoreStatusSource, AutoCloseable {
     /** Null when the OS store could not be opened; then the file is the only store of this run. */
     private val os: CredentialStore?
     private val status: CredentialStoreStatus
@@ -63,5 +63,10 @@ class ChoosingCredentialStore(
     override fun deleteAll(account: AccountId) {
         os?.deleteAll(account)
         file.deleteAll(account)
+    }
+
+    /** Closes the OS store's connection, if it has one; Spring calls it when the app ends. */
+    override fun close() {
+        (os as? AutoCloseable)?.close()
     }
 }

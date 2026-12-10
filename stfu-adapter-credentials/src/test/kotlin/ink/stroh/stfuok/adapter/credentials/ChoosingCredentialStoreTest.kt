@@ -111,4 +111,20 @@ class ChoosingCredentialStoreTest {
         assertNull(file.load(oauthOfA))
         assertEquals(1, openings)
     }
+
+    /** The D-Bus connection of the Linux store is closed when the app ends. */
+    @Test
+    fun closingClosesTheOsStore() {
+        var closed = false
+        val closable = object : CredentialStore by os, AutoCloseable {
+            override fun close() {
+                closed = true
+            }
+        }
+
+        ChoosingCredentialStore({ closable }, file, log).close()
+        ChoosingCredentialStore(unavailable, file, log).close()
+
+        assertEquals(true, closed)
+    }
 }
