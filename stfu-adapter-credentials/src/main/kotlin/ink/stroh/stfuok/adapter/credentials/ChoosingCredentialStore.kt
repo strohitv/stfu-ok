@@ -39,6 +39,7 @@ class ChoosingCredentialStore(
 
     override fun status(): CredentialStoreStatus = status
 
+    @Synchronized
     override fun save(key: CredentialKey, secret: String) = active.save(key, secret)
 
     /** The OS store first; a secret only the file has (from a fallback run) moves to the OS store. */
@@ -51,7 +52,16 @@ class ChoosingCredentialStore(
         }
     }
 
-    override fun delete(key: CredentialKey) = TODO()
+    /** From both stores, so no copy is left behind (DEC Q91). */
+    @Synchronized
+    override fun delete(key: CredentialKey) {
+        os?.delete(key)
+        file.delete(key)
+    }
 
-    override fun deleteAll(account: AccountId) = TODO()
+    @Synchronized
+    override fun deleteAll(account: AccountId) {
+        os?.deleteAll(account)
+        file.deleteAll(account)
+    }
 }

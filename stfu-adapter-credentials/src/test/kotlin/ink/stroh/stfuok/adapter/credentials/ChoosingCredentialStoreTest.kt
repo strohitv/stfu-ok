@@ -63,4 +63,21 @@ class ChoosingCredentialStoreTest {
         assertNull(file.load(oauthOfA))
         assertNull(store.load(CredentialKey(null, "unknown")))
     }
+
+    @Test
+    fun deletingRemovesFromBothStores() {
+        val mailOfA = CredentialKey(AccountId("a"), "mail")
+        val oauthOfB = CredentialKey(AccountId("b"), "google-oauth")
+        listOf(os, file).forEach {
+            it.save(oauthOfA, "token-of-a")
+            it.save(mailOfA, "mail-of-a")
+            it.save(oauthOfB, "token-of-b")
+        }
+        val store = ChoosingCredentialStore({ os }, file, log)
+
+        store.delete(oauthOfB)
+        store.deleteAll(AccountId("a"))
+
+        listOf(os, file).forEach { listOf(oauthOfA, mailOfA, oauthOfB).forEach { key -> assertNull(it.load(key)) } }
+    }
 }
