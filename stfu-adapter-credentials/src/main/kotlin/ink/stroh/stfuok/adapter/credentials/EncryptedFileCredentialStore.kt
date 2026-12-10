@@ -10,9 +10,14 @@ import java.io.DataOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.security.SecureRandom
 
 /** The fallback when the OS secure storage is unavailable (DEC Q90). Read once, rewritten on every change. */
-class EncryptedFileCredentialStore(private val file: Path) : CredentialStore {
+class EncryptedFileCredentialStore(
+    private val file: Path,
+    private val identity: MachineIdentity,
+    private val random: SecureRandom = SecureRandom(),
+) : CredentialStore {
     private val secrets: MutableMap<CredentialKey, String> by lazy { read() }
 
     @Synchronized
@@ -35,7 +40,7 @@ class EncryptedFileCredentialStore(private val file: Path) : CredentialStore {
     }
 
     private fun read(): MutableMap<CredentialKey, String> =
-        if (Files.exists(file)) decode(Files.readAllBytes(file)) else mutableMapOf()
+        if (Files.exists(file)) decode(FileCipher.open(Files.readAllBytes(file), identity)) else mutableMapOf()
 
     /** Atomic: a temporary file in the same folder replaces the old file in one move. */
     private fun write() {
@@ -43,7 +48,7 @@ class EncryptedFileCredentialStore(private val file: Path) : CredentialStore {
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, file.fileName.toString(), ".tmp")
         try {
-            Files.write(temporary, encode(secrets))
+            Files.write(temporary, FileCipher.seal(encode(secrets), identity, random))
             Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } finally {
             Files.deleteIfExists(temporary)

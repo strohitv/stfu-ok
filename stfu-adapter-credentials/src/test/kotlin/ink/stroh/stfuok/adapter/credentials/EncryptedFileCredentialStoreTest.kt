@@ -4,8 +4,10 @@ import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.testkit.CredentialStoreContract
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
@@ -15,7 +17,9 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
 
     private val file get() = folder.resolve("credentials.enc")
 
-    override fun createStore() = EncryptedFileCredentialStore(file)
+    private val thisMachine = MachineIdentity("4c4c4544-0042-3510-8051-b4c04f4e3332", "marco")
+
+    override fun createStore() = EncryptedFileCredentialStore(file, thisMachine)
 
     @Test
     fun aNewStoreOnTheSameFileReadsWhatWasSaved() {
@@ -30,5 +34,16 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
         assertEquals("token-of-a", second.load(oauthOfA))
         assertEquals("global", second.load(globalPassword))
         assertNull(second.load(CredentialKey(accountB, "mail")))
+    }
+
+    @Test
+    fun theFileHoldsNeitherTheSecretNorTheKeyInPlainText() {
+        createStore().save(oauthOfA, "plain-token-of-a")
+
+        val content = String(Files.readAllBytes(file), Charsets.ISO_8859_1)
+
+        listOf("plain-token-of-a", "google-oauth", accountA.value, thisMachine.machineId).forEach {
+            assertFalse(it in content, it)
+        }
     }
 }
