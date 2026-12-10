@@ -750,7 +750,7 @@ days (unless they ask only openid/email/profile). gmail.send and the
 YouTube scopes are "sensitive": a public app needs Google's verification
 (privacy policy, demo video, justification, about 10 days), no third-party
 audit; unverified apps show a warning and are capped at 100 users.
-- [ ] Q94 (E3, spec/05 Library) OAuth library. Options: (a)
+- [x] Q94 (E3, spec/05 Library) OAuth library. Options: (a)
   google-oauth-client 1.39.0: AuthorizationCodeInstalledApp-style flow with
   PKCE, LocalServerReceiver, and its DataStore implemented on the
   credential store port (what the plan names and Google's Java samples
@@ -759,7 +759,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   receiver on the JDK HTTP server; the YouTube client gets the credentials
   through HttpCredentialsAdapter. Recommendation: (a); (b) if you prefer
   the library that is still released.
-- [ ] Q95 (E3, spec/05 "client ID and secret must not be committed") Whose
+- [x] Q95 (E3, spec/05 "client ID and secret must not be committed") Whose
   Google Cloud project and where its client comes from. Options: (a) your
   project; for now a developer supplies the desktop client through the
   environment variables STFU_GOOGLE_CLIENT_ID and
@@ -774,7 +774,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   verification works for up to 100 users with a warning screen. A desktop
   client secret is not confidential (Google says so); PKCE is used and the
   secret is treated like the client id. Recommendation: (a).
-- [ ] Q96 (E3, DEC Q2, spec/06 rule 9) Account, channel and brand accounts.
+- [x] Q96 (E3, DEC Q2, spec/06 rule 9) Account, channel and brand accounts.
   My understanding, to verify with a real sign-in (I have no client here):
   with YouTube scopes Google asks which channel (personal or brand
   account) the app may use, and the token acts for that one channel;
@@ -788,7 +788,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   the identity's channels, and ask for another sign-in when a template
   picks a channel the token does not cover. Recommendation: (a) (changes
   Q2).
-- [ ] Q97 (E3, ADD 7, DEC QL7, Q70 "mail permission") Mail authorization.
+- [x] Q97 (E3, ADD 7, DEC QL7, Q70 "mail permission") Mail authorization.
   A brand account has no Gmail, and the old app sent mail with the same
   login. Options: (a) mail is a separate, optional authorization per
   account: requested only when the user turns mail notifications on, scope
@@ -797,14 +797,14 @@ audit; unverified apps show a warning and are capped at 100 users.
   ("google-mail"), the account's mail permission set when it succeeds;
   (b) one sign-in with YouTube and gmail.send together, as the old app
   (fails for brand accounts). Recommendation: (a).
-- [ ] Q98 (E3, DEC Q20) Scopes. Upload, change details, thumbnails,
+- [x] Q98 (E3, DEC Q20) Scopes. Upload, change details, thumbnails,
   playlists and reading the own channel together need
   ".../auth/youtube" (youtube.upload alone cannot change details or add
   to playlists; youtube.force-ssl is as broad and also allows deleting).
   Options: (a) the one scope youtube for the channel sign-in, gmail.send
   for mail (Q97); (b) youtube.upload plus youtube (same rights, two lines
   on the consent screen). Recommendation: (a).
-- [ ] Q99 (E3, spec/05 Network, spec/06) Sign-in use cases, timeouts,
+- [x] Q99 (E3, spec/05 Network, spec/06) Sign-in use cases, timeouts,
   proxy. Options: (a) E3 also builds the core: an outbound authorization
   port (start a sign-in: authorization URL and a local receiver; finish it
   by the receiver or by a pasted redirect URL, Q4; cancel; sign out with

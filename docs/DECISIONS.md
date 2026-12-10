@@ -558,6 +558,38 @@
   Windows and macOS CI jobs also run verify for this module; locally only
   Linux runs, Windows and macOS are reported as "CI only, not seen".
 
+## Answers after E3 was blocked
+- Q94 (a) google-oauth-client 1.39.0: installed-app flow with PKCE,
+  LocalServerReceiver, its DataStore implemented on the credential store
+  port.
+- Q95 (a) The owner's Google Cloud project. Developers supply the desktop
+  client through STFU_GOOGLE_CLIENT_ID and STFU_GOOGLE_CLIENT_SECRET or the
+  property stfu.google.client-file (the client JSON from the console,
+  outside the repository); releases are decided in G; without a client,
+  sign-in reports a clear "not configured" error. PKCE is used; the client
+  secret is treated like the client id (not confidential in a desktop app).
+- Q96 (a) An account is one authorized channel: AccountId = the channel id
+  from channels.list(mine) after sign-in; title and region are stored.
+  Every further channel needs its own sign-in (confirmed by the owner);
+  signing in to a known channel again re-authorizes it. Changes Q2.
+- Q97 (changed by the owner) One global Gmail login sends the mail for all
+  channels, because brand accounts have no Gmail: a separate, optional
+  authorization with the scope gmail.send only, stored as a global
+  credential entry ("google-mail"), not tied to a channel. It replaces the
+  per-account mail permission of Q70 for sending.
+- Q98 (a) The one scope ".../auth/youtube" for a channel sign-in;
+  gmail.send for the mail login.
+- Q99 (a) E3 also builds the core: an outbound authorization port (start a
+  sign-in: authorization URL and local receiver; finish by the receiver or
+  a pasted redirect URL, Q4; cancel; sign out with revocation at Google,
+  the local token deleted even if revoking fails) and an inbound account
+  port (sign in, re-authorize, sign out, list accounts with their state)
+  using SingleAccountPolicy, saving the account (Q70) and refreshing its
+  playlists after sign-in (Q50); views in F. Network: connect timeout 20 s,
+  read timeout 60 s (application properties; E4 tunes uploads);
+  java.net.useSystemProxies=true set at startup, -Dhttps.proxyHost/Port
+  still override; no proxy login in v1.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
