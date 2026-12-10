@@ -44,7 +44,9 @@ class FakeAuthorizationPort(
         tokens += grants.remove(grant) ?: error("unknown grant $grant")
     }
 
-    override fun discard(grant: SignInGrant) = TODO("not needed yet")
+    override fun discard(grant: SignInGrant) {
+        grants.remove(grant)
+    }
 
     override fun isAuthorized(account: AccountId): Boolean = account in tokens
 

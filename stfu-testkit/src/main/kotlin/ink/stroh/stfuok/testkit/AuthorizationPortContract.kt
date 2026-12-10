@@ -58,4 +58,15 @@ abstract class AuthorizationPortContract {
         port.keep(authorized.grant)
         assertTrue(port.isAuthorized(AccountId(channel.id)))
     }
+
+    @Test
+    fun aDiscardedGrantStoresNothing() {
+        val port = createPort()
+        val outcomes = Outcomes()
+        consentInBrowser(port.started(SignInKind.CHANNEL, outcomes))
+
+        port.discard(assertIs<SignInOutcome.ChannelAuthorized>(outcomes.next()).grant)
+
+        assertFalse(port.isAuthorized(AccountId(channel.id)))
+    }
 }
