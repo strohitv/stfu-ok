@@ -16,4 +16,12 @@ class KotlinScriptPortTest {
     fun theValueOfTheLastExpressionIsTheText() {
         assertEquals(ScriptOutcome.Value("3"), session().run("1 + 2"))
     }
+
+    /** analysis/06 1.5: "" when the result is null or the code is a statement. */
+    @Test
+    fun aStatementUnitOrNullGivesAnEmptyText() {
+        val session = session()
+
+        assertEquals(List(3) { ScriptOutcome.Value("") }, listOf(session.run("val a = 1"), session.run("println()"), session.run("null")))
+    }
 }

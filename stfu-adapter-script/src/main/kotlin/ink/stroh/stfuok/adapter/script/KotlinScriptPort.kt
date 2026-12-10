@@ -40,8 +40,8 @@ class KotlinScriptPort : ScriptPort {
         override fun run(code: String): ScriptOutcome {
             val compiled = blocking { compiler.compile(code.toScriptSource("snippet${++snippets}.kts")) }.valueOrNull()!!
             val evaluated = blocking { evaluator.eval(compiled, ScriptEvaluationConfiguration()) }.valueOrNull()!!
-            val result = evaluated.get().result as ResultValue.Value
-            return ScriptOutcome.Value(result.value.toString())
+            val result = evaluated.get().result
+            return ScriptOutcome.Value((result as? ResultValue.Value)?.value?.toString() ?: "")
         }
 
         override fun close() {
