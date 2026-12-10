@@ -75,4 +75,20 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
         store.save(oauthOfA, "token-here")
         assertEquals("token-here", createStore().load(oauthOfA))
     }
+
+    @Test
+    fun aDamagedOrForeignFileIsSetAsideToo() {
+        createStore().save(oauthOfA, "token-of-a")
+        val sealed = Files.readAllBytes(file)
+        val damaged = sealed.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
+        val setAside = folder.resolve("credentials.enc.unreadable-20261210T081530Z")
+
+        listOf(damaged, sealed.copyOf(20), "abc".toByteArray(), ByteArray(0)).forEach { content ->
+            Files.write(file, content)
+
+            assertNull(createStore().load(oauthOfA))
+            assertEquals(content.toList(), Files.readAllBytes(setAside).toList())
+            Files.delete(setAside)
+        }
+    }
 }
