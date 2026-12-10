@@ -34,4 +34,21 @@ class MachineIdentityTest {
         assertEquals(MachineIdentity("5f1d2c3b-aaaa-bbbb-cccc-0123456789ab", "Marco"), identity)
         assertEquals(listOf(listOf("reg", "query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid")), commands)
     }
+
+    @Test
+    fun onMacOsTheMachineIdIsThePlatformUuid() {
+        val commands = mutableListOf<List<String>>()
+        val output = """
+            +-o MacBookPro18,3  <class IOPlatformExpertDevice, id 0x100000245, registered, matched, active, busy 0 (0 ms), retain 34>
+                {
+                  "IOPlatformSerialNumber" = "C02XXXXXXXXX"
+                  "IOPlatformUUID" = "A1B2C3D4-1111-2222-3333-444455556666"
+                }
+        """.trimIndent()
+
+        val identity = MachineIdentity.current("Mac OS X", "marco", emptyList()) { commands += it; output }
+
+        assertEquals(MachineIdentity("A1B2C3D4-1111-2222-3333-444455556666", "marco"), identity)
+        assertEquals(listOf(listOf("ioreg", "-rd1", "-c", "IOPlatformExpertDevice")), commands)
+    }
 }
