@@ -1,11 +1,11 @@
 package ink.stroh.stfuok.adapter.credentials
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.CredentialStoreKind
+import ink.stroh.stfuok.core.domain.CredentialStoreStatus
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
 import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
-import ink.stroh.stfuok.core.port.outbound.CredentialStoreKind
-import ink.stroh.stfuok.core.port.outbound.CredentialStoreStatus
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Test
