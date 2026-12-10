@@ -19,4 +19,16 @@ class BuiltInsTest {
             listOf(FindNumber("Folge 12"), FindNumber("Teil 3 Folge 4"), FindNumber("Teil 3 Folge 4", 2), FindNumber("Teil 3 Folge 4", 3), FindNumber("-7")),
         )
     }
+
+    /** DEC Q86 (b), deliberate difference: the old app took the culture's separator anywhere ("Teil 3, Folge 4" gave "3,"). */
+    @Test
+    fun aCommaOrADotBelongsToANumberOnlyBetweenTwoDigits() {
+        assertEquals(
+            listOf("1,5", "1.5", "3", "4", "4", "12"),
+            listOf(
+                FindNumber("1,5 und 2"), FindNumber("Ep. 1.5"), FindNumber("Teil 3, Folge 4"), FindNumber("Teil 3, Folge 4", 2),
+                FindNumber("Folge, 4"), FindNumber("12,"),
+            ),
+        )
+    }
 }
