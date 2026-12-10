@@ -4,10 +4,29 @@ import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 
 /** What binds the fallback file to one machine and one OS user (DEC Q90). */
 data class MachineIdentity(val machineId: String, val userName: String) {
     companion object {
+        fun ofThisMachine(): MachineIdentity = current(
+            System.getProperty("os.name"),
+            System.getProperty("user.name"),
+            listOf(Path.of("/etc/machine-id"), Path.of("/var/lib/dbus/machine-id")),
+            ::runCommand,
+        )
+
+        /** The command's standard output; it must end within 10 seconds. */
+        private fun runCommand(command: List<String>): String {
+            val process = ProcessBuilder(command).redirectErrorStream(true).redirectInput(ProcessBuilder.Redirect.DISCARD).start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                throw IOException("$command did not end")
+            }
+            return output
+        }
+
         /** [linuxIdFiles] are tried in order (systemd, then D-Bus); [run] runs a command and gives its output. */
         fun current(osName: String, userName: String, linuxIdFiles: List<Path>, run: (List<String>) -> String): MachineIdentity {
             val id = try {
