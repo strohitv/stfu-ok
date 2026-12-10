@@ -187,4 +187,13 @@ class GoogleAuthorizationTest {
         assertEquals("refresh-code-1", stored.refreshToken)
         assertTrue(google.requests.any { it.startsWith("POST ${FakeGoogle.TOKEN_URL} grant_type=refresh_token&refresh_token=refresh-code-1") }, google.requests.toString())
     }
+
+    @Test
+    fun aRefusedRefreshNeedsAuthorizationAgain() {
+        signedIn(SignInKind.CHANNEL)
+        expireTheStoredToken()
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        assertEquals(GoogleCall.AuthorizationRequired("Google refused the token: invalid_grant"), port.withYouTube(AccountId("UC-1"), ::ownChannelId))
+    }
 }

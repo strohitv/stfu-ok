@@ -6,6 +6,7 @@ import com.google.api.client.auth.oauth2.Credential
 import com.google.api.client.auth.oauth2.CredentialRefreshListener
 import com.google.api.client.auth.oauth2.DataStoreCredentialRefreshListener
 import com.google.api.client.auth.oauth2.StoredCredential
+import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse
@@ -120,7 +121,11 @@ class GoogleAuthorization(
             .setAccessToken(token.accessToken)
             .setRefreshToken(token.refreshToken)
             .setExpirationTimeMilliseconds(token.expirationTimeMilliseconds)
-        return GoogleCall.Done(call(YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()))
+        return try {
+            GoogleCall.Done(call(YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()))
+        } catch (e: TokenResponseException) {
+            GoogleCall.AuthorizationRequired("Google refused the token: ${e.details?.error ?: e.statusCode}")
+        }
     }
 
     /** Revokes [token] at Google; a failure is logged (without the token) and never stops the sign-out. */
