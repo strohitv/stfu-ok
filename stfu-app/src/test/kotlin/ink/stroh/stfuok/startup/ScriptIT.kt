@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.WebApplicationType
 import org.springframework.boot.builder.SpringApplicationBuilder
 import java.nio.file.Path
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,5 +30,16 @@ class ScriptIT {
             .use { context -> context.getBean(TemplateEvaluator::class.java).evaluate(template, "/videos/folge 1.mp4").details.title }
 
         assertEquals("FOLGE 1 (Let's Play)", title)
+    }
+
+    /** DEC Q84: 10 s unless configured. */
+    @Test
+    fun theScriptTimeoutIsTenSecondsByDefault() {
+        val timeout = SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
+            .web(WebApplicationType.NONE)
+            .run("--stfu.database.file=${directory.resolve("stfu.db")}")
+            .use { context -> context.environment.getProperty("stfu.scripts.timeout", Duration::class.java) }
+
+        assertEquals(Duration.ofSeconds(10), timeout)
     }
 }
