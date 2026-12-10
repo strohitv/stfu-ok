@@ -160,18 +160,18 @@ object ArchitectureRules {
             .and().resideOutsideOfPackage("$root..adapter.credentials..")
             .should().dependOnClassesThat().resideInAnyPackage("com.github.javakeyring..", "pt.davidafsilva.apple..")
 
-    /** Package of the types of Google's YouTube client library. */
-    const val YOUTUBE_LIBRARY = "com.google.api.services.youtube.."
+    /** Packages of Google's YouTube, API client, HTTP client, OAuth client and auth libraries (spec/05, DEC Q94). */
+    val GOOGLE_LIBRARIES = listOf("com.google.api.services..", "com.google.api.client..", "com.google.auth..")
 
     /**
-     * Types of the YouTube client library appear only in the YouTube adapter,
+     * Types of Google's client libraries appear only in the YouTube adapter,
      * that is in a package named youtube outside the core; ports, core and UI
-     * never see them (spec/04).
+     * never see them (spec/04, spec/05).
      */
-    fun youTubeTypesOnlyInTheYouTubeAdapter(root: String, youTubeLibrary: String = YOUTUBE_LIBRARY): ArchRule =
+    fun youTubeTypesOnlyInTheYouTubeAdapter(root: String, libraries: List<String> = GOOGLE_LIBRARIES): ArchRule =
         noClasses().that().resideInAPackage("$root..")
             .and().resideOutsideOfPackage("$root..youtube..")
-            .should().dependOnClassesThat().resideInAPackage(youTubeLibrary)
+            .should().dependOnClassesThat().resideInAnyPackage(*libraries.toTypedArray())
 
     /**
      * The current account is always passed explicitly, never kept in static
