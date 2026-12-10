@@ -6,9 +6,10 @@ stfu-adapter-credentials with the Linux Secret Service client on dbus-java
 5.2.2, java-keyring for Windows and macOS (its Linux backend excluded), the
 encrypted fallback credentials.enc (AES-GCM, HKDF from the machine id and
 user), the choosing store (probe at startup, move from the file, delete
-from both), CredentialStorePort with a German notice, PostgreSQL password
-as a third source, keyring architecture rule, CI with gnome-keyring.
-Not seen: the Windows and macOS stores and the new CI steps (CI only).
-Last run: mvn clean verify green: core+testkit 504, persistence 82, export
-5, script-api 7, script 32, credentials 48, app 25 unit; ITs: persistence
-63, credentials 7, app 25. None skipped.
+from both), status port with German notice, PostgreSQL password source,
+keyring architecture rule, CI with gnome-keyring. After E2, fix/ci-windows-macos (merged): macOS machine id command had an
+invalid input redirect; Windows locked extra JARs (compiler keeps them
+mapped), now scripts use copies in script-jars/. Await the next CI run.
+Last run: mvn clean verify green, none skipped: unit 504/82/5/7/36/49/25
+(core+testkit, persistence, export, script-api, script, credentials, app);
+ITs persistence 63, credentials 7, app 25.
