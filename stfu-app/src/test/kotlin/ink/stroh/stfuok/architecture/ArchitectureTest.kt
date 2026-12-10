@@ -38,6 +38,9 @@ class ArchitectureTest {
         ArchitectureRules.persistenceTechnologyOnlyInThePersistenceAdapter(root).check(production)
 
     @Test
+    fun scriptingOnlyInTheScriptAdapter() = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root).check(production)
+
+    @Test
     fun noSecretsInToString() = ArchitectureRules.noSecretsInToString(root).check(production)
 
     @Test
