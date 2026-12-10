@@ -47,4 +47,20 @@ class ChoosingCredentialStoreTest {
             log.entries,
         )
     }
+
+    @Test
+    fun aSecretFoundOnlyInTheFileMovesToTheOsStore() {
+        val inOs = CredentialKey(AccountId("a"), "mail")
+        os.save(inOs, "mail-in-os")
+        file.save(inOs, "older-mail-in-file")
+        file.save(oauthOfA, "token-from-the-fallback-run")
+        val store = ChoosingCredentialStore({ os }, file, log)
+
+        assertEquals("mail-in-os", store.load(inOs))
+        assertEquals("token-from-the-fallback-run", store.load(oauthOfA))
+
+        assertEquals("token-from-the-fallback-run", os.load(oauthOfA))
+        assertNull(file.load(oauthOfA))
+        assertNull(store.load(CredentialKey(null, "unknown")))
+    }
 }

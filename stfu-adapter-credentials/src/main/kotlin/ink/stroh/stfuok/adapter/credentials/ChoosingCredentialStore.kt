@@ -41,7 +41,15 @@ class ChoosingCredentialStore(
 
     override fun save(key: CredentialKey, secret: String) = active.save(key, secret)
 
-    override fun load(key: CredentialKey): String? = TODO()
+    /** The OS store first; a secret only the file has (from a fallback run) moves to the OS store. */
+    @Synchronized
+    override fun load(key: CredentialKey): String? {
+        val os = os ?: return file.load(key)
+        return os.load(key) ?: file.load(key)?.also {
+            os.save(key, it)
+            file.delete(key)
+        }
+    }
 
     override fun delete(key: CredentialKey) = TODO()
 
