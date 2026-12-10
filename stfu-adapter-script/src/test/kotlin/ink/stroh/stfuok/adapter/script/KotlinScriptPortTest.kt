@@ -92,4 +92,15 @@ class KotlinScriptPortTest {
 
         assertEquals(ScriptOutcome.RuntimeError("java.lang.UnsupportedOperationException: no text"), outcome)
     }
+
+    /** ADD 1, DEC Q85: the built-in functions in both spellings, java.io and java.nio.file without imports. */
+    @Test
+    fun theBuiltInFunctionsAndTheFileClassesNeedNoImport() {
+        val outcome = session().run(
+            "listOf(FindNumber(\"Folge 12\"), findNumber(\"a 1 b 2\", 2), RemoveLeadingZeros(\"007\"), removeLeadingZeros(\"08\"), " +
+                "ReadFile(\"/fehlt\"), readFile(\"/fehlt\"), File(\"a.txt\").name, Files.exists(Path.of(\"/fehlt\"))).joinToString(\"|\")",
+        )
+
+        assertEquals(ScriptOutcome.Value("12|2|7|8|||a.txt|false"), outcome)
+    }
 }

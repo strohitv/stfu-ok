@@ -17,6 +17,7 @@ import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.api.ScriptDiagnostic
+import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
 import kotlin.script.experimental.host.toScriptSource
 import kotlin.script.experimental.jvm.K2ReplEvaluator
@@ -33,7 +34,10 @@ class KotlinScriptPort : ScriptPort {
             K2ReplCompiler.createCompilationState(
                 ScriptDiagnosticsMessageCollector(MessageCollector.NONE),
                 disposable,
-                ScriptCompilationConfiguration { jvm { updateClasspath(listOf(locationOf(Unit::class.java), locationOf(ScriptEnvironment::class.java))) } },
+                ScriptCompilationConfiguration {
+                    defaultImports("${ScriptEnvironment::class.java.packageName}.*", "java.io.*", "java.nio.file.*")
+                    jvm { updateClasspath(listOf(locationOf(Unit::class.java), locationOf(ScriptEnvironment::class.java))) }
+                },
             ),
         )
         private val evaluator = K2ReplEvaluator()
