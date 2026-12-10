@@ -39,6 +39,10 @@ packaging builds join the matrix in the steps that add them (spec/13). The
 repository has no remote yet, so the workflow has not run so far. A second
 job runs `mvn verify` on Linux, where the runner has Docker, so the
 integration tests, the PostgreSQL ones included, run there too (DEC Q73).
+That job runs inside `dbus-run-session` with an unlocked gnome-keyring, so
+the credential store's integration tests use a real Secret Service; the
+Windows and macOS jobs also run `mvn verify` for `stfu-adapter-credentials`
+against the Credential Manager and the login keychain (DEC Q93).
 
 ## Versions (checked on JDK 25 in step B1)
 
@@ -70,17 +74,18 @@ re-checks for newer releases then.
 | google-api-client | 2.9.3 | ok |
 | google-oauth-client-jetty | 1.39.0 | LocalServerReceiver class loads (brings Jetty, allowed by DEC Q4) |
 | io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS) |
-| dbus-java (core, native-unixsocket transport) | 5.2.2 | connected to the session bus |
+| dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd |
 | Angus Mail (Jakarta Mail) | 2.0.5 | MIME message with UTF-8 subject written |
 | TwelveMonkeys imageio-webp | 3.15.3 | WebP reader registered |
 | ArchUnit | 1.5.1 | classes imported |
 | TestFX | 4.0.18 | not checked yet (UI slice) |
-| java-keyring | 1.0.4 | FAILED here: "No available keyring backend found" on this Linux desktop; last release 2023-08 (DEC Q11 asked to check maintenance; step E2 decides) |
+| java-keyring | 1.0.4, pinned, without its Linux backend (DEC Q88) | E2: last release 2023-08; its Linux backend (secret-service 1.8.1) works only on dbus-java 4 and gave the B1 failure "No available keyring backend found" on dbus-java 5, so it is excluded; used for Windows and macOS only (checked in CI, not on this machine) |
 
 Also observed: `java.awt.Taskbar` is not supported on this Linux desktop
 (as expected, DEC Q13 plans a D-Bus adapter); JNA 5.16.0 and jna-platform
 5.13.0 arrive together through directory-watcher and java-keyring and must
 be aligned when those slices add them (dependency convergence, spec/05).
+Since E2 java-keyring brings JNA and jna-platform 5.13.0, aligned.
 
 ## JDK 25 warnings and native access
 
@@ -92,7 +97,7 @@ once with `--illegal-native-access=deny` to find every caller:
 |---|---|---|
 | sqlite-jdbc | `System::load` of its native library | native access |
 | JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access |
-| JNA (directory-watcher on macOS, java-keyring) | native calls | native access, to confirm in steps E10 and E2 |
+| JNA (directory-watcher on macOS, java-keyring) | native calls | native access; E2: java-keyring loads it only on Windows and macOS, not checked on this Linux machine; to confirm in E10 and G5 |
 | dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
 | Kotlin compiler (scripting host) | `sun.misc.Unsafe::invokeCleaner` | warning only; `--sun-misc-unsafe-memory-access=allow` silences it; will break when a future JDK denies it, track the Kotlin release notes |
 | Mockito (pulled in by spring-boot-starter-test) | dynamic agent loading | excluded from the build: the project uses hand-written fakes |
@@ -122,6 +127,7 @@ Flags:
 | `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
+| `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -173,6 +179,7 @@ violating and compliant fixtures in `architecture/fixture`.
 | no console in ports and core | no `System.in/out/err`, `java.io.Console`, Kotlin console functions or terminal libraries in `core..` |
 | YouTube types | `com.google.api.services.youtube..` only in packages named `youtube` |
 | no static account holder | no static field that can change and whose name, owner or type mentions "account" |
+| keyring libraries | `com.github.javakeyring..` and `pt.davidafsilva.apple..` only in `adapter.credentials` |
 | no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, resumehandle), nor the value of a value class named like one |
 
 Conventions the rules rely on: UI controllers end in `Controller`; the
@@ -193,6 +200,73 @@ Single-account restriction: enforced only in `SingleAccountPolicy`
 re-authorize, a second one is rejected. To lift it, change `mayConnect`
 there; schema, ports and adapters stay multi-account. Tests use the two fake
 accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
+
+## Credential store
+
+Tokens and passwords never go into the database, the config files or the
+repository (spec/06 rule 4). They live behind the outbound port
+`CredentialStore` (save, load, delete, delete all of an account): a key is
+an account id, or none for a global secret, plus a name such as
+`google-oauth`; secrets are opaque text (DEC Q89). Adapter:
+`stfu-adapter-credentials`.
+
+Options compared (spec/06 rule 4) and the choice (DEC Q11, Q88):
+
+| Option | For | Against |
+|---|---|---|
+| OS secure storage through a library (chosen) | the OS protects the secrets per user and unlocks them with the session; users know the tools (Credential Manager, Keychain Access, KWallet, Seahorse) | one dependency per OS family; a Linux desktop may have no Secret Service |
+| own FFM bindings for the three OS APIs | no library | much more code to write and keep working; rejected in Q11 |
+| encrypted file only | no OS dependency | the key must live on the same machine; weaker |
+
+What is built:
+- Windows and macOS: java-keyring (Credential Manager, Keychain). It cannot
+  list entries, so an extra entry per account lists the names of its
+  secrets for "delete all".
+- Linux: an own small Secret Service client on dbus-java 5.2.2 (session
+  bus, "plain" session, so the secret crosses only the user's own bus). It
+  covers GNOME Keyring, KWallet's ksecretd and KeePassXC. java-keyring's
+  Linux backend needs dbus-java 4 and is excluded, so the app keeps one
+  dbus-java version (the taskbar adapter uses it too, Q13).
+- Entry names: service `stfu-ok`, account `<account id or global>/<name>`.
+  On Linux the attributes are `service`, `account` and `owner`, and new
+  items go to the default collection.
+- Fallback (DEC Q90): `credentials.enc` in the app data folder beside
+  `stfu.db`. AES-256-GCM, with the key derived by HKDF-SHA256 (the JDK 25
+  KDF API, no dependency) from the machine id plus the OS user name, and a
+  random salt in the file. The machine id comes from `/etc/machine-id`
+  (else `/var/lib/dbus/machine-id`), Windows `MachineGuid` (`reg query`)
+  or macOS `IOPlatformUUID` (`ioreg`). The file is rewritten atomically,
+  owner-only (600) where POSIX permissions exist. A file that cannot be
+  decrypted (another machine or user, or damaged) is renamed to
+  `credentials.enc.unreadable-<UTC time>` and logged; the store starts
+  empty, and the user signs in again.
+- Choice (DEC Q91): at startup the OS store is opened and searched once (no
+  write, no prompt). If that fails, this run uses the file. The reason is
+  logged at WARNING, and `CredentialStorePort` reports the status with a
+  German notice (`credentials.fileFallback` in `i18n/credentials`) for the
+  UI (F). Reading looks in the OS store, then in the file; a secret found
+  only in the file moves into the OS store. Delete removes from both. A
+  failing OS call, for example a dismissed unlock prompt, fails that call
+  and never falls back silently. A prompt waits at most 2 minutes.
+
+Why the added complexity and dependencies: the OS stores are the safe
+default and need user-level libraries (java-keyring with JNA and jkeychain,
+dbus-java). The fallback exists because a Linux session (headless, minimal
+window managers) may have no Secret Service, and spec/06 asks for a clean
+fallback with a message.
+
+Limits:
+- The fallback key is derived from values that any program of the same
+  user can read. The file stops casual reading and copying to another
+  machine, not code running as the user (scripts can read it, see "What
+  scripts can do").
+- java-keyring reports a missing entry and a failed read the same way;
+  every failed read counts as "not stored".
+- dbus-java prints a secret struct with its value in `toString`, so the
+  client never logs those structs.
+- The Windows and macOS stores are tested only in CI (DEC Q93); on this
+  machine the Linux store runs (`OsCredentialStoreIT`, service
+  `stfu-ok-test`, which removes its entries).
 
 ## Results, events, callers
 
@@ -268,7 +342,9 @@ accounts `TestAccounts.A` and `TestAccounts.B` (testkit).
   connections). The variable wins when both are set. Why not plain text in
   the config: the file is easy to share or back up by accident; a separate
   password file can be locked down on its own and is what Docker secrets
-  use. Step E2 adds the OS keyring as a further source.
+  use. Third source (DEC Q92): the global entry `postgresql-password` of
+  the credential store (OS store or fallback file); the first-run UI (F)
+  will write it.
 - PostgreSQL server: the user runs it; stfu-ok never starts Docker. The
   sample `docker-compose.yml` starts `postgres:18-alpine` on
   127.0.0.1:5432 with database and user `stfu_ok` and the password from
@@ -481,7 +557,7 @@ Scripts are trusted code in the app's process (DEC Q7). What the app does:
 What it cannot prevent (there is no Security Manager in Java 25):
 - Scripts can read, write and delete any file the user can, start
   processes, open network connections and read environment variables,
-  including the database file, the credential fallback file (E2) or the
+  including the database file, the credential fallback file (`credentials.enc`) or the
   PostgreSQL password file. Extra JARs have the same power.
 - A script that ignores interruption keeps running in the background after
   its timeout, using CPU, until the app ends (a Java 25 thread cannot be
