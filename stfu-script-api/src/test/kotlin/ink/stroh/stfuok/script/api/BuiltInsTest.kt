@@ -11,4 +11,12 @@ class BuiltInsTest {
     fun removeLeadingZerosDropsTheZerosInFront() {
         assertEquals(listOf("7", "0", "a", ""), listOf("007", "000", "0a", "").map { RemoveLeadingZeros(it) })
     }
+
+    @Test
+    fun findNumberGivesTheNthRunOfDigitsOrNothing() {
+        assertEquals(
+            listOf("12", "3", "4", "", "7"),
+            listOf(FindNumber("Folge 12"), FindNumber("Teil 3 Folge 4"), FindNumber("Teil 3 Folge 4", 2), FindNumber("Teil 3 Folge 4", 3), FindNumber("-7")),
+        )
+    }
 }
