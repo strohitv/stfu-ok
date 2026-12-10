@@ -111,18 +111,25 @@ class GoogleAuthorization(
     }
 
     /** Runs [call] with the YouTube client of [account]'s stored token (for the upload and playlist adapters). */
-    fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> {
-        val token = channelTokens.get(account.value) ?: return GoogleCall.AuthorizationRequired("no token stored")
+    fun <T> withYouTube(account: AccountId, call: (YouTube) -> T): GoogleCall<T> =
+        withToken(channelTokens, account.value) { call(YouTube.Builder(transport, JSON, it).setApplicationName(APPLICATION).build()) }
+
+    /**
+     * Runs [call] with a credential built from the token that [tokens] keeps for [user]. It refreshes the token when
+     * needed and saves the refreshed one; a refused token needs a new sign-in, a network failure is temporary.
+     */
+    private fun <T> withToken(tokens: CredentialDataStore, user: String, call: (Credential) -> T): GoogleCall<T> {
+        val token = tokens.get(user) ?: return GoogleCall.AuthorizationRequired("no token stored")
         val client = when (val lookup = clients()) {
             is ClientLookup.Configured -> lookup.client
             is ClientLookup.NotConfigured -> return GoogleCall.AuthorizationRequired("the Google client is not configured: ${lookup.reason}")
         }
-        val credential = credentialOf(client, DataStoreCredentialRefreshListener(account.value, channelTokens))
+        val credential = credentialOf(client, DataStoreCredentialRefreshListener(user, tokens))
             .setAccessToken(token.accessToken)
             .setRefreshToken(token.refreshToken)
             .setExpirationTimeMilliseconds(token.expirationTimeMilliseconds)
         return try {
-            GoogleCall.Done(call(YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()))
+            GoogleCall.Done(call(credential))
         } catch (e: TokenResponseException) {
             GoogleCall.AuthorizationRequired("Google refused the token: ${e.details?.error ?: e.statusCode}")
         } catch (e: HttpResponseException) {
