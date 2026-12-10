@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** spec/04 "Cache compiled scripts": compiled code is reused for the same chain of code (DEC Q83, Q87). */
 class ScriptCompileCacheTest {
@@ -27,5 +28,30 @@ class ScriptCompileCacheTest {
         val outcome = session("b").run("filename.uppercase()")
 
         assertEquals(before to ScriptOutcome.Value("B"), compilations to outcome)
+    }
+
+    /** The session's own compiler first catches up with the cached code, so the new code sees its values. */
+    @Test
+    fun aSessionThatLeavesACachedChainCompilesOnlyTheNewCodeAndKeepsItsState() {
+        session("a").run("var n = filename.length")
+        val other = session("abc")
+        other.run("var n = filename.length")
+        val before = compilations
+
+        val outcome = other.run("n * 10")
+
+        assertEquals(ScriptOutcome.Value("30"), outcome)
+        assertEquals(3, compilations - before, "the constants and the first code to catch up, then the new code")
+    }
+
+    @Test
+    fun theSameCodeAfterDifferentEarlierCodeIsCompiledForItsOwnChain() {
+        val first = session("a")
+        first.run("val x = 1")
+        first.run("x + 1")
+        val second = session("a")
+        second.run("val y = 1")
+
+        assertIs<ScriptOutcome.CompileError>(second.run("x + 1"))
     }
 }
