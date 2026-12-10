@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.ScriptSession
+import ink.stroh.stfuok.script.api.ScriptEnvironment
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompiler
@@ -23,25 +24,34 @@ import kotlin.script.experimental.jvm.updateClasspath
 
 /** Runs template scripts with the Kotlin K2 REPL compiler, one REPL session per video (DEC Q83, SC13). */
 class KotlinScriptPort : ScriptPort {
-    override fun open(context: ScriptContext): ScriptSession = Session()
+    override fun open(context: ScriptContext): ScriptSession = Session(context)
 
-    private class Session : ScriptSession {
+    private class Session(private val context: ScriptContext) : ScriptSession {
         private val disposable = Disposer.newDisposable()
         private val compiler = K2ReplCompiler(
             K2ReplCompiler.createCompilationState(
                 ScriptDiagnosticsMessageCollector(MessageCollector.NONE),
                 disposable,
-                ScriptCompilationConfiguration { jvm { updateClasspath(listOf(locationOf(Unit::class.java))) } },
+                ScriptCompilationConfiguration { jvm { updateClasspath(listOf(locationOf(Unit::class.java), locationOf(ScriptEnvironment::class.java))) } },
             ),
         )
         private val evaluator = K2ReplEvaluator()
         private var snippets = 0
+        private var constantsDefined = false
 
         override fun run(code: String): ScriptOutcome {
+            if (!constantsDefined) {
+                constantsDefined = true
+                evaluate(constantDefinitions(context.constants.keys))
+            }
+            return evaluate(code)
+        }
+
+        private fun evaluate(code: String): ScriptOutcome = ScriptEnvironment.withConstants(context.constants) {
             val compiled = blocking { compiler.compile(code.toScriptSource("snippet${++snippets}.kts")) }.valueOrNull()!!
             val evaluated = blocking { evaluator.eval(compiled, ScriptEvaluationConfiguration()) }.valueOrNull()!!
             val result = evaluated.get().result
-            return ScriptOutcome.Value((result as? ResultValue.Value)?.value?.toString() ?: "")
+            ScriptOutcome.Value((result as? ResultValue.Value)?.value?.toString() ?: "")
         }
 
         override fun close() {
@@ -49,6 +59,10 @@ class KotlinScriptPort : ScriptPort {
         }
     }
 }
+
+/** One value per constant, read from [ScriptEnvironment]: the code is the same for every video (DEC Q83). */
+private fun constantDefinitions(names: Set<String>): String =
+    names.sorted().joinToString("\n") { "val $it: String = ${ScriptEnvironment::class.qualifiedName}.constant(\"$it\")" }
 
 private fun locationOf(type: Class<*>): File = File(type.protectionDomain.codeSource.location.toURI())
 

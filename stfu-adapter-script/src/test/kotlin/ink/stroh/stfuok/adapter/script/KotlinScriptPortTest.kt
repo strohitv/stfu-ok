@@ -24,4 +24,18 @@ class KotlinScriptPortTest {
 
         assertEquals(List(3) { ScriptOutcome.Value("") }, listOf(session.run("val a = 1"), session.run("println()"), session.run("null")))
     }
+
+    /** analysis/06 1.3. Deliberate difference: the old app put the values into code, so a '"' in a template name broke it. */
+    @Test
+    fun theConstantsAreValuesOfTheScript() {
+        val constants = mapOf(
+            "file" to "/videos/Folge 1.mp4", "filename" to "Folge 1", "fileext" to ".mp4", "filenameext" to "Folge 1.mp4",
+            "folder" to "/videos", "foldername" to "videos", "template" to "Let's \"Play\" \${'$'}{x}",
+        )
+
+        val text = port.open(ScriptContext(constants, emptyList()))
+            .run("listOf(file, filename, fileext, filenameext, folder, foldername, template).joinToString(\"|\")")
+
+        assertEquals(ScriptOutcome.Value(constants.values.joinToString("|")), text)
+    }
 }
