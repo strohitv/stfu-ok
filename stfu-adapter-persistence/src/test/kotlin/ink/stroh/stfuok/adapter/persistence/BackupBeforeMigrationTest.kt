@@ -26,26 +26,30 @@ class BackupBeforeMigrationTest {
     private val backups by lazy { directory.resolve("backups") }
     private val backup by lazy { BackupBeforeMigration(backups, clock) }
 
-    private fun toVersionTwo(dataSource: DataSource) =
-        Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION, "classpath:db/migration/test-v2").load()
+    /** The newest real schema version; the test-only migration comes after it. */
+    private val current = "2"
 
+    private fun toTestVersion(dataSource: DataSource) =
+        Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION, "classpath:db/migration/test-next").load()
+
+    /** The version of the last applied migration; the version column is text, so MAX would compare "2" > "1000". */
     private fun schemaVersion(jdbc: JdbcClient) =
-        jdbc.sql("SELECT MAX(version) FROM flyway_schema_history WHERE success = 1").query(String::class.java).single()
+        jdbc.sql("SELECT version FROM flyway_schema_history WHERE success = 1 ORDER BY installed_rank DESC LIMIT 1").query(String::class.java).list().first()
 
     @Test
     fun aNonEmptyDatabaseIsCopiedBeforeItIsMigrated() {
         TestDatabase.migrated(directory).use { dataSource ->
             JdbcClient.create(dataSource).sql("INSERT INTO app_setting (setting_key, setting_value) VALUES ('locale', 'de')").update()
 
-            backup.migrate(toVersionTwo(dataSource))
+            backup.migrate(toTestVersion(dataSource))
 
-            assertEquals("2", schemaVersion(JdbcClient.create(dataSource)))
+            assertEquals("1000", schemaVersion(JdbcClient.create(dataSource)))
         }
-        val copy = backups.resolve("stfu-20260101T100000Z-v1.db")
+        val copy = backups.resolve("stfu-20260101T100000Z-v$current.db")
         assertTrue(copy.exists(), "no backup at $copy")
         SqliteDataSource.create(copy).use { old ->
             val jdbc = JdbcClient.create(old)
-            assertEquals("1", schemaVersion(jdbc))
+            assertEquals(current, schemaVersion(jdbc))
             assertEquals("de", jdbc.sql("SELECT setting_value FROM app_setting").query(String::class.java).single())
         }
     }
@@ -58,7 +62,7 @@ class BackupBeforeMigrationTest {
             backup.migrate(Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION).load())
             backup.migrate(Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION).load())
 
-            assertEquals("1", schemaVersion(JdbcClient.create(dataSource)))
+            assertEquals(current, schemaVersion(JdbcClient.create(dataSource)))
         }
         assertEquals(false, backups.exists())
     }
@@ -68,12 +72,12 @@ class BackupBeforeMigrationTest {
     @Test
     fun onlyTheNewestTenCopiesAreKept() {
         Files.createDirectories(backups)
-        val older = (1..10).map { day -> Files.createFile(backups.resolve("stfu-202512%02dT100000Z-v1.db".format(day))) }
+        val older = (1..10).map { day -> Files.createFile(backups.resolve("stfu-202512%02dT100000Z-v$current.db".format(day))) }
         Files.createFile(backups.resolve("notes.txt"))
 
-        TestDatabase.migrated(directory).use { dataSource -> backup.migrate(toVersionTwo(dataSource)) }
+        TestDatabase.migrated(directory).use { dataSource -> backup.migrate(toTestVersion(dataSource)) }
 
         val names = Files.list(backups).use { files -> files.map { it.fileName.toString() }.sorted().toList() }
-        assertEquals((older.drop(1).map { it.fileName.toString() } + "notes.txt" + "stfu-20260101T100000Z-v1.db").sorted(), names)
+        assertEquals((older.drop(1).map { it.fileName.toString() } + "notes.txt" + "stfu-20260101T100000Z-v$current.db").sorted(), names)
     }
 }

@@ -65,6 +65,8 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
 import java.time.Clock
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.random.RandomGenerator
 
 /**
@@ -74,6 +76,11 @@ import java.util.random.RandomGenerator
  */
 @Configuration(proxyBeanMethods = false)
 class UseCaseConfiguration {
+
+    /** DEC Q31h: the one thread on which the adapters call the core, one task after the other. */
+    @Bean(destroyMethod = "shutdownNow")
+    fun coreExecutor(): ExecutorService = Executors.newSingleThreadExecutor { task -> Thread(task, "stfu-core").apply { isDaemon = true } }
+
 
     @Bean
     fun clock(): Clock = Clock.systemUTC()

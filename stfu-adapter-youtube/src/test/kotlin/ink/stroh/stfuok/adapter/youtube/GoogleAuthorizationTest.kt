@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.youtube
 
 import com.google.api.client.googleapis.json.GoogleJsonResponseException
+import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.services.youtube.YouTube
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SignInKind
@@ -259,5 +260,19 @@ class GoogleAuthorizationTest {
 
         assertEquals(SignInOutcome.Cancelled, nextOutcome())
         receiverIsClosed(address)
+    }
+
+    /** E4a: the upload adds its retries to every request of a call, after the token and the timeouts are set. */
+    @Test
+    fun anExtraInitializerRunsOnEveryRequestAfterTheTokenAndTheTimeouts() {
+        signedIn(SignInKind.CHANNEL)
+        val seen = mutableListOf<String>()
+        val extra = HttpRequestInitializer { request ->
+            seen += "${request.unsuccessfulResponseHandler?.javaClass?.simpleName} ${request.readTimeout}"
+        }
+
+        port.withYouTube(AccountId("UC-1"), extra) { youTube -> ownChannelId(youTube) + ownChannelId(youTube) }
+
+        assertEquals(listOf("Credential 60000", "Credential 60000"), seen)
     }
 }

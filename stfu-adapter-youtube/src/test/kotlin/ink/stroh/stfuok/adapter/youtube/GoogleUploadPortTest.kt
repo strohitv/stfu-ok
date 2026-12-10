@@ -1,0 +1,416 @@
+package ink.stroh.stfuok.adapter.youtube
+
+import com.google.api.client.auth.oauth2.StoredCredential
+import com.google.api.client.json.gson.GsonFactory
+import com.google.api.client.util.NanoClock
+import com.google.api.client.util.Sleeper
+import com.google.api.services.youtube.model.Video
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.UploadStep
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.outbound.RunningStep
+import ink.stroh.stfuok.core.port.outbound.SignedInChannel
+import ink.stroh.stfuok.core.port.outbound.StepListener
+import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import ink.stroh.stfuok.core.port.outbound.StepRequest
+import ink.stroh.stfuok.core.port.outbound.UploadProgress
+import ink.stroh.stfuok.testkit.InMemoryCredentialStore
+import ink.stroh.stfuok.testkit.RecordingLogger
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
+import java.util.Collections
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.fail
+
+/** The video upload on the mock transport (spec/05, analysis/03 1.3, analysis/04, DEC B1-B4). */
+class GoogleUploadPortTest {
+
+    @TempDir
+    lateinit var directory: Path
+
+    private val google = FakeGoogle(SignedInChannel("UC-1", "Channel one", "DE"), "sender@example.com")
+    private val credentials = InMemoryCredentialStore().also { store ->
+        CredentialDataStore.forChannels(store).set(
+            "UC-1",
+            StoredCredential().setAccessToken("access-1").setRefreshToken("refresh-1").setExpirationTimeMilliseconds(Long.MAX_VALUE / 2),
+        )
+    }
+    private val client = ClientLookup.Configured(GoogleClient("id-1.apps.googleusercontent.com", "secret-1"))
+    private val authorization = GoogleAuthorization({ client }, credentials, google, GoogleTimeouts(Duration.ofSeconds(20), Duration.ofSeconds(60)))
+    private val log = RecordingLogger()
+
+    /** Runs the callbacks at once on the upload's thread; one test holds them back like the core's executor. */
+    private val direct = Executor(Runnable::run)
+
+    /** The retry waits: the sleeper records them and moves the clock on, nothing really waits. */
+    private val sleeps: MutableList<Long> = Collections.synchronizedList(mutableListOf())
+    private val nanos = AtomicLong()
+    private val clock = NanoClock { nanos.get() }
+    private val sleeper = Sleeper { millis -> sleeps += millis; nanos.addAndGet(millis * 1_000_000) }
+    private val port = GoogleUploadPort(authorization, callbacks = direct, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
+
+    /** "progress <bytes>" and "finished <outcome>", in the order the listener got them. */
+    private val events = LinkedBlockingQueue<String>()
+    private val listener = object : StepListener {
+        override fun progress(progress: UploadProgress) {
+            events += "progress ${progress.confirmedBytes}"
+        }
+
+        override fun finished(outcome: StepOutcome) {
+            events += "finished $outcome"
+        }
+    }
+
+    private fun video(name: String, size: Int): String =
+        Files.write(directory.resolve(name), ByteArray(size) { (it % 251).toByte() }).toString()
+
+    private fun request(file: String, details: VideoDetails = VideoDetails(title = "Folge 1"), limit: Long? = null) =
+        StepRequest(AccountId("UC-1"), UploadStep.VIDEO, file, null, details, bandwidthLimit = limit)
+
+    /** Every event up to the outcome; fails when no outcome comes within 10 s. */
+    private fun eventsUntilFinished(): List<String> = buildList {
+        while (true) {
+            val event = events.poll(10, TimeUnit.SECONDS) ?: fail("no outcome within 10 s, got $this")
+            add(event)
+            if (event.startsWith("finished")) return@buildList
+        }
+    }
+
+    /** analysis/03 1.3: the old app's fields, flags and headers; publishAt as an instant (deliberate difference). */
+    @Test
+    fun theInsertSendsEveryFieldAndOptionTheOldAppSent() {
+        val file = video("Folge ä 1.mp4", 1000)
+        val details = VideoDetails(
+            title = "Folge 1", description = "Teil 1", tags = listOf("lp", "spiel"), category = "22", language = "en",
+            license = License.CREATIVE_COMMONS, privacy = Privacy.PRIVATE, publishAt = Instant.parse("2026-12-14T17:00:00Z"),
+            embeddable = false, publicStats = true, notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true,
+        )
+
+        port.start(request(file, details), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        val upload = google.uploads.single()
+        val video = GsonFactory.getDefaultInstance().fromString(upload.metadata, Video::class.java)
+        assertEquals(
+            listOf("Folge 1", "Teil 1", listOf("lp", "spiel"), "22", "en", "en"),
+            with(video.snippet) { listOf(title, description, tags, categoryId, defaultLanguage, defaultAudioLanguage) },
+        )
+        assertEquals(
+            listOf("private", "creativeCommon", false, true, "2026-12-14T17:00:00.000Z", true),
+            with(video.status) { listOf(privacyStatus, license, embeddable, publicStatsViewable, publishAt.toStringRfc3339(), selfDeclaredMadeForKids) },
+        )
+        assertEquals(
+            listOf("resumable", "snippet,status,contentDetails", "false", "true", "true"),
+            listOf("uploadType", "part", "notifySubscribers", "autoLevels", "stabilize").map { upload.query[it] },
+        )
+        assertEquals(
+            listOf("Folge  1.mp4", "video/mp4", "1000"),
+            listOf("slug", "x-upload-content-type", "x-upload-content-length").map { upload.headers[it] },
+        )
+        assertEquals(1000, upload.received.size())
+    }
+
+
+    /** analysis/03 1.3: category 20 and "de-de" when the video has none; unset fields and publishAt are not sent. */
+    @Test
+    fun aVideoWithoutCategoryAndLanguageGetsTheOldDefaultsAndUnsetFieldsAreNotSent() {
+        port.start(request(video("a.mp4", 10), VideoDetails(title = "A")), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        val video = GsonFactory.getDefaultInstance().fromString(google.uploads.single().metadata, Video::class.java)
+        assertEquals(listOf("20", "de-de", "de-de"), with(video.snippet) { listOf(categoryId, defaultLanguage, defaultAudioLanguage) })
+        assertEquals(setOf("selfDeclaredMadeForKids"), video.status.keys)
+    }
+
+
+    /** analysis/03 1.3: the type by extension, case ignored; mkv and webm get video types (deliberate difference). */
+    @Test
+    fun theUploadTypeComesFromTheExtension() {
+        val expected = linkedMapOf(
+            "a.MP4" to "video/mp4", "a.m4v" to "video/x-m4v", "a.mov" to "video/quicktime", "a.avi" to "video/x-msvideo",
+            "a.wmv" to "video/x-ms-wmv", "a.flv" to "video/x-flv", "a.mkv" to "video/x-matroska", "a.webm" to "video/webm",
+            "a.mpg" to "video/mpeg", "a.mpeg" to "video/mpeg", "a.3gp" to "video/3gpp", "a.ts" to "video/mp2t",
+            "a.xyz" to "application/octet-stream", "noextension" to "application/octet-stream",
+        )
+
+        expected.keys.forEach { name ->
+            port.start(request(video(name, 10)), listener)
+            eventsUntilFinished()
+        }
+
+        assertEquals(expected.values.toList(), google.uploads.map { it.headers["x-upload-content-type"] })
+    }
+
+
+    /** analysis/04 1.5, C7: the file goes in chunks; every chunk YouTube confirms is reported, then the video id. */
+    @Test
+    fun theFileGoesInChunksAndEveryConfirmedChunkIsReported() {
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024)
+
+        chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+
+        assertEquals(listOf("progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(
+            listOf("bytes 0-262143/614400", "bytes 262144-524287/614400", "bytes 524288-614399/614400"),
+            google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter("upload_id=session-1 ") },
+        )
+        assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+    }
+
+
+    /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
+    @Test
+    fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
+        listOf(300 * 1024, 100).forEach { size ->
+            GoogleUploadPort(authorization, callbacks = direct, chunkSize = size).start(request(video("a.mp4", 600 * 1024)), listener)
+            eventsUntilFinished()
+        }
+
+        val ranges = google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter(" bytes ").substringBefore('/') }
+        assertEquals(listOf("0-262143", "262144-524287", "524288-614399").let { it + it }, ranges)
+    }
+
+
+    private fun error(status: Int, reason: String, message: String = reason) =
+        status to """{"error":{"code":$status,"message":"$message","errors":[{"reason":"$reason","message":"$message"}]}}"""
+
+    /** analysis/03 1.4, DEC B2: the daily quota and the channel's upload limit wait for the reset like the old quota. */
+    @Test
+    fun quotaAndUploadLimitAnswersEndAsQuotaExceeded() {
+        val outcomes = listOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded").map { reason ->
+            google.uploadAnswers += error(403, reason)
+            port.start(request(video("a.mp4", 10)), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(3) { "finished QuotaExceeded" }, outcomes)
+    }
+
+
+    /** spec/05, DEC B4: a request YouTube rejects is sent once and ends as Rejected; the reason goes to the log. */
+    @Test
+    fun aRejectedRequestIsSentOnceAndItsReasonGoesToTheLog() {
+        google.uploadAnswers += error(400, "invalidTitle", "The request metadata specifies an invalid video title.")
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        val reason = "400 invalidTitle: The request metadata specifies an invalid video title."
+        assertEquals("finished Rejected(reason=$reason)", eventsUntilFinished().last())
+        assertEquals(1, google.requests.count { it.startsWith("POST") })
+        assertEquals(listOf("WARNING The YouTube step VIDEO did not succeed: Rejected(reason=$reason)"), log.entries)
+    }
+
+
+    /** DEC Q33e: a token Google no longer takes, not even after a refresh, ends as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsAsAuthorizationFailed() {
+        google.uploadAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
+
+
+    /** A server error is retried in the same request after a wait that doubles from 1 s (E4a item 9). */
+    @Test
+    fun aServerErrorIsRetriedAfterAWait() {
+        google.uploadAnswers += error(503, "backendError")
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(listOf(1000L), sleeps)
+    }
+
+
+    /** After 2 minutes of waits (at most 32 s each) the step ends as Failed; the core's retry takes over. */
+    @Test
+    fun serverErrorsThatGoOnEndAsFailedAfterTwoMinutesOfWaits() {
+        repeat(20) { google.uploadAnswers += error(503, "backendError", "Backend Error") }
+
+        port.start(request(video("a.mp4", 10)), listener)
+
+        assertEquals("finished Failed(reason=503 backendError: Backend Error)", eventsUntilFinished().last())
+        assertEquals(listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
+
+
+    /** A dropped connection is retried like a server error; when drops go on, the step ends as Failed. */
+    @Test
+    fun aDroppedConnectionIsRetriedAndEndsAsFailedWhenDropsGoOn() {
+        google.uploadAnswers += 0 to ""
+        port.start(request(video("a.mp4", 10)), listener)
+        val once = eventsUntilFinished().last()
+        repeat(20) { google.uploadAnswers += 0 to "" }
+        port.start(request(video("b.mp4", 10)), listener)
+        val goingOn = eventsUntilFinished().last()
+
+        assertEquals(listOf("finished Succeeded(videoId=vid-1)", "finished Failed(reason=SocketTimeoutException: Read timed out)"), listOf(once, goingOn))
+        assertEquals(listOf(1000L, 1000, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
+
+
+    /** A chunk that meets a server error goes on from the last byte YouTube confirmed; no byte is lost or doubled. */
+    @Test
+    fun aFailedChunkGoesOnFromTheLastConfirmedByte() {
+        google.onChunk = { received -> if (received == 262144L) google.uploadAnswers += error(503, "backendError") }
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+            .start(request(video("a.mp4", 600 * 1024)), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+        assertEquals(listOf(1000L), sleeps)
+    }
+
+
+    /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
+    @Test
+    fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {
+        google.onChunk = { received -> if (received == 262144L) repeat(20) { google.uploadAnswers += 0 to "" } }
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
+        chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+        val dropped = eventsUntilFinished()
+        google.uploadAnswers.clear()
+        google.onChunk = { received -> if (received == 262144L) google.uploadAnswers += error(400, "badRequest", "Bad Request") }
+        chunked.start(request(video("b.mp4", 600 * 1024)), listener)
+        val rejected = eventsUntilFinished()
+
+        val texts = dropped + rejected + log.entries
+        assertEquals(listOf("Failed", "Rejected"), listOf(dropped, rejected).map { it.last().substringAfter("finished ").substringBefore('(') })
+        assertEquals(emptyList(), texts.filter { "access-1" in it || "upload_id" in it || "session-" in it })
+    }
+
+
+    /** C7: a cancelled step stops at the next read of the file; no progress and no outcome follow, nothing is retried. */
+    @Test
+    fun aCancelledUploadStopsAndNothingFollows() {
+        val threads = mutableListOf<Thread>()
+        val chunked = GoogleUploadPort(
+            authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0,
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+        val running = CompletableFuture<RunningStep>()
+        google.onChunk = { received -> if (received == 262144L) running.get(10, TimeUnit.SECONDS).cancel() }
+
+        running.complete(chunked.start(request(video("a.mp4", 600 * 1024)), listener))
+        threads.single().join(10_000)
+
+        assertEquals(listOf(false, emptyList<String>(), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
+        assertEquals(262144, google.uploads.single().received.size())
+    }
+
+
+    /** A network that stays down in the middle of an upload ends the step as Failed within the 2 minutes of waits. */
+    @Test
+    fun aNetworkThatStaysDownMidUploadEndsAsFailedWithinTwoMinutes() {
+        google.onChunk = { received -> if (received == 262144L) repeat(10_000) { google.uploadAnswers += 0 to "" } }
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+            .start(request(video("a.mp4", 600 * 1024)), listener)
+
+        assertEquals("finished Failed(reason=SocketTimeoutException: Read timed out)", eventsUntilFinished().last())
+        assertEquals(listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
+
+
+    /** DEC Q35, Q37: the file is read no faster than the request's limit; 300,000 B at 100,000 B/s take 3 s of waits. */
+    @Test
+    fun theFileIsReadNoFasterThanTheLimit() {
+        port.start(request(video("a.mp4", 300_000), limit = 100_000), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(3000L, sleeps.sum())
+        assertEquals((0 until 300_000).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+    }
+
+
+    /** DEC Q38: a new limit applies to the running upload at once and counts from the moment of the change. */
+    @Test
+    fun aChangedLimitAppliesAtOnceAndCountsFromTheChange() {
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+        val running = CompletableFuture<RunningStep>()
+        google.onChunk = { received -> if (received == 262144L) running.get(10, TimeUnit.SECONDS).changeBandwidthLimit(100_000) }
+
+        running.complete(chunked.start(request(video("a.mp4", 600 * 1024), limit = 1_000_000), listener))
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(263L + 3523, sleeps.sum())
+    }
+
+
+    /** DEC Q31h: progress and outcome reach the listener only through the core's executor, in their order. */
+    @Test
+    fun progressAndOutcomeReachTheListenerOnlyThroughTheCoreExecutor() {
+        val held = LinkedBlockingQueue<Runnable>()
+        val threads = mutableListOf<Thread>()
+        val chunked = GoogleUploadPort(
+            authorization, callbacks = { task: Runnable -> held += task }, chunkSize = 256 * 1024,
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+
+        chunked.start(request(video("a.mp4", 300 * 1024)), listener)
+        threads.single().join(10_000)
+        val before = events.toList()
+        held.forEach(Runnable::run)
+
+        assertEquals(emptyList(), before)
+        assertEquals(listOf("progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
+    }
+
+
+    /** C7: callbacks still waiting on the core's executor when the step is cancelled reach the listener no more. */
+    @Test
+    fun callbacksWaitingWhenTheStepIsCancelledAreDropped() {
+        val held = LinkedBlockingQueue<Runnable>()
+        val threads = mutableListOf<Thread>()
+        val holding = GoogleUploadPort(
+            authorization, callbacks = { task: Runnable -> held += task },
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+
+        val running = holding.start(request(video("a.mp4", 10)), listener)
+        threads.single().join(10_000)
+        running.cancel()
+        held.forEach(Runnable::run)
+
+        assertEquals(listOf(false, true), listOf(held.isEmpty(), events.isEmpty()))
+    }
+
+
+    /** E4a runs the video step only; the others come with E4b and E6 and end as Rejected without calling Google. */
+    @Test
+    fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
+        val others = UploadStep.entries - UploadStep.VIDEO
+
+        val outcomes = others.map { step ->
+            port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(others.map { "finished Rejected(reason=the YouTube adapter cannot run the step $it yet)" }, outcomes)
+        assertEquals(emptyList(), google.requests)
+    }
+
+
+    /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
+    @Test
+    fun anUnexpectedExceptionEndsTheStepAsFailed() {
+        port.start(request("bad\u0000name.mp4"), listener)
+
+        assertEquals("finished Failed(reason=InvalidPathException)", eventsUntilFinished().last())
+    }
+}

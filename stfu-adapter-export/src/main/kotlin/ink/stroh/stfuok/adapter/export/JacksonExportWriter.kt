@@ -86,6 +86,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("notifySubscribers", template.notifySubscribers)
         put("autoLevels", template.autoLevels)
         put("stabilize", template.stabilize)
+        put("madeForKids", template.madeForKids)
         put("shouldPublishAt", template.shouldPublishAt)
         putArray("publishTimes").apply {
             template.publishTimes.forEach { time ->
@@ -162,6 +163,10 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("publicStats", details.publicStats)
         put("thumbnail", details.thumbnail)
         put("playlistId", details.playlistId)
+        put("notifySubscribers", details.notifySubscribers)
+        put("autoLevels", details.autoLevels)
+        put("stabilize", details.stabilize)
+        put("madeForKids", details.madeForKids)
     }
 
     private fun archiveEntry(entry: ArchiveEntry): ObjectNode = mapper.createObjectNode().apply {

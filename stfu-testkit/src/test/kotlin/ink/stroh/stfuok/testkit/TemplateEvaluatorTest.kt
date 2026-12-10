@@ -166,4 +166,14 @@ class TemplateEvaluatorTest {
         assertEquals(setOf("file", "filename", "fileext", "filenameext", "folder", "foldername", "template"), context.constants.keys)
         assertFalse("s3cr3t" in context.toString() || TestAccounts.A.id.value in context.toString())
     }
+
+    /** analysis/03 1.3, DEC B3: the insert flags and "made for kids" are copied too. */
+    @Test
+    fun theInsertFlagsAndMadeForKidsAreCopied() {
+        val settings = template.copy(notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true)
+
+        val details = evaluator.evaluate(settings, "/videos/a.mp4").details
+
+        assertEquals(listOf(false, true, true, true), listOf(details.notifySubscribers, details.autoLevels, details.stabilize, details.madeForKids))
+    }
 }

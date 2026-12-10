@@ -783,4 +783,17 @@ class UploadRoutineTest {
     private fun requests() = uploads.requests.map { "${it.step} ${it.videoFile} ${it.accountId.value}" }
 
     private fun state(id: QueueEntryId) = queue.find(id)!!.state
+
+    /** spec/05, DEC B4: a request YouTube rejects is not retried; the job ends with UPLOAD_FAILED at once. */
+    @Test
+    fun aRejectedStepEndsTheJobWithAnErrorAtOnce() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Rejected("invalid title"))
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
+        assertEquals(1, uploads.requests.size)
+    }
 }

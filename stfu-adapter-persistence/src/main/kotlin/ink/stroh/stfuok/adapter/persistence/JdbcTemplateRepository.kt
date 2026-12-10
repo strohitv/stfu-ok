@@ -27,12 +27,12 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
         jdbc.sql(
             """
             INSERT INTO template (account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
-                privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize,
+                privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, made_for_kids,
                 should_publish_at, next_upload_suggestion, add_to_playlist, playlist_id, send_to_playlist_service,
                 playlist_service_account_id, playlist_service_playlist_id, playlist_service_playlist_title, expert_mode,
                 preparation_script, cleanup_script, extra_jars, mail_receiver)
             VALUES (:accountId, :name, :title, :description, :tags, :thumbnailPath, :categoryId, :defaultLanguage,
-                :privacy, :license, :embeddable, :publicStatsViewable, :notifySubscribers, :autoLevels, :stabilize,
+                :privacy, :license, :embeddable, :publicStatsViewable, :notifySubscribers, :autoLevels, :stabilize, :madeForKids,
                 :shouldPublishAt, :nextUploadSuggestion, :addToPlaylist, :playlistId, :sendToPlaylistService,
                 :playlistServiceAccountId, :playlistServicePlaylistId, :playlistServicePlaylistTitle, :expertMode,
                 :preparationScript, :cleanupScript, :extraJars, :mailReceiver)
@@ -53,6 +53,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             .param("notifySubscribers", template.notifySubscribers)
             .param("autoLevels", template.autoLevels)
             .param("stabilize", template.stabilize)
+            .param("madeForKids", template.madeForKids)
             .param("shouldPublishAt", template.shouldPublishAt)
             .param("nextUploadSuggestion", template.nextUploadSuggestion?.toString())
             .param("addToPlaylist", template.addToPlaylist)
@@ -122,6 +123,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             notifySubscribers = getBoolean("notify_subscribers"),
             autoLevels = getBoolean("auto_levels"),
             stabilize = getBoolean("stabilize"),
+            madeForKids = getBoolean("made_for_kids"),
             shouldPublishAt = getBoolean("should_publish_at"),
             publishTimes = publishTimes(id),
             nextUploadSuggestion = getString("next_upload_suggestion")?.let(LocalDateTime::parse),

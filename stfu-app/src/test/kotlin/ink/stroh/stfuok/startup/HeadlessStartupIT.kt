@@ -52,11 +52,14 @@ import ink.stroh.stfuok.testkit.TestAccounts
 import ink.stroh.stfuok.testkit.orFail
 import org.junit.jupiter.api.BeforeAll
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.context.ApplicationContext
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.core.env.Environment
 import java.awt.GraphicsEnvironment
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,6 +104,9 @@ class HeadlessStartupIT {
 
     @Autowired
     lateinit var uploadPort: UploadPort
+
+    @Autowired
+    lateinit var context: ApplicationContext
 
     @Autowired
     lateinit var bandwidthLimits: ObjectProvider<BandwidthLimitPort>
@@ -206,12 +212,12 @@ class HeadlessStartupIT {
         val dataSource = assertNotNull(dataSources.ifAvailable, "no DataSource in the application context")
         val (url, version) = dataSource.connection.use { connection ->
             connection.metaData.url to connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT MAX(version) FROM flyway_schema_history WHERE success = 1").use { it.next(); it.getString(1) }
+                statement.executeQuery("SELECT version FROM flyway_schema_history WHERE success = 1 ORDER BY installed_rank DESC LIMIT 1").use { it.next(); it.getString(1) }
             }
         }
 
         assertTrue(url.startsWith("jdbc:sqlite:") && "target/it-db/" in url, "unexpected database $url")
-        assertEquals("1", version)
+        assertEquals("2", version)
     }
 
     /** ADD 10, DEC Q61-Q66: the Updater checks against the version of the build and hands an update over. */
@@ -319,5 +325,16 @@ class HeadlessStartupIT {
             listOf("WATCH_PATH_ADDED /videos/followed"),
             client.receivedEvents.map { "${it.type} ${it.data["directory"]}" },
         )
+    }
+
+
+    /** DEC Q31h: the adapters hand their results to the core on one thread, one task after the other. */
+    @Test
+    fun theCoreExecutorRunsTasksOneAfterTheOtherOnOneThread() {
+        val executor = context.getBean("coreExecutor", ExecutorService::class.java)
+
+        val threads = (1..3).map { executor.submit<String> { Thread.currentThread().name } }.map { it.get(10, TimeUnit.SECONDS) }
+
+        assertEquals(listOf("stfu-core", "stfu-core", "stfu-core"), threads)
     }
 }

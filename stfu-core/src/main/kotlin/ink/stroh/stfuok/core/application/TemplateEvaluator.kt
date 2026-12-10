@@ -47,6 +47,10 @@ class TemplateEvaluator(
             embeddable = template.embeddable,
             publicStats = template.publicStatsViewable,
             playlistId = template.playlistId.takeIf { template.addToPlaylist },
+            notifySubscribers = template.notifySubscribers,
+            autoLevels = template.autoLevels,
+            stabilize = template.stabilize,
+            madeForKids = template.madeForKids,
         )
         return EvaluatedVideo(details, session)
     }
