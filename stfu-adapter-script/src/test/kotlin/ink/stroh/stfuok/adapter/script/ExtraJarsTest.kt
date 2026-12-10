@@ -4,8 +4,10 @@ import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -95,5 +97,19 @@ class ExtraJarsTest {
         val loadedFrom = Path.of(assertIs<ScriptOutcome.Value>(outcome).text)
         assertTrue(loadedFrom.startsWith(copies), "$loadedFrom")
         assertNotEquals(jar, loadedFrom)
+    }
+
+    /** The compiler keeps its classpath mapped, so it must see the copies only. */
+    @Test
+    fun theCompilerGetsTheCopiesOnly() {
+        val jar = TestJars.greeting(directory, "greeting", "Hallo")
+        val compiled = mutableListOf<File>()
+        val port = KotlinScriptPort(Duration.ofSeconds(10), { jars -> compiled += jars; K2SnippetCompiler(jars) }, jarFolder = directory, jarCopies = copies)
+
+        val outcome = port.open(ScriptContext(mapOf("template" to "Let's Play"), listOf(jar.toString()))).run("extra.Greeting.hello()")
+
+        assertEquals(ScriptOutcome.Value("Hallo"), outcome)
+        assertEquals(1, compiled.size)
+        assertTrue(compiled.single().toPath().startsWith(copies), "${compiled.single()}")
     }
 }
