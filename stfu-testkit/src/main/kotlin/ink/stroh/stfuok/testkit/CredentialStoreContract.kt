@@ -60,4 +60,38 @@ abstract class CredentialStoreContract {
         assertEquals("token-of-b", store.load(oauthOfB))
         assertEquals("global", store.load(globalPassword))
     }
+
+    @Test
+    fun savingAgainReplacesTheSecret() {
+        val store = createStore()
+
+        store.save(oauthOfA, "old")
+        store.save(oauthOfA, "new")
+
+        assertEquals("new", store.load(oauthOfA))
+    }
+
+    @Test
+    fun aGlobalSecretAndAnAccountSecretWithTheSameNameAreSeparate() {
+        val store = createStore()
+        val sameNameOfA = CredentialKey(accountA, globalPassword.name)
+
+        store.save(globalPassword, "global")
+        store.save(sameNameOfA, "of-a")
+        store.delete(sameNameOfA)
+
+        assertEquals("global", store.load(globalPassword))
+        assertNull(store.load(sameNameOfA))
+    }
+
+    /** Tokens are JSON text: quotes, line breaks, non-ASCII and some length must survive. */
+    @Test
+    fun anyTextSurvivesUnchanged() {
+        val store = createStore()
+        val text = "{\"refresh\": \"1//0g-äöü€\",\n\"note\": \"x=y; a/b\\\\c\"}\r\n" + "t".repeat(1000)
+
+        store.save(oauthOfA, text)
+
+        assertEquals(text, store.load(oauthOfA))
+    }
 }
