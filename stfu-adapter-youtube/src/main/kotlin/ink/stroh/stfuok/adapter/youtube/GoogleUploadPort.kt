@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.client.googleapis.media.MediaHttpUploader
 import com.google.api.client.http.InputStreamContent
 import com.google.api.client.util.DateTime
@@ -42,9 +43,31 @@ class GoogleUploadPort(
     }
 
     private fun upload(request: StepRequest, listener: StepListener): StepOutcome {
+        val call = try {
+            insert(request, listener)
+        } catch (e: GoogleJsonResponseException) {
+            return outcomeOf(e)
+        }
+        return when (call) {
+            is GoogleCall.Done -> StepOutcome.Succeeded(call.value)
+            is GoogleCall.AuthorizationRequired -> StepOutcome.AuthorizationFailed(call.reason)
+            is GoogleCall.Temporary -> StepOutcome.Failed(call.reason)
+        }
+    }
+
+    /** analysis/03 1.4, DEC B2: quota and the channel's upload limit wait for the reset. */
+    private fun outcomeOf(e: GoogleJsonResponseException): StepOutcome {
+        val reason = e.details?.errors?.firstOrNull()?.reason
+        return when {
+            e.statusCode == 403 && reason in QUOTA_REASONS -> StepOutcome.QuotaExceeded
+            else -> throw e
+        }
+    }
+
+    private fun insert(request: StepRequest, listener: StepListener): GoogleCall<String> {
         val file = Path.of(request.videoFile)
         val details = request.details
-        val call = google.withYouTube(request.accountId) { youTube ->
+        return google.withYouTube(request.accountId) { youTube ->
             Files.newInputStream(file).use { stream ->
                 val content = InputStreamContent(mediaTypeOf(file), stream).setLength(Files.size(file))
                 val insert = youTube.videos().insert(PARTS, videoOf(details), content)
@@ -58,11 +81,6 @@ class GoogleUploadPort(
                 insert.execute().id
             }
         }
-        return when (call) {
-            is GoogleCall.Done -> StepOutcome.Succeeded(call.value)
-            is GoogleCall.AuthorizationRequired -> StepOutcome.AuthorizationFailed(call.reason)
-            is GoogleCall.Temporary -> StepOutcome.Failed(call.reason)
-        }
     }
 
     private companion object {
@@ -70,6 +88,8 @@ class GoogleUploadPort(
         val PARTS = listOf("snippet", "status", "contentDetails")
 
         const val STEP = MediaHttpUploader.MINIMUM_CHUNK_SIZE
+
+        val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded")
 
         /** The states after YouTube confirmed a chunk. */
         val CONFIRMED = setOf(MediaHttpUploader.UploadState.MEDIA_IN_PROGRESS, MediaHttpUploader.UploadState.MEDIA_COMPLETE)

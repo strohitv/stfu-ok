@@ -164,4 +164,20 @@ class GoogleUploadPortTest {
         val ranges = google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter(" bytes ").substringBefore('/') }
         assertEquals(listOf("0-262143", "262144-524287", "524288-614399").let { it + it }, ranges)
     }
+
+
+    private fun error(status: Int, reason: String, message: String = reason) =
+        status to """{"error":{"code":$status,"message":"$message","errors":[{"reason":"$reason","message":"$message"}]}}"""
+
+    /** analysis/03 1.4, DEC B2: the daily quota and the channel's upload limit wait for the reset like the old quota. */
+    @Test
+    fun quotaAndUploadLimitAnswersEndAsQuotaExceeded() {
+        val outcomes = listOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded").map { reason ->
+            google.uploadAnswers += error(403, reason)
+            port.start(request(video("a.mp4", 10)), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(3) { "finished QuotaExceeded" }, outcomes)
+    }
 }
