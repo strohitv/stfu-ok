@@ -10,6 +10,7 @@ import java.net.URLClassLoader
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executors
+import java.util.jar.JarFile
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.script.experimental.api.ResultValue
@@ -25,10 +26,15 @@ class KotlinScriptPort internal constructor(
     private val newCompiler: (extraJars: List<File>) -> SnippetCompiler,
     cacheLimit: Int = 1000,
     private val jarFolder: Path = Path.of(""),
+    private val log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
 ) : ScriptPort {
 
     /** Relative extra JAR paths are resolved against [jarFolder] (DEC Q87); [timeout] applies to each run, compiling included (DEC Q84). */
-    constructor(jarFolder: Path, timeout: Duration = Duration.ofSeconds(10)) : this(timeout, ::K2SnippetCompiler, jarFolder = jarFolder)
+    constructor(
+        jarFolder: Path,
+        timeout: Duration = Duration.ofSeconds(10),
+        log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
+    ) : this(timeout, ::K2SnippetCompiler, jarFolder = jarFolder, log = log)
 
     /**
      * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
@@ -50,7 +56,18 @@ class KotlinScriptPort internal constructor(
     private inner class Session(private val context: ScriptContext) : ScriptSession {
         /** One daemon thread per session; a script that ignores interruption cannot keep the app from ending (Q84). */
         private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "script-session").apply { isDaemon = true } }
-        private val jars = context.extraJars.map { jarFolder.resolve(it).toAbsolutePath().normalize().toFile() }
+        private val jars = context.extraJars.map { jarFolder.resolve(it).toAbsolutePath().normalize().toFile() }.filter { jar ->
+            isReadableJar(jar).also { readable ->
+                if (!readable) {
+                    log.log(
+                        System.Logger.Level.WARNING,
+                        "Extra JAR {0} of template {1} skipped: no readable JAR file",
+                        jar,
+                        context.constants["template"],
+                    )
+                }
+            }
+        }
         private val jarStamps = jars.map(::JarStamp)
         private val compiler = lazy { newCompiler(jars) }
 
@@ -128,3 +145,5 @@ class KotlinScriptPort internal constructor(
         }
     }
 }
+
+private fun isReadableJar(file: File): Boolean = file.isFile && runCatching { JarFile(file).close() }.isSuccess

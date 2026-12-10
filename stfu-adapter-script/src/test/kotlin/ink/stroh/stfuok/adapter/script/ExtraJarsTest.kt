@@ -2,7 +2,9 @@ package ink.stroh.stfuok.adapter.script
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +16,9 @@ class ExtraJarsTest {
     @TempDir
     lateinit var directory: Path
 
-    private val port by lazy { KotlinScriptPort(directory) }
+    private val log = RecordingLogger()
+
+    private val port by lazy { KotlinScriptPort(directory, log = log) }
 
     private fun session(vararg jars: String) = port.open(ScriptContext(mapOf("template" to "Let's Play"), jars.toList()))
 
@@ -50,5 +54,20 @@ class ExtraJarsTest {
         TestJars.greeting(directory, "greeting", "Hallo")
 
         assertEquals(ScriptOutcome.Value("Hallo"), session("greeting.jar").run("extra.Greeting.hello()"))
+    }
+
+    /** DEC Q87, as the old app (analysis/06 1.6): an entry that cannot be loaded is logged and skipped, the rest runs. */
+    @Test
+    fun anEntryThatIsNoReadableJarIsLoggedAndSkipped() {
+        TestJars.greeting(directory, "greeting", "Hallo")
+        Files.writeString(directory.resolve("notes.jar"), "no jar")
+
+        val outcome = session("missing.jar", "notes.jar", "greeting.jar").run("extra.Greeting.hello()")
+
+        assertEquals(ScriptOutcome.Value("Hallo"), outcome)
+        assertEquals(
+            listOf("missing.jar", "notes.jar").map { "WARNING Extra JAR ${directory.resolve(it)} of template Let's Play skipped: no readable JAR file" },
+            log.entries,
+        )
     }
 }
