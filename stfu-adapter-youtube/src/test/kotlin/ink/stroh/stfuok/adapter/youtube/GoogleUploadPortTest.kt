@@ -308,4 +308,17 @@ class GoogleUploadPortTest {
         assertEquals(listOf(false, emptyList<String>(), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
         assertEquals(262144, google.uploads.single().received.size())
     }
+
+
+    /** A network that stays down in the middle of an upload ends the step as Failed within the 2 minutes of waits. */
+    @Test
+    fun aNetworkThatStaysDownMidUploadEndsAsFailedWithinTwoMinutes() {
+        google.onChunk = { received -> if (received == 262144L) repeat(10_000) { google.uploadAnswers += 0 to "" } }
+
+        GoogleUploadPort(authorization, chunkSize = 256 * 1024, retryClock = clock, sleeper = sleeper, jitter = 0.0)
+            .start(request(video("a.mp4", 600 * 1024)), listener)
+
+        assertEquals("finished Failed(reason=SocketTimeoutException: Read timed out)", eventsUntilFinished().last())
+        assertEquals(listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
 }
