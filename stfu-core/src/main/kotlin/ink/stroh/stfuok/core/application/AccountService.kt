@@ -74,7 +74,10 @@ class AccountService(
         events.publish(EventType.ACCOUNT_SIGNED_IN, "account:${account.id.value}", account.id)
     }
 
-    override fun finishSignIn(caller: CallerContext, redirectUrl: String): UseCaseResult<Unit> = TODO()
+    override fun finishSignIn(caller: CallerContext, redirectUrl: String): UseCaseResult<Unit> {
+        authorization.finish(redirectUrl)
+        return UseCaseResult.Success(Unit)
+    }
 
     override fun cancelSignIn(caller: CallerContext): UseCaseResult<Unit> {
         authorization.cancel()

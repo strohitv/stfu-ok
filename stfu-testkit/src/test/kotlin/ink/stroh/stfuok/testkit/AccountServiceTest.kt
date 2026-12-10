@@ -142,4 +142,13 @@ class AccountServiceTest {
         assertEquals("sender@example.com", authorization.mailLogin())
         assertEquals(listOf("MAIL_SIGNED_IN mail null {}"), events())
     }
+
+    @Test
+    fun aPastedRedirectAddressFinishesTheSignIn() {
+        service.startSignIn(caller, SignInKind.CHANNEL)
+
+        assertEquals(UseCaseResult.Success(Unit), service.finishSignIn(caller, FakeAuthorizationPort.CONSENTED))
+
+        assertTrue(authorization.isAuthorized(AccountId(authorization.channel.id)))
+    }
 }
