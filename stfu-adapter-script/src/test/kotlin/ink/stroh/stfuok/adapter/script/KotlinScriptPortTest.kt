@@ -38,4 +38,15 @@ class KotlinScriptPortTest {
 
         assertEquals(ScriptOutcome.Value(constants.values.joinToString("|")), text)
     }
+
+    /** SC13, analysis/06 1.1: the preparation script, the fields and the cleanup script share one state. */
+    @Test
+    fun valuesFunctionsAndVariablesCarryOverToLaterCode() {
+        val session = session()
+        session.run("val season = 2\nfun episode(n: Int) = \"S${'$'}season E${'$'}n\"\nvar count = 0")
+
+        val outcomes = listOf(session.run("count += 5"), session.run("episode(count)"))
+
+        assertEquals(listOf(ScriptOutcome.Value(""), ScriptOutcome.Value("S2 E5")), outcomes)
+    }
 }
