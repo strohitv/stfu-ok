@@ -151,4 +151,17 @@ class AccountServiceTest {
 
         assertTrue(authorization.isAuthorized(AccountId(authorization.channel.id)))
     }
+
+    @Test
+    fun aSignedOutChannelKeepsItsDataAndAnotherChannelMaySignIn() {
+        signIn(SignedInChannel("UC-old", "Old channel", null))
+
+        assertEquals(UseCaseResult.Success(Unit), service.signOut(caller, AccountId("UC-old")))
+
+        assertFalse(authorization.isAuthorized(AccountId("UC-old")))
+        assertEquals("Old channel", accounts.find(AccountId("UC-old"))?.title)
+        assertEquals("ACCOUNT_SIGNED_OUT account:UC-old UC-old {}", events().last())
+        signIn(SignedInChannel("UC-new", "New channel", null))
+        assertTrue(authorization.isAuthorized(AccountId("UC-new")))
+    }
 }

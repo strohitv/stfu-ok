@@ -84,7 +84,11 @@ class AccountService(
         return UseCaseResult.Success(Unit)
     }
 
-    override fun signOut(caller: CallerContext, accountId: AccountId): UseCaseResult<Unit> = TODO()
+    override fun signOut(caller: CallerContext, accountId: AccountId): UseCaseResult<Unit> {
+        authorization.signOut(accountId)
+        events.publish(EventType.ACCOUNT_SIGNED_OUT, "account:${accountId.value}", accountId)
+        return UseCaseResult.Success(Unit)
+    }
 
     override fun signOutMail(caller: CallerContext): UseCaseResult<Unit> = TODO()
 
