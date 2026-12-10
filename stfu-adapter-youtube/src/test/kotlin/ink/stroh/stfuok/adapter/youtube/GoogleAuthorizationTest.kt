@@ -147,4 +147,17 @@ class GoogleAuthorizationTest {
             log.entries,
         )
     }
+
+    @Test
+    fun signingOutRevokesTheRefreshTokenAndWithoutATokenGoogleIsNotCalled() {
+        signedIn(SignInKind.CHANNEL)
+
+        port.signOut(AccountId("UC-1"))
+        val calls = google.requests.size
+        port.signOut(AccountId("UC-1"))
+        port.signOutMail()
+
+        assertEquals("POST ${FakeGoogle.REVOKE_URL} token=refresh-code-1", google.requests.last())
+        assertEquals(calls, google.requests.size)
+    }
 }
