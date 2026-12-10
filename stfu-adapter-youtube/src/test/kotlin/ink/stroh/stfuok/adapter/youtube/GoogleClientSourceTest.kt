@@ -65,4 +65,13 @@ class GoogleClientSourceTest {
 
         assertEquals(ClientLookup.NotConfigured("the client file $file cannot be read"), lookup)
     }
+
+    @Test
+    fun aDamagedClientFileIsNotConfigured() {
+        val file = folder.resolve("damaged.json").also { it.writeText("{\"installed\": {\"client_id\": ") }
+
+        val lookup = GoogleClientSource(emptyMap(), file).lookup()
+
+        assertEquals(ClientLookup.NotConfigured("the client file $file holds no desktop client"), lookup)
+    }
 }

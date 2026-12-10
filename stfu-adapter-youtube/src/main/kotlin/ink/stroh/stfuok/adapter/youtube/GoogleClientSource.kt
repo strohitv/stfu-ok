@@ -33,6 +33,9 @@ class GoogleClientSource(private val environment: Map<String, String>, private v
             clientFile.bufferedReader().use { GoogleClientSecrets.load(GsonFactory.getDefaultInstance(), it) }.installed
         } catch (_: IOException) {
             return ClientLookup.NotConfigured("the client file $clientFile cannot be read")
+        } catch (_: RuntimeException) {
+            // The JSON parser fails with unchecked exceptions (even NullPointerException) on damaged text.
+            return ClientLookup.NotConfigured("the client file $clientFile holds no desktop client")
         }
         return ClientLookup.Configured(GoogleClient(installed.clientId, installed.clientSecret))
     }
