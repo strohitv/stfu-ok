@@ -42,6 +42,11 @@ class LoopbackReceiver(private val expectedState: String) : VerificationCodeRece
 
     override fun getRedirectUri(): String = "http://$LOOPBACK:${server.address.port}"
 
+    /** Finishes with the address the browser shows after consent, pasted by the user (DEC Q4). */
+    fun accept(address: String) {
+        result.complete(parse(URI(address.trim())))
+    }
+
     /** Waits until the sign-in came back. */
     fun await(): Redirect = result.get()
 

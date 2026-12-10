@@ -60,4 +60,13 @@ class LoopbackReceiverTest {
         other.stop()
         noCode.stop()
     }
+
+    @Test
+    fun aPastedAddressFinishesLikeTheRedirect() {
+        receiver.redirectUri
+
+        receiver.accept("  http://127.0.0.1:50123/?state=state-1&code=4%2F0Ab-pasted&scope=x ")
+
+        assertEquals(Redirect.Code("4/0Ab-pasted"), receiver.await())
+    }
 }
