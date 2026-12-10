@@ -818,7 +818,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   settings apply; -Dhttps.proxyHost/-Dhttps.proxyPort still override; no
   proxy login in v1; (b) E3 builds only the adapter, the use cases come
   with F. Recommendation: (a).
-- [ ] Q100 (E3 test list, spec/06 "sees which account is connected", DEC
+- [x] Q100 (E3 test list, spec/06 "sees which account is connected", DEC
   Q97) Showing the mail login. With gmail.send alone the app cannot read
   the Gmail address it sends from (users.getProfile needs a read scope).
   Options: (a) the mail sign-in also asks for the basic scopes "openid

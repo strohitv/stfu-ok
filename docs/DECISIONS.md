@@ -590,6 +590,20 @@
   java.net.useSystemProxies=true set at startup, -Dhttps.proxyHost/Port
   still override; no proxy login in v1.
 
+## Answers during E3 (test list accepted)
+- Q100 (a) The mail sign-in also asks for the basic scopes "openid email"
+  and stores the address to show it.
+- A1 An account counts as connected for SingleAccountPolicy only while it
+  has a stored token; after a sign-out another channel may sign in, the old
+  account's data stays.
+- A2 One sign-in at a time; a new one cancels the pending attempt.
+- A3 No real-API test in E3; the optional, disabled-by-default test of
+  spec/05 comes with uploads in E4.
+- A4 The mail adapter's documentation moves to the global mail login (Q97)
+  when the mail adapter is built.
+- A5 The mail token follows the same rules as a channel token (refresh,
+  "authorization required", sign-out).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
