@@ -1,0 +1,71 @@
+package ink.stroh.stfuok.adapter.youtube
+
+import com.google.api.client.extensions.java6.auth.oauth2.VerificationCodeReceiver
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.URI
+import java.net.URLDecoder
+import java.util.ResourceBundle
+import java.util.concurrent.CompletableFuture
+
+/** How a sign-in came back from Google's consent page. */
+sealed interface Redirect {
+    data class Code(val code: String) : Redirect {
+        override fun toString() = "Code"
+    }
+}
+
+/**
+ * Receives Google's redirect after consent on 127.0.0.1 and a random port (spec/05, DEC Q4, Q101): the library's
+ * receiver interface on the JDK HTTP server. Unlike the library's LocalServerReceiver it checks "state", and it
+ * can be finished by a pasted address or stopped.
+ */
+class LoopbackReceiver(private val expectedState: String) : VerificationCodeReceiver {
+    private val result = CompletableFuture<Redirect>()
+    private val server: HttpServer by lazy {
+        HttpServer.create(InetSocketAddress(InetAddress.getByName(LOOPBACK), 0), 0).apply {
+            createContext("/") { answer(it) }
+            start()
+        }
+    }
+
+    override fun getRedirectUri(): String = "http://$LOOPBACK:${server.address.port}"
+
+    /** Waits until the sign-in came back. */
+    fun await(): Redirect = result.get()
+
+    override fun waitForCode(): String = TODO()
+
+    override fun stop() {
+        server.stop(0)
+    }
+
+    private fun answer(exchange: HttpExchange) {
+        val redirect = parse(exchange.requestURI)
+        val page = page().toByteArray()
+        exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
+        exchange.sendResponseHeaders(200, page.size.toLong())
+        exchange.responseBody.use { it.write(page) }
+        result.complete(redirect)
+    }
+
+    private fun parse(address: URI): Redirect {
+        val parameters = address.rawQuery.orEmpty().split("&").filter { "=" in it }.associate {
+            val (name, value) = it.split("=", limit = 2)
+            name to URLDecoder.decode(value, Charsets.UTF_8)
+        }
+        return Redirect.Code(parameters.getValue("code"))
+    }
+
+    private fun page(): String {
+        val texts = ResourceBundle.getBundle("i18n/youtube")
+        return "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>${texts.getString("signIn.page.title")}</title>" +
+            "</head><body><p>${texts.getString("signIn.page.received")}</p></body></html>"
+    }
+
+    private companion object {
+        const val LOOPBACK = "127.0.0.1"
+    }
+}

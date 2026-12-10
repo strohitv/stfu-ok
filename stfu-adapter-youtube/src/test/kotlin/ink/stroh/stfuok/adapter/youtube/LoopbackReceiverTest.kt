@@ -1,0 +1,35 @@
+package ink.stroh.stfuok.adapter.youtube
+
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The local receiver of Google's redirect after consent (spec/05, DEC Q4, Q101). */
+class LoopbackReceiverTest {
+
+    private val receiver = LoopbackReceiver("state-1")
+    private val browser = HttpClient.newHttpClient()
+
+    @AfterTest
+    fun stop() = receiver.stop()
+
+    /** The browser follows Google's redirect to the receiver. */
+    private fun redirect(query: String): HttpResponse<String> =
+        browser.send(HttpRequest.newBuilder(URI("${receiver.redirectUri}/?$query")).build(), HttpResponse.BodyHandlers.ofString())
+
+    @Test
+    fun aRedirectWithTheRightStateGivesTheCodeAndAPageForTheBrowser() {
+        assertTrue(receiver.redirectUri.matches(Regex("http://127\\.0\\.0\\.1:\\d+")), receiver.redirectUri)
+
+        val page = redirect("state=state-1&code=code-1&scope=https://www.googleapis.com/auth/youtube")
+
+        assertEquals(Redirect.Code("code-1"), receiver.await())
+        assertEquals(200, page.statusCode())
+        assertEquals("text/html; charset=utf-8", page.headers().firstValue("Content-Type").orElse(""))
+    }
+}
