@@ -53,9 +53,15 @@ class KotlinScriptPort : ScriptPort {
                 is ResultWithDiagnostics.Success -> result.value
                 is ResultWithDiagnostics.Failure -> return@withConstants ScriptOutcome.CompileError(reason(result.reports))
             }
-            val evaluated = blocking { evaluator.eval(compiled, ScriptEvaluationConfiguration()) }.valueOrNull()!!
-            val result = evaluated.get().result
-            ScriptOutcome.Value((result as? ResultValue.Value)?.value?.toString() ?: "")
+            val evaluated = when (val result = blocking { evaluator.eval(compiled, ScriptEvaluationConfiguration()) }) {
+                is ResultWithDiagnostics.Success -> result.value
+                is ResultWithDiagnostics.Failure -> return@withConstants ScriptOutcome.RuntimeError(reason(result.reports))
+            }
+            when (val result = evaluated.get().result) {
+                is ResultValue.Error -> ScriptOutcome.RuntimeError(result.error.toString())
+                is ResultValue.Value -> ScriptOutcome.Value(result.value?.toString() ?: "")
+                else -> ScriptOutcome.Value("")
+            }
         }
 
         override fun close() {
@@ -81,5 +87,3 @@ private fun <T> blocking(block: suspend () -> T): T {
     block.startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
     return checkNotNull(result) { "the script compiler suspended" }.getOrThrow()
 }
-
-private fun <T> ResultWithDiagnostics<T>.valueOrNull(): T? = (this as? ResultWithDiagnostics.Success)?.value

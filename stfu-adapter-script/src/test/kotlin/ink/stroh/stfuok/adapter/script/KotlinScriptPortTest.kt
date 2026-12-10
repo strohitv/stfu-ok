@@ -71,4 +71,18 @@ class KotlinScriptPortTest {
 
         assertIs<ScriptOutcome.CompileError>(session().run("mine"))
     }
+
+    /** ADD 1, DEC QL14 (the old app let it escape, analysis/06 3.2). */
+    @Test
+    fun aRuntimeErrorNamesTheExceptionAndTheSessionGoesOn() {
+        val session = session()
+        session.run("val kept = 7")
+
+        val error = session.run("check(kept < 0) { \"too big\" }")
+
+        assertEquals(
+            listOf(ScriptOutcome.RuntimeError("java.lang.IllegalStateException: too big"), ScriptOutcome.Value("7")),
+            listOf(error, session.run("kept")),
+        )
+    }
 }
