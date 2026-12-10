@@ -15,6 +15,7 @@ import com.google.api.services.youtube.model.VideoSnippet
 import com.google.api.services.youtube.model.VideoStatus
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.RunningStep
 import ink.stroh.stfuok.core.port.outbound.StepListener
@@ -32,7 +33,8 @@ import java.util.concurrent.Executor
 
 /**
  * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
- * with every field and option the old app sent. Each step runs on its own background thread.
+ * with every field and option the old app sent. Each step runs on its own background thread. The other steps come
+ * with E4b (details) and E6 (thumbnail, playlist); until then they end as Rejected.
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
@@ -147,6 +149,7 @@ class GoogleUploadPort(
     }
 
     private fun upload(request: StepRequest, step: Step): StepOutcome {
+        if (request.step != UploadStep.VIDEO) return StepOutcome.Rejected("the YouTube adapter cannot run the step ${request.step} yet")
         val call = try {
             insert(request, step)
         } catch (e: GoogleJsonResponseException) {

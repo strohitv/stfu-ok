@@ -389,4 +389,19 @@ class GoogleUploadPortTest {
 
         assertEquals(listOf(false, true), listOf(held.isEmpty(), events.isEmpty()))
     }
+
+
+    /** E4a runs the video step only; the others come with E4b and E6 and end as Rejected without calling Google. */
+    @Test
+    fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
+        val others = UploadStep.entries - UploadStep.VIDEO
+
+        val outcomes = others.map { step ->
+            port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(others.map { "finished Rejected(reason=the YouTube adapter cannot run the step $it yet)" }, outcomes)
+        assertEquals(emptyList(), google.requests)
+    }
 }
