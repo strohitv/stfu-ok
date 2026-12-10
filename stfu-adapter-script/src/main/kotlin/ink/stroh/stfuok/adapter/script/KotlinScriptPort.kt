@@ -59,7 +59,8 @@ class KotlinScriptPort : ScriptPort {
             }
             when (val result = evaluated.get().result) {
                 is ResultValue.Error -> ScriptOutcome.RuntimeError(result.error.toString())
-                is ResultValue.Value -> ScriptOutcome.Value(result.value?.toString() ?: "")
+                is ResultValue.Value -> runCatching { ScriptOutcome.Value(result.value?.toString() ?: "") }
+                    .getOrElse { ScriptOutcome.RuntimeError(it.toString()) }
                 else -> ScriptOutcome.Value("")
             }
         }

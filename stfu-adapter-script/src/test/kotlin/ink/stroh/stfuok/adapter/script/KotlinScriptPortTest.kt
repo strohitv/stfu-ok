@@ -85,4 +85,11 @@ class KotlinScriptPortTest {
             listOf(error, session.run("kept")),
         )
     }
+
+    @Test
+    fun aResultThatCannotBecomeTextIsARuntimeError() {
+        val outcome = session().run("object : Any() { override fun toString(): String = throw UnsupportedOperationException(\"no text\") }")
+
+        assertEquals(ScriptOutcome.RuntimeError("java.lang.UnsupportedOperationException: no text"), outcome)
+    }
 }
