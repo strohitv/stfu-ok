@@ -25,7 +25,11 @@ class GoogleClientSource(private val environment: Map<String, String>, private v
 
     fun lookup(): ClientLookup {
         val environmentId = environment[CLIENT_ID]
-        if (environmentId != null) return ClientLookup.Configured(GoogleClient(environmentId, environment.getValue(CLIENT_SECRET)))
+        if (environmentId != null) {
+            val environmentSecret = environment[CLIENT_SECRET]
+            if (environmentSecret.isNullOrBlank()) return ClientLookup.NotConfigured("$CLIENT_ID is set, but $CLIENT_SECRET is not")
+            return ClientLookup.Configured(GoogleClient(environmentId, environmentSecret))
+        }
         if (clientFile == null) {
             return ClientLookup.NotConfigured("neither $CLIENT_ID and $CLIENT_SECRET nor $CLIENT_FILE_PROPERTY is set")
         }

@@ -83,4 +83,11 @@ class GoogleClientSourceTest {
 
         assertEquals(ClientLookup.NotConfigured("the client file $file holds no desktop client"), lookup)
     }
+
+    @Test
+    fun anIdWithoutSecretIsNotConfigured() {
+        val lookup = GoogleClientSource(mapOf("STFU_GOOGLE_CLIENT_ID" to "id-1", "STFU_GOOGLE_CLIENT_SECRET" to " "), null).lookup()
+
+        assertEquals(ClientLookup.NotConfigured("STFU_GOOGLE_CLIENT_ID is set, but STFU_GOOGLE_CLIENT_SECRET is not"), lookup)
+    }
 }
