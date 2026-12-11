@@ -1,6 +1,6 @@
 # Progress
 Last session: 2026-12-11, steps E4b and E5 done, merged, tagged step-E4b and
-step-E5. Next: E6 Thumbnails, playlists, categories, languages.
+step-E5. Next: E5b Stable script timeout tests (planned after E5), then E6.
 E5 (DEC C1-C5): GoogleUploadPort speaks the resumable protocol itself on
 the library transport (MediaHttpUploader cannot resume a stored session).
 Handle = session address, reported at session start (0 bytes, stored but
