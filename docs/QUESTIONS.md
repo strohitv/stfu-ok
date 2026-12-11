@@ -825,3 +825,57 @@ audit; unverified apps show a warning and are capped at 100 users.
   email" (not sensitive, no verification) and stores the address to show
   it; (b) only "Gmail connected" is shown, without the address.
   Recommendation: (a).
+- [ ] Q102 (E6a, DEC Q51) Adding a video that is already in the playlist.
+  Q51 assumed a second add to the same playlist gives a duplicate entry,
+  as in the old app. Google's error list for playlistItems.insert now
+  names 409 videoAlreadyInPlaylist, so YouTube may refuse it instead.
+  Options: (a) treat 409 videoAlreadyInPlaylist as success (the video is
+  in the playlist; logged at INFO); (b) treat it as a rejected step
+  (UPLOAD_FAILED, B4), the job ends with an error. Other playlist errors
+  (404 playlistNotFound, 403 playlistContainsMaximumNumberOfVideos) are
+  rejected steps like any other 4xx (B4). Recommendation: (a).
+- [ ] Q103 (E6b, SC2) Thumbnail check rules. SC2 decided "upload unchanged
+  plus a check (format, size limit)". analysis/03 assumed JPEG, PNG, GIF,
+  BMP up to 2 MB; Google's thumbnails.set page now says JPEG or PNG
+  (image/jpeg, image/png, application/octet-stream), at least 4 bytes, at
+  most 50 MiB, but 2 MiB for videos in the Movies category (400
+  invalidImage, 413 uploadTooLarge). Options: (a) JPEG or PNG recognized
+  by content (not by extension), 4 bytes to 2 MiB, safe for every video;
+  (b) JPEG or PNG by content, 4 bytes to 50 MiB, YouTube's own 400/413
+  answers mapped to the same error; (c) no own check, only YouTube's
+  answers mapped. Recommendation: (b).
+- [ ] Q104 (E6b) A thumbnail that fails the check or that YouTube refuses
+  (including 403 forbidden: the channel may not set custom thumbnails).
+  The video is already uploaded at that point. Options: (a) the thumbnail
+  step is rejected without retry with a new error code THUMBNAIL_REJECTED
+  (German text from the bundle, the reason in the log), and the job ends
+  with an error like any rejected step (B4); (b) as (a), but the job goes
+  on with details and playlist and ends successful with the error code
+  kept as a notice on the archive entry (needs a "done with notice"
+  state in the core). A missing thumbnail file stays a skipped step, as
+  in the old app (C7). Recommendation: (a).
+- [ ] Q105 (E6b, SC2, DEC Q12) Thumbnail previews for display and mail.
+  Library: JDK ImageIO plus TwelveMonkeys ImageIO (WebP plugin, Q12),
+  scaling with Java2D (bicubic); in a new module stfu-adapter-image behind
+  an outbound port with plain types (path, width, height in; PNG bytes or
+  "no image" out). Open: (1) scaling: (a) keep the aspect ratio and fit
+  into the box (transparent margins), (b) stretch to exactly width x
+  height like the old app (ThumbnailLoader.cs:65-88); (2) a missing or
+  unreadable file: (a) the port returns "no image" and the UI (F) or the
+  mail (E7) shows its own placeholder text, (b) a bundled placeholder
+  image like the old "Kein-Thumbnail.png" (ThumbnailLoader.cs:41), which
+  puts German text into an image. Recommendation: (1a), (2a).
+- [ ] Q106 (E6c, analysis/03 3.2) Categories and languages. The old app
+  loaded them only after a sign-in, never refreshed them, used the OS
+  language for names, and had hard-coded German fallback lists. Options:
+  (a) like the playlists (Q50): per account, replaced as a whole only by
+  a successful refresh (a failure keeps the old list and returns an error
+  code); refreshed after sign-in, at start for every account and on
+  demand; categories for the channel's region (Account.region, "DE" when
+  unknown), only assignable ones; names in the app's UI language (now
+  "de", later the chosen language, Q3); languages sorted by name; stored
+  in the database (account-scoped, not exported, Q80); no hard-coded
+  fallback lists: without a loaded list the editor shows the stored id;
+  (b) as (a), but with the old hard-coded German fallback lists (14
+  categories, about 80 languages) when nothing is loaded; (c) as the old
+  app: load only after sign-in, never refresh. Recommendation: (a).
