@@ -269,7 +269,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] upload with every field and option the old app sets, chunks, progress mapping, bandwidth limit, cancel, error mapping, mock transport tests
   - [x] upload port contract, core executor and app wiring
 
-- [ ] **E4b YouTube video details**
+- [x] **E4b YouTube video details**
   Depends: E4a | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: none (list accepted with E4a, DEC B1)
   - [x] changed-field set on the entry, details step reads the video and sends only changed fields (SC17), mock transport tests
   - [x] optional real-API test in a Maven profile, never in CI
