@@ -21,6 +21,7 @@ import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.io.TempDir
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -953,7 +954,41 @@ class GoogleUploadPortTest {
         assertEquals(emptyList(), google.requests)
     }
 
+    /** DEC Q103: YouTube takes 4 bytes to 50 MiB; the file is checked before it is read or sent. */
+    @Test
+    fun aThumbnailOutsideFourBytesToFiftyMebibytesIsRejectedWithoutCallingGoogle() {
+        val tiny = image("tiny.jpg", JPEG, 3)
+        val huge = image("huge.png", PNG, 8).also { RandomAccessFile(it, "rw").use { file -> file.setLength(MAX_THUMBNAIL + 1) } }
+
+        val outcomes = listOf(tiny, huge).map {
+            port.start(thumbnailRequest(it), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(
+            listOf("$tiny has 3 bytes", "$huge has ${MAX_THUMBNAIL + 1} bytes")
+                .map { "finished Rejected(reason=the thumbnail $it, YouTube takes 4 bytes to 50 MiB)" },
+            outcomes,
+        )
+        assertEquals(emptyList(), google.requests)
+    }
+
+    @Test
+    fun thumbnailsOfFourBytesAndOfFiftyMebibytesAreSent() {
+        val smallest = image("smallest.jpg", JPEG, 4)
+        val largest = image("largest.png", PNG, 8).also { RandomAccessFile(it, "rw").use { file -> file.setLength(MAX_THUMBNAIL) } }
+
+        val outcomes = listOf(smallest, largest).map {
+            port.start(thumbnailRequest(it), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(2) { "finished Succeeded(videoId=null)" }, outcomes)
+        assertEquals(listOf(4, MAX_THUMBNAIL.toInt()), google.thumbnails.map { it.bytes.size })
+    }
+
     private companion object {
+        const val MAX_THUMBNAIL = 50L * 1024 * 1024
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
     }

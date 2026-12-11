@@ -407,7 +407,9 @@ class GoogleUploadPort(
     /** SC2, analysis/03 Y9: sends the thumbnail file unchanged, read no faster than the step's limit (DEC Q37). */
     private fun setThumbnail(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
         val file = Path.of(request.details.thumbnail!!)
-        val bytes = step.chunk(file, 0, Math.toIntExact(Files.size(file)))
+        val size = Files.size(file)
+        if (size !in THUMBNAIL_SIZES) return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file has $size bytes, YouTube takes 4 bytes to 50 MiB"))
+        val bytes = step.chunk(file, 0, size.toInt())
         val type = imageTypeOf(bytes) ?: return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file is no JPEG or PNG image"))
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
             youTube.thumbnails().set(request.videoId, ByteArrayContent(type, bytes))
@@ -512,6 +514,9 @@ class GoogleUploadPort(
                     .setPublishAt(details.publishAt?.let { DateTime(false, it.toEpochMilli(), 0) })
                     .setSelfDeclaredMadeForKids(details.madeForKids),
             )
+
+        /** DEC Q103: the sizes YouTube takes for a thumbnail (thumbnails.set: at least 4 bytes, at most 50 MiB). */
+        val THUMBNAIL_SIZES = 4L..50L * 1024 * 1024
 
         /** DEC Q103: the image types YouTube takes for a thumbnail, by the bytes they start with. */
         val IMAGE_TYPES = mapOf(
