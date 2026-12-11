@@ -271,7 +271,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **E4b YouTube video details**
   Depends: E4a | Read: spec/05 (Uploads), analysis/03, analysis/04 | Gate: none (list accepted with E4a, DEC B1)
-  - [ ] changed-field set on the entry, details step reads the video and sends only changed fields (SC17), mock transport tests
+  - [x] changed-field set on the entry, details step reads the video and sends only changed fields (SC17), mock transport tests
   - [ ] optional real-API test in a Maven profile, never in CI
 
 - [ ] **E5 YouTube resume**

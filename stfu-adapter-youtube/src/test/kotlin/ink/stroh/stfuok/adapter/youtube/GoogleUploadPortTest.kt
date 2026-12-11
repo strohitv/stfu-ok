@@ -512,6 +512,46 @@ class GoogleUploadPortTest {
     }
 
 
+    /**
+     * E4b item 15: the details step's answers map like the insert's: quota and upload limit wait, other 4xx are
+     * rejected, server errors and dropped connections are retried within the request; a read that worked is not repeated.
+     */
+    @Test
+    fun theAnswersOfTheDetailsStepMapLikeThoseOfTheUpload() {
+        val listed = 200 to """{"items":[$onYouTube]}"""
+        val cases = listOf(
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(listed, error(403, "uploadLimitExceeded")) to "QuotaExceeded",
+            listOf(listed, error(400, "invalidCategoryId", "bad category")) to "Rejected(reason=400 invalidCategoryId: bad category)",
+            listOf(error(503, "backendError"), 0 to "", listed, error(500, "internalError")) to "Succeeded(videoId=null)",
+            List(20) { error(503, "backendError", "Backend Error") } to "Failed(reason=503 backendError: Backend Error)",
+        )
+
+        val outcomes = cases.map { (answers, _) ->
+            google.videos["vid-1"] = onYouTube
+            google.videoAnswers.clear()
+            google.videoAnswers += answers
+            port.start(detailsRequest(VideoDetails(title = "Neu"), setOf(DetailField.TITLE)), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(listOf(1000L, 2000, 1000) + listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000), sleeps)
+    }
+
+
+    /** DEC Q33e: a token Google refuses, even after a refresh, ends the details step as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsTheDetailsStepAsAuthorizationFailed() {
+        google.videoAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(detailsRequest(VideoDetails(title = "Neu"), setOf(DetailField.TITLE)), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
+
+
     /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
     @Test
     fun anUnexpectedExceptionEndsTheStepAsFailed() {
