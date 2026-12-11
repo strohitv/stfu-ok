@@ -892,8 +892,8 @@ Only scripts and JARs from trusted sources belong in a template.
 `GoogleUploadPort` (step E4a) runs the video step as a resumable
 `videos.insert` on a virtual thread per step, with the channel's token
 (`GoogleAuthorization.withYouTube`), resumes it (step E5), and runs the
-details step (step E4b). The thumbnail and playlist steps end as
-`Rejected` until E6.
+details step (step E4b) and the playlist step (step E6a). The thumbnail
+step ends as `Rejected` until E6b.
 
 - Own resumable protocol (DEC C1): Google's Java client cannot resume a
   stored session (`MediaHttpUploader.upload` always starts a new session
@@ -1064,7 +1064,10 @@ quota. Without the video property it fails at once with a message.
 - `PlaylistPort` (DEC Q50): the cached playlists of an account (`Playlist`:
   id, title, publishedAt; READ, in YouTube's order) and a refresh
   (CHANGE_CONFIGURATION) through the outbound `PlaylistSourcePort`
-  (YouTube adapter later). Only a successful refresh replaces the cached
+  (`GooglePlaylistSource`, E6a: every page of `playlists.list` with
+  `mine=true`, 50 per page; quota, a refused token and other failures are
+  told apart, never thrown; contract `PlaylistSourceContract` for it and
+  the fake). Only a successful refresh replaces the cached
   list (`PlaylistRepository`, account-scoped, in memory until the database
   adapters); a failure keeps it, is logged and returns
   YOUTUBE_QUOTA_EXCEEDED, ACCOUNT_AUTHORIZATION_REQUIRED or
@@ -1074,6 +1077,10 @@ quota. Without the video property it fails at once with a message.
 - The PLAYLIST step runs after the details step and is skipped without a
   playlist id or with an empty one. A playlist changed while the video is
   queued adds it to the new playlist; it stays in the old one (DEC Q51).
+  The YouTube adapter inserts a `playlistItems` entry with the video id
+  (E6a); YouTube's 409 `videoAlreadyInPlaylist` counts as success and is
+  logged at INFO (DEC Q102), other answers map like the other steps
+  (quota waits, other 4xx are rejected, server errors are retried).
 - Playlist service (ADD 6, DEC Q52): design only. The outbound
   `PlaylistScheduleService` port, `PlaylistServiceSettings` (off by
   default; the password will go to the credential store) and the

@@ -71,6 +71,18 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
     val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** The channel's own playlists as YouTube's JSON, in YouTube's order; playlists.list with mine=true gives them. */
+    val channelPlaylists: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** At most this many playlists per page; YouTube may give fewer than asked for. */
+    var playlistPageSize = 50
+
+    /** The bodies of the playlist items inserted so far, in order. */
+    val playlistItems: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** Answers (status, body) that replace the next answers to playlist calls, in order; status 0 drops the connection. */
+    val playlistAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
     /** When set, the next 308 of an upload carries this Retry-After header. */
     @Volatile
     var nextRetryAfter: String? = null
@@ -101,6 +113,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
             if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
             json(status, body)
         } ?: video(method, url, body)
+        url.path.startsWith("/youtube/v3/playlist") -> playlistAnswers.poll()?.let { (status, body) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            json(status, body)
+        } ?: playlists(method, url, body)
         method == "GET" && url.path == "/youtube/v3/channels" -> channelsFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, channels())
         else -> json(404, """{"error":"unexpected $method $url"}""")
@@ -145,6 +161,26 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         }
         val items = parameters(url.rawQuery)["id"]?.let { videos[it] }?.let { listOf(it) }.orEmpty()
         return json(200, """{"kind":"youtube#videoListResponse","items":[${items.joinToString(",")}]}""")
+    }
+
+    /**
+     * playlistItems.insert keeps the item it got and answers with it; playlists.list with mine=true gives one page of
+     * [channelPlaylists] and the token of the next page ("page-<first index>").
+     */
+    private fun playlists(method: String, url: URI, body: String): LowLevelHttpResponse {
+        if (method == "POST" && url.path == "/youtube/v3/playlistItems") {
+            playlistItems += body
+            return json(200, body)
+        }
+        val query = parameters(url.rawQuery)
+        if (method == "GET" && url.path == "/youtube/v3/playlists" && query["mine"] == "true") {
+            val first = query["pageToken"]?.removePrefix("page-")?.toInt() ?: 0
+            val size = minOf(playlistPageSize, query["maxResults"]?.toInt() ?: 5)
+            val page = channelPlaylists.drop(first).take(size)
+            val next = (first + size).takeIf { it < channelPlaylists.size }?.let { ""","nextPageToken":"page-$it"""" }.orEmpty()
+            return json(200, """{"kind":"youtube#playlistListResponse","items":[${page.joinToString(",")}]$next}""")
+        }
+        return json(404, """{"error":"unexpected $method $url"}""")
     }
 
     /** The upload of the session in [url]'s upload_id ("session-<number>"), unless it expired or never existed. */

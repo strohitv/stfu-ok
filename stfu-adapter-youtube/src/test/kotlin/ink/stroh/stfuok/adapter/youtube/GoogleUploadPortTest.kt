@@ -666,10 +666,10 @@ class GoogleUploadPortTest {
     }
 
 
-    /** The thumbnail and playlist steps come with E6; until then they end as Rejected without calling Google. */
+    /** The thumbnail step comes with E6b, the playlist service is disabled (ADD 6); they end as Rejected without calling Google. */
     @Test
     fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
-        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS
+        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS - UploadStep.PLAYLIST
 
         val outcomes = others.map { step ->
             port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
@@ -831,5 +831,85 @@ class GoogleUploadPortTest {
         port.start(request("bad\u0000name.mp4"), listener)
 
         assertEquals("finished Failed(reason=InvalidPathException)", eventsUntilFinished().last())
+    }
+
+    private fun playlistRequest(playlistId: String? = "PL-1", videoId: String? = "vid-1") =
+        StepRequest(AccountId("UC-1"), UploadStep.PLAYLIST, "/videos/a.mp4", videoId, VideoDetails(title = "A", playlistId = playlistId))
+
+    /** analysis/03 Y10, ADD 6: the playlist step adds the uploaded video to the playlist of its details. */
+    @Test
+    fun thePlaylistStepAddsTheVideoToThePlaylist() {
+        port.start(playlistRequest(), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(listOf("POST /youtube/v3/playlistItems part=snippet"), calls())
+        assertEquals(
+            json("""{"snippet":{"playlistId":"PL-1","resourceId":{"kind":"youtube#video","videoId":"vid-1"}}}"""),
+            json(google.playlistItems.single()),
+        )
+    }
+
+    /** DEC Q102: YouTube refuses a video that is already in the playlist; the step's goal is met, so it succeeds. */
+    @Test
+    fun aVideoAlreadyInThePlaylistEndsThePlaylistStepAsSucceeded() {
+        google.playlistAnswers += error(409, "videoAlreadyInPlaylist", "The video is already in the playlist")
+
+        port.start(playlistRequest(), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(listOf("INFO The video vid-1 is already in the playlist PL-1"), log.entries)
+    }
+
+    /**
+     * DEC Q102, B4: the playlist step's other answers map like those of the other steps: quota waits, a missing or full
+     * playlist and any other 4xx (also a 409 for another reason) are rejected, server errors and dropped connections
+     * are retried within the request.
+     */
+    @Test
+    fun theAnswersOfThePlaylistStepMapLikeThoseOfTheOtherSteps() {
+        val cases = listOf(
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(error(404, "playlistNotFound", "no playlist")) to "Rejected(reason=404 playlistNotFound: no playlist)",
+            listOf(error(403, "playlistContainsMaximumNumberOfVideos", "full")) to "Rejected(reason=403 playlistContainsMaximumNumberOfVideos: full)",
+            listOf(error(409, "conflict", "other")) to "Rejected(reason=409 conflict: other)",
+            listOf(error(503, "backendError"), 0 to "") to "Succeeded(videoId=null)",
+        )
+
+        val outcomes = cases.map { (answers, _) ->
+            google.playlistAnswers.clear()
+            google.playlistAnswers += answers
+            port.start(playlistRequest(), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(listOf(1000L, 2000), sleeps)
+    }
+
+    /** DEC Q33e: a token Google refuses, even after a refresh, ends the playlist step as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsThePlaylistStepAsAuthorizationFailed() {
+        google.playlistAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(playlistRequest(), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
+
+    /** Like the details step: without the video id or a playlist the step calls nobody (the core skips the latter). */
+    @Test
+    fun aPlaylistStepWithoutVideoIdOrPlaylistEndsAsRejectedWithoutCallingGoogle() {
+        val outcomes = listOf(playlistRequest(videoId = null), playlistRequest(playlistId = null), playlistRequest(playlistId = " ")).map {
+            port.start(it, listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(
+            listOf("the step PLAYLIST needs the id of the uploaded video", "the step PLAYLIST needs a playlist", "the step PLAYLIST needs a playlist")
+                .map { "finished Rejected(reason=$it)" },
+            outcomes,
+        )
+        assertEquals(emptyList(), google.requests)
     }
 }

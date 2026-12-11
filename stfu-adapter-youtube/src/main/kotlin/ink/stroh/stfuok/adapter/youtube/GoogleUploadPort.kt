@@ -15,6 +15,9 @@ import com.google.api.client.util.ExponentialBackOff
 import com.google.api.client.util.NanoClock
 import com.google.api.client.util.Sleeper
 import com.google.api.services.youtube.YouTube
+import com.google.api.services.youtube.model.PlaylistItem
+import com.google.api.services.youtube.model.PlaylistItemSnippet
+import com.google.api.services.youtube.model.ResourceId
 import com.google.api.services.youtube.model.Video
 import com.google.api.services.youtube.model.VideoSnippet
 import com.google.api.services.youtube.model.VideoStatus
@@ -42,7 +45,8 @@ import java.util.concurrent.Executor
 /**
  * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
  * with every field and option the old app sent; the details step changes only the edited fields (SC17). Each step
- * runs on its own background thread. The thumbnail and playlist steps come with E6; until then they end as Rejected.
+ * runs on its own background thread. The playlist step adds the video to its
+ * playlist (E6a); the thumbnail step comes with E6b and ends as Rejected until then.
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
@@ -169,6 +173,7 @@ class GoogleUploadPort(
             when (request.step) {
                 UploadStep.VIDEO -> insert(request, step)
                 UploadStep.DETAILS -> changeDetails(request, step)
+                UploadStep.PLAYLIST -> addToPlaylist(request, step)
                 else -> return StepOutcome.Rejected("the YouTube adapter cannot run the step ${request.step} yet")
             }
         } catch (e: GoogleJsonResponseException) {
@@ -398,7 +403,34 @@ class GoogleUploadPort(
         }
     }
 
+    /** analysis/03 Y10, ADD 6: adds the uploaded video to the playlist of its details; DEC Q102: one already there counts. */
+    private fun addToPlaylist(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
+        val videoId = request.videoId ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs the id of the uploaded video"))
+        val playlistId = request.details.playlistId?.takeIf { it.isNotBlank() }
+            ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs a playlist"))
+        return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
+            val item = PlaylistItem().setSnippet(
+                PlaylistItemSnippet()
+                    .setPlaylistId(playlistId)
+                    .setResourceId(ResourceId().setKind("youtube#video").setVideoId(videoId)),
+            )
+            try {
+                youTube.playlistItems().insert(SNIPPET, item).execute()
+            } catch (e: GoogleJsonResponseException) {
+                if (e.statusCode != 409 || e.details?.errors?.firstOrNull()?.reason != ALREADY_IN_PLAYLIST) throw e
+                log.log(System.Logger.Level.INFO, "The video {0} is already in the playlist {1}", videoId, playlistId)
+            }
+            StepOutcome.Succeeded()
+        }
+    }
+
     private companion object {
+        /** analysis/03 Y10: the part a playlist item is inserted with. */
+        val SNIPPET = listOf("snippet")
+
+        /** DEC Q102: YouTube's reason for a video that is already in the playlist. */
+        const val ALREADY_IN_PLAYLIST = "videoAlreadyInPlaylist"
+
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
         val PARTS = listOf("snippet", "status", "contentDetails")
 

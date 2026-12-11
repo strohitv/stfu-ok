@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
+import ink.stroh.stfuok.adapter.youtube.GooglePlaylistSource
 import ink.stroh.stfuok.adapter.youtube.GoogleUploadPort
 import ink.stroh.stfuok.StfuOkApplication
 import ink.stroh.stfuok.core.domain.SignInKind
@@ -65,5 +66,11 @@ class GoogleSignInIT {
         }
 
         assertEquals(listOf(10 * 1024 * 1024, 1024 * 1024), sizes)
+    }
+
+    /** E6a, DEC Q50: the context lists playlists with the YouTube adapter (the test configuration puts its fake first). */
+    @Test
+    fun theContextHasTheYouTubePlaylistSource() {
+        app().use { context -> assertIs<GooglePlaylistSource>(context.getBean("youTubePlaylistSource")) }
     }
 }

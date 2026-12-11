@@ -3,6 +3,7 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.adapter.credentials.ChoosingCredentialStore
 import ink.stroh.stfuok.adapter.youtube.GoogleAuthorization
 import ink.stroh.stfuok.adapter.youtube.GoogleClientSource
+import ink.stroh.stfuok.adapter.youtube.GooglePlaylistSource
 import ink.stroh.stfuok.adapter.youtube.GoogleTimeouts
 import ink.stroh.stfuok.adapter.youtube.GoogleUploadPort
 import ink.stroh.stfuok.core.application.AccountService
@@ -26,7 +27,7 @@ import java.util.concurrent.ExecutorService
  * Google sign-in (spec/05, DEC Q94-Q101). The desktop client comes from STFU_GOOGLE_CLIENT_ID and
  * STFU_GOOGLE_CLIENT_SECRET (environment, or any other Spring property source) or from the client JSON named by
  * stfu.google.client-file; never from the repository. Timeouts: stfu.google.connect-timeout, stfu.google.read-timeout.
- * The YouTube upload (E4a) sends chunks of stfu.youtube.chunk-size.
+ * The YouTube upload (E4a) sends chunks of stfu.youtube.chunk-size; the playlists come from YouTube (E6a).
  */
 @Configuration(proxyBeanMethods = false)
 class GoogleConfiguration {
@@ -54,6 +55,10 @@ class GoogleConfiguration {
         @Qualifier("coreExecutor") coreExecutor: ExecutorService,
         @Value("\${stfu.youtube.chunk-size:10MB}") chunkSize: DataSize,
     ): GoogleUploadPort = GoogleUploadPort(authorization, coreExecutor, Math.toIntExact(chunkSize.toBytes()))
+
+    /** E6a: the channel's playlists from YouTube (DEC Q50). */
+    @Bean
+    fun youTubePlaylistSource(authorization: GoogleAuthorization): GooglePlaylistSource = GooglePlaylistSource(authorization)
 
     @Bean
     fun accountPort(authorization: AuthorizationPort, accounts: AccountRepository, playlists: PlaylistPort, events: EventBus): AccountPort =
