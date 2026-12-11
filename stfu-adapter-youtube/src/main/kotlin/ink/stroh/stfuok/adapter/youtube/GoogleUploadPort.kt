@@ -407,13 +407,15 @@ class GoogleUploadPort(
 
     /** SC2, analysis/03 Y9: sends the thumbnail file unchanged, read no faster than the step's limit (DEC Q37). */
     private fun setThumbnail(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
-        val file = Path.of(request.details.thumbnail!!)
+        val videoId = request.videoId ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs the id of the uploaded video"))
+        val file = request.details.thumbnail?.takeIf { it.isNotBlank() }?.let(Path::of)
+            ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs a thumbnail"))
         val size = Files.size(file)
         if (size !in THUMBNAIL_SIZES) return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file has $size bytes, YouTube takes 4 bytes to 50 MiB"))
         val bytes = step.chunk(file, 0, size.toInt())
         val type = imageTypeOf(bytes) ?: return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file is no JPEG or PNG image"))
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
-            youTube.thumbnails().set(request.videoId, ByteArrayContent(type, bytes))
+            youTube.thumbnails().set(videoId, ByteArrayContent(type, bytes))
                 .setDisableGZipContent(true)
                 .apply { mediaHttpUploader.isDirectUploadEnabled = true }
                 .execute()

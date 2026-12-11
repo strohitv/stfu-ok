@@ -1032,6 +1032,27 @@ class GoogleUploadPortTest {
         assertEquals("finished Failed(reason=429 uploadRateLimitExceeded: too many thumbnails)", eventsUntilFinished().last())
     }
 
+    /** Like the details step: without the video id or a thumbnail the step calls nobody (the core skips the latter). */
+    @Test
+    fun aThumbnailStepWithoutVideoIdOrThumbnailEndsAsRejectedWithoutCallingGoogle() {
+        val file = image("bild.png", PNG, 100)
+        val requests = listOf(
+            thumbnailRequest(file, videoId = null),
+            thumbnailRequest(file).let { it.copy(details = it.details.copy(thumbnail = null)) },
+        )
+
+        val outcomes = requests.map {
+            port.start(it, listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(
+            listOf("the step THUMBNAIL needs the id of the uploaded video", "the step THUMBNAIL needs a thumbnail").map { "finished Rejected(reason=$it)" },
+            outcomes,
+        )
+        assertEquals(emptyList(), google.requests)
+    }
+
     private companion object {
         const val MAX_THUMBNAIL = 50L * 1024 * 1024
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
