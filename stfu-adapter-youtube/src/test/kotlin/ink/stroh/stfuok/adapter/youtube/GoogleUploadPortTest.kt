@@ -162,12 +162,35 @@ class GoogleUploadPortTest {
 
         chunked.start(request(video("a.mp4", 600 * 1024)), listener)
 
-        assertEquals(listOf("progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(listOf("progress 0", "progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
         assertEquals(
             listOf("bytes 0-262143/614400", "bytes 262144-524287/614400", "bytes 524288-614399/614400"),
             google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter("upload_id=session-1 ") },
         )
         assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+    }
+
+
+    /** spec/05, DEC C2, C3: the session address is the resume handle, told when the session starts and with every chunk. */
+    @Test
+    fun theSessionIsReportedWhenItStartsAndWithEveryConfirmedChunk() {
+        val reported = Collections.synchronizedList(mutableListOf<UploadProgress>())
+        val done = CompletableFuture<StepOutcome>()
+        val recording = object : StepListener {
+            override fun progress(progress: UploadProgress) {
+                reported += progress
+            }
+
+            override fun finished(outcome: StepOutcome) {
+                done.complete(outcome)
+            }
+        }
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024).start(request(video("a.mp4", 300 * 1024)), recording)
+
+        assertEquals(StepOutcome.Succeeded("vid-1"), done.get(10, TimeUnit.SECONDS))
+        val session = "https://youtube.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=session-1"
+        assertEquals(listOf(0L to session, 262144L to session, 307200L to session), reported.map { it.confirmedBytes to it.resumeHandle })
     }
 
 
@@ -311,7 +334,7 @@ class GoogleUploadPortTest {
         running.complete(chunked.start(request(video("a.mp4", 600 * 1024)), listener))
         threads.single().join(10_000)
 
-        assertEquals(listOf(false, emptyList<String>(), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
+        assertEquals(listOf(false, listOf("progress 0"), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
         assertEquals(262144, google.uploads.single().received.size())
     }
 
@@ -370,7 +393,7 @@ class GoogleUploadPortTest {
         held.forEach(Runnable::run)
 
         assertEquals(emptyList(), before)
-        assertEquals(listOf("progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
+        assertEquals(listOf("progress 0", "progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
     }
 
 

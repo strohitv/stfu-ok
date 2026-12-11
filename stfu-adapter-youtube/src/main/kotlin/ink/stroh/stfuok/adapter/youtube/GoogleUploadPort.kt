@@ -226,7 +226,7 @@ class GoogleUploadPort(
             val size = Files.size(file)
             val session = startSession(youTube, request.details, file, size)
                 ?: return@withYouTube StepOutcome.Failed("YouTube gave no address for the upload session")
-            Session(youTube, session, file, size, step).sendFrom(0)
+            Session(youTube, session, file, size, step).apply { report(0) }.sendFrom(0)
         }
     }
 
@@ -285,17 +285,20 @@ class GoogleUploadPort(
                 val response = answer(youTube, put)
                 try {
                     if (response.isSuccessStatusCode) {
-                        step.progress(UploadProgress(size))
+                        report(size)
                         return StepOutcome.Succeeded(response.parseAs(Video::class.java).id)
                     }
                     response.headers.location?.let { address = GenericUrl(it) }
                     confirmed = nextByte(response.headers.range)
-                    step.progress(UploadProgress(confirmed))
+                    report(confirmed)
                 } finally {
                     response.disconnect()
                 }
             }
         }
+
+        /** The session address is the opaque resume handle (spec/05, DEC C2, C3); it is never logged. */
+        fun report(confirmed: Long) = step.progress(UploadProgress(confirmed, address.build()))
 
         /** After a failure the request is retried as a status query (analysis/03 Y8). */
         private fun asStatusQuery(request: HttpRequest) {
