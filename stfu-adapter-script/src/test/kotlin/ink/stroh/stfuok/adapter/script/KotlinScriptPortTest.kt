@@ -4,7 +4,6 @@ import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
-import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -135,13 +134,17 @@ class KotlinScriptPortTest {
 
     /** DEC Q84: a runaway script may still change the session's variables, so the session is not used again. */
     @Test
-    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-    fun afterATimeoutTheSessionRunsNothingMore() {
-        val session = KotlinScriptPort(Path.of("."), timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
+    fun afterATimeoutTheSessionRunsNothingMore(@TempDir directory: Path) {
+        val started = directory.resolve("started")
+        val session = timedSession()
         session.run("val warm = 1")
-        session.run("while (true) {}")
+        timer.expireNextRunWhen { Files.exists(started) }
+        session.run("Files.writeString(${pathOf(started)}, \"x\"); while (true) {}")
 
-        assertEquals(ScriptOutcome.RuntimeError("an earlier script of this video timed out"), session.run("warm"))
+        // Only a guard: a session that is not spoiled would queue the run behind the endless loop.
+        val outcome = assertTimeoutPreemptively<ScriptOutcome>(Duration.ofSeconds(30)) { session.run("warm") }
+
+        assertEquals(ScriptOutcome.RuntimeError("an earlier script of this video timed out"), outcome)
     }
 
     /** DEC Q84: the thread of a timed-out script is interrupted, so a waiting script ends and cleans up. */
