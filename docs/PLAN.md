@@ -274,7 +274,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] changed-field set on the entry, details step reads the video and sends only changed fields (SC17), mock transport tests
   - [x] optional real-API test in a Maven profile, never in CI
 
-- [ ] **E5 YouTube resume**
+- [x] **E5 YouTube resume**
   Depends: E4b, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
   - [x] opaque resume handle, status check and continuation, restart cases, finished-on-server detection
 
