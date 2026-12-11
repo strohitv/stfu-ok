@@ -105,6 +105,21 @@ class UploadRoutineTest {
         assertEquals(DetailField.entries.toSet(), uploads.running!!.changedDetails)
     }
 
+    /** SC17: an edit after the details step ran sends only the edited fields; the others are on YouTube already. */
+    @Test
+    fun aDetailsStepAfterAnEditSendsOnlyTheEditedFields() {
+        val entry = queued("/videos/a.mp4", VideoDetails(playlistId = "PL1"))
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        edit(entry.id) { it.copy(title = "New", tags = listOf("neu")) }
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+        assertEquals(setOf(DetailField.TITLE, DetailField.TAGS), uploads.running!!.changedDetails)
+    }
+
     @Test
     fun aJobWithoutThumbnailSkipsTheThumbnailStep() {
         queued("/videos/a.mp4")
