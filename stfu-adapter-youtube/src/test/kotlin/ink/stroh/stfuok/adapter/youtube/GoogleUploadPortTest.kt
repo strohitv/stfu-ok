@@ -552,6 +552,24 @@ class GoogleUploadPortTest {
     }
 
 
+    /** spec/05: also when resuming, outcomes and log lines never show the token or the session address. */
+    @Test
+    fun noOutcomeOrLogLineOfAResumeShowsTheTokenOrTheSessionAddress() {
+        val file = video("a.mp4", 1000)
+        val texts = listOf(List(20) { 0 to "" }, listOf(error(404, "notFound", "Not Found")), listOf(error(400, "badRequest", "Bad Request")), listOf(error(403, "quotaExceeded")))
+            .flatMap { answers ->
+                val handle = google.sessionWith(ByteArray(10))
+                google.uploadAnswers.clear()
+                google.uploadAnswers += answers
+                port.start(request(file).copy(resumeHandle = handle), listener)
+                eventsUntilFinished()
+            } + log.entries
+
+        assertEquals(listOf("Failed", "SessionExpired", "SessionExpired", "QuotaExceeded"), texts.filter { it.startsWith("finished") }.map { it.removePrefix("finished ").substringBefore('(') })
+        assertEquals(emptyList(), texts.filter { "access-1" in it || "upload_id" in it || "session-" in it })
+    }
+
+
     /** C7: a cancelled step stops at the next read of the file; no progress and no outcome follow, nothing is retried. */
     @Test
     fun aCancelledUploadStopsAndNothingFollows() {
