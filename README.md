@@ -649,6 +649,16 @@ Limits:
   timeout the thread is interrupted (a waiting script ends) and the
   session is spoiled: later runs give "an earlier script of this video
   timed out" without running.
+- Tests and machine speed (E5b, DEC D1, D2): the timeout clock starts
+  before compiling, and a fresh compiler takes seconds on a busy machine,
+  so tests on the real clock failed under load (for example
+  `ExtraJarsTest.theCompilerGetsTheCopiesOnly`, 5 of 5 runs). The port
+  waits through an internal `RunTimer`; tests that are not about the
+  timeout use a timer without limit, timeout tests let the time run out
+  only once the script has written a "started" file, and the real timer
+  has its own tests. `ScriptIT` runs with a 5 min ceiling. The remaining
+  30 s guards wrap only steps that take milliseconds when the code is
+  right.
 - Compile cache: in memory, keyed by the extra JARs (path, size,
   modification time, Q87) and the chain of code a snippet ends, so the same
   template compiles once and every later video only evaluates. A session

@@ -26,7 +26,7 @@ class ExtraJarsTest {
     /** Outside [directory]: on Windows the compiler keeps the copies mapped until the JVM ends, so they cannot be deleted. */
     private val copies: Path = Files.createTempDirectory("stfu-ok-test-script-jars")
 
-    private val port by lazy { KotlinScriptPort(directory, log = log, jarCopies = copies) }
+    private val port by lazy { untimedPort(directory, log = log, jarCopies = copies) }
 
     private fun session(vararg jars: String) = port.open(ScriptContext(mapOf("template" to "Let's Play"), jars.toList()))
 
@@ -105,7 +105,7 @@ class ExtraJarsTest {
     fun theCompilerGetsTheCopiesOnly() {
         val jar = TestJars.greeting(directory, "greeting", "Hallo")
         val compiled = mutableListOf<File>()
-        val port = KotlinScriptPort(Duration.ofSeconds(10), { jars -> compiled += jars; K2SnippetCompiler(jars) }, jarFolder = directory, jarCopies = copies)
+        val port = KotlinScriptPort(Duration.ofSeconds(10), { jars -> compiled += jars; K2SnippetCompiler(jars) }, jarFolder = directory, jarCopies = copies, timer = TestTimer())
 
         val outcome = port.open(ScriptContext(mapOf("template" to "Let's Play"), listOf(jar.toString()))).run("extra.Greeting.hello()")
 
@@ -131,7 +131,7 @@ class ExtraJarsTest {
     fun aJarThatCannotBeCopiedIsLoggedAndSkipped() {
         val jar = TestJars.greeting(directory, "greeting", "Hallo")
         val blocked = Files.writeString(directory.resolve("not-a-folder"), "")
-        val port = KotlinScriptPort(directory, log = log, jarCopies = blocked)
+        val port = untimedPort(directory, log = log, jarCopies = blocked)
 
         val outcome = port.open(ScriptContext(mapOf("template" to "Let's Play"), listOf(jar.toString()))).run("1 + 1")
 
