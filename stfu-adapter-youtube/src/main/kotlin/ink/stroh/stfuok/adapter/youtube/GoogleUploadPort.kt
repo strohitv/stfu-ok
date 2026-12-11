@@ -34,8 +34,8 @@ import java.util.concurrent.Executor
 
 /**
  * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
- * with every field and option the old app sent. Each step runs on its own background thread. The other steps come
- * with E4b (details) and E6 (thumbnail, playlist); until then they end as Rejected.
+ * with every field and option the old app sent; the details step changes only the edited fields (SC17). Each step
+ * runs on its own background thread. The thumbnail and playlist steps come with E6; until then they end as Rejected.
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
