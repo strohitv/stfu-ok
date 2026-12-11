@@ -896,4 +896,20 @@ class GoogleUploadPortTest {
 
         assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
     }
+
+    /** Like the details step: without the video id or a playlist the step calls nobody (the core skips the latter). */
+    @Test
+    fun aPlaylistStepWithoutVideoIdOrPlaylistEndsAsRejectedWithoutCallingGoogle() {
+        val outcomes = listOf(playlistRequest(videoId = null), playlistRequest(playlistId = null), playlistRequest(playlistId = " ")).map {
+            port.start(it, listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(
+            listOf("the step PLAYLIST needs the id of the uploaded video", "the step PLAYLIST needs a playlist", "the step PLAYLIST needs a playlist")
+                .map { "finished Rejected(reason=$it)" },
+            outcomes,
+        )
+        assertEquals(emptyList(), google.requests)
+    }
 }
