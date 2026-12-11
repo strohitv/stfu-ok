@@ -148,6 +148,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("runsCleanup", entry.runsCleanup)
         set("notifications", notifications(entry.notifications))
         put("uploadStarted", entry.uploadStarted)
+        putArray("changedDetails").apply { entry.changedDetails.sorted().forEach { add(it.name) } }
     }
 
     private fun details(details: VideoDetails): ObjectNode = mapper.createObjectNode().apply {
