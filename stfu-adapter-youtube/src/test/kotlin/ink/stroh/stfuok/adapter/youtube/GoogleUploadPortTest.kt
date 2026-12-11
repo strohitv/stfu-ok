@@ -473,6 +473,25 @@ class GoogleUploadPortTest {
     }
 
 
+    /** analysis/03 1.3: unset category and language get the old defaults; an unset publish time removes the planned one. */
+    @Test
+    fun changedFieldsWithoutAValueGetTheOldDefaultsOrAreRemoved() {
+        google.videos["vid-1"] = onYouTube.replace("\"license\"", "\"publishAt\":\"2026-12-14T17:00:00.000Z\",\"license\"")
+
+        port.start(detailsRequest(VideoDetails(title = "Alt"), setOf(DetailField.CATEGORY, DetailField.LANGUAGE, DetailField.PUBLISH_AT)), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        val sent = json(google.videos["vid-1"]).asJsonObject
+        assertEquals(
+            listOf("20", "de-de", "de-de", null),
+            listOf(
+                sent["snippet"].asJsonObject["categoryId"].asString, sent["snippet"].asJsonObject["defaultLanguage"].asString,
+                sent["snippet"].asJsonObject["defaultAudioLanguage"].asString, sent["status"].asJsonObject["publishAt"],
+            ),
+        )
+    }
+
+
     /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
     @Test
     fun anUnexpectedExceptionEndsTheStepAsFailed() {
