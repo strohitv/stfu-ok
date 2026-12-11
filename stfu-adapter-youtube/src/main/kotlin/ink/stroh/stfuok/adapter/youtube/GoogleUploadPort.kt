@@ -408,8 +408,9 @@ class GoogleUploadPort(
     private fun setThumbnail(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
         val file = Path.of(request.details.thumbnail!!)
         val bytes = step.chunk(file, 0, Math.toIntExact(Files.size(file)))
+        val type = imageTypeOf(bytes) ?: return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file is no JPEG or PNG image"))
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
-            youTube.thumbnails().set(request.videoId, ByteArrayContent(imageTypeOf(bytes), bytes))
+            youTube.thumbnails().set(request.videoId, ByteArrayContent(type, bytes))
                 .setDisableGZipContent(true)
                 .apply { mediaHttpUploader.isDirectUploadEnabled = true }
                 .execute()

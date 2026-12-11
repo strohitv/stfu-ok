@@ -942,6 +942,17 @@ class GoogleUploadPortTest {
         assertEquals("image/jpeg", google.thumbnails.single().contentType)
     }
 
+    /** DEC Q103, Q104: YouTube takes only JPEG and PNG; anything else is rejected before a call. */
+    @Test
+    fun aThumbnailThatIsNoJpegOrPngIsRejectedWithoutCallingGoogle() {
+        val gif = image("bild.jpg", "GIF89a".toByteArray(), 500)
+
+        port.start(thumbnailRequest(gif), listener)
+
+        assertEquals("finished Rejected(reason=the thumbnail $gif is no JPEG or PNG image)", eventsUntilFinished().last())
+        assertEquals(emptyList(), google.requests)
+    }
+
     private companion object {
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
