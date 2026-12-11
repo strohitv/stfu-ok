@@ -68,7 +68,7 @@ re-checks for newer releases then.
 | PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike); D2: contracts green on PostgreSQL 18 |
 | Testcontainers (`testcontainers-postgresql`) | 2.0.5, pinned in the root `pom.xml` (DEC Q73) | D2: `postgres:18-alpine` started on Docker 29.9 |
 | `flyway-database-postgresql` (Boot-managed) | 12.11.0 | D2: migration applied on PostgreSQL 18 |
-| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport; E4a: resumable videos.insert on the mock transport |
+| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport; E4a: resumable videos.insert on the mock transport; E4b: videos.list and videos.update on the mock transport |
 | google-api-services-gmail | v1-rev20261106-2.9.2 (B1 spike; v1-rev20261201-2.9.3 current on 2026-12-10, not a dependency yet) | client built |
 | google-api-client | 2.9.3, pinned | E3: desktop sign-in with PKCE on the mock transport |
 | google-http-client (BOM) | 2.2.1, pinned | E3 |
@@ -129,7 +129,7 @@ Flags:
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a); details follow in E4b |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -432,6 +432,9 @@ Limits:
   V2 (`V2__upload_options.sql`, E4a): `made_for_kids` on template and
   upload_job (existing rows "no", DEC B3) and the insert options
   `notify_subscribers`, `auto_levels`, `stabilize` on upload_job.
+  V3 (`V3__changed_details.sql`, E4b): the table
+  `upload_job_changed_detail` (job, field) for the detail fields changed
+  since the last details step (SC17).
   Instants are epoch milliseconds, wall-clock times ISO text (Q68); enums
   are TEXT without CHECK, an unknown value fails reading (Q69). Queue and
   archive keep a lowercase file key, because SQLite's `LOWER()` knows only
@@ -838,6 +841,14 @@ Only scripts and JARs from trusted sources belong in a template.
 - `QueuePort.editDetails` stores `VideoDetails` and reopens the finished
   steps the change affects (thumbnail, details incl. tags, playlist); a
   step that ran with the old details runs again after the pipeline (Q33b).
+- Changed fields (SC16 (a), SC17): the entry keeps the `DetailField`s
+  (title, description, tags, category, language, license, privacy, publish
+  time, embeddable, public stats, made for kids) changed since the last
+  successful details step and passes them in `StepRequest.changedDetails`.
+  After the video step every field counts as changed, so the details step
+  sends them all once, like the old app's update after each upload; edits
+  add their fields; a successful details step keeps only the fields edited
+  while it ran. Stored (V3) and exported with the entry.
 - Resume (spec/05, Q34): the video step reports `UploadProgress` with an
   opaque resume handle; each report stores `ResumeData` (handle, confirmed
   bytes, file size and modification time from the session start, time) and
@@ -868,8 +879,8 @@ Only scripts and JARs from trusted sources belong in a template.
 
 `GoogleUploadPort` (step E4a) runs the video step as a resumable
 `videos.insert` on a virtual thread per step, with the channel's token
-(`GoogleAuthorization.withYouTube`). The other steps end as `Rejected`
-until E4b (details) and E6 (thumbnail, playlist).
+(`GoogleAuthorization.withYouTube`), and (step E4b) the details step. The
+thumbnail and playlist steps end as `Rejected` until E6.
 
 - Fields (analysis/03 1.3): title, description, tags, category,
   `defaultLanguage` and `defaultAudioLanguage` (same value), privacy,
@@ -907,6 +918,39 @@ until E4b (details) and E6 (thumbnail, playlist).
   message, never the token or the upload address. Every outcome but
   success is logged as a warning.
 - Results reach the listener on the core executor (Q31h).
+- Details step (E4b, SC17, analysis/03 3.4): reads the video
+  (`videos.list`, `part=snippet,status`), puts only the changed fields over
+  it with the values the insert would send (unset category and language
+  get 20 and `de-de`, an unset publish time removes the planned one, a
+  changed language sets both languages) and sends it back with
+  `videos.update` (`part=snippet,status`). Everything else on YouTube,
+  also fields the app does not manage or changes made in YouTube Studio,
+  stays. The old app overwrote snippet and status without reading them.
+  A video missing on the channel, or a request without video id, is
+  Rejected. Its answers map like the insert's (quota, 401, other 4xx, 5xx
+  and network failures with the same retries in the request).
+
+### Optional test against the real YouTube API
+
+`RealYouTubeTest` lives in `stfu-adapter-youtube/src/real-api-test/kotlin`
+and is compiled and run only with the Maven profile `real-api`; CI never
+uses it, and the normal build never sees it (the profile builds into
+`target/real-api`). It needs a browser, a test channel, the developer's
+Google client (`STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET`, or
+`-Dstfu.google.client-file=...`) and a short video file:
+
+```
+mvn install -DskipTests
+mvn -Preal-api -pl stfu-adapter-youtube test -Dstfu.real-api.video=/path/to/short.mp4
+```
+
+It prints the sign-in address (and opens the browser), keeps the token in
+memory only, uploads the video as private with a publish time a week
+ahead, reads it back and writes the fields the insert did not take to
+`target/real-api/insert-report.txt` (the evidence for SC16 (b)), runs the
+details step with every field and checks that YouTube then has them all,
+deletes the video and signs out. It uses part of the project's daily
+quota. Without the video property it fails at once with a message.
 
 ## Notifications
 
