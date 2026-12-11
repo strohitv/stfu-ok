@@ -374,7 +374,8 @@ class UploadRoutine(
             attempts[entryId]?.takeIf { it.step == step }?.progress(progress.confirmedBytes)
             if (fingerprint != null) {
                 storeResumeData(entryId, progress, fingerprint)
-                announce(entryId, progress, fingerprint)
+                // A session that just started has no bytes yet; the taskbar stays "indeterminate" (DEC C3, Q54).
+                if (progress.confirmedBytes > 0) announce(entryId, progress, fingerprint)
             }
         }
 
