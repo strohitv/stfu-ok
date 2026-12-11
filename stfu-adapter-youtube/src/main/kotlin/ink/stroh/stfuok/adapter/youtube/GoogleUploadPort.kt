@@ -403,7 +403,7 @@ class GoogleUploadPort(
         }
     }
 
-    /** analysis/03 Y10, ADD 6: adds the uploaded video to the playlist of its details. */
+    /** analysis/03 Y10, ADD 6: adds the uploaded video to the playlist of its details; DEC Q102: one already there counts. */
     private fun addToPlaylist(request: StepRequest, step: Step): GoogleCall<StepOutcome> =
         google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
             val item = PlaylistItem().setSnippet(
@@ -411,13 +411,21 @@ class GoogleUploadPort(
                     .setPlaylistId(request.details.playlistId)
                     .setResourceId(ResourceId().setKind("youtube#video").setVideoId(request.videoId)),
             )
-            youTube.playlistItems().insert(SNIPPET, item).execute()
+            try {
+                youTube.playlistItems().insert(SNIPPET, item).execute()
+            } catch (e: GoogleJsonResponseException) {
+                if (e.statusCode != 409 || e.details?.errors?.firstOrNull()?.reason != ALREADY_IN_PLAYLIST) throw e
+                log.log(System.Logger.Level.INFO, "The video {0} is already in the playlist {1}", request.videoId, request.details.playlistId)
+            }
             StepOutcome.Succeeded()
         }
 
     private companion object {
         /** analysis/03 Y10: the part a playlist item is inserted with. */
         val SNIPPET = listOf("snippet")
+
+        /** DEC Q102: YouTube's reason for a video that is already in the playlist. */
+        const val ALREADY_IN_PLAYLIST = "videoAlreadyInPlaylist"
 
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
         val PARTS = listOf("snippet", "status", "contentDetails")

@@ -848,4 +848,15 @@ class GoogleUploadPortTest {
             json(google.playlistItems.single()),
         )
     }
+
+    /** DEC Q102: YouTube refuses a video that is already in the playlist; the step's goal is met, so it succeeds. */
+    @Test
+    fun aVideoAlreadyInThePlaylistEndsThePlaylistStepAsSucceeded() {
+        google.playlistAnswers += error(409, "videoAlreadyInPlaylist", "The video is already in the playlist")
+
+        port.start(playlistRequest(), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(listOf("INFO The video vid-1 is already in the playlist PL-1"), log.entries)
+    }
 }
