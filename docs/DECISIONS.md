@@ -645,6 +645,15 @@
   and README treat an expired session after a long wait (for example a
   quota wait) as the normal case: a restart with notice, never a failure.
 
+## Answers during E5b (test list accepted)
+- D1 The script adapter waits for a run through an internal RunTimer seam
+  (production: Future.get with the timeout). Tests that are not about the
+  timeout use a timer without limit; timeout tests let the time run out
+  when the script signals it is running. The 1 s minimum moves into the
+  primary constructor; behavior unchanged.
+- D2 ScriptIT runs with stfu.scripts.timeout=PT5M (a ceiling only); the
+  10 s default keeps its own test.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
