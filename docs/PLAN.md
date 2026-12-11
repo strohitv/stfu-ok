@@ -276,7 +276,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **E5 YouTube resume**
   Depends: E4b, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
-  - [ ] opaque resume handle, status check and continuation, restart cases, finished-on-server detection
+  - [x] opaque resume handle, status check and continuation, restart cases, finished-on-server detection
 
 - [ ] **E6 Thumbnails, playlists, categories, languages**
   Depends: E4b, C15 | Read: ADD sections 5, 6, analysis/03
