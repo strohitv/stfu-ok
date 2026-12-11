@@ -75,7 +75,9 @@ class FakeOutboundAdapters {
     @Bean
     fun mailNotificationPort(): MailNotificationPort = FakeMailNotificationPort()
 
+    /** Wins over the YouTube adapter, which the context also holds (E6a). */
     @Bean
+    @Primary
     fun playlistSourcePort(): PlaylistSourcePort = FakePlaylistSource()
 
 
