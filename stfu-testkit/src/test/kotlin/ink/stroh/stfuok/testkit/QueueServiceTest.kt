@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.NotificationEvent
@@ -270,6 +271,19 @@ class QueueServiceTest {
         assertEquals(VideoDetails(title = "New"), view.details)
         assertEquals(setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL), repository.find(entry.id)!!.doneSteps)
         assertEquals(listOf("QUEUE_ENTRY_CHANGED"), received.map { it.type.name })
+    }
+
+    /** SC17: an edit adds the fields it changed to those the details step has not sent yet. */
+    @Test
+    fun editingAddsTheChangedFieldsToThoseNotSentYet() {
+        val entry = repository.add(
+            QueueEntry(TestAccounts.A.id, templateOfA.id, "/videos/clip.mp4", JobState.PAUSED, details = VideoDetails(title = "Old"))
+                .copy(changedDetails = setOf(DetailField.TITLE)),
+        )
+
+        service.editDetails(caller, EditDetails(entry.id, entry.version, VideoDetails(title = "Old", description = "New"))).orFail()
+
+        assertEquals(setOf(DetailField.TITLE, DetailField.DESCRIPTION), repository.find(entry.id)!!.changedDetails)
     }
 
     /** spec/05, DEC Q34f: the UI shows why an upload started over. */
