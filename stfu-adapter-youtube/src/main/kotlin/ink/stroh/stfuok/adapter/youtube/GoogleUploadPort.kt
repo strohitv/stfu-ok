@@ -234,7 +234,8 @@ class GoogleUploadPort(
      */
     private fun changeDetails(request: StepRequest, step: Step): GoogleCall<StepOutcome> =
         google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
-            val found = youTube.videos().list(DETAIL_PARTS).setId(listOf(request.videoId)).execute().items.first()
+            val found = youTube.videos().list(DETAIL_PARTS).setId(listOf(request.videoId)).execute().items.firstOrNull()
+                ?: return@withYouTube StepOutcome.Rejected("the video ${request.videoId} is not on the channel")
             val wanted = videoOf(request.details)
             request.changedDetails.forEach { field -> copy(field, wanted, found) }
             youTube.videos().update(DETAIL_PARTS, found).execute()

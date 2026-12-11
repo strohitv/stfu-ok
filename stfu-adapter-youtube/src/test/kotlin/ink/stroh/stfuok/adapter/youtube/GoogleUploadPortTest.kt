@@ -492,6 +492,16 @@ class GoogleUploadPortTest {
     }
 
 
+    /** A video that is gone from YouTube (deleted in the Studio) cannot get its details; asking again would not help. */
+    @Test
+    fun aVideoMissingOnYouTubeEndsTheDetailsStepAsRejected() {
+        port.start(detailsRequest(VideoDetails(title = "Neu"), setOf(DetailField.TITLE)), listener)
+
+        assertEquals("finished Rejected(reason=the video vid-1 is not on the channel)", eventsUntilFinished().last())
+        assertEquals(listOf("GET /youtube/v3/videos id=vid-1 part=snippet,status"), calls())
+    }
+
+
     /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
     @Test
     fun anUnexpectedExceptionEndsTheStepAsFailed() {
