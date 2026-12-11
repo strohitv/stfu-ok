@@ -278,11 +278,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: E4b, C8 | Read: spec/05 (Resuming), analysis/04 | Gate: test list
   - [x] opaque resume handle, status check and continuation, restart cases, finished-on-server detection
 
-- [ ] **E5b Stable script timeout tests**
+- [x] **E5b Stable script timeout tests**
   Depends: E5 | Read: DEC Q84 | Gate: test list
   - [x] list every test whose result depends on machine speed, with its cause (seen after E5: KotlinScriptPortTest.aTimeoutBelowOneSecondIsRaisedToOneSecond 3 of about 15 runs and ExtraJarsTest.theCompilerGetsTheCopiesOnly once time out under load; the timeout includes compiling, DEC Q84, and each session starts its own compiler)
   - [x] make them deterministic without weakening what they prove (no longer waits, no test removed or disabled)
-  - [ ] evidence: the script adapter's tests pass 10 times in a row while the machine is busy, the full mvn clean verify passes
+  - [x] evidence: the script adapter's tests pass 10 times in a row while the machine is busy, the full mvn clean verify passes
 
 - [ ] **E6 Thumbnails, playlists, categories, languages**
   Depends: E4b, C15 | Read: ADD sections 5, 6, analysis/03
