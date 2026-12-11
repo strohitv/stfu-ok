@@ -26,7 +26,8 @@ class ScriptIT {
 
         val title = SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfu.database.file=${directory.resolve("stfu.db")}")
+            // DEC D2: a ceiling only, so a slow compile on a busy machine cannot turn the title into a timeout.
+            .run("--stfu.database.file=${directory.resolve("stfu.db")}", "--stfu.scripts.timeout=PT5M")
             .use { context -> context.getBean(TemplateEvaluator::class.java).evaluate(template, "/videos/folge 1.mp4").details.title }
 
         assertEquals("FOLGE 1 (Let's Play)", title)
