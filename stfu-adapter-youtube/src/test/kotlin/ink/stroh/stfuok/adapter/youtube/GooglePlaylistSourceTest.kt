@@ -48,4 +48,28 @@ class GooglePlaylistSourceTest {
             calls(),
         )
     }
+
+    private fun error(status: Int, reason: String, message: String = reason) =
+        status to """{"error":{"code":$status,"message":"$message","errors":[{"reason":"$reason","message":"$message"}]}}"""
+
+    /**
+     * DEC Q50: the core keeps the old list on any failure; quota, a refused token and anything else are told apart.
+     * Never an exception.
+     */
+    @Test
+    fun youTubesAnswersMapToTheListingsFailures() {
+        val cases = listOf(
+            error(403, "quotaExceeded") to "QuotaExceeded",
+            error(403, "channelSuspended", "suspended") to "Failed(reason=403 channelSuspended: suspended)",
+            error(503, "backendError", "Backend Error") to "Failed(reason=503 backendError: Backend Error)",
+            (0 to "") to "Failed(reason=SocketTimeoutException: Read timed out)",
+        )
+
+        val listings = cases.map { (answer, _) ->
+            google.playlistAnswers += answer
+            source.list(AccountId("UC-1")).toString()
+        }
+
+        assertEquals(cases.map { it.second }, listings)
+    }
 }

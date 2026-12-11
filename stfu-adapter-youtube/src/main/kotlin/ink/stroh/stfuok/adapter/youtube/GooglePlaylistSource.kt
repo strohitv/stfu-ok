@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.port.outbound.PlaylistListing
@@ -10,7 +11,20 @@ import java.time.Instant
 class GooglePlaylistSource(private val google: GoogleAuthorization) : PlaylistSourcePort {
 
     override fun list(accountId: AccountId): PlaylistListing {
-        val call = google.withYouTube(accountId) { youTube ->
+        val call = try {
+            pages(accountId)
+        } catch (e: GoogleJsonResponseException) {
+            return failureOf(e)
+        }
+        return when (call) {
+            is GoogleCall.Done -> PlaylistListing.Listed(call.value)
+            is GoogleCall.AuthorizationRequired -> PlaylistListing.AuthorizationFailed(call.reason)
+            is GoogleCall.Temporary -> PlaylistListing.Failed(call.reason)
+        }
+    }
+
+    private fun pages(accountId: AccountId): GoogleCall<List<Playlist>> =
+        google.withYouTube(accountId) { youTube ->
             buildList {
                 var page: String? = null
                 do {
@@ -22,11 +36,12 @@ class GooglePlaylistSource(private val google: GoogleAuthorization) : PlaylistSo
                 } while (page != null)
             }
         }
-        return when (call) {
-            is GoogleCall.Done -> PlaylistListing.Listed(call.value)
-            is GoogleCall.AuthorizationRequired -> PlaylistListing.AuthorizationFailed(call.reason)
-            is GoogleCall.Temporary -> PlaylistListing.Failed(call.reason)
-        }
+
+    /** analysis/03 1.4: quota waits; any other answer fails with status, reason and YouTube's message. */
+    private fun failureOf(e: GoogleJsonResponseException): PlaylistListing {
+        val reason = e.details?.errors?.firstOrNull()?.reason
+        if (e.statusCode == 403 && reason in QUOTA_REASONS) return PlaylistListing.QuotaExceeded
+        return PlaylistListing.Failed("${e.statusCode} $reason: ${e.details?.message}")
     }
 
     private companion object {
@@ -34,5 +49,7 @@ class GooglePlaylistSource(private val google: GoogleAuthorization) : PlaylistSo
 
         /** analysis/03 Y12: the most YouTube gives per page. */
         const val PAGE_SIZE = 50L
+
+        val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded")
     }
 }
