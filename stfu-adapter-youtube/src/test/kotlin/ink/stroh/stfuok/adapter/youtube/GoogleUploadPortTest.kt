@@ -271,6 +271,33 @@ class GoogleUploadPortTest {
     }
 
 
+    /** DEC C2: a stored handle that is no YouTube upload address is never called, so the token goes nowhere else. */
+    @Test
+    fun aHandleThatIsNoYouTubeUploadAddressIsNeverCalled() {
+        val file = video("a.mp4", 1000)
+        val handles = listOf(
+            "http://youtube.googleapis.com/upload/youtube/v3/videos?upload_id=session-1",
+            "https://evil.example/upload/youtube/v3/videos?upload_id=session-1",
+            "https://youtube.googleapis.com.evil.example/upload/youtube/v3/videos?upload_id=session-1",
+            "https://youtube.googleapis.com/upload/drive/v3/files?upload_id=session-1",
+            "not an address",
+        )
+
+        val outcomes = handles.map { handle ->
+            port.start(request(file).copy(resumeHandle = handle), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(5) { "finished SessionExpired" }, outcomes)
+        assertEquals(emptyList(), google.requests)
+        assertEquals(
+            List(5) { "WARNING YouTube no longer has the upload session (the stored address is no YouTube upload address); the upload starts over" },
+            log.entries.filter { "session (" in it },
+        )
+        assertEquals(emptyList(), log.entries.filter { "evil" in it || "upload_id" in it })
+    }
+
+
     /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {

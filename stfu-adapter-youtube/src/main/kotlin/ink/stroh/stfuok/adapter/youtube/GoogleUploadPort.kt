@@ -31,6 +31,7 @@ import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import java.io.EOFException
 import java.io.IOException
+import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -222,6 +223,8 @@ class GoogleUploadPort(
 
     private fun insert(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
         val file = Path.of(request.videoFile)
+        val handle = request.resumeHandle
+        if (handle != null && !isYouTubeUploadAddress(handle)) return GoogleCall.Done(sessionGone("the stored address is no YouTube upload address"))
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
             val size = Files.size(file)
             request.resumeHandle?.let { handle -> return@withYouTube Session(youTube, GenericUrl(handle), file, size, step).resume() }
@@ -229,6 +232,12 @@ class GoogleUploadPort(
                 ?: return@withYouTube StepOutcome.Failed("YouTube gave no address for the upload session")
             Session(youTube, session, file, size, step).apply { report(0) }.sendFrom(0)
         }
+    }
+
+    /** The session is gone: the core starts the upload over with a notice (spec/05); the address is never logged. */
+    private fun sessionGone(reason: String): StepOutcome {
+        log.log(System.Logger.Level.WARNING, "YouTube no longer has the upload session ({0}); the upload starts over", reason)
+        return StepOutcome.SessionExpired
     }
 
     /** analysis/03 Y6: starts a resumable session with the video's metadata and gives its address (DEC C1). */
@@ -309,11 +318,7 @@ class GoogleUploadPort(
         /** DEC C4: a status query refused with a 4xx other than authorization or quota finds the session gone. */
         private fun isGone(e: GoogleJsonResponseException) = e.statusCode in 400..499 && e.statusCode != 401 && outcomeOf(e) != StepOutcome.QuotaExceeded
 
-        /** The session is gone: the core starts the upload over with a notice (spec/05); the address is never logged. */
-        private fun Lost.outcome(): StepOutcome {
-            log.log(System.Logger.Level.WARNING, "YouTube no longer has the upload session ({0}); the upload starts over", reason)
-            return StepOutcome.SessionExpired
-        }
+        private fun Lost.outcome(): StepOutcome = sessionGone(reason)
 
         /** Sends the file from byte [from] to its end; every chunk YouTube confirms is progress. */
         fun sendFrom(from: Long): StepOutcome {
@@ -407,6 +412,14 @@ class GoogleUploadPort(
             "wmv" to "video/x-ms-wmv", "flv" to "video/x-flv", "mkv" to "video/x-matroska", "webm" to "video/webm",
             "mpg" to "video/mpeg", "mpeg" to "video/mpeg", "3gp" to "video/3gpp", "ts" to "video/mp2t",
         )
+
+        /** DEC C2: only an https address of YouTube's upload on a Google API host gets the token. */
+        fun isYouTubeUploadAddress(handle: String): Boolean {
+            val address = runCatching { URI(handle) }.getOrNull() ?: return false
+            val host = address.host ?: return false
+            return address.scheme == "https" && address.rawUserInfo == null && address.port in setOf(-1, 443) &&
+                (host == "googleapis.com" || host.endsWith(".googleapis.com")) && address.rawPath == "/upload/youtube/v3/videos"
+        }
 
         fun mediaTypeOf(file: Path): String =
             MEDIA_TYPES[file.fileName.toString().substringAfterLast('.', "").lowercase()] ?: "application/octet-stream"
