@@ -409,7 +409,7 @@ class GoogleUploadPort(
         val file = Path.of(request.details.thumbnail!!)
         val bytes = step.chunk(file, 0, Math.toIntExact(Files.size(file)))
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
-            youTube.thumbnails().set(request.videoId, ByteArrayContent("image/png", bytes))
+            youTube.thumbnails().set(request.videoId, ByteArrayContent(imageTypeOf(bytes), bytes))
                 .setDisableGZipContent(true)
                 .apply { mediaHttpUploader.isDirectUploadEnabled = true }
                 .execute()
@@ -511,6 +511,15 @@ class GoogleUploadPort(
                     .setPublishAt(details.publishAt?.let { DateTime(false, it.toEpochMilli(), 0) })
                     .setSelfDeclaredMadeForKids(details.madeForKids),
             )
+
+        /** DEC Q103: the image types YouTube takes for a thumbnail, by the bytes they start with. */
+        val IMAGE_TYPES = mapOf(
+            "image/png" to byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+            "image/jpeg" to byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()),
+        )
+
+        fun imageTypeOf(bytes: ByteArray): String? =
+            IMAGE_TYPES.entries.firstOrNull { (_, start) -> bytes.size >= start.size && start.indices.all { bytes[it] == start[it] } }?.key
 
         /** Puts [field] of [from] over [to]. */
         fun copy(field: DetailField, from: Video, to: Video) {

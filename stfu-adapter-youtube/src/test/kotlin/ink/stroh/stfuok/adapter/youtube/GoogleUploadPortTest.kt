@@ -933,6 +933,15 @@ class GoogleUploadPortTest {
         assertEquals(Files.readAllBytes(Path.of(file)).toList(), sent.bytes.toList())
     }
 
+    /** DEC Q103: the type comes from the content, not from the file name. */
+    @Test
+    fun aJpegIsSentAsJpegWhateverItsName() {
+        port.start(thumbnailRequest(image("bild.png", JPEG, 500)), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals("image/jpeg", google.thumbnails.single().contentType)
+    }
+
     private companion object {
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
