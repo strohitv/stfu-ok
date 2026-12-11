@@ -1022,6 +1022,16 @@ class GoogleUploadPortTest {
         assertEquals(listOf(1000L, 2000), sleeps)
     }
 
+    /** DEC B4: Rejected is for requests that would fail again; "too many requests" (429) is worth another attempt. */
+    @Test
+    fun tooManyThumbnailsRecentlyEndsAsFailedForALaterAttempt() {
+        google.thumbnailAnswers += error(429, "uploadRateLimitExceeded", "too many thumbnails")
+
+        port.start(thumbnailRequest(image("bild.png", PNG, 100)), listener)
+
+        assertEquals("finished Failed(reason=429 uploadRateLimitExceeded: too many thumbnails)", eventsUntilFinished().last())
+    }
+
     private companion object {
         const val MAX_THUMBNAIL = 50L * 1024 * 1024
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)

@@ -187,12 +187,13 @@ class GoogleUploadPort(
         }
     }
 
-    /** analysis/03 1.4, DEC B2: quota and the channel's upload limit wait for the reset. */
+    /** analysis/03 1.4, DEC B2: quota and the channel's upload limit wait for the reset; a 429 is tried again later. */
     private fun outcomeOf(e: GoogleJsonResponseException): StepOutcome {
         val reason = e.details?.errors?.firstOrNull()?.reason
         return when {
             e.statusCode == 403 && reason in QUOTA_REASONS -> StepOutcome.QuotaExceeded
             e.statusCode == 401 -> StepOutcome.AuthorizationFailed(textOf(e))
+            e.statusCode == TOO_MANY_REQUESTS -> StepOutcome.Failed(textOf(e))
             e.statusCode in 400..499 -> StepOutcome.Rejected(textOf(e))
             else -> StepOutcome.Failed(textOf(e))
         }
@@ -469,6 +470,9 @@ class GoogleUploadPort(
         const val RESUME_INCOMPLETE = 308
 
         val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded")
+
+        /** "Too many requests" (thumbnails.set: uploadRateLimitExceeded) is worth a later attempt, not a rejection (DEC B4). */
+        const val TOO_MANY_REQUESTS = 429
 
         /** analysis/03 1.3: the old app's values for a video without category or language (Gaming, German). */
         const val DEFAULT_CATEGORY = "20"
