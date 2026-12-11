@@ -37,11 +37,15 @@ class GooglePlaylistSource(private val google: GoogleAuthorization) : PlaylistSo
             }
         }
 
-    /** analysis/03 1.4: quota waits; any other answer fails with status, reason and YouTube's message. */
+    /** analysis/03 1.4: quota waits, a refused token needs a new sign-in; any other answer fails with status, reason and YouTube's message. */
     private fun failureOf(e: GoogleJsonResponseException): PlaylistListing {
         val reason = e.details?.errors?.firstOrNull()?.reason
-        if (e.statusCode == 403 && reason in QUOTA_REASONS) return PlaylistListing.QuotaExceeded
-        return PlaylistListing.Failed("${e.statusCode} $reason: ${e.details?.message}")
+        val text = "${e.statusCode} $reason: ${e.details?.message}"
+        return when {
+            e.statusCode == 403 && reason in QUOTA_REASONS -> PlaylistListing.QuotaExceeded
+            e.statusCode == 401 -> PlaylistListing.AuthorizationFailed(text)
+            else -> PlaylistListing.Failed(text)
+        }
     }
 
     private companion object {

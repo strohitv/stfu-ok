@@ -72,4 +72,21 @@ class GooglePlaylistSourceTest {
 
         assertEquals(cases.map { it.second }, listings)
     }
+
+    /** DEC Q33e: a token Google refuses, even after a refresh, or none at all needs a new sign-in. */
+    @Test
+    fun aRefusedTokenOrNoTokenEndsAsAuthorizationFailed() {
+        google.playlistAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        val listings = listOf(source.list(AccountId("UC-1")), source.list(AccountId("UC-unknown")))
+
+        assertEquals(
+            listOf(
+                PlaylistListing.AuthorizationFailed("401 authError: Invalid Credentials"),
+                PlaylistListing.AuthorizationFailed("no token stored"),
+            ),
+            listings,
+        )
+    }
 }
