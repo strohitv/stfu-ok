@@ -438,6 +438,41 @@ class GoogleUploadPortTest {
     }
 
 
+    /** analysis/03 1.3, DEC B3: a changed field gets the value the insert sends; language sets both languages. */
+    @Test
+    fun eachChangedFieldGetsTheValueTheInsertSends() {
+        google.videos["vid-1"] = onYouTube
+        val details = VideoDetails(
+            title = "Neu", description = "Aus der Vorlage", tags = listOf("lp", "neu"), category = "20", language = "de",
+            license = License.CREATIVE_COMMONS, privacy = Privacy.UNLISTED, publishAt = Instant.parse("2026-12-14T17:00:00Z"),
+            embeddable = false, publicStats = false, madeForKids = true,
+        )
+
+        port.start(detailsRequest(details, DetailField.entries.toSet()), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        val expected = json(onYouTube).asJsonObject.apply {
+            with(getAsJsonObject("snippet")) {
+                addProperty("title", "Neu")
+                addProperty("description", "Aus der Vorlage")
+                add("tags", json("""["lp","neu"]"""))
+                addProperty("categoryId", "20")
+                addProperty("defaultLanguage", "de")
+                addProperty("defaultAudioLanguage", "de")
+            }
+            with(getAsJsonObject("status")) {
+                addProperty("license", "creativeCommon")
+                addProperty("privacyStatus", "unlisted")
+                addProperty("publishAt", "2026-12-14T17:00:00.000Z")
+                addProperty("embeddable", false)
+                addProperty("publicStatsViewable", false)
+                addProperty("selfDeclaredMadeForKids", true)
+            }
+        }
+        assertEquals(expected, json(google.videos["vid-1"]))
+    }
+
+
     /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
     @Test
     fun anUnexpectedExceptionEndsTheStepAsFailed() {

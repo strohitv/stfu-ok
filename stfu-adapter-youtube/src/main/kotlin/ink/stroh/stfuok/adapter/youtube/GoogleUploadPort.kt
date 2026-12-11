@@ -236,7 +236,7 @@ class GoogleUploadPort(
         google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
             val found = youTube.videos().list(DETAIL_PARTS).setId(listOf(request.videoId)).execute().items.first()
             val wanted = videoOf(request.details)
-            if (DetailField.TITLE in request.changedDetails) found.snippet.title = wanted.snippet.title
+            request.changedDetails.forEach { field -> copy(field, wanted, found) }
             youTube.videos().update(DETAIL_PARTS, found).execute()
             StepOutcome.Succeeded()
         }
@@ -291,6 +291,27 @@ class GoogleUploadPort(
                     .setPublishAt(details.publishAt?.let { DateTime(false, it.toEpochMilli(), 0) })
                     .setSelfDeclaredMadeForKids(details.madeForKids),
             )
+
+        /** Puts [field] of [from] over [to]. */
+        fun copy(field: DetailField, from: Video, to: Video) {
+            val (snippet, status) = to.snippet to to.status
+            when (field) {
+                DetailField.TITLE -> snippet.title = from.snippet.title
+                DetailField.DESCRIPTION -> snippet.description = from.snippet.description
+                DetailField.TAGS -> snippet.tags = from.snippet.tags
+                DetailField.CATEGORY -> snippet.categoryId = from.snippet.categoryId
+                DetailField.LANGUAGE -> {
+                    snippet.defaultLanguage = from.snippet.defaultLanguage
+                    snippet.defaultAudioLanguage = from.snippet.defaultAudioLanguage
+                }
+                DetailField.LICENSE -> status.license = from.status.license
+                DetailField.PRIVACY -> status.privacyStatus = from.status.privacyStatus
+                DetailField.PUBLISH_AT -> status.publishAt = from.status.publishAt
+                DetailField.EMBEDDABLE -> status.embeddable = from.status.embeddable
+                DetailField.PUBLIC_STATS -> status.publicStatsViewable = from.status.publicStatsViewable
+                DetailField.MADE_FOR_KIDS -> status.selfDeclaredMadeForKids = from.status.selfDeclaredMadeForKids
+            }
+        }
 
         fun privacyOf(privacy: Privacy) = when (privacy) {
             Privacy.PUBLIC -> "public"
