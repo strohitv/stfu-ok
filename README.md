@@ -830,7 +830,9 @@ Only scripts and JARs from trusted sources belong in a template.
   `UploadPortContract` holds for it and the YouTube adapter.
 - `StepOutcome.Rejected` (spec/05, DEC B4): YouTube refused the request
   itself; the job becomes ERROR (`UPLOAD_FAILED`) at once, without retry;
-  the adapter logs the reason.
+  the adapter logs the reason. A rejected thumbnail step gives
+  `THUMBNAIL_REJECTED` instead (DEC Q104); its German text goes into the
+  bundle together with the other job error texts when the views show them.
 - `UploadRoutine` runs one job at a time in queue order. A job whose
   video file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING)
   and the next one starts (Q48; the old app let it wait, so it held back
@@ -892,8 +894,21 @@ Only scripts and JARs from trusted sources belong in a template.
 `GoogleUploadPort` (step E4a) runs the video step as a resumable
 `videos.insert` on a virtual thread per step, with the channel's token
 (`GoogleAuthorization.withYouTube`), resumes it (step E5), and runs the
-details step (step E4b) and the playlist step (step E6a). The thumbnail
-step ends as `Rejected` until E6b.
+details step (step E4b), the playlist step (step E6a) and the thumbnail
+step (step E6b).
+
+- Thumbnail (SC2, DEC Q103, Q104): the file goes to `thumbnails.set`
+  unchanged in one request (no gzip), read no faster than the global
+  limit (Q37). Checked first, without a call: JPEG or PNG by its first
+  bytes (not by its name; the type sent comes from them), 4 bytes to
+  50 MiB (Google's limits; 2 MiB applies only to Movies videos, and
+  YouTube's own 400 invalidImage or 413 uploadTooLarge is rejected the
+  same way). A failed check, those answers and 403 forbidden (the channel
+  may not set custom thumbnails) end the step as `Rejected`. A missing
+  file is skipped by the core, as before.
+- A 429 (for example uploadRateLimitExceeded: too many thumbnails
+  recently) ends any step as `Failed`, so the step retry tries it again
+  later; B4's `Rejected` is only for requests that would fail again.
 
 - Own resumable protocol (DEC C1): Google's Java client cannot resume a
   stored session (`MediaHttpUploader.upload` always starts a new session
