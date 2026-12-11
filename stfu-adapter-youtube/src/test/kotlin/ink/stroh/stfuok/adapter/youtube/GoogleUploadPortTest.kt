@@ -987,6 +987,15 @@ class GoogleUploadPortTest {
         assertEquals(listOf(4, MAX_THUMBNAIL.toInt()), google.thumbnails.map { it.bytes.size })
     }
 
+    /** DEC Q37: the global limit applies to the thumbnail too; the file is read no faster than it. */
+    @Test
+    fun theThumbnailIsReadNoFasterThanTheLimit() {
+        port.start(thumbnailRequest(image("bild.png", PNG, 300_000), limit = 100_000), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(3000L, sleeps.sum())
+    }
+
     private companion object {
         const val MAX_THUMBNAIL = 50L * 1024 * 1024
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
