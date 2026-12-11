@@ -71,6 +71,12 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
     val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** The bodies of the playlist items inserted so far, in order. */
+    val playlistItems: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** Answers (status, body) that replace the next answers to playlist calls, in order; status 0 drops the connection. */
+    val playlistAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
     /** When set, the next 308 of an upload carries this Retry-After header. */
     @Volatile
     var nextRetryAfter: String? = null
@@ -101,6 +107,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
             if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
             json(status, body)
         } ?: video(method, url, body)
+        url.path.startsWith("/youtube/v3/playlist") -> playlistAnswers.poll()?.let { (status, body) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            json(status, body)
+        } ?: playlists(method, url, body)
         method == "GET" && url.path == "/youtube/v3/channels" -> channelsFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, channels())
         else -> json(404, """{"error":"unexpected $method $url"}""")
@@ -145,6 +155,15 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         }
         val items = parameters(url.rawQuery)["id"]?.let { videos[it] }?.let { listOf(it) }.orEmpty()
         return json(200, """{"kind":"youtube#videoListResponse","items":[${items.joinToString(",")}]}""")
+    }
+
+    /** playlistItems.insert keeps the item it got and answers with it. */
+    private fun playlists(method: String, url: URI, body: String): LowLevelHttpResponse {
+        if (method == "POST" && url.path == "/youtube/v3/playlistItems") {
+            playlistItems += body
+            return json(200, body)
+        }
+        return json(404, """{"error":"unexpected $method $url"}""")
     }
 
     /** The upload of the session in [url]'s upload_id ("session-<number>"), unless it expired or never existed. */

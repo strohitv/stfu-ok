@@ -666,10 +666,10 @@ class GoogleUploadPortTest {
     }
 
 
-    /** The thumbnail and playlist steps come with E6; until then they end as Rejected without calling Google. */
+    /** The thumbnail step comes with E6b, the playlist service is disabled (ADD 6); they end as Rejected without calling Google. */
     @Test
     fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
-        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS
+        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS - UploadStep.PLAYLIST
 
         val outcomes = others.map { step ->
             port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
@@ -831,5 +831,21 @@ class GoogleUploadPortTest {
         port.start(request("bad\u0000name.mp4"), listener)
 
         assertEquals("finished Failed(reason=InvalidPathException)", eventsUntilFinished().last())
+    }
+
+    private fun playlistRequest(playlistId: String? = "PL-1", videoId: String? = "vid-1") =
+        StepRequest(AccountId("UC-1"), UploadStep.PLAYLIST, "/videos/a.mp4", videoId, VideoDetails(title = "A", playlistId = playlistId))
+
+    /** analysis/03 Y10, ADD 6: the playlist step adds the uploaded video to the playlist of its details. */
+    @Test
+    fun thePlaylistStepAddsTheVideoToThePlaylist() {
+        port.start(playlistRequest(), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(listOf("POST /youtube/v3/playlistItems part=snippet"), calls())
+        assertEquals(
+            json("""{"snippet":{"playlistId":"PL-1","resourceId":{"kind":"youtube#video","videoId":"vid-1"}}}"""),
+            json(google.playlistItems.single()),
+        )
     }
 }
