@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
@@ -90,6 +91,47 @@ class UploadRoutineTest {
 
         assertEquals(listOf(null, "vid-1"), uploads.requests.map { it.videoId })
         assertEquals("vid-1", queue.find(entry.id)!!.videoId)
+    }
+
+    /** SC16 (a), SC17: after the insert the details step sends every field, like the old app's update after each upload. */
+    @Test
+    fun theDetailsStepAfterTheVideoStepSendsEveryField() {
+        queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+        assertEquals(DetailField.entries.toSet(), uploads.running!!.changedDetails)
+    }
+
+    /** SC17: an edit after the details step ran sends only the edited fields; the others are on YouTube already. */
+    @Test
+    fun aDetailsStepAfterAnEditSendsOnlyTheEditedFields() {
+        val entry = queued("/videos/a.mp4", VideoDetails(playlistId = "PL1"))
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        edit(entry.id) { it.copy(title = "New", tags = listOf("neu")) }
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+        assertEquals(setOf(DetailField.TITLE, DetailField.TAGS), uploads.running!!.changedDetails)
+    }
+
+    /** DEC Q33b, SC17: a field edited while the details step runs is sent again; the fields it sent unchanged are done. */
+    @Test
+    fun aFieldEditedWhileTheDetailsStepRunsIsSentAgainAlone() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        edit(entry.id) { it.copy(title = "New") }
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+        assertEquals(setOf(DetailField.TITLE), uploads.running!!.changedDetails)
     }
 
     @Test

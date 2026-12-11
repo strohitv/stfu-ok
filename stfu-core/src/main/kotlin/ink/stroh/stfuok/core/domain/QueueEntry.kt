@@ -31,6 +31,8 @@ data class QueueEntry(
     val notifications: NotificationSettings = NotificationSettings(),
     /** Whether the routine has started this job before; "started" is notified only the first time (SC15). */
     val uploadStarted: Boolean = false,
+    /** The detail fields changed since the last successful details step: all after the insert (SC16 (a), SC17). */
+    val changedDetails: Set<DetailField> = emptySet(),
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

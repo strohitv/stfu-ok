@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -179,7 +180,7 @@ class UploadRoutine(
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
         val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
-        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step))
+        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step), entry.changedDetails)
         runningStep = uploads.start(request, listener)
         throttledStep = runningStep.takeIf { step in THROTTLED }
     }
@@ -227,11 +228,20 @@ class UploadRoutine(
         queue.update(entry.copy(resumeData = data))
     }
 
-    /** A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). */
+    /**
+     * A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). After
+     * the insert every detail field counts as changed (SC16 (a)); the details step sent the changed ones, so
+     * only those edited since it started stay (SC17).
+     */
     private fun succeeded(entry: QueueEntry, step: UploadStep, sent: VideoDetails, videoId: String?): QueueEntry {
         val done = if (step in sent.stepsAffectedBy(entry.details)) entry.doneSteps else entry.doneSteps + step
         val resumeData = if (step == UploadStep.VIDEO) null else entry.resumeData
-        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId, resumeData = resumeData))!!
+        val changed = when (step) {
+            UploadStep.VIDEO -> DetailField.entries.toSet()
+            UploadStep.DETAILS -> sent.changedFields(entry.details)
+            else -> entry.changedDetails
+        }
+        return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId, resumeData = resumeData, changedDetails = changed))!!
     }
 
     /** Runs the next step the job needs after [done], or completes the job. */

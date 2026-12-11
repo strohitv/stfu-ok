@@ -128,7 +128,11 @@
             "mail" : [ ],
             "mailReceiver" : ""
           },
-          "uploadStarted" : true
+          "uploadStarted" : true,
+          "changedDetails" : [
+            "TITLE",
+            "PRIVACY"
+          ]
         }
       ],
       "archiveEntries" : [

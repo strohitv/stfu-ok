@@ -27,7 +27,7 @@ class BackupBeforeMigrationTest {
     private val backup by lazy { BackupBeforeMigration(backups, clock) }
 
     /** The newest real schema version; the test-only migration comes after it. */
-    private val current = "2"
+    private val current = "3"
 
     private fun toTestVersion(dataSource: DataSource) =
         Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION, "classpath:db/migration/test-next").load()

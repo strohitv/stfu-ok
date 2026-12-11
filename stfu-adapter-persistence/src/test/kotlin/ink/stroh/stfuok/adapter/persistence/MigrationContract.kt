@@ -31,7 +31,7 @@ abstract class MigrationContract {
         assertEquals(
             listOf(
                 "account", "app_setting", "archive_entry", "flyway_schema_history", "planned_video", "planned_video_field",
-                "template", "template_notification", "template_publish_time", "upload_job", "upload_job_done_step",
+                "template", "template_notification", "template_publish_time", "upload_job", "upload_job_changed_detail", "upload_job_done_step",
                 "upload_job_notification", "upload_job_tag", "upload_resume", "watch_path", "youtube_category",
                 "youtube_language", "youtube_playlist",
             ),

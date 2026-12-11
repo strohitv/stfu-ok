@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.DataExport
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -122,6 +123,7 @@ class JacksonExportWriterTest {
         ),
         videoId = "abc123", error = JobError.UPLOAD_FAILED, doneSteps = setOf(UploadStep.THUMBNAIL, UploadStep.VIDEO),
         notice = JobNotice.RESTARTED_FILE_CHANGED, moveTarget = "/videos/done", uploadStarted = true,
+        changedDetails = setOf(DetailField.PRIVACY, DetailField.TITLE),
     )
 
     private val accountData = AccountData(
