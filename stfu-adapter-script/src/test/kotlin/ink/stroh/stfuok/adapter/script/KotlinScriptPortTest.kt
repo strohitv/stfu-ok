@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.script
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.testkit.RecordingLogger
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -11,7 +12,6 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** The Kotlin script runtime (spec/04 Scripting, ADD 1, DEC Q83-Q87), with the real K2 REPL compiler. */
 class KotlinScriptPortTest {
@@ -19,6 +19,15 @@ class KotlinScriptPortTest {
     private val port = untimedPort()
 
     private fun session() = port.open(ScriptContext(emptyMap(), emptyList()))
+
+    /** For the timeout tests: the test decides when the time is up. */
+    private val timer = TestTimer()
+
+    private fun timedSession() =
+        KotlinScriptPort(SHORT_TIMEOUT, ::K2SnippetCompiler, jarFolder = Path.of("."), timer = timer).open(ScriptContext(emptyMap(), emptyList()))
+
+    /** [file] as Kotlin code, with "/" also on Windows. */
+    private fun pathOf(file: Path) = "Path.of(\"${file.toString().replace("\\", "/")}\")"
 
     @Test
     fun theValueOfTheLastExpressionIsTheText() {
@@ -134,17 +143,16 @@ class KotlinScriptPortTest {
 
     /** DEC Q84: the thread of a timed-out script is interrupted, so a waiting script ends and cleans up. */
     @Test
-    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun aWaitingScriptIsInterruptedAtItsTimeout(@TempDir directory: Path) {
+        val started = directory.resolve("started")
         val marker = directory.resolve("interrupted")
-        val session = KotlinScriptPort(Path.of("."), timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
-        session.run("val warm = 1")
+        val session = timedSession()
+        timer.expireNextRunWhen { Files.exists(started) }
 
-        session.run("try { Thread.sleep(60_000) } finally { Files.writeString(Path.of(\"${marker.toString().replace("\\", "/")}\"), \"x\") }")
+        session.run("Files.writeString(${pathOf(started)}, \"x\"); try { Thread.sleep(Long.MAX_VALUE) } finally { Files.writeString(${pathOf(marker)}, \"x\") }")
 
-        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
-        while (!Files.exists(marker) && System.nanoTime() < deadline) Thread.onSpinWait()
-        assertTrue(Files.exists(marker))
+        // Only a guard: without the interrupt the script would sleep forever and the marker never appear.
+        assertTimeoutPreemptively(Duration.ofSeconds(30)) { while (!Files.exists(marker)) Thread.onSpinWait() }
     }
 
     @Test
