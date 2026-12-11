@@ -120,14 +120,17 @@ class KotlinScriptPortTest {
         assertEquals(ScriptOutcome.Value("12|2|7|8|||a.txt|false"), outcome)
     }
 
-    /** DEC Q84: the timeout counts compiling and running; the session is warmed up so only the loop can hit it. */
+    /** DEC Q84: the run waits at most the configured timeout; the time is up only once the loop has started. */
     @Test
-    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-    fun codeThatRunsTooLongTimesOut() {
-        val session = KotlinScriptPort(Path.of("."), timeout = SHORT_TIMEOUT).open(ScriptContext(emptyMap(), emptyList()))
-        session.run("val warm = 1")
+    fun codeThatRunsTooLongTimesOut(@TempDir directory: Path) {
+        val started = directory.resolve("started")
+        val session = timedSession()
+        timer.expireNextRunWhen { Files.exists(started) }
 
-        assertEquals(ScriptOutcome.TimedOut, session.run("while (true) {}"))
+        val outcome = session.run("Files.writeString(${pathOf(started)}, \"x\"); while (true) {}")
+
+        assertEquals(ScriptOutcome.TimedOut, outcome)
+        assertEquals(listOf(SHORT_TIMEOUT), timer.asked)
     }
 
     /** DEC Q84: a runaway script may still change the session's variables, so the session is not used again. */
