@@ -4,6 +4,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
+import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.test.Test
@@ -52,5 +53,14 @@ class ImageIoThumbnailPreviewTest {
     @Test
     fun aMissingFileGivesNoPreview() {
         assertNull(previews.preview(directory.resolve("fehlt.png").toString(), 192, 108))
+    }
+
+    /** DEC Q105 (2a): a file that is no readable image gives no preview either, never an exception. */
+    @Test
+    fun aFileThatIsNoReadableImageGivesNoPreview() {
+        val text = Files.writeString(directory.resolve("notiz.png"), "kein Bild").toString()
+        val broken = Files.write(directory.resolve("kaputt.png"), Files.readAllBytes(Path.of(image("ganz.png", "png", 50, 50))).copyOf(40)).toString()
+
+        assertEquals(listOf(null, null), listOf(text, broken).map { previews.preview(it, 192, 108) })
     }
 }
