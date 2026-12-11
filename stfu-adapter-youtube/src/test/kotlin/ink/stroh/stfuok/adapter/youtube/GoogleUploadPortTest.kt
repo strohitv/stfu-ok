@@ -448,6 +448,19 @@ class GoogleUploadPortTest {
     }
 
 
+    /** Google's guide: YouTube may keep fewer bytes of a chunk than it got; the upload goes on from its range. */
+    @Test
+    fun aChunkYouTubeKeptOnlyPartOfGoesOnFromItsRange() {
+        val file = video("a.mp4", 600 * 1024)
+        google.onChunk = { received -> if (received == 524288L) google.uploads.single().keepOnly(300_000) }
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024).start(request(file), listener)
+
+        assertEquals(listOf("progress 0", "progress 262144", "progress 300000", "progress 562144", "progress 614400"), eventsUntilFinished().dropLast(1))
+        assertEquals(Files.readAllBytes(Path.of(file)).toList(), google.uploads.single().received.toByteArray().toList())
+    }
+
+
     /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
     @Test
     fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {

@@ -45,6 +45,13 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** A resumable video upload as YouTube saw it: its start and the bytes received so far. */
     class Upload(val query: Map<String, String>, val headers: Map<String, String>, val metadata: String) {
         val received = ByteArrayOutputStream()
+
+        /** YouTube keeps only the first [bytes] it received, as it may with a chunk. */
+        fun keepOnly(bytes: Int) {
+            val kept = received.toByteArray().copyOf(bytes)
+            received.reset()
+            received.write(kept)
+        }
     }
 
     val uploads: MutableList<Upload> = Collections.synchronizedList(mutableListOf())
