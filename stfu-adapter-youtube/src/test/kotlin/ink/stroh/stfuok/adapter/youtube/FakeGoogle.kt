@@ -52,7 +52,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** The id of the video an upload creates. */
     var videoId = "vid-1"
 
-    /** Answers (status, body) that replace the next answers to upload calls, in order; status 0 drops the connection. */
+    /**
+     * Answers (status, body) that replace the next answers to upload calls, in order; status 0 drops the connection,
+     * and for status 308 the body is the Range header (empty: none).
+     */
     val uploadAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
     /** The videos on the channel as YouTube's JSON, by id: videos.list reads them, videos.update replaces them. */
@@ -97,6 +100,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         requests += "$method $url $range".trim()
         uploadAnswers.poll()?.let { (status, body) ->
             if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            if (status == 308) return MockLowLevelHttpResponse().setStatusCode(308).apply { if (body.isNotEmpty()) addHeader("Range", body) }
             return json(status, body)
         }
         if (method == "POST") {

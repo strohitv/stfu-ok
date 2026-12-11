@@ -267,8 +267,11 @@ class GoogleUploadPort(
     /** YouTube has the whole file; also when a status query finds an upload whose answer was lost (spec/05, R3). */
     private class Finished(val videoId: String) : SessionState
 
-    /** YouTube needs the file from [nextByte] on. */
+    /** YouTube needs the file from [nextByte] on: after "bytes=0-n" it is n + 1, without a range 0. */
     private class Confirmed(val nextByte: Long) : SessionState
+
+    /** The session is gone; [reason] is for the log. */
+    private class Lost(val reason: String) : SessionState
 
     /**
      * The resumable session at [address] for [file] of [size] bytes (analysis/03 Y7, Y8): sends the file in chunks;
@@ -287,13 +290,29 @@ class GoogleUploadPort(
             val query = youTube.requestFactory.buildPutRequest(address, EmptyContent())
             query.headers.contentRange = "bytes */$size"
             retryWithin(query, step)
-            return when (val state = stateAfter(answer(youTube, query))) {
+            val state = try {
+                stateAfter(answer(youTube, query))
+            } catch (e: GoogleJsonResponseException) {
+                if (!isGone(e)) throw e
+                Lost(textOf(e))
+            }
+            return when (state) {
                 is Finished -> state.outcome()
                 is Confirmed -> {
                     report(state.nextByte)
                     sendFrom(state.nextByte)
                 }
+                is Lost -> state.outcome()
             }
+        }
+
+        /** DEC C4: a status query refused with a 4xx other than authorization or quota finds the session gone. */
+        private fun isGone(e: GoogleJsonResponseException) = e.statusCode in 400..499 && e.statusCode != 401 && outcomeOf(e) != StepOutcome.QuotaExceeded
+
+        /** The session is gone: the core starts the upload over with a notice (spec/05); the address is never logged. */
+        private fun Lost.outcome(): StepOutcome {
+            log.log(System.Logger.Level.WARNING, "YouTube no longer has the upload session ({0}); the upload starts over", reason)
+            return StepOutcome.SessionExpired
         }
 
         /** Sends the file from byte [from] to its end; every chunk YouTube confirms is progress. */
@@ -311,6 +330,7 @@ class GoogleUploadPort(
                         confirmed = state.nextByte
                         report(confirmed)
                     }
+                    is Lost -> return state.outcome()
                 }
             }
         }
@@ -327,7 +347,8 @@ class GoogleUploadPort(
                 Finished(response.parseAs(Video::class.java).id)
             } else {
                 response.headers.location?.let { address = GenericUrl(it) }
-                Confirmed(nextByte(response.headers.range))
+                val range = response.headers.range
+                if (range == null) Confirmed(0) else RANGE.matchEntire(range)?.let { Confirmed(it.groupValues[1].toLong() + 1) } ?: Lost("an unreadable range")
             }
         } finally {
             response.disconnect()
@@ -341,9 +362,6 @@ class GoogleUploadPort(
             request.content = EmptyContent()
             request.headers.contentRange = "bytes */$size"
         }
-
-        /** The first byte YouTube does not have yet: after "bytes=0-n" it is n + 1; without a range it is 0. */
-        private fun nextByte(range: String?): Long = range?.substringAfter('-')?.toLong()?.plus(1) ?: 0
     }
 
     /**
@@ -370,6 +388,9 @@ class GoogleUploadPort(
         val DETAIL_PARTS = listOf("snippet", "status")
 
         const val STEP = MediaHttpUploader.MINIMUM_CHUNK_SIZE
+
+        /** The Range of a 308: YouTube has the bytes from 0 to the number. */
+        val RANGE = Regex("bytes=0-(\\d+)")
 
         /** "Resume Incomplete": YouTube has a part of the file. */
         const val RESUME_INCOMPLETE = 308

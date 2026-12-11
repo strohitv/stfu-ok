@@ -238,6 +238,39 @@ class GoogleUploadPortTest {
     }
 
 
+    /**
+     * spec/05, DEC C4: a session YouTube no longer knows (404, 410), refuses (other 4xx) or answers with an unreadable
+     * range is gone: the step ends as SessionExpired without a new session, and the log tells why, never the address.
+     */
+    @Test
+    fun aSessionThatIsGoneEndsAsSessionExpired() {
+        val file = video("a.mp4", 1000)
+        val answers = listOf(
+            null,
+            error(410, "gone", "Gone"),
+            error(400, "badRequest", "Bad Request"),
+            308 to "bytes=17",
+        )
+
+        val outcomes = answers.map { answer ->
+            val handle = google.sessionWith(ByteArray(10))
+            if (answer == null) google.expired += handle.substringAfter("upload_id=") else google.uploadAnswers += answer
+            port.start(request(file).copy(resumeHandle = handle), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(4) { "finished SessionExpired" }, outcomes)
+        assertEquals(emptyList(), google.requests.filter { it.startsWith("POST") })
+        assertEquals(
+            listOf("404 notFound: Not Found", "410 gone: Gone", "400 badRequest: Bad Request", "an unreadable range").map {
+                "WARNING YouTube no longer has the upload session ($it); the upload starts over"
+            },
+            log.entries.filter { "session" in it },
+        )
+        assertEquals(emptyList(), log.entries.filter { "upload_id" in it || "session-" in it })
+    }
+
+
     /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
