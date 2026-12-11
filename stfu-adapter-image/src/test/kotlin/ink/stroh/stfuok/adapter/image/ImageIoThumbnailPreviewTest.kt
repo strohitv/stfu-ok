@@ -9,6 +9,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** Thumbnail previews for the views and mails (SC2, DEC Q105): like the old ThumbnailLoader, but the aspect ratio is kept. */
 class ImageIoThumbnailPreviewTest {
@@ -45,5 +46,11 @@ class ImageIoThumbnailPreviewTest {
             listOf("transparent", "ff0000", "ff0000", "transparent"),
             listOf(5, 6, 101, 102).map { y -> pixel(preview, 96, y) },
         )
+    }
+
+    /** DEC Q105 (2a): no picture for a missing file; the view or mail shows its own placeholder. */
+    @Test
+    fun aMissingFileGivesNoPreview() {
+        assertNull(previews.preview(directory.resolve("fehlt.png").toString(), 192, 108))
     }
 }

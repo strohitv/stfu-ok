@@ -15,7 +15,9 @@ import kotlin.math.roundToInt
 class ImageIoThumbnailPreview : ThumbnailPreviewPort {
 
     override fun preview(file: String, width: Int, height: Int): ByteArray? {
-        val image = ImageIO.read(File(file))
+        val source = File(file)
+        if (!source.isFile) return null
+        val image = ImageIO.read(source)
         val scale = minOf(width.toDouble() / image.width, height.toDouble() / image.height)
         val (scaledWidth, scaledHeight) = (image.width * scale).roundToInt() to (image.height * scale).roundToInt()
         val preview = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
