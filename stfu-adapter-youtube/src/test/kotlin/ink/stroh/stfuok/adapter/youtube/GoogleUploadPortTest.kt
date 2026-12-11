@@ -499,6 +499,41 @@ class GoogleUploadPortTest {
     }
 
 
+    /** DEC Q35: a resumed upload counts only the bytes it sends against the limit: 352,256 B at 100,000 B/s. */
+    @Test
+    fun aResumedUploadCountsOnlyTheBytesItSendsAgainstTheLimit() {
+        val file = video("a.mp4", 600 * 1024)
+        val handle = google.sessionWith(Files.readAllBytes(Path.of(file)).copyOf(262144))
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+
+        chunked.start(request(file, limit = 100_000).copy(resumeHandle = handle), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(3523L, sleeps.sum())
+    }
+
+
+    /** C7: a resumed upload stops at the next read when cancelled; nothing follows and YouTube keeps what it has. */
+    @Test
+    fun aCancelledResumedUploadStopsAndNothingFollows() {
+        val file = video("a.mp4", 600 * 1024)
+        val handle = google.sessionWith(Files.readAllBytes(Path.of(file)).copyOf(262144))
+        val threads = mutableListOf<Thread>()
+        val chunked = GoogleUploadPort(
+            authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0,
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+        val running = CompletableFuture<RunningStep>()
+        google.onChunk = { received -> if (received == 524288L) running.get(10, TimeUnit.SECONDS).cancel() }
+
+        running.complete(chunked.start(request(file).copy(resumeHandle = handle), listener))
+        threads.single().join(10_000)
+
+        assertEquals(listOf(false, listOf("progress 262144"), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
+        assertEquals(524288, google.uploads.single().received.size())
+    }
+
+
     /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
     @Test
     fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {
