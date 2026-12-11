@@ -262,6 +262,14 @@ class GoogleUploadPort(
         throw GoogleJsonResponseException.from(youTube.jsonFactory, response)
     }
 
+    private sealed interface SessionState
+
+    /** YouTube has the whole file; also when a status query finds an upload whose answer was lost (spec/05, R3). */
+    private class Finished(val videoId: String) : SessionState
+
+    /** YouTube needs the file from [nextByte] on. */
+    private class Confirmed(val nextByte: Long) : SessionState
+
     /**
      * The resumable session at [address] for [file] of [size] bytes (analysis/03 Y7, Y8): sends the file in chunks;
      * a chunk that meets a server error or a network failure is followed, after the wait, by a status query, and the
@@ -279,15 +287,13 @@ class GoogleUploadPort(
             val query = youTube.requestFactory.buildPutRequest(address, EmptyContent())
             query.headers.contentRange = "bytes */$size"
             retryWithin(query, step)
-            val response = answer(youTube, query)
-            val confirmed = try {
-                response.headers.location?.let { address = GenericUrl(it) }
-                nextByte(response.headers.range)
-            } finally {
-                response.disconnect()
+            return when (val state = stateAfter(answer(youTube, query))) {
+                is Finished -> state.outcome()
+                is Confirmed -> {
+                    report(state.nextByte)
+                    sendFrom(state.nextByte)
+                }
             }
-            report(confirmed)
-            return sendFrom(confirmed)
         }
 
         /** Sends the file from byte [from] to its end; every chunk YouTube confirms is progress. */
@@ -299,19 +305,32 @@ class GoogleUploadPort(
                 val put = youTube.requestFactory.buildPutRequest(address, ByteArrayContent(mediaTypeOf(file), chunk))
                 put.headers.contentRange = if (length == 0) "bytes */$size" else "bytes $confirmed-${confirmed + length - 1}/$size"
                 retryWithin(put, step) { retry -> asStatusQuery(retry) }
-                val response = answer(youTube, put)
-                try {
-                    if (response.isSuccessStatusCode) {
-                        report(size)
-                        return StepOutcome.Succeeded(response.parseAs(Video::class.java).id)
+                when (val state = stateAfter(answer(youTube, put))) {
+                    is Finished -> return state.outcome()
+                    is Confirmed -> {
+                        confirmed = state.nextByte
+                        report(confirmed)
                     }
-                    response.headers.location?.let { address = GenericUrl(it) }
-                    confirmed = nextByte(response.headers.range)
-                    report(confirmed)
-                } finally {
-                    response.disconnect()
                 }
             }
+        }
+
+        /** YouTube has the whole file: the last progress and the video. */
+        private fun Finished.outcome(): StepOutcome {
+            report(size)
+            return StepOutcome.Succeeded(videoId)
+        }
+
+        /** What [response] says about the upload; a session YouTube moved is followed (as the library did). */
+        private fun stateAfter(response: HttpResponse): SessionState = try {
+            if (response.isSuccessStatusCode) {
+                Finished(response.parseAs(Video::class.java).id)
+            } else {
+                response.headers.location?.let { address = GenericUrl(it) }
+                Confirmed(nextByte(response.headers.range))
+            }
+        } finally {
+            response.disconnect()
         }
 
         /** The session address is the opaque resume handle (spec/05, DEC C2, C3); it is never logged. */

@@ -225,6 +225,19 @@ class GoogleUploadPortTest {
     }
 
 
+    /** spec/05, fixes R3: YouTube had the whole file but its answer was lost; the step ends with the video, no byte sent again. */
+    @Test
+    fun anUploadFinishedOnYouTubeEndsWithItsVideoWithoutSendingAgain() {
+        val file = video("a.mp4", 1000)
+        val handle = google.sessionWith(Files.readAllBytes(Path.of(file)))
+
+        port.start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals(listOf("progress 1000", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(listOf("PUT bytes */1000"), google.requests.map { "${it.substringBefore(' ')} ${it.substringAfter("session-1 ")}" })
+    }
+
+
     /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
