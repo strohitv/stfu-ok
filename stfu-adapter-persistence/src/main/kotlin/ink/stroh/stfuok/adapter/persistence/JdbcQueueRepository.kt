@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -135,6 +136,9 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         entry.doneSteps.forEach { step ->
             jdbc.sql("INSERT INTO upload_job_done_step (job_id, step) VALUES (?, ?)").params(id, step.name).update()
         }
+        entry.changedDetails.forEach { field ->
+            jdbc.sql("INSERT INTO upload_job_changed_detail (job_id, field) VALUES (?, ?)").params(id, field.name).update()
+        }
         entry.resumeData?.let { resume ->
             jdbc.sql(
                 """
@@ -184,6 +188,8 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             runsCleanup = getBoolean("runs_cleanup"),
             notifications = notifications.read(id, getString("mail_receiver")),
             uploadStarted = getBoolean("upload_started"),
+            changedDetails = jdbc.sql("SELECT field FROM upload_job_changed_detail WHERE job_id = ?").param(id)
+                .query { rs, _ -> enumOf<DetailField>(rs.getString("field")) }.set(),
         )
     }
 
@@ -212,6 +218,6 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             ":runsCleanup, :uploadStarted, :mailReceiver, :title, :description, :category, :language, :license, :privacy, " +
             ":publishAt, :embeddable, :publicStats, :thumbnail, :playlistId, :notifySubscribers, :autoLevels, :stabilize, :madeForKids"
         const val SELECT = "SELECT id, account_id, version, $COLUMNS FROM upload_job"
-        val CHILD_TABLES = listOf("upload_job_tag", "upload_job_notification", "upload_job_done_step", "upload_resume")
+        val CHILD_TABLES = listOf("upload_job_tag", "upload_job_notification", "upload_job_done_step", "upload_job_changed_detail", "upload_resume")
     }
 }

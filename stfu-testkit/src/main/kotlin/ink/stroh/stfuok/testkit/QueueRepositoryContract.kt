@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -177,14 +178,15 @@ abstract class QueueRepositoryContract {
             videoId = "vid-1", error = JobError.UPLOAD_FAILED, doneSteps = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL),
             notice = JobNotice.RESTARTED_FILE_CHANGED, moveTarget = "/done", runsCleanup = false,
             notifications = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND), mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "me@example.org"),
-            uploadStarted = true,
+            uploadStarted = true, changedDetails = setOf(DetailField.TITLE, DetailField.PUBLISH_AT),
         )
 
         val added = repository.add(full)
-        val updated = repository.update(added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS)))
+        val changed = added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS), changedDetails = setOf(DetailField.TAGS))
+        val updated = repository.update(changed)
 
         assertEquals(full.copy(id = added.id, version = 1), added)
-        assertEquals(added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS), version = 2), repository.find(added.id))
+        assertEquals(changed.copy(version = 2), repository.find(added.id))
         assertEquals(updated, repository.find(added.id))
     }
 
