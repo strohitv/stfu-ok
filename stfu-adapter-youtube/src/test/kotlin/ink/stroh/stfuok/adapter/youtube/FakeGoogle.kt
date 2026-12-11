@@ -71,6 +71,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
     val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** When set, the next 308 of an upload carries this Retry-After header. */
+    @Volatile
+    var nextRetryAfter: String? = null
+
     /** Called with the bytes received so far after each chunk. */
     @Volatile
     var onChunk: (Long) -> Unit = {}
@@ -125,7 +129,11 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         }
         val got = upload.received.size()
         if (got.toLong() == total) return json(200, """{"kind":"youtube#video","id":"$videoId"}""")
-        return MockLowLevelHttpResponse().setStatusCode(308).apply { if (got > 0) addHeader("Range", "bytes=0-${got - 1}") }
+        return MockLowLevelHttpResponse().setStatusCode(308).apply {
+            if (got > 0) addHeader("Range", "bytes=0-${got - 1}")
+            nextRetryAfter?.let { addHeader("Retry-After", it) }
+            nextRetryAfter = null
+        }
     }
 
     /** videos.list by id gives the stored video or none; videos.update stores the body it got and answers with it. */

@@ -483,6 +483,22 @@ class GoogleUploadPortTest {
     }
 
 
+    /** Google's guide: a 308 with Retry-After asks to wait before going on; at most 32 s, and only a number of seconds counts. */
+    @Test
+    fun aRetryAfterIsWaitedForAtMostThirtyTwoSeconds() {
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+
+        val outcomes = listOf("5", "120", "Wed, 21 Oct 2026 07:28:00 GMT").map { retryAfter ->
+            google.onChunk = { received -> if (received == 262144L) google.nextRetryAfter = retryAfter }
+            chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(3) { "finished Succeeded(videoId=vid-1)" }, outcomes)
+        assertEquals(listOf(5000L, 32000), sleeps)
+    }
+
+
     /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
     @Test
     fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {

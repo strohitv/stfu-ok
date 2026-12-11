@@ -201,7 +201,7 @@ class GoogleUploadPort(
         val backOff = ExponentialBackOff.Builder()
             .setInitialIntervalMillis(1_000)
             .setMultiplier(2.0)
-            .setMaxIntervalMillis(32_000)
+            .setMaxIntervalMillis(MAX_WAIT_MILLIS.toInt())
             .setMaxElapsedTimeMillis(120_000)
             .setRandomizationFactor(jitter)
             .setNanoClock(clock)
@@ -358,11 +358,18 @@ class GoogleUploadPort(
                 Finished(response.parseAs(Video::class.java).id)
             } else {
                 response.headers.location?.let { address = GenericUrl(it) }
+                waitAsAskedBy(response)
                 val range = response.headers.range
                 if (range == null) Confirmed(0) else RANGE.matchEntire(range)?.let { Confirmed(it.groupValues[1].toLong() + 1) } ?: Lost("an unreadable range")
             }
         } finally {
             response.disconnect()
+        }
+
+        /** Google's guide: a 308 may ask with Retry-After (in seconds) to wait before going on; at most 32 s. */
+        private fun waitAsAskedBy(response: HttpResponse) {
+            val seconds = response.headers.getFirstHeaderStringValue("Retry-After")?.trim()?.toLongOrNull() ?: return
+            if (seconds > 0) sleeper.sleep(minOf(seconds * 1000, MAX_WAIT_MILLIS))
         }
 
         /** The session address is the opaque resume handle (spec/05, DEC C2, C3); it is never logged. */
@@ -405,6 +412,9 @@ class GoogleUploadPort(
 
         /** The answers to a chunk that say the session ended (spec/05; 410 as Google's other upload services send it). */
         val SESSION_GONE = setOf(404, 410)
+
+        /** The longest single wait of a step: between retries and after a Retry-After. */
+        const val MAX_WAIT_MILLIS = 32_000L
 
         /** "Resume Incomplete": YouTube has a part of the file. */
         const val RESUME_INCOMPLETE = 308
