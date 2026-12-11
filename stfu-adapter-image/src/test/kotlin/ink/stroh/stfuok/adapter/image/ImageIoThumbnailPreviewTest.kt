@@ -63,4 +63,37 @@ class ImageIoThumbnailPreviewTest {
 
         assertEquals(listOf(null, null), listOf(text, broken).map { previews.preview(it, 192, 108) })
     }
+
+    /** A tall image fills the height, with transparent bands left and right (54 of 192 pixels wide). */
+    @Test
+    fun aTallImageFitsTheBoxWithTransparentBandsLeftAndRight() {
+        val preview = decoded(previews.preview(image("tall.png", "png", 100, 200), 192, 108))
+
+        assertEquals(
+            listOf("transparent", "ff0000", "ff0000", "transparent"),
+            listOf(68, 69, 122, 123).map { x -> pixel(preview, x, 54) },
+        )
+    }
+
+    /** Like the old app, a small image is scaled up until it fits. */
+    @Test
+    fun aSmallImageIsScaledUpUntilItFits() {
+        val preview = decoded(previews.preview(image("small.png", "png", 16, 9), 192, 108))
+
+        assertEquals(listOf("ff0000", "ff0000", "ff0000", "ff0000"), listOf(0 to 0, 191 to 0, 0 to 107, 191 to 107).map { (x, y) -> pixel(preview, x, y) })
+    }
+
+    /** DEC Q12, Q105: JPEG, GIF and BMP through the JDK, WebP through TwelveMonkeys (the old app's WebP plugin). */
+    @Test
+    fun jpegGifBmpAndWebpAreRead() {
+        val files = listOf("jpg", "gif", "bmp").map { image("bild.$it", it, 40, 20, Color.BLUE) } +
+            Path.of(assertNotNull(javaClass.getResource("/blau.webp")).toURI()).toString()
+
+        val centres = files.map { file ->
+            val (red, green, blue) = Color(decoded(previews.preview(file, 192, 108)).getRGB(96, 54)).let { Triple(it.red, it.green, it.blue) }
+            red < 30 && green < 30 && blue > 220
+        }
+
+        assertEquals(List(4) { true }, centres, "$files")
+    }
 }
