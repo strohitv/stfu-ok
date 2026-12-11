@@ -859,4 +859,41 @@ class GoogleUploadPortTest {
         assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
         assertEquals(listOf("INFO The video vid-1 is already in the playlist PL-1"), log.entries)
     }
+
+    /**
+     * DEC Q102, B4: the playlist step's other answers map like those of the other steps: quota waits, a missing or full
+     * playlist and any other 4xx (also a 409 for another reason) are rejected, server errors and dropped connections
+     * are retried within the request.
+     */
+    @Test
+    fun theAnswersOfThePlaylistStepMapLikeThoseOfTheOtherSteps() {
+        val cases = listOf(
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(error(404, "playlistNotFound", "no playlist")) to "Rejected(reason=404 playlistNotFound: no playlist)",
+            listOf(error(403, "playlistContainsMaximumNumberOfVideos", "full")) to "Rejected(reason=403 playlistContainsMaximumNumberOfVideos: full)",
+            listOf(error(409, "conflict", "other")) to "Rejected(reason=409 conflict: other)",
+            listOf(error(503, "backendError"), 0 to "") to "Succeeded(videoId=null)",
+        )
+
+        val outcomes = cases.map { (answers, _) ->
+            google.playlistAnswers.clear()
+            google.playlistAnswers += answers
+            port.start(playlistRequest(), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(listOf(1000L, 2000), sleeps)
+    }
+
+    /** DEC Q33e: a token Google refuses, even after a refresh, ends the playlist step as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsThePlaylistStepAsAuthorizationFailed() {
+        google.playlistAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(playlistRequest(), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
 }
