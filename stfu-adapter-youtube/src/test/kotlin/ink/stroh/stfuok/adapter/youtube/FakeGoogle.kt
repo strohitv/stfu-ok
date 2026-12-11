@@ -1,10 +1,12 @@
 package ink.stroh.stfuok.adapter.youtube
 
 import com.google.api.client.http.LowLevelHttpRequest
+import com.google.api.client.json.gson.GsonFactory
 import com.google.api.client.http.LowLevelHttpResponse
 import com.google.api.client.testing.http.MockHttpTransport
 import com.google.api.client.testing.http.MockLowLevelHttpRequest
 import com.google.api.client.testing.http.MockLowLevelHttpResponse
+import com.google.api.services.youtube.model.Video
 import ink.stroh.stfuok.core.port.outbound.SignedInChannel
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -53,6 +55,12 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to upload calls, in order; status 0 drops the connection. */
     val uploadAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** The videos on the channel as YouTube's JSON, by id: videos.list reads them, videos.update replaces them. */
+    val videos: MutableMap<String, String> = Collections.synchronizedMap(mutableMapOf())
+
+    /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
+    val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
     /** Called with the bytes received so far after each chunk. */
     @Volatile
     var onChunk: (Long) -> Unit = {}
@@ -64,17 +72,21 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
 
         override fun execute(): LowLevelHttpResponse {
             if (URI(url).path.startsWith(UPLOAD_PATH)) return upload(method, URI(url), this)
-            val form = ByteArrayOutputStream().also { streamingContent?.writeTo(it) }.toString(Charsets.UTF_8)
+            val form = contentAsString
             requests += "$method $url $form".trim()
             if (offline) throw java.net.SocketTimeoutException("Read timed out")
-            return answer(method, URI(url), parameters(form))
+            return answer(method, URI(url), parameters(form), form)
         }
     }
 
-    private fun answer(method: String, url: URI, form: Map<String, String>): LowLevelHttpResponse = when {
+    private fun answer(method: String, url: URI, form: Map<String, String>, body: String): LowLevelHttpResponse = when {
         method == "POST" && url.toString() == TOKEN_URL -> tokenFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, tokens(form))
         method == "POST" && url.toString().startsWith(REVOKE_URL) -> json(revokeStatus, "{}")
+        url.path == "/youtube/v3/videos" -> videoAnswers.poll()?.let { (status, body) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            json(status, body)
+        } ?: video(method, url, body)
         method == "GET" && url.path == "/youtube/v3/channels" -> channelsFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, channels())
         else -> json(404, """{"error":"unexpected $method $url"}""")
@@ -103,6 +115,17 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         val got = upload.received.size()
         if (got.toLong() == total) return json(200, """{"kind":"youtube#video","id":"$videoId"}""")
         return MockLowLevelHttpResponse().setStatusCode(308).apply { if (got > 0) addHeader("Range", "bytes=0-${got - 1}") }
+    }
+
+    /** videos.list by id gives the stored video or none; videos.update stores the body it got and answers with it. */
+    private fun video(method: String, url: URI, body: String): LowLevelHttpResponse {
+        if (method == "PUT") {
+            val id = GsonFactory.getDefaultInstance().fromString(body, Video::class.java).id
+            videos[id] = body
+            return json(200, body)
+        }
+        val items = parameters(url.rawQuery)["id"]?.let { videos[it] }?.let { listOf(it) }.orEmpty()
+        return json(200, """{"kind":"youtube#videoListResponse","items":[${items.joinToString(",")}]}""")
     }
 
     private fun tokens(form: Map<String, String>): String {

@@ -13,6 +13,7 @@ import com.google.api.client.util.Sleeper
 import com.google.api.services.youtube.model.Video
 import com.google.api.services.youtube.model.VideoSnippet
 import com.google.api.services.youtube.model.VideoStatus
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.UploadStep
@@ -155,14 +156,17 @@ class GoogleUploadPort(
     }
 
     private fun upload(request: StepRequest, step: Step): StepOutcome {
-        if (request.step != UploadStep.VIDEO) return StepOutcome.Rejected("the YouTube adapter cannot run the step ${request.step} yet")
         val call = try {
-            insert(request, step)
+            when (request.step) {
+                UploadStep.VIDEO -> insert(request, step)
+                UploadStep.DETAILS -> changeDetails(request, step)
+                else -> return StepOutcome.Rejected("the YouTube adapter cannot run the step ${request.step} yet")
+            }
         } catch (e: GoogleJsonResponseException) {
             return outcomeOf(e)
         }
         return when (call) {
-            is GoogleCall.Done -> StepOutcome.Succeeded(call.value)
+            is GoogleCall.Done -> call.value
             is GoogleCall.AuthorizationRequired -> StepOutcome.AuthorizationFailed(call.reason)
             is GoogleCall.Temporary -> StepOutcome.Failed(call.reason)
         }
@@ -205,7 +209,7 @@ class GoogleUploadPort(
     /** Status, reason and YouTube's message; never the request, which holds the upload address. */
     private fun textOf(e: GoogleJsonResponseException) = "${e.statusCode} ${e.details?.errors?.firstOrNull()?.reason}: ${e.details?.message}"
 
-    private fun insert(request: StepRequest, step: Step): GoogleCall<String> {
+    private fun insert(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
         val file = Path.of(request.videoFile)
         val details = request.details
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
@@ -219,14 +223,30 @@ class GoogleUploadPort(
                 insert.mediaHttpUploader.setChunkSize(chunkSize).setProgressListener { uploader ->
                     if (uploader.uploadState in CONFIRMED) step.progress(UploadProgress(uploader.numBytesUploaded))
                 }
-                insert.execute().id
+                StepOutcome.Succeeded(insert.execute().id)
             }
         }
     }
 
+    /**
+     * SC17, analysis/03 3.4: reads the video and puts only the changed fields over it, with the values the insert
+     * would send; the other fields, also those the app does not manage, stay as they are on YouTube.
+     */
+    private fun changeDetails(request: StepRequest, step: Step): GoogleCall<StepOutcome> =
+        google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
+            val found = youTube.videos().list(DETAIL_PARTS).setId(listOf(request.videoId)).execute().items.first()
+            val wanted = videoOf(request.details)
+            if (DetailField.TITLE in request.changedDetails) found.snippet.title = wanted.snippet.title
+            youTube.videos().update(DETAIL_PARTS, found).execute()
+            StepOutcome.Succeeded()
+        }
+
     private companion object {
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
         val PARTS = listOf("snippet", "status", "contentDetails")
+
+        /** analysis/03 Y11: the parts the details step reads and changes. */
+        val DETAIL_PARTS = listOf("snippet", "status")
 
         const val STEP = MediaHttpUploader.MINIMUM_CHUNK_SIZE
 

@@ -5,7 +5,9 @@ import com.google.api.client.json.gson.GsonFactory
 import com.google.api.client.util.NanoClock
 import com.google.api.client.util.Sleeper
 import com.google.api.services.youtube.model.Video
+import com.google.gson.JsonParser
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.UploadStep
@@ -391,10 +393,10 @@ class GoogleUploadPortTest {
     }
 
 
-    /** E4a runs the video step only; the others come with E4b and E6 and end as Rejected without calling Google. */
+    /** The thumbnail and playlist steps come with E6; until then they end as Rejected without calling Google. */
     @Test
     fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
-        val others = UploadStep.entries - UploadStep.VIDEO
+        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS
 
         val outcomes = others.map { step ->
             port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
@@ -403,6 +405,36 @@ class GoogleUploadPortTest {
 
         assertEquals(others.map { "finished Rejected(reason=the YouTube adapter cannot run the step $it yet)" }, outcomes)
         assertEquals(emptyList(), google.requests)
+    }
+
+
+    private fun detailsRequest(details: VideoDetails, changed: Set<DetailField>, videoId: String? = "vid-1") =
+        StepRequest(AccountId("UC-1"), UploadStep.DETAILS, "/videos/a.mp4", videoId, details, changedDetails = changed)
+
+    /** A video as YouTube Studio left it, with a field the app does not manage. */
+    private val onYouTube = """{"kind":"youtube#video","id":"vid-1","snippet":{"title":"Alt","description":"Aus dem Studio",""" +
+        """"tags":["studio"],"categoryId":"22","defaultLanguage":"en","defaultAudioLanguage":"en","channelId":"UC-1"},""" +
+        """"status":{"uploadStatus":"processed","privacyStatus":"private","license":"youtube","embeddable":true,""" +
+        """"publicStatsViewable":true,"selfDeclaredMadeForKids":false,"containsSyntheticMedia":true}}"""
+
+    /** "<method> <path> <sorted query>" of each call to Google. */
+    private fun calls() = google.requests.map { request ->
+        val url = java.net.URI(request.split(" ")[1])
+        "${request.substringBefore(' ')} ${url.path} " + FakeGoogle.parameters(url.rawQuery).toSortedMap().map { (k, v) -> "$k=$v" }.joinToString(" ")
+    }
+
+    private fun json(text: String?) = JsonParser.parseString(text)
+
+    /** SC17, analysis/03 3.4: the details step reads the video and puts only the changed fields over it; the rest stays. */
+    @Test
+    fun theDetailsStepChangesOnlyTheChangedFieldsOfTheVideo() {
+        google.videos["vid-1"] = onYouTube
+
+        port.start(detailsRequest(VideoDetails(title = "Neu", description = "Aus der Vorlage"), setOf(DetailField.TITLE)), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(listOf("GET /youtube/v3/videos id=vid-1 part=snippet,status", "PUT /youtube/v3/videos part=snippet,status"), calls())
+        assertEquals(json(onYouTube.replace("\"Alt\"", "\"Neu\"")), json(google.videos["vid-1"]))
     }
 
 
