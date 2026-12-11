@@ -71,6 +71,12 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
     val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** The channel's own playlists as YouTube's JSON, in YouTube's order; playlists.list with mine=true gives them. */
+    val channelPlaylists: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** At most this many playlists per page; YouTube may give fewer than asked for. */
+    var playlistPageSize = 50
+
     /** The bodies of the playlist items inserted so far, in order. */
     val playlistItems: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
@@ -157,11 +163,22 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         return json(200, """{"kind":"youtube#videoListResponse","items":[${items.joinToString(",")}]}""")
     }
 
-    /** playlistItems.insert keeps the item it got and answers with it. */
+    /**
+     * playlistItems.insert keeps the item it got and answers with it; playlists.list with mine=true gives one page of
+     * [channelPlaylists] and the token of the next page ("page-<first index>").
+     */
     private fun playlists(method: String, url: URI, body: String): LowLevelHttpResponse {
         if (method == "POST" && url.path == "/youtube/v3/playlistItems") {
             playlistItems += body
             return json(200, body)
+        }
+        val query = parameters(url.rawQuery)
+        if (method == "GET" && url.path == "/youtube/v3/playlists" && query["mine"] == "true") {
+            val first = query["pageToken"]?.removePrefix("page-")?.toInt() ?: 0
+            val size = minOf(playlistPageSize, query["maxResults"]?.toInt() ?: 5)
+            val page = channelPlaylists.drop(first).take(size)
+            val next = (first + size).takeIf { it < channelPlaylists.size }?.let { ""","nextPageToken":"page-$it"""" }.orEmpty()
+            return json(200, """{"kind":"youtube#playlistListResponse","items":[${page.joinToString(",")}]$next}""")
         }
         return json(404, """{"error":"unexpected $method $url"}""")
     }
