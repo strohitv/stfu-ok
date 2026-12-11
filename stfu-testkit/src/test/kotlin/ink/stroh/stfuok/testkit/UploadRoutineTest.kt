@@ -120,6 +120,20 @@ class UploadRoutineTest {
         assertEquals(setOf(DetailField.TITLE, DetailField.TAGS), uploads.running!!.changedDetails)
     }
 
+    /** DEC Q33b, SC17: a field edited while the details step runs is sent again; the fields it sent unchanged are done. */
+    @Test
+    fun aFieldEditedWhileTheDetailsStepRunsIsSentAgainAlone() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        edit(entry.id) { it.copy(title = "New") }
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+        assertEquals(setOf(DetailField.TITLE), uploads.running!!.changedDetails)
+    }
+
     @Test
     fun aJobWithoutThumbnailSkipsTheThumbnailStep() {
         queued("/videos/a.mp4")

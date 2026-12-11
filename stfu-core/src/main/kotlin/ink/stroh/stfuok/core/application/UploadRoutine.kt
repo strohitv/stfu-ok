@@ -230,14 +230,15 @@ class UploadRoutine(
 
     /**
      * A step that ran with details edited meanwhile stays open, so it runs again with the new ones (DEC Q33b). After
-     * the insert every detail field counts as changed (SC16 (a)); the details step sent the changed ones (SC17).
+     * the insert every detail field counts as changed (SC16 (a)); the details step sent the changed ones, so
+     * only those edited since it started stay (SC17).
      */
     private fun succeeded(entry: QueueEntry, step: UploadStep, sent: VideoDetails, videoId: String?): QueueEntry {
         val done = if (step in sent.stepsAffectedBy(entry.details)) entry.doneSteps else entry.doneSteps + step
         val resumeData = if (step == UploadStep.VIDEO) null else entry.resumeData
         val changed = when (step) {
             UploadStep.VIDEO -> DetailField.entries.toSet()
-            UploadStep.DETAILS -> emptySet()
+            UploadStep.DETAILS -> sent.changedFields(entry.details)
             else -> entry.changedDetails
         }
         return queue.update(entry.copy(doneSteps = done, videoId = videoId ?: entry.videoId, resumeData = resumeData, changedDetails = changed))!!
