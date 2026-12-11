@@ -291,7 +291,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **E6b Thumbnails** (Q103-Q105, SC2)
   Depends: E4b | Read: ADD section 5, analysis/03
   - [x] thumbnail check (format, size) and thumbnail upload step with the bandwidth limit
-  - [ ] thumbnail preview loading and scaling for display and mail (library chosen and justified)
+  - [x] thumbnail preview loading and scaling for display and mail (library chosen and justified)
 
 - [ ] **E6c Categories and languages** (Q106)
   Depends: E4b | Read: ADD section 5, analysis/03
