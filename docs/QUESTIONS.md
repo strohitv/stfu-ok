@@ -825,7 +825,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   email" (not sensitive, no verification) and stores the address to show
   it; (b) only "Gmail connected" is shown, without the address.
   Recommendation: (a).
-- [ ] Q102 (E6a, DEC Q51) Adding a video that is already in the playlist.
+- [x] Q102 (E6a, DEC Q51) Adding a video that is already in the playlist.
   Q51 assumed a second add to the same playlist gives a duplicate entry,
   as in the old app. Google's error list for playlistItems.insert now
   names 409 videoAlreadyInPlaylist, so YouTube may refuse it instead.
@@ -834,7 +834,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   (UPLOAD_FAILED, B4), the job ends with an error. Other playlist errors
   (404 playlistNotFound, 403 playlistContainsMaximumNumberOfVideos) are
   rejected steps like any other 4xx (B4). Recommendation: (a).
-- [ ] Q103 (E6b, SC2) Thumbnail check rules. SC2 decided "upload unchanged
+- [x] Q103 (E6b, SC2) Thumbnail check rules. SC2 decided "upload unchanged
   plus a check (format, size limit)". analysis/03 assumed JPEG, PNG, GIF,
   BMP up to 2 MB; Google's thumbnails.set page now says JPEG or PNG
   (image/jpeg, image/png, application/octet-stream), at least 4 bytes, at
@@ -844,7 +844,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   (b) JPEG or PNG by content, 4 bytes to 50 MiB, YouTube's own 400/413
   answers mapped to the same error; (c) no own check, only YouTube's
   answers mapped. Recommendation: (b).
-- [ ] Q104 (E6b) A thumbnail that fails the check or that YouTube refuses
+- [x] Q104 (E6b) A thumbnail that fails the check or that YouTube refuses
   (including 403 forbidden: the channel may not set custom thumbnails).
   The video is already uploaded at that point. Options: (a) the thumbnail
   step is rejected without retry with a new error code THUMBNAIL_REJECTED
@@ -854,7 +854,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   kept as a notice on the archive entry (needs a "done with notice"
   state in the core). A missing thumbnail file stays a skipped step, as
   in the old app (C7). Recommendation: (a).
-- [ ] Q105 (E6b, SC2, DEC Q12) Thumbnail previews for display and mail.
+- [x] Q105 (E6b, SC2, DEC Q12) Thumbnail previews for display and mail.
   Library: JDK ImageIO plus TwelveMonkeys ImageIO (WebP plugin, Q12),
   scaling with Java2D (bicubic); in a new module stfu-adapter-image behind
   an outbound port with plain types (path, width, height in; PNG bytes or
@@ -865,7 +865,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   mail (E7) shows its own placeholder text, (b) a bundled placeholder
   image like the old "Kein-Thumbnail.png" (ThumbnailLoader.cs:41), which
   puts German text into an image. Recommendation: (1a), (2a).
-- [ ] Q106 (E6c, analysis/03 3.2) Categories and languages. The old app
+- [x] Q106 (E6c, analysis/03 3.2) Categories and languages. The old app
   loaded them only after a sign-in, never refreshed them, used the OS
   language for names, and had hard-coded German fallback lists. Options:
   (a) like the playlists (Q50): per account, replaced as a whole only by

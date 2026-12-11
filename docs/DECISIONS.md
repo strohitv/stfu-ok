@@ -654,6 +654,32 @@
 - D2 ScriptIT runs with stfu.scripts.timeout=PT5M (a ceiling only); the
   10 s default keeps its own test.
 
+## Answers after E6 was blocked
+- Q102 (a) 409 videoAlreadyInPlaylist on add-to-playlist counts as
+  success (the video is in the playlist), logged at INFO; other playlist
+  errors are rejected steps like any 4xx (B4).
+- Q103 (b) Thumbnail check: JPEG or PNG recognized by content (not by
+  extension), 4 bytes to 50 MiB; YouTube's own 400 invalidImage and 413
+  uploadTooLarge give the same error.
+- Q104 (a) A thumbnail that fails the check or that YouTube refuses (also
+  403 forbidden) rejects the step without retry with the new error code
+  THUMBNAIL_REJECTED (German text from the bundle, reason in the log);
+  the job ends with an error like any rejected step. A missing file stays
+  a skipped step.
+- Q105 (1a, 2a) Previews: JDK ImageIO plus TwelveMonkeys ImageIO (WebP),
+  Java2D bicubic scaling, new module stfu-adapter-image behind an outbound
+  port with plain types (path, width, height in; PNG bytes or "no image"
+  out); the aspect ratio is kept and the image fits into the box with
+  transparent margins; a missing or unreadable file gives "no image" and
+  the UI or mail shows its own placeholder.
+- Q106 (a) Categories and languages like the playlists (Q50): per account,
+  replaced as a whole only by a successful refresh (a failure keeps the
+  old list and returns an error code); refreshed after sign-in, at start
+  for every account and on demand; categories for the channel's region
+  (Account.region, "DE" when unknown), only assignable ones; names in the
+  app's UI language (now "de"); languages sorted by name; stored in the
+  database (account-scoped, not exported); no hard-coded fallback lists.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

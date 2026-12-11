@@ -284,16 +284,16 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] make them deterministic without weakening what they prove (no longer waits, no test removed or disabled)
   - [x] evidence: the script adapter's tests pass 10 times in a row while the machine is busy, the full mvn clean verify passes
 
-- [!] **E6a YouTube playlists** (E6 split in three; Q102)
+- [ ] **E6a YouTube playlists** (E6 split in three; Q102)
   Depends: E4b, C15 | Read: ADD section 6, analysis/03
   - [ ] playlist listing adapter (PlaylistSourcePort, all pages), add-to-playlist step in the upload port
 
-- [!] **E6b Thumbnails** (Q103-Q105, SC2)
+- [ ] **E6b Thumbnails** (Q103-Q105, SC2)
   Depends: E4b | Read: ADD section 5, analysis/03
   - [ ] thumbnail check (format, size) and thumbnail upload step with the bandwidth limit
   - [ ] thumbnail preview loading and scaling for display and mail (library chosen and justified)
 
-- [!] **E6c Categories and languages** (Q106)
+- [ ] **E6c Categories and languages** (Q106)
   Depends: E4b | Read: ADD section 5, analysis/03
   - [ ] category and language listing adapter, account cache and use cases
 
