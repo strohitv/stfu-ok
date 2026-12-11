@@ -286,7 +286,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **E6a YouTube playlists** (E6 split in three; Q102)
   Depends: E4b, C15 | Read: ADD section 6, analysis/03
-  - [ ] playlist listing adapter (PlaylistSourcePort, all pages), add-to-playlist step in the upload port
+  - [x] playlist listing adapter (PlaylistSourcePort, all pages), add-to-playlist step in the upload port
 
 - [ ] **E6b Thumbnails** (Q103-Q105, SC2)
   Depends: E4b | Read: ADD section 5, analysis/03
