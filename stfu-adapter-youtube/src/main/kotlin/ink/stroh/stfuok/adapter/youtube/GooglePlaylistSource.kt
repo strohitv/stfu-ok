@@ -6,13 +6,20 @@ import ink.stroh.stfuok.core.port.outbound.PlaylistListing
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import java.time.Instant
 
-/** The channel's own playlists on YouTube (analysis/03 Y12, DEC Q50): playlists.list with mine=true. */
+/** The channel's own playlists on YouTube (analysis/03 Y12, DEC Q50): all pages of playlists.list with mine=true. */
 class GooglePlaylistSource(private val google: GoogleAuthorization) : PlaylistSourcePort {
 
     override fun list(accountId: AccountId): PlaylistListing {
         val call = google.withYouTube(accountId) { youTube ->
-            youTube.playlists().list(SNIPPET).setMine(true).setMaxResults(PAGE_SIZE).execute().items.orEmpty().map { found ->
-                Playlist(found.id, found.snippet?.title.orEmpty(), found.snippet?.publishedAt?.let { Instant.ofEpochMilli(it.value) })
+            buildList {
+                var page: String? = null
+                do {
+                    val answer = youTube.playlists().list(SNIPPET).setMine(true).setMaxResults(PAGE_SIZE).setPageToken(page).execute()
+                    answer.items.orEmpty().mapTo(this) { found ->
+                        Playlist(found.id, found.snippet?.title.orEmpty(), found.snippet?.publishedAt?.let { Instant.ofEpochMilli(it.value) })
+                    }
+                    page = answer.nextPageToken
+                } while (page != null)
             }
         }
         return when (call) {
