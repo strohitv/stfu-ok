@@ -12,11 +12,17 @@ class FakeUploadPortContractTest : UploadPortContract() {
 
     override fun videoFile() = "/videos/contract.mp4"
 
+    /** YouTube's session: it has half the file once the first part is confirmed; a step with its handle goes on from there. */
     override fun youTubeTakesTheUpload(whileRunning: () -> Unit) {
-        port.progress(size / 2L)
+        if (port.running!!.resumeHandle != SESSION) port.progress(0, SESSION)
+        port.progress(size / 2L, SESSION)
         whileRunning()
         if (port.running == null) return
-        port.progress(size.toLong())
+        port.progress(size.toLong(), SESSION)
         port.finish(StepOutcome.Succeeded(videoId))
+    }
+
+    private companion object {
+        const val SESSION = "fake-session"
     }
 }

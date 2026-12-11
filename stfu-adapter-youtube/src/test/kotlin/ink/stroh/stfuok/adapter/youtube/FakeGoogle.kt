@@ -45,6 +45,13 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** A resumable video upload as YouTube saw it: its start and the bytes received so far. */
     class Upload(val query: Map<String, String>, val headers: Map<String, String>, val metadata: String) {
         val received = ByteArrayOutputStream()
+
+        /** YouTube keeps only the first [bytes] it received, as it may with a chunk. */
+        fun keepOnly(bytes: Int) {
+            val kept = received.toByteArray().copyOf(bytes)
+            received.reset()
+            received.write(kept)
+        }
     }
 
     val uploads: MutableList<Upload> = Collections.synchronizedList(mutableListOf())
@@ -52,7 +59,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** The id of the video an upload creates. */
     var videoId = "vid-1"
 
-    /** Answers (status, body) that replace the next answers to upload calls, in order; status 0 drops the connection. */
+    /**
+     * Answers (status, body) that replace the next answers to upload calls, in order; status 0 drops the connection,
+     * and for status 308 the body is the Range header (empty: none).
+     */
     val uploadAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
     /** The videos on the channel as YouTube's JSON, by id: videos.list reads them, videos.update replaces them. */
@@ -60,6 +70,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
 
     /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
     val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
+    /** When set, the next 308 of an upload carries this Retry-After header. */
+    @Volatile
+    var nextRetryAfter: String? = null
 
     /** Called with the bytes received so far after each chunk. */
     @Volatile
@@ -97,13 +111,14 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         requests += "$method $url $range".trim()
         uploadAnswers.poll()?.let { (status, body) ->
             if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            if (status == 308) return MockLowLevelHttpResponse().setStatusCode(308).apply { if (body.isNotEmpty()) addHeader("Range", body) }
             return json(status, body)
         }
         if (method == "POST") {
             uploads += Upload(parameters(url.rawQuery), request.headers.mapValues { it.value.first() }, request.contentAsString)
             return MockLowLevelHttpResponse().setStatusCode(200).addHeader("Location", "https://youtube.googleapis.com$UPLOAD_PATH?uploadType=resumable&upload_id=session-${uploads.size}")
         }
-        val upload = uploads.last()
+        val upload = sessionOf(url) ?: return json(404, """{"error":{"code":404,"message":"Not Found","errors":[{"reason":"notFound","message":"Not Found"}]}}""")
         val total = range.substringAfter('/').toLong()
         if (!range.startsWith("bytes */")) {
             val start = range.removePrefix("bytes ").substringBefore('-').toLong()
@@ -114,7 +129,11 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         }
         val got = upload.received.size()
         if (got.toLong() == total) return json(200, """{"kind":"youtube#video","id":"$videoId"}""")
-        return MockLowLevelHttpResponse().setStatusCode(308).apply { if (got > 0) addHeader("Range", "bytes=0-${got - 1}") }
+        return MockLowLevelHttpResponse().setStatusCode(308).apply {
+            if (got > 0) addHeader("Range", "bytes=0-${got - 1}")
+            nextRetryAfter?.let { addHeader("Retry-After", it) }
+            nextRetryAfter = null
+        }
     }
 
     /** videos.list by id gives the stored video or none; videos.update stores the body it got and answers with it. */
@@ -126,6 +145,22 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         }
         val items = parameters(url.rawQuery)["id"]?.let { videos[it] }?.let { listOf(it) }.orEmpty()
         return json(200, """{"kind":"youtube#videoListResponse","items":[${items.joinToString(",")}]}""")
+    }
+
+    /** The upload of the session in [url]'s upload_id ("session-<number>"), unless it expired or never existed. */
+    private fun sessionOf(url: URI): Upload? {
+        val id = parameters(url.rawQuery)["upload_id"] ?: return null
+        if (id in expired) return null
+        return id.removePrefix("session-").toIntOrNull()?.let { uploads.getOrNull(it - 1) }
+    }
+
+    /** The session ids YouTube no longer knows. */
+    val expired: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    /** A session of which YouTube already has [received], as an earlier run left it; gives its address. */
+    fun sessionWith(received: ByteArray): String {
+        uploads += Upload(emptyMap(), emptyMap(), "").also { it.received.write(received) }
+        return "https://youtube.googleapis.com$UPLOAD_PATH?uploadType=resumable&upload_id=session-${uploads.size}"
     }
 
     private fun tokens(form: Map<String, String>): String {

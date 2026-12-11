@@ -162,12 +162,181 @@ class GoogleUploadPortTest {
 
         chunked.start(request(video("a.mp4", 600 * 1024)), listener)
 
-        assertEquals(listOf("progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(listOf("progress 0", "progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
         assertEquals(
             listOf("bytes 0-262143/614400", "bytes 262144-524287/614400", "bytes 524288-614399/614400"),
             google.requests.filter { it.startsWith("PUT") }.map { it.substringAfter("upload_id=session-1 ") },
         )
         assertEquals((0 until 600 * 1024).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
+    }
+
+
+    /** spec/05, DEC C2, C3: the session address is the resume handle, told when the session starts and with every chunk. */
+    @Test
+    fun theSessionIsReportedWhenItStartsAndWithEveryConfirmedChunk() {
+        val reported = Collections.synchronizedList(mutableListOf<UploadProgress>())
+        val done = CompletableFuture<StepOutcome>()
+        val recording = object : StepListener {
+            override fun progress(progress: UploadProgress) {
+                reported += progress
+            }
+
+            override fun finished(outcome: StepOutcome) {
+                done.complete(outcome)
+            }
+        }
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024).start(request(video("a.mp4", 300 * 1024)), recording)
+
+        assertEquals(StepOutcome.Succeeded("vid-1"), done.get(10, TimeUnit.SECONDS))
+        val session = "https://youtube.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=session-1"
+        assertEquals(listOf(0L to session, 262144L to session, 307200L to session), reported.map { it.confirmedBytes to it.resumeHandle })
+    }
+
+
+    /** spec/05, analysis/03 Y8: with a handle the step asks how much YouTube has and sends only the rest, in that session. */
+    @Test
+    fun aStepWithAHandleAsksForTheStatusAndSendsOnlyTheRest() {
+        val file = video("a.mp4", 600 * 1024)
+        val bytes = Files.readAllBytes(Path.of(file))
+        val handle = google.sessionWith(bytes.copyOf(262144))
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024).start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals(listOf("progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(
+            listOf("PUT bytes */614400", "PUT bytes 262144-524287/614400", "PUT bytes 524288-614399/614400"),
+            google.requests.map { "${it.substringBefore(' ')} ${it.substringAfter("session-1 ")}" },
+        )
+        assertEquals(bytes.toList(), google.uploads.single().received.toByteArray().toList())
+    }
+
+
+    /** Google's resumable upload guide: a session without bytes answers 308 without Range; the file goes from 0 in it. */
+    @Test
+    fun aSessionWithoutBytesGetsTheWholeFileInThatSession() {
+        val file = video("a.mp4", 1000)
+        val handle = google.sessionWith(ByteArray(0))
+
+        port.start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals(listOf("progress 0", "progress 1000", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(listOf("PUT bytes */1000", "PUT bytes 0-999/1000"), google.requests.map { "${it.substringBefore(' ')} ${it.substringAfter("session-1 ")}" })
+    }
+
+
+    /** spec/05, fixes R3: YouTube had the whole file but its answer was lost; the step ends with the video, no byte sent again. */
+    @Test
+    fun anUploadFinishedOnYouTubeEndsWithItsVideoWithoutSendingAgain() {
+        val file = video("a.mp4", 1000)
+        val handle = google.sessionWith(Files.readAllBytes(Path.of(file)))
+
+        port.start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals(listOf("progress 1000", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(listOf("PUT bytes */1000"), google.requests.map { "${it.substringBefore(' ')} ${it.substringAfter("session-1 ")}" })
+    }
+
+
+    /**
+     * spec/05, DEC C4: a session YouTube no longer knows (404, 410), refuses (other 4xx) or answers with an unreadable
+     * range is gone: the step ends as SessionExpired without a new session, and the log tells why, never the address.
+     */
+    @Test
+    fun aSessionThatIsGoneEndsAsSessionExpired() {
+        val file = video("a.mp4", 1000)
+        val answers = listOf(
+            null,
+            error(410, "gone", "Gone"),
+            error(400, "badRequest", "Bad Request"),
+            308 to "bytes=17",
+        )
+
+        val outcomes = answers.map { answer ->
+            val handle = google.sessionWith(ByteArray(10))
+            if (answer == null) google.expired += handle.substringAfter("upload_id=") else google.uploadAnswers += answer
+            port.start(request(file).copy(resumeHandle = handle), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(4) { "finished SessionExpired" }, outcomes)
+        assertEquals(emptyList(), google.requests.filter { it.startsWith("POST") })
+        assertEquals(
+            listOf("404 notFound: Not Found", "410 gone: Gone", "400 badRequest: Bad Request", "an unreadable range").map {
+                "WARNING YouTube no longer has the upload session ($it); the upload starts over"
+            },
+            log.entries.filter { "session" in it },
+        )
+        assertEquals(emptyList(), log.entries.filter { "upload_id" in it || "session-" in it })
+    }
+
+
+    /** DEC C2: a stored handle that is no YouTube upload address is never called, so the token goes nowhere else. */
+    @Test
+    fun aHandleThatIsNoYouTubeUploadAddressIsNeverCalled() {
+        val file = video("a.mp4", 1000)
+        val handles = listOf(
+            "http://youtube.googleapis.com/upload/youtube/v3/videos?upload_id=session-1",
+            "https://evil.example/upload/youtube/v3/videos?upload_id=session-1",
+            "https://youtube.googleapis.com.evil.example/upload/youtube/v3/videos?upload_id=session-1",
+            "https://youtube.googleapis.com/upload/drive/v3/files?upload_id=session-1",
+            "not an address",
+        )
+
+        val outcomes = handles.map { handle ->
+            port.start(request(file).copy(resumeHandle = handle), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(5) { "finished SessionExpired" }, outcomes)
+        assertEquals(emptyList(), google.requests)
+        assertEquals(
+            List(5) { "WARNING YouTube no longer has the upload session (the stored address is no YouTube upload address); the upload starts over" },
+            log.entries.filter { "session (" in it },
+        )
+        assertEquals(emptyList(), log.entries.filter { "evil" in it || "upload_id" in it })
+    }
+
+
+    /**
+     * E5 item 9: a status query that meets the quota waits for it, server errors and dropped connections are retried
+     * and then end as Failed; the session stays, so the core resumes it later.
+     */
+    @Test
+    fun theStatusQueryKeepsTheSessionOnQuotaAndServerOrNetworkFailures() {
+        val file = video("a.mp4", 1000)
+        val cases = listOf(
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(error(503, "backendError"), 0 to "") to "Succeeded(videoId=vid-1)",
+            List(20) { error(503, "backendError", "Backend Error") } to "Failed(reason=503 backendError: Backend Error)",
+            List(20) { 0 to "" } to "Failed(reason=SocketTimeoutException: Read timed out)",
+        )
+
+        val outcomes = cases.map { (answers, _) ->
+            val handle = google.sessionWith(ByteArray(10))
+            google.uploadAnswers.clear()
+            google.uploadAnswers += answers
+            port.start(request(file).copy(resumeHandle = handle), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(emptyList(), google.requests.filter { it.startsWith("POST") })
+        assertEquals(listOf(1000L, 1000) + List(2) { listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000) }.flatten(), sleeps)
+    }
+
+
+    /** DEC Q33e: a status query whose token Google refuses, even after a refresh, ends as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsTheStatusQueryAsAuthorizationFailed() {
+        val file = video("a.mp4", 1000)
+        val handle = google.sessionWith(ByteArray(10))
+        google.uploadAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
     }
 
 
@@ -279,6 +448,92 @@ class GoogleUploadPortTest {
     }
 
 
+    /** Google's guide: YouTube may keep fewer bytes of a chunk than it got; the upload goes on from its range. */
+    @Test
+    fun aChunkYouTubeKeptOnlyPartOfGoesOnFromItsRange() {
+        val file = video("a.mp4", 600 * 1024)
+        google.onChunk = { received -> if (received == 524288L) google.uploads.single().keepOnly(300_000) }
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024).start(request(file), listener)
+
+        assertEquals(listOf("progress 0", "progress 262144", "progress 300000", "progress 562144", "progress 614400"), eventsUntilFinished().dropLast(1))
+        assertEquals(Files.readAllBytes(Path.of(file)).toList(), google.uploads.single().received.toByteArray().toList())
+    }
+
+
+    /** spec/05: a session that ends while chunks go (404 or 410 on a chunk) is gone; the core starts the upload over. */
+    @Test
+    fun aSessionThatEndsWhileChunksGoEndsAsSessionExpired() {
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, log = log)
+        val outcomes = listOf(404, 410).map { status ->
+            google.onChunk = { received ->
+                if (received == 262144L) {
+                    if (status == 404) google.expired += "session-${google.uploads.size}" else google.uploadAnswers += error(410, "gone", "Gone")
+                }
+            }
+            chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(2) { "finished SessionExpired" }, outcomes)
+        assertEquals(
+            listOf("404 notFound: Not Found", "410 gone: Gone").map { "WARNING YouTube no longer has the upload session ($it); the upload starts over" },
+            log.entries.filter { "session (" in it },
+        )
+    }
+
+
+    /** Google's guide: a 308 with Retry-After asks to wait before going on; at most 32 s, and only a number of seconds counts. */
+    @Test
+    fun aRetryAfterIsWaitedForAtMostThirtyTwoSeconds() {
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+
+        val outcomes = listOf("5", "120", "Wed, 21 Oct 2026 07:28:00 GMT").map { retryAfter ->
+            google.onChunk = { received -> if (received == 262144L) google.nextRetryAfter = retryAfter }
+            chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(3) { "finished Succeeded(videoId=vid-1)" }, outcomes)
+        assertEquals(listOf(5000L, 32000), sleeps)
+    }
+
+
+    /** DEC Q35: a resumed upload counts only the bytes it sends against the limit: 352,256 B at 100,000 B/s. */
+    @Test
+    fun aResumedUploadCountsOnlyTheBytesItSendsAgainstTheLimit() {
+        val file = video("a.mp4", 600 * 1024)
+        val handle = google.sessionWith(Files.readAllBytes(Path.of(file)).copyOf(262144))
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0)
+
+        chunked.start(request(file, limit = 100_000).copy(resumeHandle = handle), listener)
+
+        assertEquals("finished Succeeded(videoId=vid-1)", eventsUntilFinished().last())
+        assertEquals(3523L, sleeps.sum())
+    }
+
+
+    /** C7: a resumed upload stops at the next read when cancelled; nothing follows and YouTube keeps what it has. */
+    @Test
+    fun aCancelledResumedUploadStopsAndNothingFollows() {
+        val file = video("a.mp4", 600 * 1024)
+        val handle = google.sessionWith(Files.readAllBytes(Path.of(file)).copyOf(262144))
+        val threads = mutableListOf<Thread>()
+        val chunked = GoogleUploadPort(
+            authorization, callbacks = direct, chunkSize = 256 * 1024, clock = clock, sleeper = sleeper, jitter = 0.0,
+            runInBackground = { task -> threads += Thread.ofPlatform().start(task) },
+        )
+        val running = CompletableFuture<RunningStep>()
+        google.onChunk = { received -> if (received == 524288L) running.get(10, TimeUnit.SECONDS).cancel() }
+
+        running.complete(chunked.start(request(file).copy(resumeHandle = handle), listener))
+        threads.single().join(10_000)
+
+        assertEquals(listOf(false, listOf("progress 262144"), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
+        assertEquals(524288, google.uploads.single().received.size())
+    }
+
+
     /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
     @Test
     fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {
@@ -297,6 +552,24 @@ class GoogleUploadPortTest {
     }
 
 
+    /** spec/05: also when resuming, outcomes and log lines never show the token or the session address. */
+    @Test
+    fun noOutcomeOrLogLineOfAResumeShowsTheTokenOrTheSessionAddress() {
+        val file = video("a.mp4", 1000)
+        val texts = listOf(List(20) { 0 to "" }, listOf(error(404, "notFound", "Not Found")), listOf(error(400, "badRequest", "Bad Request")), listOf(error(403, "quotaExceeded")))
+            .flatMap { answers ->
+                val handle = google.sessionWith(ByteArray(10))
+                google.uploadAnswers.clear()
+                google.uploadAnswers += answers
+                port.start(request(file).copy(resumeHandle = handle), listener)
+                eventsUntilFinished()
+            } + log.entries
+
+        assertEquals(listOf("Failed", "SessionExpired", "SessionExpired", "QuotaExceeded"), texts.filter { it.startsWith("finished") }.map { it.removePrefix("finished ").substringBefore('(') })
+        assertEquals(emptyList(), texts.filter { "access-1" in it || "upload_id" in it || "session-" in it })
+    }
+
+
     /** C7: a cancelled step stops at the next read of the file; no progress and no outcome follow, nothing is retried. */
     @Test
     fun aCancelledUploadStopsAndNothingFollows() {
@@ -311,7 +584,7 @@ class GoogleUploadPortTest {
         running.complete(chunked.start(request(video("a.mp4", 600 * 1024)), listener))
         threads.single().join(10_000)
 
-        assertEquals(listOf(false, emptyList<String>(), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
+        assertEquals(listOf(false, listOf("progress 0"), emptyList<Long>()), listOf(threads.single().isAlive, events.toList(), sleeps))
         assertEquals(262144, google.uploads.single().received.size())
     }
 
@@ -370,7 +643,7 @@ class GoogleUploadPortTest {
         held.forEach(Runnable::run)
 
         assertEquals(emptyList(), before)
-        assertEquals(listOf("progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
+        assertEquals(listOf("progress 0", "progress 262144", "progress 307200", "finished Succeeded(videoId=vid-1)"), events.toList())
     }
 
 

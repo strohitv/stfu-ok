@@ -512,6 +512,21 @@ class UploadRoutineTest {
         assertFalse("session-1" in received.toString())
     }
 
+    /** DEC C3: the handle of a session that just started is stored, but 0 bytes are no progress to announce (Q54). */
+    @Test
+    fun aSessionStartedWithoutBytesIsStoredButNotAnnounced() {
+        val a = queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000, lastModified = Instant.parse("2026-01-02T03:04:05Z"))
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        routine.start()
+
+        uploads.progress(0, "session-1")
+
+        assertEquals(ResumeData("session-1", 0, 1000, Instant.parse("2026-01-02T03:04:05Z"), clock.instant()), queue.find(a.id)!!.resumeData)
+        assertEquals(emptyList(), received.filter { it.type == EventType.UPLOAD_PROGRESS })
+    }
+
     /** analysis/04, DEC Q34h: a finished video upload leaves no handle that could be resumed again. */
     @Test
     fun aFinishedVideoStepClearsTheResumeData() {

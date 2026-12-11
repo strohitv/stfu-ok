@@ -68,7 +68,7 @@ re-checks for newer releases then.
 | PostgreSQL driver (Boot-managed) | 42.7.14 | driver loads (no server in the spike); D2: contracts green on PostgreSQL 18 |
 | Testcontainers (`testcontainers-postgresql`) | 2.0.5, pinned in the root `pom.xml` (DEC Q73) | D2: `postgres:18-alpine` started on Docker 29.9 |
 | `flyway-database-postgresql` (Boot-managed) | 12.11.0 | D2: migration applied on PostgreSQL 18 |
-| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport; E4a: resumable videos.insert on the mock transport; E4b: videos.list and videos.update on the mock transport |
+| google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport; E4a: resumable videos.insert on the mock transport; E4b: videos.list and videos.update on the mock transport; E5: own resumable protocol (status query, continuation) on the mock transport |
 | google-api-services-gmail | v1-rev20261106-2.9.2 (B1 spike; v1-rev20261201-2.9.3 current on 2026-12-10, not a dependency yet) | client built |
 | google-api-client | 2.9.3, pinned | E3: desktop sign-in with PKCE on the mock transport |
 | google-http-client (BOM) | 2.2.1, pinned | E3 |
@@ -129,7 +129,7 @@ Flags:
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b) |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -852,7 +852,9 @@ Only scripts and JARs from trusted sources belong in a template.
 - Resume (spec/05, Q34): the video step reports `UploadProgress` with an
   opaque resume handle; each report stores `ResumeData` (handle, confirmed
   bytes, file size and modification time from the session start, time) and
-  announces `UPLOAD_PROGRESS` without the handle. Retries, continue and the
+  announces `UPLOAD_PROGRESS` without the handle; a report of 0 bytes (a
+  session that just started) is stored but not announced, so the taskbar
+  stays "indeterminate" (DEC C3, Q54). Retries, continue and the
   first start after a crash (busy jobs become INTERRUPTED) pass the handle
   back in `StepRequest`. A changed file or `StepOutcome.SessionExpired`
   drops the handle and starts over, with `JobNotice` RESTARTED_FILE_CHANGED
@@ -879,8 +881,19 @@ Only scripts and JARs from trusted sources belong in a template.
 
 `GoogleUploadPort` (step E4a) runs the video step as a resumable
 `videos.insert` on a virtual thread per step, with the channel's token
-(`GoogleAuthorization.withYouTube`), and (step E4b) the details step. The
-thumbnail and playlist steps end as `Rejected` until E6.
+(`GoogleAuthorization.withYouTube`), resumes it (step E5), and runs the
+details step (step E4b). The thumbnail and playlist steps end as
+`Rejected` until E6.
+
+- Own resumable protocol (DEC C1): Google's Java client cannot resume a
+  stored session (`MediaHttpUploader.upload` always starts a new session
+  and keeps the session address private; the .NET client has `Resume`).
+  So the adapter speaks YouTube's resumable upload protocol itself, on the
+  library's transport (token and refresh, timeouts, retries), for new and
+  resumed uploads alike: a POST starts the session with the metadata, PUTs
+  send the chunks with `Content-Range`, a 308 tells the confirmed range, a
+  200 or 201 brings the video. A 308 is never followed as a redirect; a
+  session YouTube moves (Location on a 308) is followed.
 
 - Fields (analysis/03 1.3): title, description, tags, category,
   `defaultLanguage` and `defaultAudioLanguage` (same value), privacy,
@@ -899,7 +912,37 @@ thumbnail and playlist steps end as `Rejected` until E6.
 - Chunks: `stfu.youtube.chunk-size` (default 10 MB, a Spring data size
   such as `--stfu.youtube.chunk-size=4MB`), rounded down to steps of
   256 KiB, at least one. Every chunk YouTube confirms is reported as
-  progress (the resume handle follows in E5).
+  progress, always with the resume handle.
+- Resume handle (spec/05, DEC C2, C3): the session address, opaque to the
+  core, reported right after the session starts (0 bytes) and with every
+  confirmed chunk; never logged, exported or shown. A stored handle that
+  is not an https `*.googleapis.com/upload/youtube/v3/videos` address is
+  never called (`SessionExpired`), so the token goes nowhere else.
+- Resume: with a handle the step first asks for the status (empty PUT,
+  `Content-Range: bytes */<size>`, as Google's guide describes it), then
+  reports the confirmed bytes and sends only the rest in that session:
+
+  | Status answer | Result |
+  |---|---|
+  | 308 with `Range: bytes=0-n` | goes on from byte n + 1 |
+  | 308 without Range | nothing stored yet: from byte 0, same session |
+  | 200 or 201 with the video | the upload had finished but its answer was lost: `Succeeded` with the video id, no byte sent (fixes R3) |
+  | 404, 410, any other 4xx, an unreadable Range | `SessionExpired`: the core starts over with a notice (warning logged with the reason, never the address) |
+  | 401 after a refused refresh | `AuthorizationFailed` |
+  | 403 quota or upload limit | `QuotaExceeded`; the handle stays |
+  | 5xx, network failure | retried in the request, then `Failed`; the handle stays |
+
+  Deliberate differences (DEC C4): the old app sent the file again from
+  byte 0 in the same session after an unreadable answer and restarted
+  silently after other errors. A chunk answered with 404 or 410 also ends
+  as `SessionExpired`. A 308 with `Retry-After` (seconds) waits that long,
+  at most 32 s.
+- Session lifetime (DEC C5): YouTube documents none ("a finite lifetime");
+  the owner remembers about 24 hours, Cloud Storage documents one week.
+  The app checks no age; the status query decides. After a long wait (for
+  example a quota wait until the next day) an expired session is the
+  normal case: a new upload from byte 0 with the notice
+  RESTARTED_SESSION_EXPIRED, never a failure.
 - Bandwidth limit: the file is read no faster than the request's limit,
   counted from the start or from the last change; a change applies to the
   running upload at once.
@@ -908,8 +951,9 @@ thumbnail and playlist steps end as `Rejected` until E6.
   waiting on the core executor.
 - Retries within a request: server errors (5xx) and network failures are
   retried after waits of 1, 2, 4 ... at most 32 s (with random spread), for
-  at most 2 minutes; a failed chunk goes on from the last byte YouTube
-  confirmed. Then the routine's retry (90 s, 10 attempts) takes over.
+  at most 2 minutes; after a failed chunk the retry is a status query, and
+  the upload goes on from the byte YouTube confirmed (also when it kept
+  fewer bytes than it got). Then the routine's retry (90 s, 10 attempts) takes over.
 - Outcomes: 403 `quotaExceeded`, `dailyLimitExceeded` or
   `uploadLimitExceeded` (DEC B2) is QuotaExceeded; 401 after a refused
   refresh, or no token, is AuthorizationFailed; any other 4xx is Rejected;
@@ -948,8 +992,12 @@ It prints the sign-in address (and opens the browser), keeps the token in
 memory only, uploads the video as private with a publish time a week
 ahead, reads it back and writes the fields the insert did not take to
 `target/real-api/insert-report.txt` (the evidence for SC16 (b)), runs the
-details step with every field and checks that YouTube then has them all,
-deletes the video and signs out. It uses part of the project's daily
+details step with every field and checks that YouTube then has them all.
+A second test (the video must be larger than 512 KiB) cancels an upload
+after its first 256 KiB chunk and resumes it with the reported handle; it
+checks that the upload went on in its session and ended with a video.
+Both delete their videos; one sign-in serves both, and the token is
+revoked at the end. It uses part of the project's daily
 quota. Without the video property it fails at once with a message.
 
 ## Notifications

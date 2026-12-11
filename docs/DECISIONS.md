@@ -625,6 +625,26 @@
 - B4 A rejected request (StepOutcome.Rejected, not retried) keeps the
   error code UPLOAD_FAILED; the reason goes only to the log.
 
+## Answers during E5 (test list accepted)
+- C1 Google's Java client cannot resume a stored session (MediaHttpUploader
+  always starts a new session and keeps the session address private). The
+  adapter implements the resumable protocol itself on the library's
+  transport, for new and resumed uploads (one code path).
+- C2 The resume handle is the session address; the core never looks inside
+  it. The adapter uses only an https *.googleapis.com
+  /upload/youtube/v3/videos address; anything else ends as SessionExpired
+  without a request, so the token never goes elsewhere.
+- C3 The handle is reported right after the session starts, with 0 bytes;
+  the core stores it but announces no UPLOAD_PROGRESS for 0 bytes, so the
+  taskbar stays "indeterminate" (Q54).
+- C4 Deliberate differences: an unreadable Range and any other 4xx on the
+  status check end as SessionExpired (new session, with notice); the old
+  app re-sent from byte 0 on the same session or restarted silently.
+- C5 No session age check in the app; the server's answer decides. YouTube
+  documents no lifetime; the owner remembers about 24 hours, so the code
+  and README treat an expired session after a long wait (for example a
+  quota wait) as the normal case: a restart with notice, never a failure.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -38,8 +38,12 @@ abstract class UploadPortContract {
     protected class Events : StepListener {
         val heard: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
+        /** The resume handle of each progress, in order. */
+        val handles: MutableList<String?> = Collections.synchronizedList(mutableListOf())
+
         override fun progress(progress: UploadProgress) {
             heard += "progress ${progress.confirmedBytes}"
+            handles += progress.resumeHandle
         }
 
         override fun finished(outcome: StepOutcome) {
@@ -60,6 +64,24 @@ abstract class UploadPortContract {
         val progress = events.heard.dropLast(1).map { it.removePrefix("progress ").toLong() }
         assertEquals("finished ${StepOutcome.Succeeded(videoId)}", events.heard.last())
         assertEquals(listOf(true, size.toLong()), listOf(progress.zipWithNext().all { (a, b) -> a <= b }, progress.lastOrNull()))
+    }
+
+    /** spec/05, DEC Q34a: a video step tells its handle with every progress; started again with it, it goes on. */
+    @Test
+    fun aCancelledVideoStepStartedAgainWithItsHandleGoesOn() {
+        val port = createPort()
+        val first = Events()
+        val running = port.start(videoStep(), first)
+        youTubeTakesTheUpload { running.cancel() }
+        val second = Events()
+
+        port.start(videoStep().copy(resumeHandle = first.handles.last()), second)
+        youTubeTakesTheUpload()
+
+        val progress = second.heard.dropLast(1).map { it.removePrefix("progress ").toLong() }
+        assertEquals(listOf(true, true), listOf(first.handles.isNotEmpty(), (first.handles + second.handles).all { it != null }))
+        assertEquals(listOf(true, size.toLong()), listOf(progress.first() > 0, progress.last()))
+        assertEquals("finished ${StepOutcome.Succeeded(videoId)}", second.heard.last())
     }
 
     @Test
