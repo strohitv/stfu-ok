@@ -853,4 +853,19 @@ class UploadRoutineTest {
         assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
         assertEquals(1, uploads.requests.size)
     }
+
+    /** DEC Q104: a thumbnail that fails the check or that YouTube refuses ends the job with its own error, not retried. */
+    @Test
+    fun aRejectedThumbnailEndsTheJobWithThumbnailRejected() {
+        fs.file("/videos/a.jpg")
+        val entry = queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg", playlistId = "PL1"))
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        uploads.finish(StepOutcome.Rejected("no JPEG or PNG"))
+        scheduler.advance(Duration.ofMinutes(10))
+
+        assertEquals(JobState.ERROR to JobError.THUMBNAIL_REJECTED, queue.find(entry.id)!!.let { it.state to it.error })
+        assertEquals(listOf("VIDEO", "THUMBNAIL"), uploads.requests.map { it.step.name })
+    }
 }

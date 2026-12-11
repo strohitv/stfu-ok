@@ -77,7 +77,7 @@ re-checks for newer releases then.
 | io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS) |
 | dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd |
 | Angus Mail (Jakarta Mail) | 2.0.5 | MIME message with UTF-8 subject written |
-| TwelveMonkeys imageio-webp | 3.15.3 | WebP reader registered |
+| TwelveMonkeys imageio-webp | 3.15.3, pinned in the root `pom.xml` (E6b, still the latest release on 2026-12-11) | WebP reader registered; E6b: reads the WebP test image |
 | ArchUnit | 1.5.1 | classes imported |
 | TestFX | 4.0.18 | not checked yet (UI slice) |
 | java-keyring | 1.0.4, pinned, without its Linux backend (DEC Q88) | E2: last release 2023-08; its Linux backend (secret-service 1.8.1) works only on dbus-java 4 and gave the B1 failure "No available keyring backend found" on dbus-java 5, so it is excluded; used for Windows and macOS only (checked in CI, not on this machine) |
@@ -126,10 +126,11 @@ Flags:
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
 | `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
+| `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5) |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -830,7 +831,9 @@ Only scripts and JARs from trusted sources belong in a template.
   `UploadPortContract` holds for it and the YouTube adapter.
 - `StepOutcome.Rejected` (spec/05, DEC B4): YouTube refused the request
   itself; the job becomes ERROR (`UPLOAD_FAILED`) at once, without retry;
-  the adapter logs the reason.
+  the adapter logs the reason. A rejected thumbnail step gives
+  `THUMBNAIL_REJECTED` instead (DEC Q104); its German text goes into the
+  bundle together with the other job error texts when the views show them.
 - `UploadRoutine` runs one job at a time in queue order. A job whose
   video file is missing at its turn becomes ERROR (VIDEO_FILE_MISSING)
   and the next one starts (Q48; the old app let it wait, so it held back
@@ -892,8 +895,43 @@ Only scripts and JARs from trusted sources belong in a template.
 `GoogleUploadPort` (step E4a) runs the video step as a resumable
 `videos.insert` on a virtual thread per step, with the channel's token
 (`GoogleAuthorization.withYouTube`), resumes it (step E5), and runs the
-details step (step E4b) and the playlist step (step E6a). The thumbnail
-step ends as `Rejected` until E6b.
+details step (step E4b), the playlist step (step E6a) and the thumbnail
+step (step E6b).
+
+- Thumbnail (SC2, DEC Q103, Q104): the file goes to `thumbnails.set`
+  unchanged in one request (no gzip), read no faster than the global
+  limit (Q37). Checked first, without a call: JPEG or PNG by its first
+  bytes (not by its name; the type sent comes from them), 4 bytes to
+  50 MiB (Google's limits; 2 MiB applies only to Movies videos, and
+  YouTube's own 400 invalidImage or 413 uploadTooLarge is rejected the
+  same way). A failed check, those answers and 403 forbidden (the channel
+  may not set custom thumbnails) end the step as `Rejected`. A missing
+  file is skipped by the core, as before.
+- A 429 (for example uploadRateLimitExceeded: too many thumbnails
+  recently) ends any step as `Failed`, so the step retry tries it again
+  later; B4's `Rejected` is only for requests that would fail again.
+
+### Thumbnail previews (`stfu-adapter-image`, step E6b)
+
+The old app's ThumbnailLoader only made previews (queue view, 192x108
+pictures in mails); the upload never used it (SC2). The outbound
+`ThumbnailPreviewPort` (plain types: file, width, height in; PNG bytes or
+null out) does the same for the views (F) and mails (E7):
+
+- The image is scaled to fit the box with its aspect ratio kept and the
+  rest of the box transparent (DEC Q105; the old app stretched it); a
+  small image is scaled up. Bicubic interpolation, quality rendering.
+- A missing file or one that is no readable image gives null; the view
+  or mail shows its own placeholder text (the old app drew a bundled
+  "Kein-Thumbnail" picture).
+- Library (DEC Q12, Q105): the JDK's ImageIO and Java2D read JPEG, PNG,
+  GIF and BMP and scale without an extra dependency; TwelveMonkeys
+  `imageio-webp` adds a WebP reader as an ImageIO plugin (the old app
+  could pick WebP thumbnails through an ImageProcessor plugin). It is a
+  small, maintained, pure-Java library (no native code to package per
+  OS) that plugs into ImageIO through its service registry, so no code
+  depends on it directly. The test resource `blau.webp` (40x20, lossless,
+  36 bytes) was made with ImageMagick.
 
 - Own resumable protocol (DEC C1): Google's Java client cannot resume a
   stored session (`MediaHttpUploader.upload` always starts a new session

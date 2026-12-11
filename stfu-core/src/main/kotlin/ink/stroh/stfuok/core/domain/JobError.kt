@@ -10,4 +10,7 @@ enum class JobError {
 
     /** The video file was missing when it was the job's turn (DEC Q48); retried by the user once it is back. */
     VIDEO_FILE_MISSING,
+
+    /** The thumbnail failed the check or YouTube refused it (DEC Q104); not retried, the video is already uploaded. */
+    THUMBNAIL_REJECTED,
 }

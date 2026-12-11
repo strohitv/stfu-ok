@@ -46,7 +46,7 @@ import java.util.concurrent.Executor
  * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
  * with every field and option the old app sent; the details step changes only the edited fields (SC17). Each step
  * runs on its own background thread. The playlist step adds the video to its
- * playlist (E6a); the thumbnail step comes with E6b and ends as Rejected until then.
+ * playlist (E6a), the thumbnail step sends the thumbnail unchanged (E6b).
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
@@ -174,6 +174,7 @@ class GoogleUploadPort(
                 UploadStep.VIDEO -> insert(request, step)
                 UploadStep.DETAILS -> changeDetails(request, step)
                 UploadStep.PLAYLIST -> addToPlaylist(request, step)
+                UploadStep.THUMBNAIL -> setThumbnail(request, step)
                 else -> return StepOutcome.Rejected("the YouTube adapter cannot run the step ${request.step} yet")
             }
         } catch (e: GoogleJsonResponseException) {
@@ -186,12 +187,13 @@ class GoogleUploadPort(
         }
     }
 
-    /** analysis/03 1.4, DEC B2: quota and the channel's upload limit wait for the reset. */
+    /** analysis/03 1.4, DEC B2: quota and the channel's upload limit wait for the reset; a 429 is tried again later. */
     private fun outcomeOf(e: GoogleJsonResponseException): StepOutcome {
         val reason = e.details?.errors?.firstOrNull()?.reason
         return when {
             e.statusCode == 403 && reason in QUOTA_REASONS -> StepOutcome.QuotaExceeded
             e.statusCode == 401 -> StepOutcome.AuthorizationFailed(textOf(e))
+            e.statusCode == TOO_MANY_REQUESTS -> StepOutcome.Failed(textOf(e))
             e.statusCode in 400..499 -> StepOutcome.Rejected(textOf(e))
             else -> StepOutcome.Failed(textOf(e))
         }
@@ -403,6 +405,24 @@ class GoogleUploadPort(
         }
     }
 
+    /** SC2, analysis/03 Y9: sends the thumbnail file unchanged, read no faster than the step's limit (DEC Q37). */
+    private fun setThumbnail(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
+        val videoId = request.videoId ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs the id of the uploaded video"))
+        val file = request.details.thumbnail?.takeIf { it.isNotBlank() }?.let(Path::of)
+            ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs a thumbnail"))
+        val size = Files.size(file)
+        if (size !in THUMBNAIL_SIZES) return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file has $size bytes, YouTube takes 4 bytes to 50 MiB"))
+        val bytes = step.chunk(file, 0, size.toInt())
+        val type = imageTypeOf(bytes) ?: return GoogleCall.Done(StepOutcome.Rejected("the thumbnail $file is no JPEG or PNG image"))
+        return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
+            youTube.thumbnails().set(videoId, ByteArrayContent(type, bytes))
+                .setDisableGZipContent(true)
+                .apply { mediaHttpUploader.isDirectUploadEnabled = true }
+                .execute()
+            StepOutcome.Succeeded()
+        }
+    }
+
     /** analysis/03 Y10, ADD 6: adds the uploaded video to the playlist of its details; DEC Q102: one already there counts. */
     private fun addToPlaylist(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
         val videoId = request.videoId ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs the id of the uploaded video"))
@@ -453,6 +473,9 @@ class GoogleUploadPort(
 
         val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded")
 
+        /** "Too many requests" (thumbnails.set: uploadRateLimitExceeded) is worth a later attempt, not a rejection (DEC B4). */
+        const val TOO_MANY_REQUESTS = 429
+
         /** analysis/03 1.3: the old app's values for a video without category or language (Gaming, German). */
         const val DEFAULT_CATEGORY = "20"
         const val DEFAULT_LANGUAGE = "de-de"
@@ -497,6 +520,18 @@ class GoogleUploadPort(
                     .setPublishAt(details.publishAt?.let { DateTime(false, it.toEpochMilli(), 0) })
                     .setSelfDeclaredMadeForKids(details.madeForKids),
             )
+
+        /** DEC Q103: the sizes YouTube takes for a thumbnail (thumbnails.set: at least 4 bytes, at most 50 MiB). */
+        val THUMBNAIL_SIZES = 4L..50L * 1024 * 1024
+
+        /** DEC Q103: the image types YouTube takes for a thumbnail, by the bytes they start with. */
+        val IMAGE_TYPES = mapOf(
+            "image/png" to byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A),
+            "image/jpeg" to byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()),
+        )
+
+        fun imageTypeOf(bytes: ByteArray): String? =
+            IMAGE_TYPES.entries.firstOrNull { (_, start) -> bytes.size >= start.size && start.indices.all { bytes[it] == start[it] } }?.key
 
         /** Puts [field] of [from] over [to]. */
         fun copy(field: DetailField, from: Video, to: Video) {

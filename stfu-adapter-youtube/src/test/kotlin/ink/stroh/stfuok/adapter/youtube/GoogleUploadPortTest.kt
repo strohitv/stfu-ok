@@ -21,6 +21,7 @@ import ink.stroh.stfuok.core.port.outbound.UploadProgress
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.io.TempDir
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -666,10 +667,10 @@ class GoogleUploadPortTest {
     }
 
 
-    /** The thumbnail step comes with E6b, the playlist service is disabled (ADD 6); they end as Rejected without calling Google. */
+    /** The playlist service is disabled (ADD 6, DEC Q52); its step ends as Rejected without calling Google. */
     @Test
     fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
-        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS - UploadStep.PLAYLIST
+        val others = listOf(UploadStep.PLAYLIST_SERVICE)
 
         val outcomes = others.map { step ->
             port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
@@ -911,5 +912,150 @@ class GoogleUploadPortTest {
             outcomes,
         )
         assertEquals(emptyList(), google.requests)
+    }
+
+    private fun thumbnailRequest(file: String, videoId: String? = "vid-1", limit: Long? = null) =
+        StepRequest(AccountId("UC-1"), UploadStep.THUMBNAIL, "/videos/a.mp4", videoId, VideoDetails(title = "A", thumbnail = file), bandwidthLimit = limit)
+
+    /** An image file of [size] bytes that starts with [header]. */
+    private fun image(name: String, header: ByteArray, size: Int): String =
+        Files.write(directory.resolve(name), header + ByteArray(size - header.size) { (it % 251).toByte() }).toString()
+
+    /** SC2, analysis/03 Y9: the thumbnail goes to YouTube unchanged, with the type of its content. */
+    @Test
+    fun theThumbnailStepSendsTheImageUnchanged() {
+        val file = image("bild.png", PNG, 1000)
+
+        port.start(thumbnailRequest(file), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        val sent = google.thumbnails.single()
+        assertEquals(listOf("vid-1", "image/png"), listOf(sent.query["videoId"], sent.contentType))
+        assertEquals(Files.readAllBytes(Path.of(file)).toList(), sent.bytes.toList())
+    }
+
+    /** DEC Q103: the type comes from the content, not from the file name. */
+    @Test
+    fun aJpegIsSentAsJpegWhateverItsName() {
+        port.start(thumbnailRequest(image("bild.png", JPEG, 500)), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals("image/jpeg", google.thumbnails.single().contentType)
+    }
+
+    /** DEC Q103, Q104: YouTube takes only JPEG and PNG; anything else is rejected before a call. */
+    @Test
+    fun aThumbnailThatIsNoJpegOrPngIsRejectedWithoutCallingGoogle() {
+        val gif = image("bild.jpg", "GIF89a".toByteArray(), 500)
+
+        port.start(thumbnailRequest(gif), listener)
+
+        assertEquals("finished Rejected(reason=the thumbnail $gif is no JPEG or PNG image)", eventsUntilFinished().last())
+        assertEquals(emptyList(), google.requests)
+    }
+
+    /** DEC Q103: YouTube takes 4 bytes to 50 MiB; the file is checked before it is read or sent. */
+    @Test
+    fun aThumbnailOutsideFourBytesToFiftyMebibytesIsRejectedWithoutCallingGoogle() {
+        val tiny = image("tiny.jpg", JPEG, 3)
+        val huge = image("huge.png", PNG, 8).also { RandomAccessFile(it, "rw").use { file -> file.setLength(MAX_THUMBNAIL + 1) } }
+
+        val outcomes = listOf(tiny, huge).map {
+            port.start(thumbnailRequest(it), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(
+            listOf("$tiny has 3 bytes", "$huge has ${MAX_THUMBNAIL + 1} bytes")
+                .map { "finished Rejected(reason=the thumbnail $it, YouTube takes 4 bytes to 50 MiB)" },
+            outcomes,
+        )
+        assertEquals(emptyList(), google.requests)
+    }
+
+    @Test
+    fun thumbnailsOfFourBytesAndOfFiftyMebibytesAreSent() {
+        val smallest = image("smallest.jpg", JPEG, 4)
+        val largest = image("largest.png", PNG, 8).also { RandomAccessFile(it, "rw").use { file -> file.setLength(MAX_THUMBNAIL) } }
+
+        val outcomes = listOf(smallest, largest).map {
+            port.start(thumbnailRequest(it), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(2) { "finished Succeeded(videoId=null)" }, outcomes)
+        assertEquals(listOf(4, MAX_THUMBNAIL.toInt()), google.thumbnails.map { it.bytes.size })
+    }
+
+    /** DEC Q37: the global limit applies to the thumbnail too; the file is read no faster than it. */
+    @Test
+    fun theThumbnailIsReadNoFasterThanTheLimit() {
+        port.start(thumbnailRequest(image("bild.png", PNG, 300_000), limit = 100_000), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        assertEquals(3000L, sleeps.sum())
+    }
+
+    /**
+     * DEC Q103, Q104: YouTube's refusals of the image (400 invalidImage, 413 uploadTooLarge) and of custom thumbnails
+     * for the channel (403 forbidden) are rejected; quota waits; server errors and dropped connections are retried.
+     */
+    @Test
+    fun theAnswersOfTheThumbnailStepMapLikeThoseOfTheOtherSteps() {
+        val cases = listOf(
+            listOf(error(400, "invalidImage", "bad image")) to "Rejected(reason=400 invalidImage: bad image)",
+            listOf(error(413, "uploadTooLarge", "too large")) to "Rejected(reason=413 uploadTooLarge: too large)",
+            listOf(error(403, "forbidden", "no custom thumbnails")) to "Rejected(reason=403 forbidden: no custom thumbnails)",
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(error(503, "backendError"), 0 to "") to "Succeeded(videoId=null)",
+        )
+        val file = image("bild.png", PNG, 100)
+
+        val outcomes = cases.map { (answers, _) ->
+            google.thumbnailAnswers.clear()
+            google.thumbnailAnswers += answers
+            port.start(thumbnailRequest(file), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(listOf(1000L, 2000), sleeps)
+    }
+
+    /** DEC B4: Rejected is for requests that would fail again; "too many requests" (429) is worth another attempt. */
+    @Test
+    fun tooManyThumbnailsRecentlyEndsAsFailedForALaterAttempt() {
+        google.thumbnailAnswers += error(429, "uploadRateLimitExceeded", "too many thumbnails")
+
+        port.start(thumbnailRequest(image("bild.png", PNG, 100)), listener)
+
+        assertEquals("finished Failed(reason=429 uploadRateLimitExceeded: too many thumbnails)", eventsUntilFinished().last())
+    }
+
+    /** Like the details step: without the video id or a thumbnail the step calls nobody (the core skips the latter). */
+    @Test
+    fun aThumbnailStepWithoutVideoIdOrThumbnailEndsAsRejectedWithoutCallingGoogle() {
+        val file = image("bild.png", PNG, 100)
+        val requests = listOf(
+            thumbnailRequest(file, videoId = null),
+            thumbnailRequest(file).let { it.copy(details = it.details.copy(thumbnail = null)) },
+        )
+
+        val outcomes = requests.map {
+            port.start(it, listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(
+            listOf("the step THUMBNAIL needs the id of the uploaded video", "the step THUMBNAIL needs a thumbnail").map { "finished Rejected(reason=$it)" },
+            outcomes,
+        )
+        assertEquals(emptyList(), google.requests)
+    }
+
+    private companion object {
+        const val MAX_THUMBNAIL = 50L * 1024 * 1024
+        val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
     }
 }

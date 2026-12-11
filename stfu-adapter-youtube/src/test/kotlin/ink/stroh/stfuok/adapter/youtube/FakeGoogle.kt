@@ -71,6 +71,14 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to video list and update calls, in order; status 0 drops the connection. */
     val videoAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** A thumbnail as YouTube got it. */
+    class Thumbnail(val query: Map<String, String>, val contentType: String?, val bytes: ByteArray)
+
+    val thumbnails: MutableList<Thumbnail> = Collections.synchronizedList(mutableListOf())
+
+    /** Answers (status, body) that replace the next answers to thumbnail calls, in order; status 0 drops the connection. */
+    val thumbnailAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
     /** The channel's own playlists as YouTube's JSON, in YouTube's order; playlists.list with mine=true gives them. */
     val channelPlaylists: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
@@ -98,6 +106,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
 
         override fun execute(): LowLevelHttpResponse {
             if (URI(url).path.startsWith(UPLOAD_PATH)) return upload(method, URI(url), this)
+            if (URI(url).path == THUMBNAIL_PATH) return thumbnail(method, URI(url), this)
             val form = contentAsString
             requests += "$method $url $form".trim()
             if (offline) throw java.net.SocketTimeoutException("Read timed out")
@@ -150,6 +159,18 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
             nextRetryAfter?.let { addHeader("Retry-After", it) }
             nextRetryAfter = null
         }
+    }
+
+    /** thumbnails.set keeps the image it got. */
+    private fun thumbnail(method: String, url: URI, request: MockLowLevelHttpRequest): LowLevelHttpResponse {
+        requests += "$method $url"
+        thumbnailAnswers.poll()?.let { (status, body) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            return json(status, body)
+        }
+        val bytes = ByteArrayOutputStream().also { request.streamingContent.writeTo(it) }.toByteArray()
+        thumbnails += Thumbnail(parameters(url.rawQuery), request.contentType, bytes)
+        return json(200, """{"kind":"youtube#thumbnailSetResponse","items":[]}""")
     }
 
     /** videos.list by id gives the stored video or none; videos.update stores the body it got and answers with it. */
@@ -236,6 +257,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         const val TOKEN_URL = "https://oauth2.googleapis.com/token"
         const val REVOKE_URL = "https://oauth2.googleapis.com/revoke"
         const val UPLOAD_PATH = "/upload/youtube/v3/videos"
+        const val THUMBNAIL_PATH = "/upload/youtube/v3/thumbnails/set"
 
         /** The parameters of a query or form; a repeated one (part=a&part=b) gives its values joined by commas. */
         fun parameters(query: String?): Map<String, String> = query.orEmpty().split("&").filter { "=" in it }
