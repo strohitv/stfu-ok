@@ -15,9 +15,8 @@ import java.security.MessageDigest
 import java.time.Duration
 import java.util.HexFormat
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.jar.JarFile
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
@@ -33,6 +32,7 @@ class KotlinScriptPort internal constructor(
     private val jarFolder: Path = Path.of(""),
     private val log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
     private val jarCopies: Path = jarFolder.resolve("script-jars"),
+    private val timer: RunTimer = RunTimer.REAL,
 ) : ScriptPort {
 
     /** Relative extra JAR paths are resolved against [jarFolder] (DEC Q87); [timeout] applies to each run, compiling included (DEC Q84). */
@@ -154,13 +154,14 @@ class KotlinScriptPort internal constructor(
                 }
                 evaluate(code)
             }
-            return try {
-                running.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
-            } catch (_: TimeoutException) {
-                running.cancel(true)
-                timedOut = true
-                ScriptOutcome.TimedOut
-            }
+            return timer.await(running, timeout) ?: stop(running)
+        }
+
+        /** Q84: the thread is interrupted and left; the session is spoiled. */
+        private fun stop(running: Future<ScriptOutcome>): ScriptOutcome {
+            running.cancel(true)
+            timedOut = true
+            return ScriptOutcome.TimedOut
         }
 
         private fun evaluate(code: String): ScriptOutcome = ScriptEnvironment.withConstants(context.constants) {
