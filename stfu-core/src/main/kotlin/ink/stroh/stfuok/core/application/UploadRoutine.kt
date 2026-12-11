@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
@@ -179,7 +180,8 @@ class UploadRoutine(
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
         val handle = if (step == UploadStep.VIDEO) entry.resumeData?.resumeHandle else null
-        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step))
+        val changed = if (step == UploadStep.DETAILS) DetailField.entries.toSet() else emptySet()
+        val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step), changed)
         runningStep = uploads.start(request, listener)
         throttledStep = runningStep.takeIf { step in THROTTLED }
     }

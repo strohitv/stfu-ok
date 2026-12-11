@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.port.outbound
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 
@@ -24,9 +25,11 @@ data class StepRequest(
     val resumeHandle: String? = null,
     /** At most this many bytes per second for the video and thumbnail upload; null for no limit (DEC Q35, Q37). */
     val bandwidthLimit: Long? = null,
+    /** The details step sends only these fields of [details] (SC17). */
+    val changedDetails: Set<DetailField> = emptySet(),
 ) {
     override fun toString() =
-        "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details, bandwidthLimit=$bandwidthLimit)"
+        "StepRequest(accountId=$accountId, step=$step, videoFile=$videoFile, videoId=$videoId, details=$details, bandwidthLimit=$bandwidthLimit, changedDetails=$changedDetails)"
 }
 
 interface StepListener {

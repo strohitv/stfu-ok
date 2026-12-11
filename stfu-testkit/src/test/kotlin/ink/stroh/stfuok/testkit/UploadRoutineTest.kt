@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueCommand
@@ -90,6 +91,18 @@ class UploadRoutineTest {
 
         assertEquals(listOf(null, "vid-1"), uploads.requests.map { it.videoId })
         assertEquals("vid-1", queue.find(entry.id)!!.videoId)
+    }
+
+    /** SC16 (a), SC17: after the insert the details step sends every field, like the old app's update after each upload. */
+    @Test
+    fun theDetailsStepAfterTheVideoStepSendsEveryField() {
+        queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+
+        assertEquals(UploadStep.DETAILS, uploads.running!!.step)
+        assertEquals(DetailField.entries.toSet(), uploads.running!!.changedDetails)
     }
 
     @Test
