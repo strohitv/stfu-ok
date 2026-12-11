@@ -60,11 +60,13 @@
         <!--
             The optional test against the real YouTube API (spec/05, E4b): never in CI. Only this profile compiles the
             folder src/real-api-test/kotlin, and then Surefire runs only that test, so no test is ever skipped or
-            disabled. See the README for the command and what it needs.
+            disabled. Its build goes to target/real-api, so a later build without the profile never finds its
+            classes. See the README for the command and what it needs.
         -->
         <profile>
             <id>real-api</id>
             <build>
+                <directory>${project.basedir}/target/real-api</directory>
                 <plugins>
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
