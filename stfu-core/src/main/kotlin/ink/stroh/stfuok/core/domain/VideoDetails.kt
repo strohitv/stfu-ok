@@ -34,6 +34,21 @@ data class VideoDetails(
         if (playlistId != changed.playlistId) add(UploadStep.PLAYLIST)
     }
 
+    /** The fields of the details step whose value differs in [changed] (SC17). */
+    fun changedFields(changed: VideoDetails): Set<DetailField> = buildSet {
+        if (title != changed.title) add(DetailField.TITLE)
+        if (description != changed.description) add(DetailField.DESCRIPTION)
+        if (tags != changed.tags) add(DetailField.TAGS)
+        if (category != changed.category) add(DetailField.CATEGORY)
+        if (language != changed.language) add(DetailField.LANGUAGE)
+        if (license != changed.license) add(DetailField.LICENSE)
+        if (privacy != changed.privacy) add(DetailField.PRIVACY)
+        if (publishAt != changed.publishAt) add(DetailField.PUBLISH_AT)
+        if (embeddable != changed.embeddable) add(DetailField.EMBEDDABLE)
+        if (publicStats != changed.publicStats) add(DetailField.PUBLIC_STATS)
+        if (madeForKids != changed.madeForKids) add(DetailField.MADE_FOR_KIDS)
+    }
+
     /** What the details step sends: everything but the thumbnail, the playlist and the insert options. */
     private fun detailsPart() = copy(thumbnail = null, playlistId = null, notifySubscribers = true, autoLevels = false, stabilize = false)
 }

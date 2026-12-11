@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.DetailField
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.UploadStep
@@ -45,5 +46,28 @@ class VideoDetailsTest {
 
         assertEquals(emptySet(), details.stepsAffectedBy(details.copy(notifySubscribers = false, autoLevels = true, stabilize = true)))
         assertEquals(setOf(UploadStep.DETAILS), details.stepsAffectedBy(details.copy(madeForKids = true)))
+    }
+
+    /** SC17: the details step sends only the fields that changed, so each one it sends has a name. */
+    @Test
+    fun eachFieldOfTheDetailsStepIsNamedWhenItChanges() {
+        val changes = mapOf(
+            DetailField.TITLE to before.copy(title = "New"),
+            DetailField.DESCRIPTION to before.copy(description = "New"),
+            DetailField.TAGS to before.copy(tags = listOf("new")),
+            DetailField.CATEGORY to before.copy(category = "20"),
+            DetailField.LANGUAGE to before.copy(language = "de"),
+            DetailField.LICENSE to before.copy(license = License.CREATIVE_COMMONS),
+            DetailField.PRIVACY to before.copy(privacy = Privacy.PUBLIC),
+            DetailField.PUBLISH_AT to before.copy(publishAt = Instant.EPOCH),
+            DetailField.EMBEDDABLE to before.copy(embeddable = false),
+            DetailField.PUBLIC_STATS to before.copy(publicStats = false),
+            DetailField.MADE_FOR_KIDS to before.copy(madeForKids = true),
+        )
+
+        assertEquals(DetailField.entries.toSet(), changes.keys)
+        assertEquals(changes.keys.associateWith { setOf(it) }, changes.mapValues { (_, changed) -> before.changedFields(changed) })
+        val notSentByTheDetailsStep = before.copy(thumbnail = "/a.jpg", playlistId = "PL1", notifySubscribers = false, autoLevels = true, stabilize = true)
+        assertEquals(emptySet(), before.changedFields(notSentByTheDetailsStep))
     }
 }
