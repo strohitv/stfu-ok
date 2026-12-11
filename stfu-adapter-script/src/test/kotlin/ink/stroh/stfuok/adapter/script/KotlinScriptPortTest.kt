@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 /** The Kotlin script runtime (spec/04 Scripting, ADD 1, DEC Q83-Q87), with the real K2 REPL compiler. */
 class KotlinScriptPortTest {
 
-    private val port = KotlinScriptPort(Path.of("."))
+    private val port = untimedPort()
 
     private fun session() = port.open(ScriptContext(emptyMap(), emptyList()))
 

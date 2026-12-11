@@ -12,7 +12,7 @@ class ScriptCompileCacheTest {
 
     private var compilations = 0
 
-    private val port = KotlinScriptPort(Duration.ofSeconds(30), newCompiler = { Counting(K2SnippetCompiler(it)) })
+    private val port = KotlinScriptPort(Duration.ofSeconds(30), newCompiler = { Counting(K2SnippetCompiler(it)) }, timer = TestTimer())
 
     private inner class Counting(private val compiler: SnippetCompiler) : SnippetCompiler by compiler {
         override fun compile(code: String): CompiledSnippet = compiler.compile(code).also { compilations++ }
@@ -58,7 +58,7 @@ class ScriptCompileCacheTest {
     /** Test list (proposal accepted): in memory only, at most a fixed number of chains, the least recently used first out. */
     @Test
     fun theCacheDropsTheLeastRecentlyUsedChainBeyondItsLimit() {
-        val small = KotlinScriptPort(Duration.ofSeconds(30), { Counting(K2SnippetCompiler(it)) }, cacheLimit = 2)
+        val small = KotlinScriptPort(Duration.ofSeconds(30), { Counting(K2SnippetCompiler(it)) }, cacheLimit = 2, timer = TestTimer())
         fun run(code: String) = small.open(ScriptContext(emptyMap(), emptyList())).run(code)
         run("1")
         run("2")

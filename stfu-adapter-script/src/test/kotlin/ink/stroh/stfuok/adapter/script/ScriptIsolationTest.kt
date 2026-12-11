@@ -2,7 +2,6 @@ package ink.stroh.stfuok.adapter.script
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -14,7 +13,7 @@ import kotlin.test.assertIs
  */
 class ScriptIsolationTest {
 
-    private val session = KotlinScriptPort(Path.of(".")).open(ScriptContext(emptyMap(), emptyList()))
+    private val session = untimedPort().open(ScriptContext(emptyMap(), emptyList()))
 
     private fun load(className: String) = session.run("Class.forName(\"$className\").simpleName")
 

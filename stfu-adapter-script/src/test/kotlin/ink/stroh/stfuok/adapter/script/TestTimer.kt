@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.script
 
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Future
 
@@ -25,3 +26,9 @@ internal class TestTimer : RunTimer {
     }
 }
 
+/** The real port without a time limit, for tests that are not about the timeout. */
+internal fun untimedPort(
+    jarFolder: Path = Path.of("."),
+    log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
+    jarCopies: Path = jarFolder.resolve("script-jars"),
+) = KotlinScriptPort(Duration.ofSeconds(10), ::K2SnippetCompiler, jarFolder = jarFolder, log = log, jarCopies = jarCopies, timer = TestTimer())
