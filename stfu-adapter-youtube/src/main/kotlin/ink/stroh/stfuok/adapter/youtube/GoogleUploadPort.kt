@@ -46,7 +46,7 @@ import java.util.concurrent.Executor
  * The upload port on YouTube (spec/05, analysis/03 1.3, analysis/04): the video step is a resumable videos.insert
  * with every field and option the old app sent; the details step changes only the edited fields (SC17). Each step
  * runs on its own background thread. The playlist step adds the video to its
- * playlist (E6a); the thumbnail step comes with E6b and ends as Rejected until then.
+ * playlist (E6a), the thumbnail step sends the thumbnail unchanged (E6b).
  */
 class GoogleUploadPort(
     private val google: GoogleAuthorization,
@@ -174,6 +174,7 @@ class GoogleUploadPort(
                 UploadStep.VIDEO -> insert(request, step)
                 UploadStep.DETAILS -> changeDetails(request, step)
                 UploadStep.PLAYLIST -> addToPlaylist(request, step)
+                UploadStep.THUMBNAIL -> setThumbnail(request, step)
                 else -> return StepOutcome.Rejected("the YouTube adapter cannot run the step ${request.step} yet")
             }
         } catch (e: GoogleJsonResponseException) {
@@ -399,6 +400,19 @@ class GoogleUploadPort(
             val wanted = videoOf(request.details)
             request.changedDetails.forEach { field -> copy(field, wanted, found) }
             youTube.videos().update(DETAIL_PARTS, found).execute()
+            StepOutcome.Succeeded()
+        }
+    }
+
+    /** SC2, analysis/03 Y9: sends the thumbnail file unchanged, read no faster than the step's limit (DEC Q37). */
+    private fun setThumbnail(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
+        val file = Path.of(request.details.thumbnail!!)
+        val bytes = step.chunk(file, 0, Math.toIntExact(Files.size(file)))
+        return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
+            youTube.thumbnails().set(request.videoId, ByteArrayContent("image/png", bytes))
+                .setDisableGZipContent(true)
+                .apply { mediaHttpUploader.isDirectUploadEnabled = true }
+                .execute()
             StepOutcome.Succeeded()
         }
     }

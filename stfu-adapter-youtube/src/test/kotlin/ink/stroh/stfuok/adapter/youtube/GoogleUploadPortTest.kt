@@ -666,10 +666,10 @@ class GoogleUploadPortTest {
     }
 
 
-    /** The thumbnail step comes with E6b, the playlist service is disabled (ADD 6); they end as Rejected without calling Google. */
+    /** The playlist service is disabled (ADD 6, DEC Q52); its step ends as Rejected without calling Google. */
     @Test
     fun theStepsOfLaterStepsEndAsRejectedWithoutCallingGoogle() {
-        val others = UploadStep.entries - UploadStep.VIDEO - UploadStep.DETAILS - UploadStep.PLAYLIST
+        val others = listOf(UploadStep.PLAYLIST_SERVICE)
 
         val outcomes = others.map { step ->
             port.start(StepRequest(AccountId("UC-1"), step, video("a.mp4", 10), "vid-1", VideoDetails(title = "A")), listener)
@@ -911,5 +911,30 @@ class GoogleUploadPortTest {
             outcomes,
         )
         assertEquals(emptyList(), google.requests)
+    }
+
+    private fun thumbnailRequest(file: String, videoId: String? = "vid-1", limit: Long? = null) =
+        StepRequest(AccountId("UC-1"), UploadStep.THUMBNAIL, "/videos/a.mp4", videoId, VideoDetails(title = "A", thumbnail = file), bandwidthLimit = limit)
+
+    /** An image file of [size] bytes that starts with [header]. */
+    private fun image(name: String, header: ByteArray, size: Int): String =
+        Files.write(directory.resolve(name), header + ByteArray(size - header.size) { (it % 251).toByte() }).toString()
+
+    /** SC2, analysis/03 Y9: the thumbnail goes to YouTube unchanged, with the type of its content. */
+    @Test
+    fun theThumbnailStepSendsTheImageUnchanged() {
+        val file = image("bild.png", PNG, 1000)
+
+        port.start(thumbnailRequest(file), listener)
+
+        assertEquals("finished Succeeded(videoId=null)", eventsUntilFinished().last())
+        val sent = google.thumbnails.single()
+        assertEquals(listOf("vid-1", "image/png"), listOf(sent.query["videoId"], sent.contentType))
+        assertEquals(Files.readAllBytes(Path.of(file)).toList(), sent.bytes.toList())
+    }
+
+    private companion object {
+        val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
     }
 }
