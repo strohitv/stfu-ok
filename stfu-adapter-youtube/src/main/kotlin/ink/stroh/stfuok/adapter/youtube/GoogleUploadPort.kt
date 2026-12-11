@@ -329,7 +329,13 @@ class GoogleUploadPort(
                 val put = youTube.requestFactory.buildPutRequest(address, ByteArrayContent(mediaTypeOf(file), chunk))
                 put.headers.contentRange = if (length == 0) "bytes */$size" else "bytes $confirmed-${confirmed + length - 1}/$size"
                 retryWithin(put, step) { retry -> asStatusQuery(retry) }
-                when (val state = stateAfter(answer(youTube, put))) {
+                val state = try {
+                    stateAfter(answer(youTube, put))
+                } catch (e: GoogleJsonResponseException) {
+                    if (e.statusCode !in SESSION_GONE) throw e
+                    Lost(textOf(e))
+                }
+                when (state) {
                     is Finished -> return state.outcome()
                     is Confirmed -> {
                         confirmed = state.nextByte
@@ -396,6 +402,9 @@ class GoogleUploadPort(
 
         /** The Range of a 308: YouTube has the bytes from 0 to the number. */
         val RANGE = Regex("bytes=0-(\\d+)")
+
+        /** The answers to a chunk that say the session ended (spec/05; 410 as Google's other upload services send it). */
+        val SESSION_GONE = setOf(404, 410)
 
         /** "Resume Incomplete": YouTube has a part of the file. */
         const val RESUME_INCOMPLETE = 308

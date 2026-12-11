@@ -461,6 +461,28 @@ class GoogleUploadPortTest {
     }
 
 
+    /** spec/05: a session that ends while chunks go (404 or 410 on a chunk) is gone; the core starts the upload over. */
+    @Test
+    fun aSessionThatEndsWhileChunksGoEndsAsSessionExpired() {
+        val chunked = GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024, log = log)
+        val outcomes = listOf(404, 410).map { status ->
+            google.onChunk = { received ->
+                if (received == 262144L) {
+                    if (status == 404) google.expired += "session-${google.uploads.size}" else google.uploadAnswers += error(410, "gone", "Gone")
+                }
+            }
+            chunked.start(request(video("a.mp4", 600 * 1024)), listener)
+            eventsUntilFinished().last()
+        }
+
+        assertEquals(List(2) { "finished SessionExpired" }, outcomes)
+        assertEquals(
+            listOf("404 notFound: Not Found", "410 gone: Gone").map { "WARNING YouTube no longer has the upload session ($it); the upload starts over" },
+            log.entries.filter { "session (" in it },
+        )
+    }
+
+
     /** spec/05: outcomes and log lines never show the token or the upload address of a running upload. */
     @Test
     fun noOutcomeOrLogLineShowsTheTokenOrTheUploadAddress() {
