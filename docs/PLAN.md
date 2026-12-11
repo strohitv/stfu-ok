@@ -284,7 +284,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] make them deterministic without weakening what they prove (no longer waits, no test removed or disabled)
   - [x] evidence: the script adapter's tests pass 10 times in a row while the machine is busy, the full mvn clean verify passes
 
-- [ ] **E6a YouTube playlists** (E6 split in three; Q102)
+- [x] **E6a YouTube playlists** (E6 split in three; Q102)
   Depends: E4b, C15 | Read: ADD section 6, analysis/03
   - [x] playlist listing adapter (PlaylistSourcePort, all pages), add-to-playlist step in the upload port
 
