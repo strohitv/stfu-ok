@@ -502,6 +502,16 @@ class GoogleUploadPortTest {
     }
 
 
+    /** The details step needs the id from the video step; without one it calls nobody. */
+    @Test
+    fun aDetailsStepWithoutVideoIdEndsAsRejectedWithoutCallingGoogle() {
+        port.start(detailsRequest(VideoDetails(title = "Neu"), setOf(DetailField.TITLE), videoId = null), listener)
+
+        assertEquals("finished Rejected(reason=the step DETAILS needs the id of the uploaded video)", eventsUntilFinished().last())
+        assertEquals(emptyList(), google.requests)
+    }
+
+
     /** Whatever goes wrong, the core gets an outcome: an unexpected exception ends the step as Failed. */
     @Test
     fun anUnexpectedExceptionEndsTheStepAsFailed() {

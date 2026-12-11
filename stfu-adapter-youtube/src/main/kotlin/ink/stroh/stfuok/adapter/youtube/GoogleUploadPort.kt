@@ -232,15 +232,17 @@ class GoogleUploadPort(
      * SC17, analysis/03 3.4: reads the video and puts only the changed fields over it, with the values the insert
      * would send; the other fields, also those the app does not manage, stay as they are on YouTube.
      */
-    private fun changeDetails(request: StepRequest, step: Step): GoogleCall<StepOutcome> =
-        google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
-            val found = youTube.videos().list(DETAIL_PARTS).setId(listOf(request.videoId)).execute().items.firstOrNull()
-                ?: return@withYouTube StepOutcome.Rejected("the video ${request.videoId} is not on the channel")
+    private fun changeDetails(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
+        val videoId = request.videoId ?: return GoogleCall.Done(StepOutcome.Rejected("the step ${request.step} needs the id of the uploaded video"))
+        return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
+            val found = youTube.videos().list(DETAIL_PARTS).setId(listOf(videoId)).execute().items.firstOrNull()
+                ?: return@withYouTube StepOutcome.Rejected("the video $videoId is not on the channel")
             val wanted = videoOf(request.details)
             request.changedDetails.forEach { field -> copy(field, wanted, found) }
             youTube.videos().update(DETAIL_PARTS, found).execute()
             StepOutcome.Succeeded()
         }
+    }
 
     private companion object {
         /** analysis/03 1.3: contentDetails is asked for although nothing of it is sent. */
