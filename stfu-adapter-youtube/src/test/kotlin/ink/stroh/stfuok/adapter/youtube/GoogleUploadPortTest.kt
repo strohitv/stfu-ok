@@ -212,6 +212,19 @@ class GoogleUploadPortTest {
     }
 
 
+    /** Google's resumable upload guide: a session without bytes answers 308 without Range; the file goes from 0 in it. */
+    @Test
+    fun aSessionWithoutBytesGetsTheWholeFileInThatSession() {
+        val file = video("a.mp4", 1000)
+        val handle = google.sessionWith(ByteArray(0))
+
+        port.start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals(listOf("progress 0", "progress 1000", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(listOf("PUT bytes */1000", "PUT bytes 0-999/1000"), google.requests.map { "${it.substringBefore(' ')} ${it.substringAfter("session-1 ")}" })
+    }
+
+
     /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
