@@ -26,7 +26,7 @@ import kotlin.script.experimental.jvm.jvm
 
 /** Runs template scripts with the Kotlin K2 REPL compiler, one REPL session per video (DEC Q83, SC13). */
 class KotlinScriptPort internal constructor(
-    private val timeout: Duration,
+    timeout: Duration,
     private val newCompiler: (extraJars: List<File>) -> SnippetCompiler,
     cacheLimit: Int = 1000,
     private val jarFolder: Path = Path.of(""),
@@ -41,7 +41,9 @@ class KotlinScriptPort internal constructor(
         timeout: Duration = Duration.ofSeconds(10),
         log: System.Logger = System.getLogger(KotlinScriptPort::class.java.name),
         jarCopies: Path = jarFolder.resolve("script-jars"),
-    ) : this(atLeastMinimum(timeout, log), ::K2SnippetCompiler, jarFolder = jarFolder, log = log, jarCopies = jarCopies)
+    ) : this(timeout, ::K2SnippetCompiler, jarFolder = jarFolder, log = log, jarCopies = jarCopies)
+
+    private val timeout = atLeastMinimum(timeout, log)
 
     /**
      * Compiled snippets by the JARs and the chain of code they end: the same chain compiles to the same snippet. In memory only,
