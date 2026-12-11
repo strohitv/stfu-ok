@@ -224,6 +224,7 @@ class GoogleUploadPort(
         val file = Path.of(request.videoFile)
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
             val size = Files.size(file)
+            request.resumeHandle?.let { handle -> return@withYouTube Session(youTube, GenericUrl(handle), file, size, step).resume() }
             val session = startSession(youTube, request.details, file, size)
                 ?: return@withYouTube StepOutcome.Failed("YouTube gave no address for the upload session")
             Session(youTube, session, file, size, step).apply { report(0) }.sendFrom(0)
@@ -273,6 +274,22 @@ class GoogleUploadPort(
         private val size: Long,
         private val step: Step,
     ) {
+        /** Asks YouTube how much of the file it has (analysis/03 Y8) and sends the rest. */
+        fun resume(): StepOutcome {
+            val query = youTube.requestFactory.buildPutRequest(address, EmptyContent())
+            query.headers.contentRange = "bytes */$size"
+            retryWithin(query, step)
+            val response = answer(youTube, query)
+            val confirmed = try {
+                response.headers.location?.let { address = GenericUrl(it) }
+                nextByte(response.headers.range)
+            } finally {
+                response.disconnect()
+            }
+            report(confirmed)
+            return sendFrom(confirmed)
+        }
+
         /** Sends the file from byte [from] to its end; every chunk YouTube confirms is progress. */
         fun sendFrom(from: Long): StepOutcome {
             var confirmed = from

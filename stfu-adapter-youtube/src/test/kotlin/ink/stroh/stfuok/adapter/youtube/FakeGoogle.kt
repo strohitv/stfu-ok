@@ -103,7 +103,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
             uploads += Upload(parameters(url.rawQuery), request.headers.mapValues { it.value.first() }, request.contentAsString)
             return MockLowLevelHttpResponse().setStatusCode(200).addHeader("Location", "https://youtube.googleapis.com$UPLOAD_PATH?uploadType=resumable&upload_id=session-${uploads.size}")
         }
-        val upload = uploads.last()
+        val upload = sessionOf(url) ?: return json(404, """{"error":{"code":404,"message":"Not Found","errors":[{"reason":"notFound","message":"Not Found"}]}}""")
         val total = range.substringAfter('/').toLong()
         if (!range.startsWith("bytes */")) {
             val start = range.removePrefix("bytes ").substringBefore('-').toLong()
@@ -126,6 +126,22 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         }
         val items = parameters(url.rawQuery)["id"]?.let { videos[it] }?.let { listOf(it) }.orEmpty()
         return json(200, """{"kind":"youtube#videoListResponse","items":[${items.joinToString(",")}]}""")
+    }
+
+    /** The upload of the session in [url]'s upload_id ("session-<number>"), unless it expired or never existed. */
+    private fun sessionOf(url: URI): Upload? {
+        val id = parameters(url.rawQuery)["upload_id"] ?: return null
+        if (id in expired) return null
+        return id.removePrefix("session-").toIntOrNull()?.let { uploads.getOrNull(it - 1) }
+    }
+
+    /** The session ids YouTube no longer knows. */
+    val expired: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    /** A session of which YouTube already has [received], as an earlier run left it; gives its address. */
+    fun sessionWith(received: ByteArray): String {
+        uploads += Upload(emptyMap(), emptyMap(), "").also { it.received.write(received) }
+        return "https://youtube.googleapis.com$UPLOAD_PATH?uploadType=resumable&upload_id=session-${uploads.size}"
     }
 
     private fun tokens(form: Map<String, String>): String {

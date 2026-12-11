@@ -194,6 +194,24 @@ class GoogleUploadPortTest {
     }
 
 
+    /** spec/05, analysis/03 Y8: with a handle the step asks how much YouTube has and sends only the rest, in that session. */
+    @Test
+    fun aStepWithAHandleAsksForTheStatusAndSendsOnlyTheRest() {
+        val file = video("a.mp4", 600 * 1024)
+        val bytes = Files.readAllBytes(Path.of(file))
+        val handle = google.sessionWith(bytes.copyOf(262144))
+
+        GoogleUploadPort(authorization, callbacks = direct, chunkSize = 256 * 1024).start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals(listOf("progress 262144", "progress 524288", "progress 614400", "finished Succeeded(videoId=vid-1)"), eventsUntilFinished())
+        assertEquals(
+            listOf("PUT bytes */614400", "PUT bytes 262144-524287/614400", "PUT bytes 524288-614399/614400"),
+            google.requests.map { "${it.substringBefore(' ')} ${it.substringAfter("session-1 ")}" },
+        )
+        assertEquals(bytes.toList(), google.uploads.single().received.toByteArray().toList())
+    }
+
+
     /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
