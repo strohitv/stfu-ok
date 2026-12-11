@@ -298,6 +298,48 @@ class GoogleUploadPortTest {
     }
 
 
+    /**
+     * E5 item 9: a status query that meets the quota waits for it, server errors and dropped connections are retried
+     * and then end as Failed; the session stays, so the core resumes it later.
+     */
+    @Test
+    fun theStatusQueryKeepsTheSessionOnQuotaAndServerOrNetworkFailures() {
+        val file = video("a.mp4", 1000)
+        val cases = listOf(
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(error(503, "backendError"), 0 to "") to "Succeeded(videoId=vid-1)",
+            List(20) { error(503, "backendError", "Backend Error") } to "Failed(reason=503 backendError: Backend Error)",
+            List(20) { 0 to "" } to "Failed(reason=SocketTimeoutException: Read timed out)",
+        )
+
+        val outcomes = cases.map { (answers, _) ->
+            val handle = google.sessionWith(ByteArray(10))
+            google.uploadAnswers.clear()
+            google.uploadAnswers += answers
+            port.start(request(file).copy(resumeHandle = handle), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(emptyList(), google.requests.filter { it.startsWith("POST") })
+        assertEquals(listOf(1000L, 1000) + List(2) { listOf(1000L, 2000, 4000, 8000, 16000, 32000, 32000, 32000) }.flatten(), sleeps)
+    }
+
+
+    /** DEC Q33e: a status query whose token Google refuses, even after a refresh, ends as AuthorizationFailed. */
+    @Test
+    fun aRefusedTokenEndsTheStatusQueryAsAuthorizationFailed() {
+        val file = video("a.mp4", 1000)
+        val handle = google.sessionWith(ByteArray(10))
+        google.uploadAnswers += error(401, "authError", "Invalid Credentials")
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+
+        port.start(request(file).copy(resumeHandle = handle), listener)
+
+        assertEquals("finished AuthorizationFailed(reason=401 authError: Invalid Credentials)", eventsUntilFinished().last())
+    }
+
+
     /** YouTube takes chunks in steps of 256 KiB: a configured size is rounded down to them, at least one step. */
     @Test
     fun aChunkSizeIsRoundedDownToStepsOf256KiBAndIsAtLeastOneStep() {
