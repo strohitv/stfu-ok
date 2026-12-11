@@ -159,15 +159,15 @@ class KotlinScriptPortTest {
 
     /** DEC Q84 "at least 1 s", like Q41: a lower value is replaced by the minimum and logged. */
     @Test
-    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun aTimeoutBelowOneSecondIsRaisedToOneSecond() {
-        session().run("val warm = 1")
         val log = RecordingLogger()
-        val session = KotlinScriptPort(Path.of("."), timeout = Duration.ofMillis(10), log = log).open(ScriptContext(emptyMap(), emptyList()))
+        val timer = TestTimer()
+        val port = KotlinScriptPort(Duration.ofMillis(10), ::K2SnippetCompiler, log = log, timer = timer)
 
-        val outcome = session.run("Thread.sleep(300); 1")
+        val outcome = port.open(ScriptContext(emptyMap(), emptyList())).run("1")
 
         assertEquals(ScriptOutcome.Value("1"), outcome)
+        assertEquals(listOf(Duration.ofSeconds(1)), timer.asked)
         assertEquals(listOf("WARNING Script timeout PT0.01S is below the minimum PT1S; using PT1S"), log.entries)
     }
 
