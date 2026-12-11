@@ -996,6 +996,32 @@ class GoogleUploadPortTest {
         assertEquals(3000L, sleeps.sum())
     }
 
+    /**
+     * DEC Q103, Q104: YouTube's refusals of the image (400 invalidImage, 413 uploadTooLarge) and of custom thumbnails
+     * for the channel (403 forbidden) are rejected; quota waits; server errors and dropped connections are retried.
+     */
+    @Test
+    fun theAnswersOfTheThumbnailStepMapLikeThoseOfTheOtherSteps() {
+        val cases = listOf(
+            listOf(error(400, "invalidImage", "bad image")) to "Rejected(reason=400 invalidImage: bad image)",
+            listOf(error(413, "uploadTooLarge", "too large")) to "Rejected(reason=413 uploadTooLarge: too large)",
+            listOf(error(403, "forbidden", "no custom thumbnails")) to "Rejected(reason=403 forbidden: no custom thumbnails)",
+            listOf(error(403, "quotaExceeded")) to "QuotaExceeded",
+            listOf(error(503, "backendError"), 0 to "") to "Succeeded(videoId=null)",
+        )
+        val file = image("bild.png", PNG, 100)
+
+        val outcomes = cases.map { (answers, _) ->
+            google.thumbnailAnswers.clear()
+            google.thumbnailAnswers += answers
+            port.start(thumbnailRequest(file), listener)
+            eventsUntilFinished().last().removePrefix("finished ")
+        }
+
+        assertEquals(cases.map { it.second }, outcomes)
+        assertEquals(listOf(1000L, 2000), sleeps)
+    }
+
     private companion object {
         const val MAX_THUMBNAIL = 50L * 1024 * 1024
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
