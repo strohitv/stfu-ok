@@ -4,12 +4,17 @@ import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.client.googleapis.media.MediaHttpUploader
 import com.google.api.client.http.HttpBackOffIOExceptionHandler
 import com.google.api.client.http.HttpBackOffUnsuccessfulResponseHandler
+import com.google.api.client.http.ByteArrayContent
+import com.google.api.client.http.EmptyContent
+import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpRequest
-import com.google.api.client.http.InputStreamContent
+import com.google.api.client.http.HttpResponse
+import com.google.api.client.http.json.JsonHttpContent
 import com.google.api.client.util.DateTime
 import com.google.api.client.util.ExponentialBackOff
 import com.google.api.client.util.NanoClock
 import com.google.api.client.util.Sleeper
+import com.google.api.services.youtube.YouTube
 import com.google.api.services.youtube.model.Video
 import com.google.api.services.youtube.model.VideoSnippet
 import com.google.api.services.youtube.model.VideoStatus
@@ -24,9 +29,10 @@ import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
 import ink.stroh.stfuok.core.port.outbound.UploadProgress
-import java.io.FilterInputStream
+import java.io.EOFException
 import java.io.IOException
-import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import kotlin.math.ceil
 import java.nio.file.Path
@@ -106,29 +112,32 @@ class GoogleUploadPort(
             if (!cancelled) callbacks.execute { if (!cancelled) callback() }
         }
 
-        fun read(file: Path): InputStream {
-            left = Files.size(file)
-            return object : FilterInputStream(Files.newInputStream(file)) {
-                override fun read(): Int = checked { super.read() }
-
-                override fun read(b: ByteArray, off: Int, len: Int): Int = checked {
-                    val allowed = allow(len)
-                    super.read(b, off, allowed.bytes).also { read -> count(allowed, read) }
+        /** [length] bytes of [file] from byte [from], read no faster than the limit; fails once the step is cancelled. */
+        fun chunk(file: Path, from: Long, length: Int): ByteArray {
+            val bytes = ByteArray(length)
+            FileChannel.open(file).use { channel ->
+                channel.position(from)
+                var got = 0
+                while (got < length) {
+                    if (cancelled) throw IOException("the upload was cancelled")
+                    val allowed = allow(length - got)
+                    val read = channel.read(ByteBuffer.wrap(bytes, got, allowed.bytes))
+                    count(allowed, read)
+                    if (read < 0) throw EOFException("the video file ended before its size")
+                    got += read
                 }
-
-                private fun checked(read: () -> Int): Int = if (cancelled) throw IOException("the upload was cancelled") else read()
             }
+            return bytes
         }
 
-        /** The bytes counted against the limit since [windowStart] (nanoseconds of [clock]); the bytes of the file left. */
+        /** The bytes counted against the limit since [windowStart] (nanoseconds of [clock]). */
         private var windowStart = clock.nanoTime()
         private var windowBytes = 0L
-        private var left = 0L
 
         /** A read of at most [bytes]; [counted] when they were counted against the limit before the read. */
         private class Allowance(val bytes: Int, val counted: Boolean)
 
-        /** Waits until the next read is within the limit: at most one second's worth and no more than the file has left. */
+        /** Waits until the next read is within the limit: at most one second's worth. */
         private fun allow(wanted: Int): Allowance {
             val (allowance, wait) = next(wanted)
             if (wait > 0) sleeper.sleep(wait)
@@ -139,8 +148,8 @@ class GoogleUploadPort(
         @Synchronized
         private fun next(wanted: Int): Pair<Allowance, Long> {
             val limit = limit
-            if (limit == null || left <= 0) return Allowance(wanted, counted = false) to 0L
-            val bytes = minOf(wanted.toLong(), limit, left).toInt()
+            if (limit == null) return Allowance(wanted, counted = false) to 0L
+            val bytes = minOf(wanted.toLong(), limit).toInt()
             windowBytes += bytes
             val due = windowStart + windowBytes * 1_000_000_000.0 / limit
             return Allowance(bytes, counted = true) to ceil((due - clock.nanoTime()) / 1_000_000.0).toLong()
@@ -150,7 +159,6 @@ class GoogleUploadPort(
         @Synchronized
         private fun count(allowance: Allowance, read: Int) {
             val got = maxOf(read, 0)
-            left -= got
             if (allowance.counted) windowBytes = maxOf(windowBytes - (allowance.bytes - got), 0)
         }
     }
@@ -188,7 +196,7 @@ class GoogleUploadPort(
      * most 32 s, for at most 2 minutes. A 401 is still the credential's, which refreshes the token. A cancelled
      * [step] is not retried.
      */
-    private fun retryWithin(request: HttpRequest, step: Step) {
+    private fun retryWithin(request: HttpRequest, step: Step, beforeRetry: (HttpRequest) -> Unit = {}) {
         val backOff = ExponentialBackOff.Builder()
             .setInitialIntervalMillis(1_000)
             .setMultiplier(2.0)
@@ -200,10 +208,13 @@ class GoogleUploadPort(
         val credential = request.unsuccessfulResponseHandler
         val serverErrors = HttpBackOffUnsuccessfulResponseHandler(backOff).setSleeper(sleeper)
         request.setUnsuccessfulResponseHandler { sent, response, retry ->
-            credential?.handleResponse(sent, response, retry) == true || serverErrors.handleResponse(sent, response, retry)
+            credential?.handleResponse(sent, response, retry) == true ||
+                serverErrors.handleResponse(sent, response, retry).also { if (it) beforeRetry(sent) }
         }
         val networkFailures = HttpBackOffIOExceptionHandler(backOff).setSleeper(sleeper)
-        request.setIOExceptionHandler { sent, retry -> !step.cancelled && networkFailures.handleIOException(sent, retry) }
+        request.setIOExceptionHandler { sent, retry ->
+            (!step.cancelled && networkFailures.handleIOException(sent, retry)).also { if (it) beforeRetry(sent) }
+        }
     }
 
     /** Status, reason and YouTube's message; never the request, which holds the upload address. */
@@ -211,21 +222,89 @@ class GoogleUploadPort(
 
     private fun insert(request: StepRequest, step: Step): GoogleCall<StepOutcome> {
         val file = Path.of(request.videoFile)
-        val details = request.details
         return google.withYouTube(request.accountId, { retryWithin(it, step) }) { youTube ->
-            step.read(file).use { stream ->
-                val content = InputStreamContent(mediaTypeOf(file), stream).setLength(Files.size(file))
-                val insert = youTube.videos().insert(PARTS, videoOf(details), content)
-                    .setNotifySubscribers(details.notifySubscribers)
-                    .setAutoLevels(details.autoLevels)
-                    .setStabilize(details.stabilize)
-                insert.requestHeaders.set("Slug", slugOf(file))
-                insert.mediaHttpUploader.setChunkSize(chunkSize).setProgressListener { uploader ->
-                    if (uploader.uploadState in CONFIRMED) step.progress(UploadProgress(uploader.numBytesUploaded))
+            val size = Files.size(file)
+            val session = startSession(youTube, request.details, file, size)
+                ?: return@withYouTube StepOutcome.Failed("YouTube gave no address for the upload session")
+            Session(youTube, session, file, size, step).sendFrom(0)
+        }
+    }
+
+    /** analysis/03 Y6: starts a resumable session with the video's metadata and gives its address (DEC C1). */
+    private fun startSession(youTube: YouTube, details: VideoDetails, file: Path, size: Long): GenericUrl? {
+        val metadata = youTube.videos().insert(PARTS, videoOf(details))
+            .setNotifySubscribers(details.notifySubscribers)
+            .setAutoLevels(details.autoLevels)
+            .setStabilize(details.stabilize)
+        val url = metadata.buildHttpRequestUrl().apply {
+            rawPath = "/upload$rawPath"
+            set("uploadType", "resumable")
+        }
+        val start = youTube.requestFactory.buildPostRequest(url, JsonHttpContent(youTube.jsonFactory, metadata.jsonContent))
+        start.headers.set("Slug", slugOf(file)).set("X-Upload-Content-Type", mediaTypeOf(file)).set("X-Upload-Content-Length", size)
+        val response = answer(youTube, start)
+        return try {
+            response.headers.location?.let(::GenericUrl)
+        } finally {
+            response.disconnect()
+        }
+    }
+
+    /**
+     * [request]'s answer, also 308; any other unsuccessful answer is thrown as [GoogleJsonResponseException], after
+     * the retries the request's handlers made. A 308 is never followed as a redirect.
+     */
+    private fun answer(youTube: YouTube, request: HttpRequest): HttpResponse {
+        request.setThrowExceptionOnExecuteError(false).setFollowRedirects(false).setParser(youTube.objectParser)
+        val response = request.execute()
+        if (response.isSuccessStatusCode || response.statusCode == RESUME_INCOMPLETE) return response
+        throw GoogleJsonResponseException.from(youTube.jsonFactory, response)
+    }
+
+    /**
+     * The resumable session at [address] for [file] of [size] bytes (analysis/03 Y7, Y8): sends the file in chunks;
+     * a chunk that meets a server error or a network failure is followed, after the wait, by a status query, and the
+     * upload goes on from the byte YouTube confirmed.
+     */
+    private inner class Session(
+        private val youTube: YouTube,
+        private var address: GenericUrl,
+        private val file: Path,
+        private val size: Long,
+        private val step: Step,
+    ) {
+        /** Sends the file from byte [from] to its end; every chunk YouTube confirms is progress. */
+        fun sendFrom(from: Long): StepOutcome {
+            var confirmed = from
+            while (true) {
+                val length = minOf(chunkSize.toLong(), size - confirmed).toInt()
+                val chunk = step.chunk(file, confirmed, length)
+                val put = youTube.requestFactory.buildPutRequest(address, ByteArrayContent(mediaTypeOf(file), chunk))
+                put.headers.contentRange = if (length == 0) "bytes */$size" else "bytes $confirmed-${confirmed + length - 1}/$size"
+                retryWithin(put, step) { retry -> asStatusQuery(retry) }
+                val response = answer(youTube, put)
+                try {
+                    if (response.isSuccessStatusCode) {
+                        step.progress(UploadProgress(size))
+                        return StepOutcome.Succeeded(response.parseAs(Video::class.java).id)
+                    }
+                    response.headers.location?.let { address = GenericUrl(it) }
+                    confirmed = nextByte(response.headers.range)
+                    step.progress(UploadProgress(confirmed))
+                } finally {
+                    response.disconnect()
                 }
-                StepOutcome.Succeeded(insert.execute().id)
             }
         }
+
+        /** After a failure the request is retried as a status query (analysis/03 Y8). */
+        private fun asStatusQuery(request: HttpRequest) {
+            request.content = EmptyContent()
+            request.headers.contentRange = "bytes */$size"
+        }
+
+        /** The first byte YouTube does not have yet: after "bytes=0-n" it is n + 1; without a range it is 0. */
+        private fun nextByte(range: String?): Long = range?.substringAfter('-')?.toLong()?.plus(1) ?: 0
     }
 
     /**
@@ -253,10 +332,10 @@ class GoogleUploadPort(
 
         const val STEP = MediaHttpUploader.MINIMUM_CHUNK_SIZE
 
-        val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded")
+        /** "Resume Incomplete": YouTube has a part of the file. */
+        const val RESUME_INCOMPLETE = 308
 
-        /** The states after YouTube confirmed a chunk. */
-        val CONFIRMED = setOf(MediaHttpUploader.UploadState.MEDIA_IN_PROGRESS, MediaHttpUploader.UploadState.MEDIA_COMPLETE)
+        val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded", "uploadLimitExceeded")
 
         /** analysis/03 1.3: the old app's values for a video without category or language (Gaming, German). */
         const val DEFAULT_CATEGORY = "20"
