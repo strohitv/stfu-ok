@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
@@ -23,6 +24,7 @@ class AccountService(
     private val authorization: AuthorizationPort,
     private val accounts: AccountRepository,
     private val playlists: PlaylistPort,
+    private val categoriesAndLanguages: CategoryLanguagePort,
     private val events: EventPublisher,
     private val log: System.Logger = System.getLogger(AccountService::class.java.name),
     private val policy: SingleAccountPolicy = SingleAccountPolicy(),
@@ -72,6 +74,8 @@ class AccountService(
         authorization.keep(outcome.grant)
         accounts.save(account)
         playlists.refreshPlaylists(caller, account.id)
+        categoriesAndLanguages.refreshCategories(caller, account.id)
+        categoriesAndLanguages.refreshLanguages(caller, account.id)
         events.publish(EventType.ACCOUNT_SIGNED_IN, "account:${account.id.value}", account.id)
     }
 

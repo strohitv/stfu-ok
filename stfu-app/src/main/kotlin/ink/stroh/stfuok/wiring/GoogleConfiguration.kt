@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.application.AccountService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.AuthorizationPort
@@ -67,6 +68,12 @@ class GoogleConfiguration {
         GoogleCategoryLanguageSource(authorization)
 
     @Bean
-    fun accountPort(authorization: AuthorizationPort, accounts: AccountRepository, playlists: PlaylistPort, events: EventBus): AccountPort =
-        PermissionEnforcement.protect(AccountPort::class.java, AccountService(authorization, accounts, playlists, events))
+    fun accountPort(
+        authorization: AuthorizationPort,
+        accounts: AccountRepository,
+        playlists: PlaylistPort,
+        categoriesAndLanguages: CategoryLanguagePort,
+        events: EventBus,
+    ): AccountPort =
+        PermissionEnforcement.protect(AccountPort::class.java, AccountService(authorization, accounts, playlists, categoriesAndLanguages, events))
 }

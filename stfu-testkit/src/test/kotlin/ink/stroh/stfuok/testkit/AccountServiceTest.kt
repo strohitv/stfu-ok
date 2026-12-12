@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.AccountService
+import ink.stroh.stfuok.core.application.CategoryLanguageService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PlaylistService
@@ -8,6 +9,8 @@ import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.domain.SignInKind
+import ink.stroh.stfuok.core.domain.VideoCategory
+import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
@@ -36,7 +39,16 @@ class AccountServiceTest {
     private val playlists = InMemoryPlaylistRepository()
     private val events = EventBus(MutableClock())
     private val log = RecordingLogger()
-    private val service = AccountService(authorization, accounts, PlaylistService(playlistSource, playlists, log), events, log)
+    private val categorySource = FakeCategoryLanguageSource()
+    private val categoriesAndLanguages = InMemoryCategoryLanguageRepository()
+    private val service = AccountService(
+        authorization,
+        accounts,
+        PlaylistService(playlistSource, playlists, log),
+        CategoryLanguageService(categorySource, categoriesAndLanguages, accounts, "de", log),
+        events,
+        log,
+    )
 
     @Test
     fun startingASignInGivesTheAddressToOpenInTheBrowser() {
@@ -101,6 +113,19 @@ class AccountServiceTest {
         assertEquals(Account(AccountId("UC-old"), channelId = "UC-old", title = "Renamed channel", region = "DE"), accounts.find(AccountId("UC-old")))
         assertTrue(authorization.isAuthorized(AccountId("UC-old")))
         assertEquals("ACCOUNT_SIGNED_IN account:UC-old UC-old {}", events().last())
+    }
+
+    /** DEC Q106: after a sign-in the categories of the channel's region and the languages are loaded too. */
+    @Test
+    fun aChannelSignInLoadsTheCategoriesOfItsRegionAndTheLanguages() {
+        categorySource.categories[AccountId("UC-new")] = listOf(VideoCategory("20", "Gaming"))
+        categorySource.languages[AccountId("UC-new")] = listOf(VideoLanguage("de", "de", "Deutsch"))
+
+        signIn(SignedInChannel("UC-new", "New channel", "AT"))
+
+        assertEquals(listOf("categories UC-new AT de", "languages UC-new de"), categorySource.calls)
+        assertEquals(listOf(VideoCategory("20", "Gaming")), categoriesAndLanguages.categories(AccountId("UC-new"), "de"))
+        assertEquals(listOf(VideoLanguage("de", "de", "Deutsch")), categoriesAndLanguages.languages(AccountId("UC-new"), "de"))
     }
 
     @Test
