@@ -58,4 +58,22 @@ class TrayDesktopNotificationsTest {
             tray.calls,
         )
     }
+
+    /** DEC E5: a refused icon is logged with event and file; the next notification tries again. */
+    @Test
+    fun aRefusedIconIsLoggedAndTriedAgain() {
+        tray.refusing = IllegalStateException("the system tray is gone")
+        port.show(notification(NotificationEvent.VIDEO_FOUND))
+        runDispatched()
+        tray.refusing = null
+
+        port.show(notification(NotificationEvent.UPLOAD_STARTED))
+        runDispatched()
+
+        assertEquals(
+            listOf("WARNING Desktop notification VIDEO_FOUND for /videos/folge1.mp4 failed: IllegalStateException: the system tray is gone"),
+            log.entries,
+        )
+        assertEquals(listOf("add stfu-ok", "display Upload wurde gestartet | Das Video 'Folge 1' wird nun hochgeladen."), tray.calls)
+    }
 }
