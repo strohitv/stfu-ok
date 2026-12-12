@@ -59,7 +59,9 @@ class FakeOutboundAdapters {
     @Bean
     fun scheduler(): SchedulerPort = ManualScheduler(MutableClock())
 
+    /** Wins over the native directory monitoring, which the context also holds (E10). */
     @Bean
+    @Primary
     fun directoryChangeSource(): DirectoryChangeSource = FakeDirectoryChangeSource()
 
     /** Wins over the YouTube adapter, which the context also holds (E4a). */

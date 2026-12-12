@@ -4,6 +4,7 @@ import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.desktop.DesktopChoice
 import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
 import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
+import ink.stroh.stfuok.adapter.filesystem.watch.NativeDirectoryChangeSource
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.Playlist
@@ -306,6 +307,14 @@ class HeadlessStartupIT {
     @Test
     fun theContextHasTheRealFileSystem() {
         assertIs<NioFileSystem>(context.getBean("nioFileSystem"))
+    }
+
+    /** E10, DEC F4, F7: the context holds the native directory monitoring of this OS (its fake comes first). */
+    @Test
+    fun theContextHasTheNativeDirectoryMonitoring() {
+        val source = assertIs<NativeDirectoryChangeSource>(context.getBean("nativeDirectoryChangeSource"))
+
+        assertEquals("inotify", source.mechanism)
     }
 
     /** E8, DEC E1: the context holds the desktop notifications of the system, off in this headless JVM (its fake comes first). */
