@@ -71,7 +71,9 @@ class FakeOutboundAdapters {
     @Bean
     fun processWatcherPort(): ProcessWatcherPort = FakeProcessWatcher()
 
+    /** Wins over the desktop adapter of the system, which the context also holds (E8). */
     @Bean
+    @Primary
     fun desktopNotificationPort(): DesktopNotificationPort = FakeDesktopNotificationPort()
 
     /** Wins over the Gmail adapter, which the context also holds (E7). */

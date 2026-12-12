@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
  * [executor]; the tray works through [tray] on [dispatch] (the AWT event thread). [close] ends both with the app.
  */
 class SystemDesktopNotifications(
-    choice: DesktopChoice<NotificationsSession>,
+    val choice: DesktopChoice<NotificationsSession>,
     private val executor: ExecutorService,
     tray: () -> Tray = ::AwtTray,
     dispatch: (Runnable) -> Unit = EventQueue::invokeLater,
