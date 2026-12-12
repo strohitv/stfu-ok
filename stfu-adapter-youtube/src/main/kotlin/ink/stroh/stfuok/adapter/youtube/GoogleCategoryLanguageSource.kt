@@ -17,6 +17,7 @@ class GoogleCategoryLanguageSource(private val google: GoogleAuthorization) : Ca
             google.withYouTube(accountId) { youTube ->
                 youTube.videoCategories().list(SNIPPET).setRegionCode(regionCode).setHl(hl).execute()
                     .items.orEmpty()
+                    .filter { it.snippet?.assignable == true }
                     .map { VideoCategory(it.id, it.snippet?.title.orEmpty()) }
             },
         )
