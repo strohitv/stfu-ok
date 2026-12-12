@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.port.outbound.VideoNotification
 import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Desktop notifications on Linux through org.freedesktop.Notifications (DEC E1, E4, E5): every call to [bus] runs
@@ -18,7 +19,11 @@ class DBusDesktopNotifications(
 ) : DesktopNotificationPort {
 
     override fun show(notification: VideoNotification): NotificationResult {
-        executor.execute { showSafely(log, notification) { deliver(notification) } }
+        try {
+            executor.execute { showSafely(log, notification) { deliver(notification) } }
+        } catch (_: RejectedExecutionException) {
+            return NotificationResult.Failed("the app is closing")
+        }
         return NotificationResult.Done
     }
 

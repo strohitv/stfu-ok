@@ -95,4 +95,12 @@ class DBusDesktopNotificationsTest {
             log.entries,
         )
     }
+
+    /** A notification asked for after the end is not shown; the core logs the failure (NotificationService). */
+    @Test
+    fun aNotificationAfterTheEndFails() {
+        executor.shutdown()
+
+        assertEquals(NotificationResult.Failed("the app is closing"), port.show(notification(NotificationEvent.UPLOAD_FINISHED)))
+    }
 }
