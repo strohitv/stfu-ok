@@ -881,11 +881,11 @@ audit; unverified apps show a warning and are capped at 100 users.
   app: load only after sign-in, never refresh. Recommendation: (a).
 
 ## Open questions from E7
-- [ ] Q107 (E7, SC15) SC15 (accepted) shapes the mail content, but
+- [x] Q107 (E7, SC15) SC15 (accepted) shapes the mail content, but
   docs/SPEC-CHANGES.md is not in E7's Read list, so E7 has not read it.
   Options: (a) E7 may read SC15 and follows it; where SC15 and Q108-Q111
   differ, SC15 wins; (b) E7 follows only Q108-Q111. Recommendation: (a).
-- [ ] Q108 (E7, analysis/07 1.4) Mail texts and layout. Proposal: German
+- [x] Q108 (E7, analysis/07 1.4) Mail texts and layout. Proposal: German
   bundle texts in "du" form as in the old app (the sign-in page uses
   "Sie"); subjects as the old app; HTML layout as the old app (colored
   header box per event with thumbnail and title, "Hallo {channel title},",
@@ -909,13 +909,13 @@ audit; unverified apps show a warning and are capped at 100 users.
   THUMBNAIL_REJECTED "YouTube hat das Thumbnail abgelehnt (erlaubt sind
   JPEG oder PNG bis 50 MiB). Das Video selbst ist hochgeladen."
   Recommendation: proposal as written, (1) yes, (2a), (3) as written.
-- [ ] Q109 (E7, DEC Q105) Thumbnail in the mail. Gmail's web client does
+- [x] Q109 (E7, DEC Q105) Thumbnail in the mail. Gmail's web client does
   not show images given as data: URIs, which the old app used. Options:
   (a) the 192x108 preview from ThumbnailPreviewPort as an inline image
   (multipart/related, Content-ID), "Kein Thumbnail" as text in the box
   when there is no image (Q105 2a); (b) data: URI as the old app (may not
   show in Gmail); (c) no image. Recommendation: (a).
-- [ ] Q110 (E7, ADD 7) Sending. The port promises to return at once; the
+- [x] Q110 (E7, ADD 7) Sending. The port promises to return at once; the
   old app sent synchronously on the calling thread. Options: (a) the
   adapter queues each mail to one background thread (in order) and
   returns Done; failures (no mail login, no client, authorization
@@ -925,7 +925,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   how many were dropped; (b) synchronous on the core thread with the
   network timeouts (blocks uploads up to 60 s per mail). Recommendation:
   (a).
-- [ ] Q111 (E7, DEC Q12) Where the Gmail adapter lives. Library:
+- [x] Q111 (E7, DEC Q12) Where the Gmail adapter lives. Library:
   google-api-services-gmail (users.messages.send with "raw") plus Jakarta
   Mail (Angus) only to build the MIME message, no SMTP. Options: (a) in
   stfu-adapter-youtube next to GoogleAuthorization (which already holds

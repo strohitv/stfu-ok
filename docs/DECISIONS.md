@@ -680,6 +680,30 @@
   app's UI language (now "de"); languages sorted by name; stored in the
   database (account-scoped, not exported); no hard-coded fallback lists.
 
+## Answers after E7 was blocked
+- Q107 (a) E7 reads SC15 and follows it; where SC15 and Q108-Q111 differ,
+  SC15 wins.
+- Q108 Mail texts and layout as proposed: German "du" texts from the
+  bundle, the old subjects and HTML layout, every value HTML-escaped,
+  description line breaks as <br>, Sichtbarkeit in German, publish time
+  dd.MM.yyyy HH:mm in the system zone or "keine Veröffentlichung geplant",
+  description cut to 497 characters plus "..." when longer than 500, tags
+  joined with ", ", the failed mail names the job error's German text, no
+  video link. (1) The greeting uses the channel title read through
+  AccountRepository ("Hallo," without a title). (2a) The old closing
+  "Vielen Dank, dass du mein Tool benutzt!" and "strohi". (3) Job error
+  texts as proposed in Q108 (the F views reuse them).
+- Q109 (a) The 192x108 preview from ThumbnailPreviewPort as an inline
+  image (multipart/related, Content-ID); "Kein Thumbnail" as text in the
+  box without an image.
+- Q110 (a) One background thread sends the queued mails in order; the port
+  returns Done; failures are logged at WARNING with event and video file,
+  never the receiver or a token; no retry; at shutdown at most 30 s of
+  waiting, then the number of dropped mails is logged.
+- Q111 (a) The Gmail adapter lives in stfu-adapter-youtube next to
+  GoogleAuthorization: google-api-services-gmail (users.messages.send,
+  raw) plus Jakarta Mail (Angus) only to build the MIME message.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
