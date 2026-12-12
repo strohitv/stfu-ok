@@ -309,10 +309,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C6b | Read: spec/07-autouploader.md (Architecture, Tests)
   - [x] java.nio FileSystemPort adapter with its contract on real temporary directories, AutoUploader polling IT on real directories, DirectoryChangeSource contract for E10
 
-- [ ] **E10 Native directory sources**
+- [x] **E10 Native directory sources** (DEC F1-F8)
   Depends: E9 | Read: spec/07-autouploader.md (Native mechanisms) | Gate: test list
-  - [ ] per-OS behavior verified (not assumed), recursive watching, selection and fallback component
-  - [ ] wrapper that drops events proving the safety rescan end to end
+  - [x] per-OS behavior verified (not assumed), recursive watching, selection and fallback component
+  - [x] wrapper that drops events proving the safety rescan end to end
 
 - [ ] **E11 Taskbar adapters**
   Depends: C16 | Read: spec/08-taskbar.md | Gate: test list
