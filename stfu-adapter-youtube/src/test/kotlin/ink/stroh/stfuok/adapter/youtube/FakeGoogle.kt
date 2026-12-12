@@ -17,6 +17,7 @@ import java.net.http.HttpResponse
 import java.util.Base64
 import java.util.Collections
 import java.util.Queue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
@@ -91,6 +92,15 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to playlist calls, in order; status 0 drops the connection. */
     val playlistAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** The video categories as YouTube's JSON per "<regionCode> <hl>", in YouTube's order; videoCategories.list gives them. */
+    val categories: MutableMap<String, List<String>> = ConcurrentHashMap()
+
+    /** The languages as YouTube's JSON per hl, in YouTube's order; i18nLanguages.list gives them. */
+    val languages: MutableMap<String, List<String>> = ConcurrentHashMap()
+
+    /** Answers (status, body) that replace the next answers to category and language calls; status 0 drops the connection. */
+    val catalogAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
     /** When set, the next 308 of an upload carries this Retry-After header. */
     @Volatile
     var nextRetryAfter: String? = null
@@ -126,6 +136,10 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
             if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
             json(status, body)
         } ?: playlists(method, url, body)
+        url.path in CATALOG_PATHS -> catalogAnswers.poll()?.let { (status, body) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            json(status, body)
+        } ?: catalog(method, url)
         method == "GET" && url.path == "/youtube/v3/channels" -> channelsFailure?.let { (status, body) -> json(status, body) }
             ?: json(200, channels())
         else -> json(404, """{"error":"unexpected $method $url"}""")
@@ -205,6 +219,17 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     }
 
     /** The upload of the session in [url]'s upload_id ("session-<number>"), unless it expired or never existed. */
+    /** videoCategories.list for a region in a language, i18nLanguages.list in a language; snippet only. */
+    private fun catalog(method: String, url: URI): LowLevelHttpResponse {
+        val query = parameters(url.rawQuery)
+        if (method != "GET" || query["part"] != "snippet") return json(400, """{"error":"unexpected $method $url"}""")
+        val items = when (url.path) {
+            "/youtube/v3/videoCategories" -> categories["${query["regionCode"]} ${query["hl"]}"]
+            else -> languages[query["hl"]]
+        }
+        return json(200, """{"items":[${items.orEmpty().joinToString(",")}]}""")
+    }
+
     private fun sessionOf(url: URI): Upload? {
         val id = parameters(url.rawQuery)["upload_id"] ?: return null
         if (id in expired) return null
@@ -258,6 +283,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         const val REVOKE_URL = "https://oauth2.googleapis.com/revoke"
         const val UPLOAD_PATH = "/upload/youtube/v3/videos"
         const val THUMBNAIL_PATH = "/upload/youtube/v3/thumbnails/set"
+        val CATALOG_PATHS = setOf("/youtube/v3/videoCategories", "/youtube/v3/i18nLanguages")
 
         /** The parameters of a query or form; a repeated one (part=a&part=b) gives its values joined by commas. */
         fun parameters(query: String?): Map<String, String> = query.orEmpty().split("&").filter { "=" in it }
