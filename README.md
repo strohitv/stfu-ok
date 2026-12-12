@@ -130,7 +130,7 @@ Flags:
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b) |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -435,7 +435,11 @@ Limits:
   `notify_subscribers`, `auto_levels`, `stabilize` on upload_job.
   V3 (`V3__changed_details.sql`, E4b): the table
   `upload_job_changed_detail` (job, field) for the detail fields changed
-  since the last details step (SC17).
+  since the last details step (SC17). V4
+  (`V4__category_language_cache.sql`, E6c): `youtube_category` and
+  `youtube_language` recreated (both were never written before) as
+  account-scoped caches per UI language with a `position` (DEC Q106);
+  only assignable categories are stored, so `assignable` is gone.
   Instants are epoch milliseconds, wall-clock times ISO text (Q68); enums
   are TEXT without CHECK, an unknown value fails reading (Q69). Queue and
   archive keep a lowercase file key, because SQLite's `LOWER()` knows only
@@ -1126,6 +1130,32 @@ quota. Without the video property it fails at once with a message.
   the PLAYLIST_SERVICE step is always skipped. The old app linked a channel
   by sending the app's OAuth client secret to the service; that handover
   needs a redesign in which the service authorizes itself.
+
+## Categories and languages
+
+- `CategoryLanguagePort` (ADD 5, DEC Q106): the cached video categories
+  (`VideoCategory`: id, title; in YouTube's order) and languages
+  (`VideoLanguage`: id, hl, name; sorted by name with the `Collator` of
+  the UI language, like the old app's culture order) of an account (READ),
+  and one refresh for each (CHANGE_CONFIGURATION) through the outbound
+  `CategoryLanguageSourcePort`. Categories are those of the channel's
+  region (`Account.region`, "DE" when unknown), names come in the app's
+  UI language (`UI_LANGUAGE` "de" in `UseCaseConfiguration`, DEC Q3).
+- Only a successful refresh replaces a cached list
+  (`CategoryLanguageRepository`, per account and UI language,
+  `JdbcCategoryLanguageRepository` on V4); a failure keeps it, is logged
+  and returns YOUTUBE_QUOTA_EXCEEDED, ACCOUNT_AUTHORIZATION_REQUIRED,
+  CATEGORIES_NOT_LOADED or LANGUAGES_NOT_LOADED. No hard-coded fallback
+  lists (the old app had German ones). Not exported (DEC Q80).
+- `GoogleCategoryLanguageSource` (E6c): `videoCategories.list` with
+  `regionCode` and `hl`, keeping only `assignable` ones, and
+  `i18nLanguages.list` with `hl`, both with the channel's token (the old
+  app sent the languages call with an API key only); quota, a refused
+  token and other failures are told apart, never thrown; contract
+  `CategoryLanguageSourceContract` for it and the fake.
+- A successful channel sign-in refreshes the account's categories and
+  languages after its playlists (E6c). The refresh at start for every
+  account is not wired yet (as for the playlists).
 
 ## Taskbar progress
 
