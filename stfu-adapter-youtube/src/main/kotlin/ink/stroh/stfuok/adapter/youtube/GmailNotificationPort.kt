@@ -7,6 +7,7 @@ import jakarta.mail.MessagingException
 import jakarta.mail.internet.AddressException
 import java.time.Duration
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -21,7 +22,11 @@ class GmailNotificationPort(
 ) : MailNotificationPort, AutoCloseable {
 
     override fun send(notification: VideoNotification, receiver: String): NotificationResult {
-        executor.execute { deliver(notification, receiver) }
+        try {
+            executor.execute { deliver(notification, receiver) }
+        } catch (_: RejectedExecutionException) {
+            return NotificationResult.Failed("the app is closing")
+        }
         return NotificationResult.Done
     }
 

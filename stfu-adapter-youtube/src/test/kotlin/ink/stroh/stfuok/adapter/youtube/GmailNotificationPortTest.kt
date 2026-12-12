@@ -87,4 +87,12 @@ class GmailNotificationPortTest {
         assertEquals(listOf("WARNING 2 mail notifications were not sent before the end"), log.entries)
         assertEquals(listOf(0, 0), listOf(sent.size, executor.queued.size))
     }
+
+    /** A mail asked for after the end is not sent; the core logs the failure (NotificationService). */
+    @Test
+    fun aMailAfterTheEndFails() {
+        port.close()
+
+        assertEquals(NotificationResult.Failed("the app is closing"), port.send(notification("A"), "me@example.com"))
+    }
 }
