@@ -17,6 +17,7 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.UrlEncodedContent
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
+import com.google.api.services.gmail.Gmail
 import com.google.api.services.youtube.YouTube
 import com.google.api.services.youtube.YouTubeScopes
 import ink.stroh.stfuok.core.domain.AccountId
@@ -125,6 +126,16 @@ class GoogleAuthorization(
 
     /** Runs [call] with the credential of the global mail login (DEC Q97, A5), for the mail adapter. */
     fun <T> withMail(call: (Credential) -> T): GoogleCall<T> = withToken(mailTokens, CredentialDataStore.MAIL_USER, call)
+
+    /** Runs [call] with the Gmail client of the global mail login (DEC Q97, Q111), for the mail adapter. */
+    fun <T> withGmail(call: (Gmail) -> T): GoogleCall<T> = withMail { credential ->
+        call(
+            Gmail.Builder(transport, JSON) { request ->
+                credential.initialize(request)
+                timeouts.initialize(request)
+            }.setApplicationName(APPLICATION).build(),
+        )
+    }
 
     /**
      * Runs [call] with a credential built from the token that [tokens] keeps for [user]. It refreshes the token when

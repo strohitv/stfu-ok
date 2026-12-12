@@ -69,14 +69,14 @@ re-checks for newer releases then.
 | Testcontainers (`testcontainers-postgresql`) | 2.0.5, pinned in the root `pom.xml` (DEC Q73) | D2: `postgres:18-alpine` started on Docker 29.9 |
 | `flyway-database-postgresql` (Boot-managed) | 12.11.0 | D2: migration applied on PostgreSQL 18 |
 | google-api-services-youtube | v3-rev20261204-2.9.3, pinned in the root `pom.xml` | client and videos.insert request built (no network); E3: channels.list on the mock transport; E4a: resumable videos.insert on the mock transport; E4b: videos.list and videos.update on the mock transport; E5: own resumable protocol (status query, continuation) on the mock transport |
-| google-api-services-gmail | v1-rev20261106-2.9.2 (B1 spike; v1-rev20261201-2.9.3 current on 2026-12-10, not a dependency yet) | client built |
+| google-api-services-gmail | v1-rev20261201-2.9.3, pinned in the root `pom.xml` (E7, latest on 2026-12-12; its client version matches google-api-client) | E7: users.messages.send on the mock transport |
 | google-api-client | 2.9.3, pinned | E3: desktop sign-in with PKCE on the mock transport |
 | google-http-client (BOM) | 2.2.1, pinned | E3 |
 | google-oauth-client (BOM; `-java6` for the receiver interface) | 1.39.0 (last release 2025-05), pinned | E3: no longer brings Jetty; its `LocalServerReceiver` is not used (DEC Q101) |
 | guava, error_prone_annotations | 33.4.8-jre, 2.36.0, pinned (convergence, see "Google sign-in") | E3 |
 | io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS) |
 | dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd |
-| Angus Mail (Jakarta Mail) | 2.0.5 | MIME message with UTF-8 subject written |
+| Angus Mail (Jakarta Mail, Boot-managed) | 2.0.5 | MIME message with UTF-8 subject written; E7: multipart/related with an inline PNG, read back in tests |
 | TwelveMonkeys imageio-webp | 3.15.3, pinned in the root `pom.xml` (E6b, still the latest release on 2026-12-11) | WebP reader registered; E6b: reads the WebP test image |
 | ArchUnit | 1.5.1 | classes imported |
 | TestFX | 4.0.18 | not checked yet (UI slice) |
@@ -130,7 +130,7 @@ Flags:
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c) |
+| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -241,8 +241,8 @@ Adapter (`stfu-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
   implements the library's `DataStore` on the credential store port: a
   channel's token is the entry `google-oauth` of its account, the mail
   token the global entry `google-mail`, its address `google-mail-address`.
-  A token is stored only when the core keeps the sign-in. `withYouTube` and
-  `withMail` (for the upload and the mail adapter) refresh an expired token and
+  A token is stored only when the core keeps the sign-in. `withYouTube`,
+  `withMail` and `withGmail` (for the upload and the mail adapter) refresh an expired token and
   save it; no token or a refused refresh (`invalid_grant`) is
   "authorization required", a network failure is temporary; API error
   answers (quota, invalid requests) are left to the calling adapter (see
@@ -457,6 +457,12 @@ Limits:
   `.port` (5432), `.name` (stfu_ok), `.user` (stfu_ok), `.password-file`.
   The same keys on the command line (`--stfu.database.vendor=...`) or in
   the environment (`STFU_DATABASE_VENDOR`, ...) win over the file.
+- Log file (DEC Q112, E7): `logs/stfu-ok.log` beside `stfu.db` (the
+  folder of `stfu.database.file`, else the stfu-ok app data folder), set
+  by the `LogFile` post-processor before logging starts; Spring Boot's
+  Logback rolls it (its defaults: 10 MB per file, 7 days kept). A
+  `logging.file.name` or `logging.file.path` given at startup wins. The
+  failed mail names this folder.
 - PostgreSQL password (DEC Q74): never in `database.properties`. It comes
   from the environment variable `STFU_DATABASE_PASSWORD`, else from the
   password file (its whole content without the final line break, like a
@@ -1070,8 +1076,31 @@ quota. Without the video property it fails at once with a message.
   per job (`QueueEntry.uploadStarted`); "finished" after the post-upload
   actions with the final path; "failed" when the job becomes ERROR, with
   its reason. "finished" and "failed" go out before the event that may
-  end the run and close the program. Real adapters come with E7/E8; the
-  test context uses fakes.
+  end the run and close the program. The desktop adapter comes with E8;
+  the test context uses fakes for both.
+- Mail adapter (E7, DEC Q108-Q111, SC15): `GmailNotificationPort` in
+  `stfu-adapter-youtube`. Every mail goes out with the ONE global mail
+  login (DEC Q97, entry `google-mail`), not with a channel's token; without
+  it a mail fails with "mail login: no token stored" in the log. The port
+  returns at once; one background thread ("mail-notifications") writes,
+  builds and sends the mails in order. `NotificationMailWriter` writes the
+  German mail from the bundle `i18n/mail` ("du", the old subjects and
+  layout, header color per event, "Hallo {channel title},", every value
+  HTML-escaped, Sichtbarkeit in German, publish time dd.MM.yyyy HH:mm in
+  the system zone or "keine Veröffentlichung geplant", description cut to
+  497 characters plus "..." over 500, line breaks as `<br>`, tags joined
+  with ", ", the old closing and "strohi"). The failed mail has no
+  settings table but the job error's German text (`jobError.*`, for the F
+  views too) and the log folder. The 192x108 preview from
+  `ThumbnailPreviewPort` travels as an inline image (`MimeMail`:
+  multipart/related, Content-ID `thumbnail`; Gmail's web client does not
+  show `data:` images), else "Kein Thumbnail" as text. `GmailSender` posts
+  the raw message to `users.messages.send` ("me"; Gmail fills in the
+  sender). Failures (no login, refused token, 4xx/5xx with reason, network)
+  are logged at WARNING with event and video file, never the receiver (an
+  invalid address is "the receiver is no valid address") or a token, and
+  never retried. At the end the adapter waits at most 30 s for queued
+  mails and logs how many were dropped; a mail after that is refused.
 
 ## Adding videos by hand
 

@@ -879,3 +879,61 @@ audit; unverified apps show a warning and are capped at 100 users.
   (b) as (a), but with the old hard-coded German fallback lists (14
   categories, about 80 languages) when nothing is loaded; (c) as the old
   app: load only after sign-in, never refresh. Recommendation: (a).
+
+## Open questions from E7
+- [x] Q107 (E7, SC15) SC15 (accepted) shapes the mail content, but
+  docs/SPEC-CHANGES.md is not in E7's Read list, so E7 has not read it.
+  Options: (a) E7 may read SC15 and follows it; where SC15 and Q108-Q111
+  differ, SC15 wins; (b) E7 follows only Q108-Q111. Recommendation: (a).
+- [x] Q108 (E7, analysis/07 1.4) Mail texts and layout. Proposal: German
+  bundle texts in "du" form as in the old app (the sign-in page uses
+  "Sie"); subjects as the old app; HTML layout as the old app (colored
+  header box per event with thumbnail and title, "Hallo {channel title},",
+  event text, table Titel / Sichtbarkeit / Veröffentlichung am /
+  Beschreibung / Tags except for "failed", closing); every value
+  HTML-escaped, line breaks in the description as <br>; Sichtbarkeit in
+  German (Öffentlich, Nicht gelistet, Privat); publish time dd.MM.yyyy
+  HH:mm in the system zone or "keine Veröffentlichung geplant";
+  description cut to 497 characters plus "..." when longer than 500 (old);
+  tags joined with ", "; the failed mail names the job error's German text
+  (below) instead of the old "errors" folder hint; no video link (the
+  notification carries no video id). Open: (1) greeting needs the channel
+  title: the adapter reads it through AccountRepository by account id
+  (empty title: "Hallo,"); (2) closing: (a) the old "Vielen Dank, dass du
+  mein Tool benutzt!" and "strohi", (b) no personal signature, only
+  "Diese Mail hat stfu-ok verschickt."; (3) job error texts (the F views
+  will reuse them): UPLOAD_FAILED "Der Upload ist auch nach mehreren
+  Versuchen fehlgeschlagen.", AUTHORIZATION_FAILED "Die Anmeldung für
+  den Kanal ist abgelaufen oder wurde widerrufen. Melde den Kanal neu
+  an.", VIDEO_FILE_MISSING "Die Videodatei wurde nicht gefunden.",
+  THUMBNAIL_REJECTED "YouTube hat das Thumbnail abgelehnt (erlaubt sind
+  JPEG oder PNG bis 50 MiB). Das Video selbst ist hochgeladen."
+  Recommendation: proposal as written, (1) yes, (2a), (3) as written.
+- [x] Q109 (E7, DEC Q105) Thumbnail in the mail. Gmail's web client does
+  not show images given as data: URIs, which the old app used. Options:
+  (a) the 192x108 preview from ThumbnailPreviewPort as an inline image
+  (multipart/related, Content-ID), "Kein Thumbnail" as text in the box
+  when there is no image (Q105 2a); (b) data: URI as the old app (may not
+  show in Gmail); (c) no image. Recommendation: (a).
+- [x] Q110 (E7, ADD 7) Sending. The port promises to return at once; the
+  old app sent synchronously on the calling thread. Options: (a) the
+  adapter queues each mail to one background thread (in order) and
+  returns Done; failures (no mail login, no client, authorization
+  required, quota, other HTTP or network errors) are logged at WARNING
+  with event and video file, never the receiver or a token; nothing is
+  retried; at shutdown it waits at most 30 s for queued mails, then logs
+  how many were dropped; (b) synchronous on the core thread with the
+  network timeouts (blocks uploads up to 60 s per mail). Recommendation:
+  (a).
+- [x] Q111 (E7, DEC Q12) Where the Gmail adapter lives. Library:
+  google-api-services-gmail (users.messages.send with "raw") plus Jakarta
+  Mail (Angus) only to build the MIME message, no SMTP. Options: (a) in
+  stfu-adapter-youtube next to GoogleAuthorization (which already holds
+  the mail login, withMail), so all Google client libraries stay in one
+  module; (b) a new module stfu-adapter-mail that depends on
+  stfu-adapter-youtube. Recommendation: (a).
+- [x] Q112 (E7, SC15) SC15 wants the failed mail to name the log folder,
+  but the app logs only to the console. Options: (a) E7 configures file
+  logging into "logs" in the stfu-ok app data folder (beside stfu.db,
+  Spring Boot rolling file) and the failed mail names that folder; (b) no
+  path in the mail, file logging later; (c) block E7. Recommendation: (a).
