@@ -707,6 +707,25 @@
   "logs" in the stfu-ok app data folder (beside stfu.db), as a Spring Boot
   rolling file; the failed mail names that folder.
 
+## Answers during E8 (test list accepted)
+- E1 Windows and macOS show notifications with the AWT TrayIcon
+  (displayMessage; macOS Notification Center since JDK 10), Linux through
+  D-Bus org.freedesktop.Notifications (dbus-java 5.2.2); otherwise, and in
+  a headless JVM, a no-op adapter returns Done and logs the reason once at
+  startup. osascript, ControlsFX/dorkbox and native toasts via FFM are
+  not used (native toasts need an app identity, later with packaging).
+- E2 New module stfu-adapter-desktop for the AWT and D-Bus adapters.
+- E3 The tray icon (Windows, macOS) is added at the first notification and
+  stays until exit; tooltip "stfu-ok", no menu, no click action; a 16x16
+  image drawn in code until packaging brings the app icon.
+- E4 The old German titles and texts from the bundle i18n/desktop; a blank
+  title gives the file name (the old app showed ''); the failed text
+  stays without the reason. D-Bus: app name "stfu-ok", 10 s expiry,
+  urgency normal, body escaped only when the server has "body-markup".
+- E5 show() returns at once: AWT work on the event thread, D-Bus calls on
+  one background thread; failures are logged at WARNING with event and
+  video file and never thrown.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
