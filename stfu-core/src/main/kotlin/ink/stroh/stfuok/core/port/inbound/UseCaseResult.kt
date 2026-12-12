@@ -48,6 +48,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     SIGN_IN_CANCELLED(ResultCategory.AUTHORIZATION_REQUIRED, "error.signInCancelled"),
     NO_CHANNEL(ResultCategory.NEEDS_ATTENTION, "error.noChannel"),
     SIGN_IN_FAILED(ResultCategory.TEMPORARY_FAILURE, "error.signInFailed"),
+    CATEGORIES_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.categoriesNotLoaded"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

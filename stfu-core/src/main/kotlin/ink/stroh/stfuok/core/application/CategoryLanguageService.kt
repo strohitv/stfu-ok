@@ -4,6 +4,8 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.CategoryLanguageRepository
@@ -26,9 +28,17 @@ class CategoryLanguageService(
 
     override fun refreshCategories(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoCategory>> {
         val region = accounts.find(accountId)?.region ?: UNKNOWN_REGION
-        val listing = source.categories(accountId, region, uiLanguage) as YouTubeListing.Listed
-        repository.replaceCategories(accountId, uiLanguage, listing.items)
-        return UseCaseResult.Success(listing.items)
+        val (failure, reason) = when (val listing = source.categories(accountId, region, uiLanguage)) {
+            is YouTubeListing.Listed -> {
+                repository.replaceCategories(accountId, uiLanguage, listing.items)
+                return UseCaseResult.Success(listing.items)
+            }
+            YouTubeListing.QuotaExceeded -> ErrorCode.YOUTUBE_QUOTA_EXCEEDED to "quota exceeded"
+            is YouTubeListing.AuthorizationFailed -> ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED to listing.reason
+            is YouTubeListing.Failed -> ErrorCode.CATEGORIES_NOT_LOADED to listing.reason
+        }
+        log.log(System.Logger.Level.WARNING, "Category refresh of {0} failed: {1}", accountId.value, reason)
+        return UseCaseResult.Failure(UseCaseError(failure))
     }
 
     private companion object {

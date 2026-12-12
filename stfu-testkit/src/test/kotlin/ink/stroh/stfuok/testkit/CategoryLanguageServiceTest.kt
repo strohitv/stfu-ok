@@ -3,7 +3,9 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.CategoryLanguageService
 import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.YouTubeListing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,5 +39,24 @@ class CategoryLanguageServiceTest {
         service.refreshCategories(caller, TestAccounts.B.id)
 
         assertEquals(listOf("categories account-a DE de", "categories account-b DE de"), source.calls)
+    }
+
+    /** DEC Q106: every kind of failure has its own code, the cached list stays and the reason is logged. */
+    @Test
+    fun aFailedCategoryRefreshKeepsTheCachedListAndIsLogged() {
+        repository.replaceCategories(TestAccounts.A.id, "de", categories)
+        val failures = listOf(YouTubeListing.QuotaExceeded, YouTubeListing.AuthorizationFailed("revoked"), YouTubeListing.Failed("timeout"))
+
+        val codes = failures.map {
+            source.failing = it
+            (service.refreshCategories(caller, TestAccounts.A.id) as UseCaseResult.Failure).error.code
+        }
+
+        assertEquals(listOf(ErrorCode.YOUTUBE_QUOTA_EXCEEDED, ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED, ErrorCode.CATEGORIES_NOT_LOADED), codes)
+        assertEquals(categories, repository.categories(TestAccounts.A.id, "de"))
+        assertEquals(
+            listOf("quota exceeded", "revoked", "timeout").map { "WARNING Category refresh of account-a failed: $it" },
+            log.entries,
+        )
     }
 }
