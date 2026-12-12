@@ -10,4 +10,4 @@ watch, deny ACL from E9) and especially macOS FSEvents (FFM code written
 blind; contract and NativeSafetyRescanIT must pass there).
 App JAR has no Enable-Native-Access manifest attribute yet (packaging, G).
 Still open: PathRules, SchedulerPort beans; refresh at start not wired.
-mvn clean verify green (unit 555+89+5+6+7+40+49+129+20+28, IT 16+68+7+38+4+38).
+mvn clean verify green: 17 test runs, 1115 tests, 0 failures, 0 skipped.
