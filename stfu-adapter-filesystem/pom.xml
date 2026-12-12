@@ -10,6 +10,10 @@
     <artifactId>stfu-adapter-filesystem</artifactId>
     <name>stfu-adapter-filesystem</name>
     <description>File system adapter: the file system port on java.nio, on which the core scans and polls real directories (spec/07, DEC Q113).</description>
+    <properties>
+        <!-- FSEvents through the FFM API on macOS (DEC F1); see README "JDK 25 warnings and native access". -->
+        <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>

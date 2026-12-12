@@ -158,6 +158,76 @@ abstract class DirectoryChangeSourceContract {
     }
 
     @Test
+    fun aFileInAnExistingSubdirectoryIsReportedWhenRecursive() {
+        val videos = directory("videos")
+        val season = directory("videos/season1/part2")
+        val recorder = watch(videos, recursive = true)
+
+        write(season.resolve("e1.mp4"))
+
+        recorder.await("videos/season1/part2/e1.mp4", names("videos/season1/part2/e1.mp4"))
+    }
+
+    /** A renamed subdirectory is watched under its new name. */
+    @Test
+    fun aFileInARenamedSubdirectoryIsReportedAtItsNewPath() {
+        val videos = directory("videos")
+        directory("videos/season1")
+        val recorder = watch(videos, recursive = true)
+
+        Files.move(videos.resolve("season1"), videos.resolve("season2"))
+        recorder.await("videos/season2", names("videos/season2"))
+        write(videos.resolve("season2/e1.mp4"))
+
+        recorder.await("videos/season2/e1.mp4", names("videos/season2/e1.mp4"))
+    }
+
+    /** Only the watched directory itself going away makes the source unavailable. */
+    @Test
+    fun aDeletedSubdirectoryKeepsTheWatch() {
+        val videos = directory("videos")
+        val season = directory("videos/season1")
+        val recorder = watch(videos, recursive = true)
+
+        Files.delete(season)
+        recorder.await("deleted videos/season1") { it == "deleted videos/season1" }
+        write(videos.resolve("marker.mp4"))
+
+        recorder.await("videos/marker.mp4", names("videos/marker.mp4"))
+        assertTrue("unavailable" !in recorder.drain(), "unavailable after a subdirectory was deleted: ${recorder.seen}")
+    }
+
+    /** Watch paths may be nested (QL13); each watch gets the changes below its own directory. */
+    @Test
+    fun nestedWatchesEachGetTheirChanges() {
+        val videos = directory("videos")
+        val season = directory("videos/season1")
+        val outer = watch(videos, recursive = true)
+        val inner = watch(season, recursive = false)
+
+        write(season.resolve("e1.mp4"))
+        write(videos.resolve("trailer.mp4"))
+
+        outer.await("videos/season1/e1.mp4", names("videos/season1/e1.mp4"))
+        outer.await("videos/trailer.mp4", names("videos/trailer.mp4"))
+        inner.await("videos/season1/e1.mp4", names("videos/season1/e1.mp4"))
+        assertTrue(inner.drain().none { it.endsWith("trailer.mp4") }, "the inner watch got the outer directory: ${inner.seen}")
+    }
+
+    /** Two watches on one directory are independent: cancelling one keeps the other. */
+    @Test
+    fun cancellingOneOfTwoWatchesOnADirectoryKeepsTheOther() {
+        val videos = directory("videos")
+        val cancelled = source.watch(videos.toString(), true, Recorder()) as WatchRegistration.Active
+        val kept = watch(videos)
+
+        cancelled.subscription.cancel()
+        write(videos.resolve("a.mp4"))
+
+        kept.await("videos/a.mp4", names("videos/a.mp4"))
+    }
+
+    @Test
     fun aSubdirectoryIsLeftOutWhenNotRecursive() {
         val videos = directory("videos")
         val season = directory("videos/season1")
