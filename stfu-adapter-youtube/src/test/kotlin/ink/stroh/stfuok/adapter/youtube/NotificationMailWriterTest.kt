@@ -100,4 +100,13 @@ class NotificationMailWriterTest {
         assertTrue("<td>" + "a".repeat(495) + "<br>b...</td>" in htmls[0], htmls[0])
         assertTrue("<td>Zeile 1<br>Zeile 2<br>Zeile 3</td>" in htmls[1], htmls[1])
     }
+
+    /** analysis/07 1.4, DEC Q108: no publish time planned, and "Hallo," for a channel without title (or unknown). */
+    @Test
+    fun missingValuesHaveTheirOwnTexts() {
+        val html = writer.write(notification(NotificationEvent.UPLOAD_STARTED)).html
+
+        assertTrue("<p>Hallo,</p>" in html, html)
+        assertTrue("<td>Veröffentlichung am</td><td>keine Veröffentlichung geplant</td>" in html, html)
+    }
 }
