@@ -34,8 +34,10 @@ the root `pom.xml`, so a new adapter module only has to follow the naming.
 
 `.github/workflows/ci.yml` runs `mvn test` (unit tests) on Windows, Linux
 and macOS with Temurin JDK 25 and the Maven installed on the runner image
-(no Maven wrapper). The directory monitoring integration tests and the
-packaging builds join the matrix in the steps that add them (spec/13). A second
+(no Maven wrapper). The file system and directory monitoring integration
+tests (real temporary directories) run there too, through `mvn verify` of
+`stfu-testkit` and `stfu-adapter-filesystem` (E9); the packaging builds
+join the matrix in the steps that add them (spec/13). A second
 job runs `mvn verify` on Linux, where the runner has Docker, so the
 integration tests, the PostgreSQL ones included, run there too (DEC Q73).
 That job runs inside `dbus-run-session` with an unlocked gnome-keyring, so
@@ -131,6 +133,7 @@ Flags:
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
+| `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
 | `stfu-adapter-desktop` | desktop adapter: desktop notifications from the tray icon (Windows, macOS) and through D-Bus (Linux) (E8) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
@@ -765,11 +768,13 @@ Only scripts and JARs from trusted sources belong in a template.
   registered again during the run. Every mode change is logged and
   announced (`DIRECTORY_MODE_CHANGED`); `AutoUploaderPort.directoryModes`
   shows them. The testkit's `FakeDirectoryChangeSource` sends events and
-  signals by hand; its contract test comes with the first real adapter.
+  signals by hand. `DirectoryChangeSourceContract` (testkit, E9) holds the
+  scenarios every real source must pass on real temporary directories; it
+  is proven on a test-only snapshot source and run by E10's native adapters.
 - The adapters call the core on one single-thread executor (Q31h).
-- The production context has no `FileSystemPort`, `PathRules`,
-  `SchedulerPort` and `DirectoryChangeSource` beans yet; the adapters bring
-  them.
+- The production context has the real `FileSystemPort` (`NioFileSystem`,
+  E9) but no `PathRules`, `SchedulerPort` and `DirectoryChangeSource` beans
+  yet; the adapters bring them.
 - Safety rescan (spec/07, Q16, Q31): NATIVE directories are scanned again
   with the one scan routine every `safetyRescanInterval` (default 10 min,
   at least 1 min, null = off), staggered (directory i of n first at
@@ -789,6 +794,35 @@ Only scripts and JARs from trusted sources belong in a template.
   Very large trees and network shares cost one listing per directory per
   rescan; a share without native watching is polled instead. Scans run on
   the adapters' single core thread (Q31h).
+
+### File system adapter (`stfu-adapter-filesystem`, step E9)
+
+- Polling stays in the core (DEC Q113 overrides spec/07 "one polling
+  adapter"): when `watch()` fails, the core scans the directory through
+  `FileSystemPort` every polling interval and reports POLLING. E10's
+  selection component chooses only among native mechanisms and returns
+  Failed to let the core poll.
+- `NioFileSystem` is the `FileSystemPort` on java.nio. `stat` gives null
+  for a missing or unreadable entry; `list` leaves out children that vanish
+  meanwhile (or are broken links) and reports an unreadable directory with
+  the exception's kind and message; hidden is `Files.isHidden` (leading dot
+  on Linux and macOS, the DOS attribute on Windows). `canOpenForWriting`
+  opens the file for writing and tries a lock: Windows refuses while a
+  program writes without sharing (the old app relied on this); Linux and
+  macOS only notice programs that lock the file, so there the stability
+  period does the work. `move` never replaces a target (across volumes
+  java.nio copies and deletes); `createDirectory` creates missing parents.
+- Tests on real temporary directories (`*IT`, run on Linux, Windows and
+  macOS in CI): `NioFileSystemIT` runs `FileSystemPortContract`
+  (unreadable directory by POSIX permissions or a Windows deny ACL, a
+  locked file held by a `FileChannel` lock); `PollingOnRealDirectoriesIT`
+  runs the AutoUploader with native watching refused, on the test clock
+  (files are stamped with its time, nothing sleeps): a 48 MiB file written
+  in pieces over two polls is queued once after it stops growing, 300
+  files at once are each queued once, a deleted directory is unavailable
+  and polled again with its new file when it returns, a renamed one is
+  unavailable. `SnapshotDirectoryChangeSourceIT` (testkit) proves
+  `DirectoryChangeSourceContract`.
 
 ## Publish scheduling
 
