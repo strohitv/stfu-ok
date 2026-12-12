@@ -2,6 +2,7 @@
 # PostgreSQL ones through Testcontainers (DEC Q73), on Linux, where the runner has Docker. The credential
 # adapter's integration tests run against the real OS store on every OS (DEC Q93): on Linux an unlocked
 # gnome-keyring in a private D-Bus session, on Windows the Credential Manager, on macOS the login keychain.
+# The file system and directory monitoring integration tests use real temporary directories on every OS (spec/07).
 # Uses the Maven installed on the runner image (no Maven wrapper).
 name: ci
 
@@ -34,6 +35,9 @@ jobs:
       - name: credential store integration tests (Credential Manager, Keychain)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-adapter-credentials -am
+      - name: file system and directory monitoring integration tests (real temporary directories)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-filesystem -am
 
   integration-tests:
     name: unit and integration tests (ubuntu-latest, PostgreSQL via Testcontainers)
