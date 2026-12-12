@@ -726,6 +726,17 @@
   one background thread; failures are logged at WARNING with event and
   video file and never thrown.
 
+## Answer after E9 was blocked
+- Q113 (a): E9 builds the real FileSystemPort adapter on java.nio (its
+  contract against real temporary directories), an integration test of the
+  AutoUploader in polling mode on real temporary directories (large file
+  copied slowly, directory deleted or renamed, many files at once) and the
+  DirectoryChangeSource contract in the testkit for E10. No polling
+  DirectoryChangeSource: polling stays in the core (DEC Q31a-e); E10's
+  selection component chooses only among native mechanisms and gives
+  Failed so the core polls. E9 is renamed "File system adapter and polling
+  on real directories". This overrides spec/07 "one polling adapter".
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

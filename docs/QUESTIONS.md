@@ -939,7 +939,7 @@ audit; unverified apps show a warning and are capped at 100 users.
   path in the mail, file logging later; (c) block E7. Recommendation: (a).
 
 ## Open questions from E9
-- [ ] Q113 (E9, spec/07 Architecture, DEC Q31a-e) What E9 builds. The plan
+- [x] Q113 (E9, spec/07 Architecture, DEC Q31a-e) What E9 builds. The plan
   says "polling adapter" and spec/07 wants a polling implementation of
   DirectoryChangeSource with a selection component in the adapter layer.
   But since C6a (DEC Q31a-e) the core polls itself: when watch() gives
