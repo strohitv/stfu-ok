@@ -46,7 +46,9 @@ class FakeOutboundAdapters {
 
 
 
+    /** Wins over the file system on java.nio, which the context also holds (E9). */
     @Bean
+    @Primary
     fun fileSystem(): FileSystemPort = InMemoryFileSystem()
 
     /** The fake file system uses "/" and case-sensitive names. */

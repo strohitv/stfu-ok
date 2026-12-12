@@ -3,6 +3,7 @@ package ink.stroh.stfuok.startup
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.desktop.DesktopChoice
 import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
+import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.Playlist
@@ -299,6 +300,12 @@ class HeadlessStartupIT {
 
         assertEquals(playlists, port.playlists(reader, TestAccounts.A.id).orFail())
         assertTrue(port.refreshPlaylists(reader, TestAccounts.A.id) is UseCaseResult.Failure)
+    }
+
+    /** E9, DEC Q113: the context holds the file system on java.nio (its in-memory fake comes first). */
+    @Test
+    fun theContextHasTheRealFileSystem() {
+        assertIs<NioFileSystem>(context.getBean("nioFileSystem"))
     }
 
     /** E8, DEC E1: the context holds the desktop notifications of the system, off in this headless JVM (its fake comes first). */
