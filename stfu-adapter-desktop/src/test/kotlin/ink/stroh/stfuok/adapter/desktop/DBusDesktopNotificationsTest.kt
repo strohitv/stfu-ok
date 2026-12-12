@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.port.outbound.NotificationResult
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
 import ink.stroh.stfuok.testkit.ManualExecutorService
 import ink.stroh.stfuok.testkit.RecordingLogger
+import org.freedesktop.dbus.errors.ServiceUnknown
 import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import kotlin.test.Test
@@ -19,15 +20,19 @@ class DBusDesktopNotificationsTest {
     class FakeNotificationsBus(var announced: List<String> = listOf("body")) : NotificationsBus {
         val calls = mutableListOf<String>()
 
+        /** When set, every call fails like a vanished notification server. */
+        var failing: RuntimeException? = null
+
         override fun sendNotification(
             appName: String, replacesId: UInt32, appIcon: String, summary: String, body: String,
             actions: List<String>, hints: Map<String, Variant<*>>, expireTimeout: Int,
         ): UInt32 {
+            failing?.let { throw it }
             calls += "$appName|$replacesId|$appIcon|$summary|$body|$actions|${hints.mapValues { it.value.value }}|$expireTimeout"
             return UInt32(calls.size.toLong())
         }
 
-        override fun getCapabilities(): List<String> = announced
+        override fun getCapabilities(): List<String> = failing?.let { throw it } ?: announced
 
         override fun getObjectPath() = "/org/freedesktop/Notifications"
 
@@ -71,6 +76,23 @@ class DBusDesktopNotificationsTest {
         assertEquals(
             listOf("Das Video 'Tom & Jerry <3' wird nun hochgeladen.", "Das Video 'Tom &amp; Jerry &lt;3' wird nun hochgeladen."),
             bus.calls.map { it.split("|")[4] },
+        )
+    }
+
+    /** DEC E5: a failing bus is logged with event and video file and never reaches the core. */
+    @Test
+    fun aFailingBusIsLogged() {
+        bus.failing = ServiceUnknown("The name org.freedesktop.Notifications was not provided by any .service files")
+
+        port.show(notification(NotificationEvent.UPLOAD_FAILED))
+        executor.runAll()
+
+        assertEquals(
+            listOf(
+                "WARNING Desktop notification UPLOAD_FAILED for /videos/folge1.mp4 failed: " +
+                    "ServiceUnknown: The name org.freedesktop.Notifications was not provided by any .service files",
+            ),
+            log.entries,
         )
     }
 }
