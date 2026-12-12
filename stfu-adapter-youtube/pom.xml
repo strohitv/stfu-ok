@@ -9,7 +9,7 @@
     </parent>
     <artifactId>stfu-adapter-youtube</artifactId>
     <name>stfu-adapter-youtube</name>
-    <description>YouTube adapter: Google's official client libraries for the YouTube Data API v3 and OAuth (spec/05, DEC Q94).</description>
+    <description>YouTube adapter: Google's official client libraries for the YouTube Data API v3, the Gmail API and OAuth (spec/05, DEC Q94, Q111).</description>
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>
@@ -18,6 +18,15 @@
         <dependency>
             <groupId>com.google.apis</groupId>
             <artifactId>google-api-services-youtube</artifactId>
+        </dependency>
+        <!-- E7, DEC Q111: mail notifications through the Gmail API; Jakarta Mail (Angus, Boot-managed) only builds the MIME message. -->
+        <dependency>
+            <groupId>com.google.apis</groupId>
+            <artifactId>google-api-services-gmail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
         </dependency>
         <dependency>
             <groupId>com.google.api-client</groupId>

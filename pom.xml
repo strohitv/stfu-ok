@@ -42,6 +42,7 @@
             revisions (v3-revYYYYMMDD-<client version>); its client version must match google-api-client.
         -->
         <google-api-services-youtube.version>v3-rev20261204-2.9.3</google-api-services-youtube.version>
+        <google-api-services-gmail.version>v1-rev20261201-2.9.3</google-api-services-gmail.version>
         <google-api-client.version>2.9.3</google-api-client.version>
         <google-http-client.version>2.2.1</google-http-client.version>
         <google-oauth-client.version>1.39.0</google-oauth-client.version>
@@ -112,6 +113,11 @@
                 <groupId>com.google.apis</groupId>
                 <artifactId>google-api-services-youtube</artifactId>
                 <version>${google-api-services-youtube.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.apis</groupId>
+                <artifactId>google-api-services-gmail</artifactId>
+                <version>${google-api-services-gmail.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.google.api-client</groupId>
