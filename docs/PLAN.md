@@ -293,9 +293,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] thumbnail check (format, size) and thumbnail upload step with the bandwidth limit
   - [x] thumbnail preview loading and scaling for display and mail (library chosen and justified)
 
-- [ ] **E6c Categories and languages** (Q106)
+- [x] **E6c Categories and languages** (Q106)
   Depends: E4b | Read: ADD section 5, analysis/03
-  - [ ] category and language listing adapter, account cache and use cases
+  - [x] category and language listing adapter, account cache and use cases
 
 - [ ] **E7 Mail notifications (Gmail)**
   Depends: E3, C14 | Read: ADD section 7, analysis/07
