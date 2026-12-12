@@ -74,7 +74,9 @@ class FakeOutboundAdapters {
     @Bean
     fun desktopNotificationPort(): DesktopNotificationPort = FakeDesktopNotificationPort()
 
+    /** Wins over the Gmail adapter, which the context also holds (E7). */
     @Bean
+    @Primary
     fun mailNotificationPort(): MailNotificationPort = FakeMailNotificationPort()
 
     /** Wins over the YouTube adapter, which the context also holds (E6a). */

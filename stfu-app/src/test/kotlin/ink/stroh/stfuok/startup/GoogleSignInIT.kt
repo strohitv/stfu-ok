@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
+import ink.stroh.stfuok.adapter.youtube.GmailNotificationPort
 import ink.stroh.stfuok.adapter.youtube.GoogleCategoryLanguageSource
 import ink.stroh.stfuok.adapter.youtube.GooglePlaylistSource
 import ink.stroh.stfuok.adapter.youtube.GoogleUploadPort
@@ -79,5 +80,11 @@ class GoogleSignInIT {
     @Test
     fun theContextHasTheYouTubeCategoryLanguageSource() {
         app().use { context -> assertIs<GoogleCategoryLanguageSource>(context.getBean("youTubeCategoryLanguageSource")) }
+    }
+
+    /** E7, DEC Q110, Q111: the context sends mails with the Gmail adapter (the test configuration puts its fake first). */
+    @Test
+    fun theContextHasTheGmailMailAdapter() {
+        app().use { context -> assertIs<GmailNotificationPort>(context.getBean("gmailNotificationPort")) }
     }
 }

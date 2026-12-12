@@ -1,12 +1,15 @@
 package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.adapter.credentials.ChoosingCredentialStore
+import ink.stroh.stfuok.adapter.youtube.GmailNotificationPort
+import ink.stroh.stfuok.adapter.youtube.GmailSender
 import ink.stroh.stfuok.adapter.youtube.GoogleAuthorization
 import ink.stroh.stfuok.adapter.youtube.GoogleCategoryLanguageSource
 import ink.stroh.stfuok.adapter.youtube.GoogleClientSource
 import ink.stroh.stfuok.adapter.youtube.GooglePlaylistSource
 import ink.stroh.stfuok.adapter.youtube.GoogleTimeouts
 import ink.stroh.stfuok.adapter.youtube.GoogleUploadPort
+import ink.stroh.stfuok.adapter.youtube.NotificationMailWriter
 import ink.stroh.stfuok.core.application.AccountService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
@@ -15,6 +18,7 @@ import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.AuthorizationPort
+import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -23,13 +27,16 @@ import org.springframework.core.env.Environment
 import org.springframework.util.unit.DataSize
 import java.nio.file.Path
 import java.time.Duration
+import java.time.ZoneId
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * Google sign-in (spec/05, DEC Q94-Q101). The desktop client comes from STFU_GOOGLE_CLIENT_ID and
  * STFU_GOOGLE_CLIENT_SECRET (environment, or any other Spring property source) or from the client JSON named by
  * stfu.google.client-file; never from the repository. Timeouts: stfu.google.connect-timeout, stfu.google.read-timeout.
- * The YouTube upload (E4a) sends chunks of stfu.youtube.chunk-size; the playlists come from YouTube (E6a).
+ * The YouTube upload (E4a) sends chunks of stfu.youtube.chunk-size; the playlists come from YouTube (E6a); mails go
+ * through Gmail (E7).
  */
 @Configuration(proxyBeanMethods = false)
 class GoogleConfiguration {
@@ -61,6 +68,25 @@ class GoogleConfiguration {
     /** E6a: the channel's playlists from YouTube (DEC Q50). */
     @Bean
     fun youTubePlaylistSource(authorization: GoogleAuthorization): GooglePlaylistSource = GooglePlaylistSource(authorization)
+
+    /**
+     * E7: the mail notifications through Gmail with the global mail login (DEC Q108-Q112), sent on one background
+     * thread; at the end it waits at most 30 s for queued mails. The failed mail names the log folder (DEC Q112).
+     */
+    @Bean(destroyMethod = "close")
+    fun gmailNotificationPort(
+        authorization: GoogleAuthorization,
+        accounts: AccountRepository,
+        previews: ThumbnailPreviewPort,
+        environment: Environment,
+    ): GmailNotificationPort {
+        val logFolder = environment.getProperty("logging.file.path")
+            ?: environment.getProperty("logging.file.name")?.let { Path.of(it).toAbsolutePath().parent.toString() }
+            ?: ""
+        val writer = NotificationMailWriter(accounts, previews, logFolder, ZoneId.systemDefault())
+        val thread = Thread.ofPlatform().name("mail-notifications").daemon(true).factory()
+        return GmailNotificationPort(writer, GmailSender(authorization)::send, Executors.newSingleThreadExecutor(thread))
+    }
 
     /** E6c: the video categories and languages from YouTube (DEC Q106). */
     @Bean
