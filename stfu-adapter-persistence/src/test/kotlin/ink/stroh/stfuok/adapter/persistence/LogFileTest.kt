@@ -22,4 +22,15 @@ class LogFileTest {
 
         assertEquals(Path.of("data", "logs", "stfu-ok.log").toAbsolutePath().toString(), environment.getProperty("logging.file.name"))
     }
+
+    /** A log file or folder given on the command line or in the environment wins. */
+    @Test
+    fun aGivenLogFileOrFolderIsKept() {
+        val named = environment("logging.file.name" to "own.log")
+        val folder = environment("logging.file.path" to "own-logs")
+
+        listOf(named, folder).forEach { LogFile().postProcessEnvironment(it, SpringApplication()) }
+
+        assertEquals(listOf("own.log", null), listOf(named.getProperty("logging.file.name"), folder.getProperty("logging.file.name")))
+    }
 }

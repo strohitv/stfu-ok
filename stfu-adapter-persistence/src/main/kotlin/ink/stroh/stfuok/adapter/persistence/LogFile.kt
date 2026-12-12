@@ -12,6 +12,7 @@ import java.nio.file.Path
  */
 class LogFile : EnvironmentPostProcessor {
     override fun postProcessEnvironment(environment: ConfigurableEnvironment, application: SpringApplication) {
+        if (environment.containsProperty(PROPERTY) || environment.containsProperty(FOLDER_PROPERTY)) return
         val file = databaseFile(environment).toAbsolutePath().resolveSibling(FOLDER).resolve(FILE_NAME)
         environment.propertySources.addLast(MapPropertySource("stfu-ok log file", mapOf(PROPERTY to file.toString())))
     }
@@ -22,6 +23,7 @@ class LogFile : EnvironmentPostProcessor {
 
     companion object {
         const val PROPERTY = "logging.file.name"
+        const val FOLDER_PROPERTY = "logging.file.path"
         const val FOLDER = "logs"
         const val FILE_NAME = "stfu-ok.log"
     }
