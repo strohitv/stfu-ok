@@ -12,6 +12,7 @@ import jakarta.mail.Session
 import jakarta.mail.internet.MimeMessage
 import java.time.ZoneId
 import java.util.Properties
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -72,5 +73,18 @@ class GmailNotificationPortTest {
             log.entries,
         )
         assertEquals(1, sent.size)
+    }
+
+    /** DEC Q110: at the end the adapter waits at most 30 s for queued mails, then logs how many were dropped. */
+    @Test
+    fun atTheEndQueuedMailsGetThirtySecondsThenTheRestIsDropped() {
+        port.send(notification("A"), "me@example.com")
+        port.send(notification("B"), "me@example.com")
+
+        port.close()
+
+        assertEquals(listOf(30L to TimeUnit.SECONDS), executor.waits)
+        assertEquals(listOf("WARNING 2 mail notifications were not sent before the end"), log.entries)
+        assertEquals(listOf(0, 0), listOf(sent.size, executor.queued.size))
     }
 }
