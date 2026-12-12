@@ -297,9 +297,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: E4b | Read: ADD section 5, analysis/03
   - [x] category and language listing adapter, account cache and use cases
 
-- [ ] **E7 Mail notifications (Gmail)**
+- [x] **E7 Mail notifications (Gmail)**
   Depends: E3, C14 | Read: ADD section 7, analysis/07
-  - [ ] Gmail API adapter sending as the user, German mail texts from bundles, failures only logged
+  - [x] Gmail API adapter sending as the user, German mail texts from bundles, failures only logged
 
 - [ ] **E8 Desktop notifications**
   Depends: C14 | Read: ADD section 7, analysis/07 | Gate: test list
