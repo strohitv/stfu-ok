@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-12, step E8 done, merged, tagged step-E8.
-Next: E9 Polling directory source.
-E8 (accepted test list E1-E5 in DECISIONS.md): new module
-stfu-adapter-desktop. DesktopChoice at startup: headless -> no-op; Windows
-and macOS -> AWT tray icon (added at first notification, drawn 16x16 "S");
-Linux -> D-Bus org.freedesktop.Notifications (own unshared connection,
-10 s, markup escaped only with "body-markup"). show() returns at once,
-failures logged at WARNING; close waits 5 s. Launcher sets
-java.awt.headless=false unless -D given. DBusNotificationsIT uses
-dbus-java's embedded daemon (no popups). Real tray untested: README
-manual checklist (Windows, macOS, Linux desktops) still to be run.
-Still open: the refresh at start for every account (playlists, categories,
-languages) is not wired. Tag step-E8 is on the merge; tick fixed after it.
-mvn clean verify green (unit 555+89+5+6+7+38+49+129+20+28, IT 68+7+4+36).
+Last session: 2026-12-12, step E9 started and blocked [!] on Q113.
+Branch step/e9-polling-directory-source holds the question (not merged).
+Next: answer Q113 in docs/DECISIONS.md, then continue E9 on that branch.
+Q113: since C6a (DEC Q31a-e) the core polls itself through FileSystemPort
+when watch() fails, so a polling DirectoryChangeSource (spec/07, plan)
+would report NATIVE and duplicate the polling. Production also has no real
+FileSystemPort adapter yet. Proposal (a): E9 builds the java.nio
+FileSystemPort adapter with its contract on real temporary directories, a
+polling-mode AutoUploader IT on real directories, and the
+DirectoryChangeSource contract for E10.
+E8 done before (tag step-E8): desktop notifications, README checklist for
+the real tray still to be run by hand.
+Still open: the refresh at start for every account is not wired.
+Last mvn clean verify green at E8 (no code changed since).

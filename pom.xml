@@ -21,6 +21,7 @@
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
         <module>stfu-adapter-image</module>
+        <module>stfu-adapter-filesystem</module>
         <module>stfu-script-api</module>
         <module>stfu-adapter-script</module>
         <module>stfu-adapter-credentials</module>
@@ -88,6 +89,11 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-adapter-desktop</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-adapter-filesystem</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
