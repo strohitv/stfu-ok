@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariDataSource
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.CategoryLanguageRepository
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
@@ -75,6 +76,9 @@ class PersistenceConfiguration {
 
     @Bean
     fun playlistRepository(database: Database): PlaylistRepository = JdbcPlaylistRepository(database)
+
+    @Bean
+    fun categoryLanguageRepository(database: Database): CategoryLanguageRepository = JdbcCategoryLanguageRepository(database)
 
     @Bean
     fun transactionPort(database: Database): TransactionPort = JdbcTransactions(database)
