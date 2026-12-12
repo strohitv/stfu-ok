@@ -75,7 +75,7 @@ re-checks for newer releases then.
 | google-oauth-client (BOM; `-java6` for the receiver interface) | 1.39.0 (last release 2025-05), pinned | E3: no longer brings Jetty; its `LocalServerReceiver` is not used (DEC Q101) |
 | guava, error_prone_annotations | 33.4.8-jre, 2.36.0, pinned (convergence, see "Google sign-in") | E3 |
 | io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS) |
-| dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd |
+| dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd; E8: desktop notifications (org.freedesktop.Notifications) and the embedded daemon of the D-Bus IT |
 | Angus Mail (Jakarta Mail, Boot-managed) | 2.0.5 | MIME message with UTF-8 subject written; E7: multipart/related with an inline PNG, read back in tests |
 | TwelveMonkeys imageio-webp | 3.15.3, pinned in the root `pom.xml` (E6b, still the latest release on 2026-12-11) | WebP reader registered; E6b: reads the WebP test image |
 | ArchUnit | 1.5.1 | classes imported |
@@ -131,6 +131,7 @@ Flags:
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
+| `stfu-adapter-desktop` | desktop adapter: desktop notifications from the tray icon (Windows, macOS) and through D-Bus (Linux) (E8) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -1076,8 +1077,8 @@ quota. Without the video property it fails at once with a message.
   per job (`QueueEntry.uploadStarted`); "finished" after the post-upload
   actions with the final path; "failed" when the job becomes ERROR, with
   its reason. "finished" and "failed" go out before the event that may
-  end the run and close the program. The desktop adapter comes with E8;
-  the test context uses fakes for both.
+  end the run and close the program. The test context uses fakes for
+  both (they win over the real adapters, which the context also holds).
 - Mail adapter (E7, DEC Q108-Q111, SC15): `GmailNotificationPort` in
   `stfu-adapter-youtube`. Every mail goes out with the ONE global mail
   login (DEC Q97, entry `google-mail`), not with a channel's token; without
@@ -1101,6 +1102,73 @@ quota. Without the video property it fails at once with a message.
   invalid address is "the receiver is no valid address") or a token, and
   never retried. At the end the adapter waits at most 30 s for queued
   mails and logs how many were dropped; a mail after that is refused.
+
+### Desktop notifications (`stfu-adapter-desktop`, step E8)
+
+How a notification reaches the desktop on each system (DEC E1):
+
+| Way | Windows | macOS | Linux | Used |
+|---|---|---|---|---|
+| AWT `TrayIcon.displayMessage` | system notification from the tray icon | Notification Center since JDK 10 ([JDK-8187639](https://bugs.openjdk.org/browse/JDK-8187639), [JDK-8195735](https://bugs.openjdk.org/browse/JDK-8195735)); permission prompt ([JDK-8264786](https://bugs.openjdk.org/browse/JDK-8264786)) | needs the old XEmbed tray: unsupported on Wayland/GNOME ([wakefield-dev](https://mail.openjdk.org/pipermail/wakefield-dev/2024-March/000152.html), [client-libs-dev](https://mail.openjdk.org/pipermail/client-libs-dev/2024-April/019751.html)), broken on KDE Plasma 6.6 ([KDE 495064](https://bugs.kde.org/show_bug.cgi?id=495064), [JDK-8266423](https://bugs.openjdk.org/browse/JDK-8266423), [JDK-6438179](https://bugs.openjdk.org/browse/JDK-6438179)) | Windows, macOS |
+| D-Bus `org.freedesktop.Notifications` (dbus-java 5.2.2, DEC Q88) | - | - | every desktop (GNOME, KDE, XFCE, ...), Wayland and X11, no tray needed | Linux |
+| `osascript` "display notification" | - | shown as "Script Editor", needs its permission | - | no |
+| ControlsFX / dorkbox | ControlsFX draws popups inside the app window only; dorkbox brings its own large tray stack | | | no |
+| native toasts (WinRT, UNUserNotificationCenter) via FFM | need an app identity (AppUserModelID, signed bundle), which exists only after packaging (G) | | | later |
+
+- Choice (`DesktopChoice`, once at startup, logged at INFO): a headless JVM
+  shows nothing; Windows and macOS use the tray when
+  `SystemTray.isSupported()`; every other system uses D-Bus when a
+  notification server answers on the session bus (`GetCapabilities`),
+  never the AWT tray. Otherwise notifications are off
+  (`NoOpDesktopNotifications`, `show` returns Done) and the log says why.
+  The `Launcher` sets `java.awt.headless=false` unless given with `-D`
+  (Spring Boot would set it to true).
+- Texts (DEC E4, bundle `i18n/desktop`): the old German titles and texts
+  (`Upload abgeschlossen!`, `Das Video '{title}' wurde erfolgreich
+  hochgeladen.`, ...); a blank title gives the file name; the failed text
+  has no reason (the mail and the log have it).
+- D-Bus (`DBusDesktopNotifications`, `NotificationsSession`): own,
+  unshared connection; `Notify` with app name "stfu-ok", no icon, no
+  actions, urgency normal, 10 s; the body is escaped (`&`, `<`, `>`) only
+  when the server announces "body-markup".
+- Tray (`TrayDesktopNotifications`, `AwtTray`, DEC E3): the icon is added at
+  the first notification and stays until exit; tooltip "stfu-ok", no menu,
+  no click action; a 16x16 red square with a white "S" drawn in code until
+  packaging brings the app icon. Messages use the type INFO.
+- Threads (DEC E5): `show` returns at once. D-Bus calls run on one daemon
+  thread ("desktop-notifications"), tray calls on the AWT event thread.
+  Failures are logged at WARNING ("Desktop notification {event} for {file}
+  failed: ...") and never thrown; a refused tray icon is tried again with
+  the next notification. At the end pending notifications get up to 5 s,
+  then the D-Bus connection is closed; a notification after that is
+  refused (the core logs it).
+- Tests: `DesktopNotificationContract` (testkit) runs against the fake,
+  the no-op, the D-Bus and the tray adapter. `DBusNotificationsIT` starts
+  dbus-java's embedded daemon on a private socket with a recording
+  notification server, so nothing pops up; it needs Unix sockets and runs
+  in the Linux CI verify job. The real tray is not tested automatically
+  (no display in CI): see the checklist.
+
+Manual checklist (start the app, queue a video with desktop events
+"found" and "finished", let it upload):
+
+- [ ] Windows 10 and 11: the tray icon (red "S", tooltip "stfu-ok")
+      appears with the first notification; "Neues Video in der
+      Warteschlange" and "Upload abgeschlossen!" show as system
+      notifications; the icon is gone after exit.
+- [ ] macOS 14 and 15: the first notification asks for permission; after
+      allowing, both notifications show in the Notification Center; the
+      icon is in the menu bar.
+- [ ] Linux GNOME (Wayland), KDE Plasma 6 and XFCE: both notifications
+      show with app name "stfu-ok" for about 10 s; no tray icon; a title
+      with `&` or `<` shows as written.
+- [ ] Linux without a notification server (for example a bare window
+      manager): the log says "Desktop notifications are off: no
+      notification server on the session bus: ..."; uploads work.
+- [ ] Headless start (`-Djava.awt.headless=true`): the log says "Desktop
+      notifications are off: headless JVM"; uploads work.
+- [ ] A notification "finished" for an upload whose end action closes the
+      app still shows.
 
 ## Adding videos by hand
 
