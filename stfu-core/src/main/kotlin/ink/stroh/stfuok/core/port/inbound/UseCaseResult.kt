@@ -49,6 +49,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     NO_CHANNEL(ResultCategory.NEEDS_ATTENTION, "error.noChannel"),
     SIGN_IN_FAILED(ResultCategory.TEMPORARY_FAILURE, "error.signInFailed"),
     CATEGORIES_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.categoriesNotLoaded"),
+    LANGUAGES_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.languagesNotLoaded"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

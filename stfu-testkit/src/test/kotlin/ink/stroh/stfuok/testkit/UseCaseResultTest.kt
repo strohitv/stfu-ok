@@ -58,6 +58,7 @@ class UseCaseResultTest {
                 "NO_CHANNEL NEEDS_ATTENTION error.noChannel",
                 "SIGN_IN_FAILED TEMPORARY_FAILURE error.signInFailed",
                 "CATEGORIES_NOT_LOADED TEMPORARY_FAILURE error.categoriesNotLoaded",
+                "LANGUAGES_NOT_LOADED TEMPORARY_FAILURE error.languagesNotLoaded",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

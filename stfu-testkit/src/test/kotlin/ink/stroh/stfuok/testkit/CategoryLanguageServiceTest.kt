@@ -72,5 +72,25 @@ class CategoryLanguageServiceTest {
         assertEquals(listOf("languages account-a de"), source.calls)
     }
 
+    /** DEC Q106: as with the categories, a failure keeps the cached list, has its own code and is logged. */
+    @Test
+    fun aFailedLanguageRefreshKeepsTheCachedListAndIsLogged() {
+        val cached = listOf(language("de", "Deutsch"))
+        repository.replaceLanguages(TestAccounts.A.id, "de", cached)
+        val failures = listOf(YouTubeListing.QuotaExceeded, YouTubeListing.AuthorizationFailed("revoked"), YouTubeListing.Failed("timeout"))
+
+        val codes = failures.map {
+            source.failing = it
+            (service.refreshLanguages(caller, TestAccounts.A.id) as UseCaseResult.Failure).error.code
+        }
+
+        assertEquals(listOf(ErrorCode.YOUTUBE_QUOTA_EXCEEDED, ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED, ErrorCode.LANGUAGES_NOT_LOADED), codes)
+        assertEquals(cached, repository.languages(TestAccounts.A.id, "de"))
+        assertEquals(
+            listOf("quota exceeded", "revoked", "timeout").map { "WARNING Language refresh of account-a failed: $it" },
+            log.entries,
+        )
+    }
+
     private fun language(id: String, name: String) = VideoLanguage(id, id, name)
 }

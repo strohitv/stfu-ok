@@ -31,29 +31,38 @@ class CategoryLanguageService(
 
     override fun refreshCategories(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoCategory>> {
         val region = accounts.find(accountId)?.region ?: UNKNOWN_REGION
-        val (failure, reason) = when (val listing = source.categories(accountId, region, uiLanguage)) {
-            is YouTubeListing.Listed -> {
-                repository.replaceCategories(accountId, uiLanguage, listing.items)
-                return UseCaseResult.Success(listing.items)
-            }
-            YouTubeListing.QuotaExceeded -> ErrorCode.YOUTUBE_QUOTA_EXCEEDED to "quota exceeded"
-            is YouTubeListing.AuthorizationFailed -> ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED to listing.reason
-            is YouTubeListing.Failed -> ErrorCode.CATEGORIES_NOT_LOADED to listing.reason
+        return refresh("Category", accountId, source.categories(accountId, region, uiLanguage), ErrorCode.CATEGORIES_NOT_LOADED) {
+            repository.replaceCategories(accountId, uiLanguage, it)
+            it
         }
-        log.log(System.Logger.Level.WARNING, "Category refresh of {0} failed: {1}", accountId.value, reason)
-        return UseCaseResult.Failure(UseCaseError(failure))
     }
 
     override fun languages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> =
         UseCaseResult.Success(repository.languages(accountId, uiLanguage))
 
     /** analysis/03 Y14: sorted by name as the UI language sorts (the old app: the UI culture's order). */
-    override fun refreshLanguages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> {
-        val listing = source.languages(accountId, uiLanguage) as YouTubeListing.Listed
-        val collator = Collator.getInstance(Locale.forLanguageTag(uiLanguage))
-        val sorted = listing.items.sortedWith(compareBy(collator) { it.name })
-        repository.replaceLanguages(accountId, uiLanguage, sorted)
-        return UseCaseResult.Success(sorted)
+    override fun refreshLanguages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> =
+        refresh("Language", accountId, source.languages(accountId, uiLanguage), ErrorCode.LANGUAGES_NOT_LOADED) { listed ->
+            val collator = Collator.getInstance(Locale.forLanguageTag(uiLanguage))
+            listed.sortedWith(compareBy(collator) { it.name }).also { repository.replaceLanguages(accountId, uiLanguage, it) }
+        }
+
+    /** DEC Q106: only a listing replaces the cache ([store] gives what was cached); a failure keeps it, is logged and has its code. */
+    private fun <T> refresh(
+        kind: String,
+        accountId: AccountId,
+        listing: YouTubeListing<T>,
+        notLoaded: ErrorCode,
+        store: (List<T>) -> List<T>,
+    ): UseCaseResult<List<T>> {
+        val (failure, reason) = when (listing) {
+            is YouTubeListing.Listed -> return UseCaseResult.Success(store(listing.items))
+            YouTubeListing.QuotaExceeded -> ErrorCode.YOUTUBE_QUOTA_EXCEEDED to "quota exceeded"
+            is YouTubeListing.AuthorizationFailed -> ErrorCode.ACCOUNT_AUTHORIZATION_REQUIRED to listing.reason
+            is YouTubeListing.Failed -> notLoaded to listing.reason
+        }
+        log.log(System.Logger.Level.WARNING, "{0} refresh of {1} failed: {2}", kind, accountId.value, reason)
+        return UseCaseResult.Failure(UseCaseError(failure))
     }
 
     private companion object {
