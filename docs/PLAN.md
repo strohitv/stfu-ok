@@ -301,7 +301,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: E3, C14 | Read: ADD section 7, analysis/07
   - [x] Gmail API adapter sending as the user, German mail texts from bundles, failures only logged
 
-- [ ] **E8 Desktop notifications**
+- [x] **E8 Desktop notifications**
   Depends: C14 | Read: ADD section 7, analysis/07 | Gate: test list
   - [ ] cross-platform approach compared and justified, no-op fallback, contract tests, manual checklist in README
 
