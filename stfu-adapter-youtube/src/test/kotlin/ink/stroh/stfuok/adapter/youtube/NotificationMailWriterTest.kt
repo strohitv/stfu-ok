@@ -1,14 +1,18 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
 import ink.stroh.stfuok.testkit.InMemoryAccountRepository
+import java.time.Instant
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The German notification mails (analysis/07 1.4, SC15, DEC Q108, Q109). */
 class NotificationMailWriterTest {
@@ -41,5 +45,34 @@ class NotificationMailWriterTest {
             ),
             subjects,
         )
+    }
+
+    private val uploaded = VideoDetails(
+        title = "Folge 1",
+        description = "Heute spielen wir.",
+        tags = listOf("Let's Play", "Folge 1"),
+        privacy = Privacy.UNLISTED,
+        publishAt = Instant.parse("2026-12-24T17:30:00Z"),
+    )
+
+    /** analysis/07 1.4, DEC Q108: greeting with the channel title, the event text and the video's settings in German. */
+    @Test
+    fun theFinishedMailGreetsTheChannelAndShowsTheSettings() {
+        accounts.save(Account(AccountId("UC-1"), title = "Strohis Kanal"))
+
+        val html = writer.write(notification(NotificationEvent.UPLOAD_FINISHED, uploaded)).html
+
+        listOf(
+            "Hallo Strohis Kanal,",
+            "Dein Video <b>Folge 1</b> wurde erfolgreich auf YouTube hochgeladen!",
+            "Es steht dort nun mit folgenden Einstellungen zur Verfügung:",
+            "<td>Titel</td><td>Folge 1</td>",
+            "<td>Sichtbarkeit</td><td>Nicht gelistet</td>",
+            "<td>Veröffentlichung am</td><td>24.12.2026 18:30</td>",
+            "<td>Beschreibung</td><td>Heute spielen wir.</td>",
+            "<td>Tags</td><td>Let&#39;s Play, Folge 1</td>",
+            "Vielen Dank, dass du mein Tool benutzt!",
+            "strohi",
+        ).forEach { assertTrue(it in html, "missing \"$it\" in $html") }
     }
 }

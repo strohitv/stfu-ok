@@ -1,10 +1,12 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
 import java.text.MessageFormat
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.ResourceBundle
 
@@ -24,9 +26,57 @@ class NotificationMailWriter(
     private val bundle = ResourceBundle.getBundle("i18n/mail", Locale.GERMAN)
 
     fun write(notification: VideoNotification): NotificationMail {
-        val title = notification.details.title
-        return NotificationMail(text("mail.${notification.event}.subject", title), "", null)
+        val details = notification.details
+        val title = escape(details.title)
+        val channel = accounts.find(notification.accountId)?.title.orEmpty()
+        val html = buildString {
+            append("<html><body style=\"font-family: sans-serif\">")
+            append("<div style=\"background-color: ").append(HEADER_COLORS.getValue(notification.event)).append("; padding: 10px\">")
+            append("<h2>").append(title).append("</h2></div>")
+            append("<p>").append(text("mail.greeting", escape(channel))).append("</p>")
+            append("<p>").append(text("mail.${notification.event}.text", title)).append("</p>")
+            append("<table>")
+            row("mail.table.title", title)
+            row("mail.table.privacy", details.privacy?.let { text("mail.privacy.$it") }.orEmpty())
+            row("mail.table.publishAt", details.publishAt?.let { PUBLISH_TIME.format(it.atZone(zone)) }.orEmpty())
+            row("mail.table.description", escape(details.description))
+            row("mail.table.tags", escape(details.tags.joinToString(", ")))
+            append("</table>")
+            append("<p>").append(text("mail.closing")).append("<br>").append(text("mail.signature")).append("</p>")
+            append("</body></html>")
+        }
+        return NotificationMail(text("mail.${notification.event}.subject", details.title), html, null)
+    }
+
+    private fun StringBuilder.row(labelKey: String, value: String) {
+        append("<tr><td>").append(text(labelKey)).append("</td><td>").append(value).append("</td></tr>")
     }
 
     private fun text(key: String, vararg values: Any): String = MessageFormat(bundle.getString(key), Locale.GERMAN).format(values)
+
+    private companion object {
+        /** analysis/07 1.4: the old header colors per event. */
+        val HEADER_COLORS = mapOf(
+            NotificationEvent.VIDEO_FOUND to "#FFC",
+            NotificationEvent.UPLOAD_STARTED to "#CFF",
+            NotificationEvent.UPLOAD_FINISHED to "#CFC",
+            NotificationEvent.UPLOAD_FAILED to "#FCC",
+        )
+
+        val PUBLISH_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+
+        /** SC15: every value is escaped, so a title, description or tag cannot add HTML to the mail. */
+        fun escape(value: String): String = buildString {
+            value.forEach {
+                when (it) {
+                    '&' -> append("&amp;")
+                    '<' -> append("&lt;")
+                    '>' -> append("&gt;")
+                    '"' -> append("&quot;")
+                    '\'' -> append("&#39;")
+                    else -> append(it)
+                }
+            }
+        }
+    }
 }
