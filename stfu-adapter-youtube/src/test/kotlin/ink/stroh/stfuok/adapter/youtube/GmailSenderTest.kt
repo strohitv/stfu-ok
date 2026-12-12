@@ -30,4 +30,29 @@ class GmailSenderTest {
         assertNull(failure)
         assertEquals(listOf<Pair<String, String?>>(String(raw) to "Bearer mail-access"), google.sentMails)
     }
+
+    private fun error(status: Int, reason: String, message: String = reason) =
+        status to """{"error":{"code":$status,"message":"$message","errors":[{"reason":"$reason","message":"$message"}]}}"""
+
+    /** ADD 7: a failure is only a reason for the log; nothing is thrown and nothing is retried. */
+    @Test
+    fun failuresBecomeReasonsForTheLog() {
+        google.mailAnswers += error(400, "invalidArgument", "Invalid To header")
+        google.mailAnswers += error(429, "rateLimitExceeded", "User-rate limit exceeded")
+        google.mailAnswers += 0 to ""
+        val answered = List(3) { sender.send("x".toByteArray()) }
+        CredentialDataStore.forMail(credentials).delete(CredentialDataStore.MAIL_USER)
+        val withoutLogin = sender.send("x".toByteArray())
+
+        assertEquals(
+            listOf(
+                "400 invalidArgument: Invalid To header",
+                "429 rateLimitExceeded: User-rate limit exceeded",
+                "SocketTimeoutException: Read timed out",
+                "mail login: no token stored",
+            ),
+            answered + withoutLogin,
+        )
+        assertEquals(emptyList(), google.sentMails)
+    }
 }
