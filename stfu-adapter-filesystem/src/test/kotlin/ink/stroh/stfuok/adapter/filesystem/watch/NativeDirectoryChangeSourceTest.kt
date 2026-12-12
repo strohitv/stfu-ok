@@ -25,6 +25,20 @@ class NativeDirectoryChangeSourceTest {
     fun windowsUsesReadDirectoryChanges() = assertEquals("ReadDirectoryChangesW", mechanism("Windows 11"))
 
     @Test
+    fun macOsUsesFsEvents() = assertEquals("FSEvents", mechanism("Mac OS X"))
+
+    /** The binding loads CoreServices only when watching; elsewhere that fails, and the core polls. */
+    @Test
+    fun fsEventsFailsWhereCoreServicesCannotBeLoaded() {
+        if (System.getProperty("os.name").lowercase().startsWith("mac")) return
+        val directory = System.getProperty("java.io.tmpdir")
+
+        val registration = FsEventsDirectoryChangeSource(Runnable::run).use { it.watch(directory, true, nothing) }
+
+        assertTrue(registration is WatchRegistration.Failed && "FSEvents" in registration.reason, "$registration")
+    }
+
+    @Test
     fun anotherSystemHasNoNativeMechanismAndEveryWatchFails() {
         val source = NativeDirectoryChangeSource.forOs("FreeBSD", Runnable::run)
 

@@ -34,6 +34,7 @@ class NativeDirectoryChangeSource internal constructor(
                     NativeDirectoryChangeSource("inotify", WatchServiceDirectoryChangeSource(executor, false, "sun.nio.fs.LinuxWatchService"))
                 os.startsWith("windows") ->
                     NativeDirectoryChangeSource("ReadDirectoryChangesW", WatchServiceDirectoryChangeSource(executor, true, "sun.nio.fs.WindowsWatchService"))
+                os.startsWith("mac") -> NativeDirectoryChangeSource("FSEvents", FsEventsDirectoryChangeSource(executor))
                 else -> NativeDirectoryChangeSource("none", None("no native directory monitoring on $osName"))
             }
         }
