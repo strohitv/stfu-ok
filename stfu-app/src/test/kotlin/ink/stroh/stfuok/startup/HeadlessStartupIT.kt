@@ -63,6 +63,8 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.core.env.Environment
 import java.awt.GraphicsEnvironment
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
@@ -294,6 +296,15 @@ class HeadlessStartupIT {
 
         assertEquals(playlists, port.playlists(reader, TestAccounts.A.id).orFail())
         assertTrue(port.refreshPlaylists(reader, TestAccounts.A.id) is UseCaseResult.Failure)
+    }
+
+    /** DEC Q112: the app logs into the folder "logs" beside its database (here below target/it-db). */
+    @Test
+    fun theAppLogsIntoTheFolderLogsBesideTheDatabase() {
+        val file = Path.of(assertNotNull(environment.getProperty("logging.file.name"), "no log file configured"))
+
+        assertTrue(file.startsWith(Path.of("target", "it-db").toAbsolutePath()) && file.endsWith(Path.of("logs", "stfu-ok.log")), "unexpected log file $file")
+        assertTrue(Files.size(file) > 0, "nothing logged to $file")
     }
 
     /** DEC Q106: refreshed through the port, cached in the database, read in the UI language. */
