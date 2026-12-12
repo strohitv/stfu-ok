@@ -737,6 +737,37 @@
   Failed so the core polls. E9 is renamed "File system adapter and polling
   on real directories". This overrides spec/07 "one polling adapter".
 
+## Answers during E10 (test list accepted)
+- F1 macOS: an own FSEvents binding through the FFM API (CoreServices,
+  file events, no defer, watch root, one serial dispatch queue), not
+  directory-watcher: its macOS service ignores the dropped-events and
+  root-changed flags (no overflow, no unavailable; issue #77), walks or
+  hashes the whole tree on register and runs a thread per watch. Must
+  rescan and dropped events give overflow, root changed gives unavailable.
+- F2 Linux and Windows: the JDK WatchService (verified in the JDK 25
+  source: inotify, ReadDirectoryChangesW; macOS only PollingWatchService).
+  Linux registers every subdirectory and lists a new one after registering
+  it; Windows watches recursively with FILE_TREE (jdk.unsupported).
+- F3 A rename of the watched directory (not reported by the JDK) is seen
+  through a non-recursive watch on its parent; no parent: the safety
+  rescan finds it; a renamed ancestor on Linux too. On Windows the watches
+  block renaming the parent and grandparent during a run (README).
+- F4 Selection by OS (Linux inotify, Windows ReadDirectoryChangesW, macOS
+  FSEvents, else Failed); a JDK watch service that is not the expected
+  native one gives Failed; any registration error gives Failed with the
+  reason, never an exception to the core.
+- F5 A subdirectory that cannot be watched later (watch limit) is logged
+  at WARNING and reported as unavailable; the core's new watch then fails
+  and it polls.
+- F6 One watch service and one daemon thread per source (Linux, Windows);
+  listener calls only through an injected executor (the core executor);
+  nothing after cancel, not even calls already handed to the executor;
+  close at shutdown ends the thread and releases native handles.
+- F7 Package ink.stroh.stfuok.adapter.filesystem.watch in
+  stfu-adapter-filesystem; the production DirectoryChangeSource bean is
+  wired with the core executor.
+- F8 E10 is not split.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
