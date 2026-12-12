@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.port.outbound.NotificationResult
 import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
 import ink.stroh.stfuok.testkit.InMemoryAccountRepository
+import ink.stroh.stfuok.testkit.ManualExecutorService
 import ink.stroh.stfuok.testkit.RecordingLogger
 import jakarta.mail.Session
 import jakarta.mail.internet.MimeMessage
