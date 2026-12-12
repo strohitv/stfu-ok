@@ -76,7 +76,7 @@ re-checks for newer releases then.
 | google-http-client (BOM) | 2.2.1, pinned | E3 |
 | google-oauth-client (BOM; `-java6` for the receiver interface) | 1.39.0 (last release 2025-05), pinned | E3: no longer brings Jetty; its `LocalServerReceiver` is not used (DEC Q101) |
 | guava, error_prone_annotations | 33.4.8-jre, 2.36.0, pinned (convergence, see "Google sign-in") | E3 |
-| io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS) |
+| io.methvin:directory-watcher | 0.19.1 | event received on Linux (uses the JDK watcher there; FSEvents path only on macOS); E10: not used, an own FSEvents binding through FFM instead (DEC F1) |
 | dbus-java (core, native-unixsocket transport) | 5.2.2, pinned in the root `pom.xml` (DEC Q88) | connected to the session bus; E2: the own Secret Service client works on KDE's ksecretd; E8: desktop notifications (org.freedesktop.Notifications) and the embedded daemon of the D-Bus IT |
 | Angus Mail (Jakarta Mail, Boot-managed) | 2.0.5 | MIME message with UTF-8 subject written; E7: multipart/related with an inline PNG, read back in tests |
 | TwelveMonkeys imageio-webp | 3.15.3, pinned in the root `pom.xml` (E6b, still the latest release on 2026-12-11) | WebP reader registered; E6b: reads the WebP test image |
@@ -100,7 +100,8 @@ once with `--illegal-native-access=deny` to find every caller:
 |---|---|---|
 | sqlite-jdbc | `System::load` of its native library | native access |
 | JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access |
-| JNA (directory-watcher on macOS, java-keyring) | native calls | native access; E2: java-keyring loads it only on Windows and macOS, not checked on this Linux machine; to confirm in E10 and G5 |
+| JNA (java-keyring) | native calls | native access; E2: java-keyring loads it only on Windows and macOS, not checked on this Linux machine; to confirm in G5 (E10: directory-watcher is not used) |
+| FSEvents binding (FFM, `stfu-adapter-filesystem`, macOS only) | `SymbolLookup.libraryLookup`, downcalls, one upcall | native access; E10: the module's tests run with `--enable-native-access=ALL-UNNAMED` (no warning); the app JAR does not carry the manifest attribute yet (packaging, G) |
 | dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
 | Kotlin compiler (scripting host) | `sun.misc.Unsafe::invokeCleaner` | warning only; `--sun-misc-unsafe-memory-access=allow` silences it; will break when a future JDK denies it, track the Kotlin release notes |
 | Mockito (pulled in by spring-boot-starter-test) | dynamic agent loading | excluded from the build: the project uses hand-written fakes |
@@ -823,6 +824,62 @@ Only scripts and JARs from trusted sources belong in a template.
   and polled again with its new file when it returns, a renamed one is
   unavailable. `SnapshotDirectoryChangeSourceIT` (testkit) proves
   `DirectoryChangeSourceContract`.
+
+### Native directory monitoring (`stfu-adapter-filesystem`, step E10)
+
+- Verified in the JDK 25 source (jdk25u), not assumed: Linux `LinuxWatchService`
+  is inotify (one watch per directory, no FILE_TREE, OVERFLOW on queue
+  overflow, "User limit of inotify watches reached" at the limit); Windows
+  `WindowsWatchService` is ReadDirectoryChangesW (FILE_TREE supported, 16 KB
+  buffer, ERROR_NOTIFY_ENUM_DIR gives OVERFLOW); macOS has only
+  `PollingWatchService` (a scan every 2 s), so it is not native there.
+- `NativeDirectoryChangeSource.forOs` is the selection component (DEC F4):
+  Linux inotify and Windows ReadDirectoryChangesW through
+  `WatchServiceDirectoryChangeSource`, macOS `FsEventsDirectoryChangeSource`,
+  any other OS Failed, so the core polls. A JDK watch service that is not
+  the expected native class gives Failed; every registration error becomes
+  Failed with its reason. The app logs the mechanism at startup.
+- WatchService source (DEC F2, F3, F5): Linux registers every readable
+  subdirectory (links not followed) and lists a new one right after
+  registering it, so files written before are reported as created; a
+  subdirectory moved away is dropped; after an overflow missing
+  subdirectories are registered again. Windows watches recursively with
+  `com.sun.nio.file.ExtendedWatchEventModifier.FILE_TREE` (module
+  `jdk.unsupported`, needed in the jlink image). The JDK reports no rename
+  of the watched directory, so its parent is watched too (non-recursive);
+  without a parent (drive root) and for a renamed ancestor on Linux the
+  safety rescan finds the missing directory. On Windows the open watches
+  block renaming the watched directory's parent and grandparent while a run
+  lasts. A new subdirectory that cannot be watched later (watch limit) is
+  logged and reported as unavailable; the core's new watch then fails and it
+  polls.
+- FSEvents source (DEC F1): own FFM binding to CoreServices (no new
+  dependency; directory-watcher ignores the dropped-events and root-changed
+  flags). One stream per watch, flags file events, no defer and watch root,
+  latency 0.3 s, all streams on one serial dispatch queue, one upcall stub
+  for the process. `FsEventsMapping` (a pure function, tested on every OS):
+  must-scan-subdirs and dropped events give overflow, root changed or an
+  unmounted volume above the directory give unavailable; for items the
+  path existing now decides created (created or renamed) or modified,
+  else deleted; real paths (/private/var) are reported below the directory
+  as the core gave it.
+- Threading (DEC F6): one watch service and one daemon thread `stfu-watch`
+  per source (FSEvents: the dispatch queue); listener calls only through
+  the executor given (the core executor in the app), never after cancel,
+  not even calls already handed over. The bean is closed at shutdown.
+- Tests: `NativeDirectoryChangeSourceIT` runs `DirectoryChangeSourceContract`
+  (16 scenarios, now with existing, renamed and deleted subdirectories,
+  nested watches and two watches on one directory) plus "deleted and
+  created again is unavailable" on the OS's mechanism;
+  `WatchServiceDirectoryChangeSourceIT` covers the executor, cancel,
+  shutdown, a non-native watch service and registration errors;
+  `NativeSafetyRescanIT` runs the AutoUploader on the native source behind
+  a wrapper that drops file changes: a dropped file is queued only by the
+  safety rescan, three misses within the window switch to polling, without
+  dropping the native event queues the file before any rescan, a deleted
+  directory is unavailable and watched natively again when it returns.
+  Seen on Linux only; Windows (ReadDirectoryChangesW) and macOS (FSEvents)
+  run in CI and have not been seen running yet.
 
 ## Publish scheduling
 
