@@ -28,4 +28,14 @@ class CategoryLanguageServiceTest {
         assertEquals(UseCaseResult.Success(categories), service.categories(caller, TestAccounts.A.id))
         assertEquals(listOf("categories account-a AT de"), source.calls)
     }
+
+    /** DEC Q106: "DE" when the channel's region is unknown (the old app: "de"). */
+    @Test
+    fun aChannelWithoutRegionGetsTheCategoriesOfGermany() {
+        accounts.save(TestAccounts.A)
+        service.refreshCategories(caller, TestAccounts.A.id)
+        service.refreshCategories(caller, TestAccounts.B.id)
+
+        assertEquals(listOf("categories account-a DE de", "categories account-b DE de"), source.calls)
+    }
 }

@@ -25,9 +25,14 @@ class CategoryLanguageService(
         UseCaseResult.Success(repository.categories(accountId, uiLanguage))
 
     override fun refreshCategories(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoCategory>> {
-        val region = accounts.find(accountId)?.region
-        val listing = source.categories(accountId, region!!, uiLanguage) as YouTubeListing.Listed
+        val region = accounts.find(accountId)?.region ?: UNKNOWN_REGION
+        val listing = source.categories(accountId, region, uiLanguage) as YouTubeListing.Listed
         repository.replaceCategories(accountId, uiLanguage, listing.items)
         return UseCaseResult.Success(listing.items)
+    }
+
+    private companion object {
+        /** DEC Q106: the region when the channel has none. */
+        const val UNKNOWN_REGION = "DE"
     }
 }
