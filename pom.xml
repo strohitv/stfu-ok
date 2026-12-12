@@ -25,6 +25,7 @@
         <module>stfu-adapter-script</module>
         <module>stfu-adapter-credentials</module>
         <module>stfu-adapter-youtube</module>
+        <module>stfu-adapter-desktop</module>
         <module>stfu-app</module>
     </modules>
 
@@ -82,6 +83,11 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-adapter-image</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-adapter-desktop</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
