@@ -3,6 +3,8 @@ package ink.stroh.stfuok.adapter.youtube
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.NotificationResult
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
+import jakarta.mail.MessagingException
+import jakarta.mail.internet.AddressException
 import java.util.concurrent.ExecutorService
 
 /**
@@ -17,7 +19,21 @@ class GmailNotificationPort(
 ) : MailNotificationPort {
 
     override fun send(notification: VideoNotification, receiver: String): NotificationResult {
-        executor.execute { send(MimeMail.raw(writer.write(notification), receiver)) }
+        executor.execute { deliver(notification, receiver) }
         return NotificationResult.Done
+    }
+
+    /** ADD 7: a failure is only logged, by event and video file; never the receiver (exception texts may hold it). */
+    private fun deliver(notification: VideoNotification, receiver: String) {
+        val reason = try {
+            send(MimeMail.raw(writer.write(notification), receiver))
+        } catch (_: AddressException) {
+            "the receiver is no valid address"
+        } catch (e: MessagingException) {
+            e.javaClass.simpleName
+        } catch (e: RuntimeException) {
+            "${e.javaClass.simpleName}: ${e.message}"
+        } ?: return
+        log.log(System.Logger.Level.WARNING, "Mail notification {0} for {1} failed: {2}", notification.event, notification.videoFile, reason)
     }
 }

@@ -54,4 +54,23 @@ class GmailNotificationPortTest {
             subjectsAndReceivers(),
         )
     }
+
+    /** ADD 7, DEC Q110: a failure is logged with event and video file, never the receiver; nothing is retried. */
+    @Test
+    fun aFailedMailIsLoggedWithoutTheReceiver() {
+        failure = "429 rateLimitExceeded: slow down"
+        port.send(notification("A"), "me@example.com")
+        port.send(notification("B"), "not an address")
+
+        executor.runAll()
+
+        assertEquals(
+            listOf(
+                "WARNING Mail notification UPLOAD_FINISHED for /videos/A.mp4 failed: 429 rateLimitExceeded: slow down",
+                "WARNING Mail notification UPLOAD_FINISHED for /videos/B.mp4 failed: the receiver is no valid address",
+            ),
+            log.entries,
+        )
+        assertEquals(1, sent.size)
+    }
 }
