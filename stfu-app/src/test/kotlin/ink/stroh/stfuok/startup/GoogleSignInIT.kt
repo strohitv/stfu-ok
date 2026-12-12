@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
+import ink.stroh.stfuok.adapter.youtube.GoogleCategoryLanguageSource
 import ink.stroh.stfuok.adapter.youtube.GooglePlaylistSource
 import ink.stroh.stfuok.adapter.youtube.GoogleUploadPort
 import ink.stroh.stfuok.StfuOkApplication
@@ -72,5 +73,11 @@ class GoogleSignInIT {
     @Test
     fun theContextHasTheYouTubePlaylistSource() {
         app().use { context -> assertIs<GooglePlaylistSource>(context.getBean("youTubePlaylistSource")) }
+    }
+
+    /** E6c, DEC Q106: the context lists categories and languages with the YouTube adapter (the test configuration puts its fake first). */
+    @Test
+    fun theContextHasTheYouTubeCategoryLanguageSource() {
+        app().use { context -> assertIs<GoogleCategoryLanguageSource>(context.getBean("youTubeCategoryLanguageSource")) }
     }
 }

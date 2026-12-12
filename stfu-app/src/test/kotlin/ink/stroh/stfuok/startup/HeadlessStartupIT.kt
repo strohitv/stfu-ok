@@ -7,6 +7,8 @@ import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.Version
+import ink.stroh.stfuok.core.domain.VideoCategory
+import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -15,6 +17,7 @@ import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -34,6 +37,7 @@ import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.outbound.CategoryLanguageSourcePort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
@@ -41,6 +45,7 @@ import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.UploadPort
+import ink.stroh.stfuok.testkit.FakeCategoryLanguageSource
 import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
@@ -122,6 +127,12 @@ class HeadlessStartupIT {
 
     @Autowired
     lateinit var playlistSources: ObjectProvider<PlaylistSourcePort>
+
+    @Autowired
+    lateinit var categoryLanguagePorts: ObjectProvider<CategoryLanguagePort>
+
+    @Autowired
+    lateinit var categoryLanguageSources: ObjectProvider<CategoryLanguageSourcePort>
 
     @Autowired
     lateinit var taskbars: ObjectProvider<TaskbarProgressPort>
@@ -283,6 +294,23 @@ class HeadlessStartupIT {
 
         assertEquals(playlists, port.playlists(reader, TestAccounts.A.id).orFail())
         assertTrue(port.refreshPlaylists(reader, TestAccounts.A.id) is UseCaseResult.Failure)
+    }
+
+    /** DEC Q106: refreshed through the port, cached in the database, read in the UI language. */
+    @Test
+    fun categoriesAndLanguagesCanBeRefreshedAndReadInTheContext() {
+        val port = assertNotNull(categoryLanguagePorts.ifAvailable, "no CategoryLanguagePort in the application context")
+        val source = categoryLanguageSources.getObject() as FakeCategoryLanguageSource
+        source.categories[TestAccounts.A.id] = listOf(VideoCategory("20", "Gaming"))
+        source.languages[TestAccounts.A.id] = listOf(VideoLanguage("de", "de", "Deutsch"))
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        port.refreshCategories(caller, TestAccounts.A.id).orFail()
+        port.refreshLanguages(caller, TestAccounts.A.id).orFail()
+
+        assertEquals(listOf(VideoCategory("20", "Gaming")), port.categories(reader, TestAccounts.A.id).orFail())
+        assertEquals(listOf(VideoLanguage("de", "de", "Deutsch")), port.languages(reader, TestAccounts.A.id).orFail())
+        assertTrue(port.refreshCategories(reader, TestAccounts.A.id) is UseCaseResult.Failure)
     }
 
     @Test

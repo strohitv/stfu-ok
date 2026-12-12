@@ -2,6 +2,7 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.adapter.credentials.ChoosingCredentialStore
 import ink.stroh.stfuok.adapter.youtube.GoogleAuthorization
+import ink.stroh.stfuok.adapter.youtube.GoogleCategoryLanguageSource
 import ink.stroh.stfuok.adapter.youtube.GoogleClientSource
 import ink.stroh.stfuok.adapter.youtube.GooglePlaylistSource
 import ink.stroh.stfuok.adapter.youtube.GoogleTimeouts
@@ -59,6 +60,11 @@ class GoogleConfiguration {
     /** E6a: the channel's playlists from YouTube (DEC Q50). */
     @Bean
     fun youTubePlaylistSource(authorization: GoogleAuthorization): GooglePlaylistSource = GooglePlaylistSource(authorization)
+
+    /** E6c: the video categories and languages from YouTube (DEC Q106). */
+    @Bean
+    fun youTubeCategoryLanguageSource(authorization: GoogleAuthorization): GoogleCategoryLanguageSource =
+        GoogleCategoryLanguageSource(authorization)
 
     @Bean
     fun accountPort(authorization: AuthorizationPort, accounts: AccountRepository, playlists: PlaylistPort, events: EventBus): AccountPort =

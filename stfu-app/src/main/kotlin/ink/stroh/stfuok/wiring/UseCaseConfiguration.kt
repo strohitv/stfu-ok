@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PlaylistService
+import ink.stroh.stfuok.core.application.CategoryLanguageService
 import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.RunControlService
@@ -30,6 +31,7 @@ import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.ExportPort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
+import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
@@ -44,6 +46,8 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
+import ink.stroh.stfuok.core.port.outbound.CategoryLanguageRepository
+import ink.stroh.stfuok.core.port.outbound.CategoryLanguageSourcePort
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
@@ -107,6 +111,11 @@ class UseCaseConfiguration {
     @Bean
     fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =
         PermissionEnforcement.protect(PlaylistPort::class.java, PlaylistService(source, repository))
+
+    /** DEC Q106: names in the app's UI language, German for now (DEC Q3). */
+    @Bean
+    fun categoryLanguagePort(source: CategoryLanguageSourcePort, repository: CategoryLanguageRepository, accounts: AccountRepository): CategoryLanguagePort =
+        PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, UI_LANGUAGE))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
@@ -282,4 +291,9 @@ class UseCaseConfiguration {
     @Primary
     fun bandwidthLimitPort(uploadRoutine: UploadRoutine): BandwidthLimitPort =
         PermissionEnforcement.protect(BandwidthLimitPort::class.java, uploadRoutine)
+
+    private companion object {
+        /** The app's UI language (DEC Q3); the language choice comes later (spec/12). */
+        const val UI_LANGUAGE = "de"
+    }
 }

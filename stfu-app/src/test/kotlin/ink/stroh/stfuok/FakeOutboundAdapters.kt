@@ -13,6 +13,7 @@ import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
+import ink.stroh.stfuok.core.port.outbound.CategoryLanguageSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
@@ -24,6 +25,7 @@ import ink.stroh.stfuok.testkit.FakeDirectoryChangeSource
 import ink.stroh.stfuok.testkit.FakeEndActionPort
 import ink.stroh.stfuok.testkit.FakeMailNotificationPort
 import ink.stroh.stfuok.testkit.FakePlaylistSource
+import ink.stroh.stfuok.testkit.FakeCategoryLanguageSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
@@ -79,6 +81,11 @@ class FakeOutboundAdapters {
     @Bean
     @Primary
     fun playlistSourcePort(): PlaylistSourcePort = FakePlaylistSource()
+
+    /** Wins over the YouTube adapter, which the context also holds (E6c). */
+    @Bean
+    @Primary
+    fun categoryLanguageSourcePort(): CategoryLanguageSourcePort = FakeCategoryLanguageSource()
 
 
     /** The headless modes get a no-op adapter later (spec/08); tests record the calls. */
