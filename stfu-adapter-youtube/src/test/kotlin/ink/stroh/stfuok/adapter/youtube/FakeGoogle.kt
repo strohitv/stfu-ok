@@ -101,6 +101,12 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     /** Answers (status, body) that replace the next answers to category and language calls; status 0 drops the connection. */
     val catalogAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
 
+    /** The MIME messages Gmail took (decoded from "raw"), in order, each with the Authorization header it came with. */
+    val sentMails: MutableList<Pair<String, String?>> = Collections.synchronizedList(mutableListOf())
+
+    /** Answers (status, body) that replace the next answers to Gmail calls, in order; status 0 drops the connection. */
+    val mailAnswers: Queue<Pair<Int, String>> = ConcurrentLinkedQueue()
+
     /** When set, the next 308 of an upload carries this Retry-After header. */
     @Volatile
     var nextRetryAfter: String? = null
@@ -120,6 +126,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
             val form = contentAsString
             requests += "$method $url $form".trim()
             if (offline) throw java.net.SocketTimeoutException("Read timed out")
+            if (URI(url).path == GMAIL_SEND_PATH) return gmail(method, form, getFirstHeaderValue("Authorization"))
             return answer(method, URI(url), parameters(form), form)
         }
     }
@@ -219,6 +226,18 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
     }
 
     /** The upload of the session in [url]'s upload_id ("session-<number>"), unless it expired or never existed. */
+    /** users.messages.send keeps the message and answers like Gmail ("SENT"); [mailAnswers] replace that answer. */
+    private fun gmail(method: String, body: String, authorization: String?): LowLevelHttpResponse {
+        mailAnswers.poll()?.let { (status, answer) ->
+            if (status == 0) throw java.net.SocketTimeoutException("Read timed out")
+            return json(status, answer)
+        }
+        if (method != "POST") return json(400, """{"error":"unexpected $method"}""")
+        val raw = Regex("\"raw\"\\s*:\\s*\"([^\"]*)\"").find(body)?.groupValues?.get(1) ?: return json(400, """{"error":"no raw"}""")
+        sentMails += String(Base64.getUrlDecoder().decode(raw)) to authorization
+        return json(200, """{"id":"mail-${sentMails.size}","threadId":"t","labelIds":["SENT"]}""")
+    }
+
     /** videoCategories.list for a region in a language, i18nLanguages.list in a language; snippet only. */
     private fun catalog(method: String, url: URI): LowLevelHttpResponse {
         val query = parameters(url.rawQuery)
@@ -283,6 +302,7 @@ class FakeGoogle(var channel: SignedInChannel?, var mailAddress: String) : MockH
         const val REVOKE_URL = "https://oauth2.googleapis.com/revoke"
         const val UPLOAD_PATH = "/upload/youtube/v3/videos"
         const val THUMBNAIL_PATH = "/upload/youtube/v3/thumbnails/set"
+        const val GMAIL_SEND_PATH = "/gmail/v1/users/me/messages/send"
         val CATALOG_PATHS = setOf("/youtube/v3/videoCategories", "/youtube/v3/i18nLanguages")
 
         /** The parameters of a query or form; a repeated one (part=a&part=b) gives its values joined by commas. */
