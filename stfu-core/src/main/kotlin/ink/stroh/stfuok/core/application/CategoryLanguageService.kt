@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.VideoCategory
+import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -11,6 +12,8 @@ import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.CategoryLanguageRepository
 import ink.stroh.stfuok.core.port.outbound.CategoryLanguageSourcePort
 import ink.stroh.stfuok.core.port.outbound.YouTubeListing
+import java.text.Collator
+import java.util.Locale
 
 /**
  * The cached video categories and languages of each account and their refresh from YouTube (ADD 5, analysis/03 3.2,
@@ -39,6 +42,18 @@ class CategoryLanguageService(
         }
         log.log(System.Logger.Level.WARNING, "Category refresh of {0} failed: {1}", accountId.value, reason)
         return UseCaseResult.Failure(UseCaseError(failure))
+    }
+
+    override fun languages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> =
+        UseCaseResult.Success(repository.languages(accountId, uiLanguage))
+
+    /** analysis/03 Y14: sorted by name as the UI language sorts (the old app: the UI culture's order). */
+    override fun refreshLanguages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> {
+        val listing = source.languages(accountId, uiLanguage) as YouTubeListing.Listed
+        val collator = Collator.getInstance(Locale.forLanguageTag(uiLanguage))
+        val sorted = listing.items.sortedWith(compareBy(collator) { it.name })
+        repository.replaceLanguages(accountId, uiLanguage, sorted)
+        return UseCaseResult.Success(sorted)
     }
 
     private companion object {

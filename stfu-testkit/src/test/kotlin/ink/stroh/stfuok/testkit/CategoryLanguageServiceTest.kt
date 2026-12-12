@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.CategoryLanguageService
 import ink.stroh.stfuok.core.domain.VideoCategory
+import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -59,4 +60,17 @@ class CategoryLanguageServiceTest {
             log.entries,
         )
     }
+
+    /** DEC Q106, analysis/03 Y14: names in the UI language, sorted by name as people of that language sort them. */
+    @Test
+    fun aRefreshLoadsTheLanguagesInTheUiLanguageSortedByNameAndCachesThem() {
+        source.languages[TestAccounts.A.id] = listOf(language("zu", "Zulu"), language("en", "Englisch"), language("ar-EG", "Ägyptisch-Arabisch"), language("ar", "Arabisch"))
+        val sorted = listOf(language("ar-EG", "Ägyptisch-Arabisch"), language("ar", "Arabisch"), language("en", "Englisch"), language("zu", "Zulu"))
+
+        assertEquals(UseCaseResult.Success(sorted), service.refreshLanguages(caller, TestAccounts.A.id))
+        assertEquals(UseCaseResult.Success(sorted), service.languages(caller, TestAccounts.A.id))
+        assertEquals(listOf("languages account-a de"), source.calls)
+    }
+
+    private fun language(id: String, name: String) = VideoLanguage(id, id, name)
 }
