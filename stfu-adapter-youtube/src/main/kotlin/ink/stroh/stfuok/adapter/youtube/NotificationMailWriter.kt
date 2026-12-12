@@ -39,13 +39,19 @@ class NotificationMailWriter(
             row("mail.table.title", title)
             row("mail.table.privacy", details.privacy?.let { text("mail.privacy.$it") }.orEmpty())
             row("mail.table.publishAt", details.publishAt?.let { PUBLISH_TIME.format(it.atZone(zone)) }.orEmpty())
-            row("mail.table.description", escape(details.description))
+            row("mail.table.description", description(details.description))
             row("mail.table.tags", escape(details.tags.joinToString(", ")))
             append("</table>")
             append("<p>").append(text("mail.closing")).append("<br>").append(text("mail.signature")).append("</p>")
             append("</body></html>")
         }
         return NotificationMail(text("mail.${notification.event}.subject", details.title), html, null)
+    }
+
+    /** analysis/07 1.4, DEC Q108: over [MAX_DESCRIPTION] characters cut with "...", escaped, line breaks as <br>. */
+    private fun description(text: String): String {
+        val shown = if (text.length > MAX_DESCRIPTION) text.take(MAX_DESCRIPTION - ELLIPSIS.length) + ELLIPSIS else text
+        return escape(shown).replace(LINE_BREAK, "<br>")
     }
 
     private fun StringBuilder.row(labelKey: String, value: String) {
@@ -62,6 +68,10 @@ class NotificationMailWriter(
             NotificationEvent.UPLOAD_FINISHED to "#CFC",
             NotificationEvent.UPLOAD_FAILED to "#FCC",
         )
+
+        const val MAX_DESCRIPTION = 500
+        const val ELLIPSIS = "..."
+        val LINE_BREAK = Regex("\r\n|\r|\n")
 
         val PUBLISH_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
 

@@ -88,4 +88,16 @@ class NotificationMailWriterTest {
             .forEach { assertTrue(it in html, "missing \"$it\" in $html") }
         assertTrue("<script>" !in html && "<b>Fett" !in html)
     }
+
+    /** DEC Q108: a description over 500 characters is cut to 497 plus "...", its line breaks become <br>. */
+    @Test
+    fun aLongDescriptionIsCutAndItsLineBreaksAreKept() {
+        val long = "a".repeat(495) + "\nbcdef"
+        val short = "Zeile 1\r\nZeile 2\nZeile 3"
+
+        val htmls = listOf(long, short).map { writer.write(notification(NotificationEvent.VIDEO_FOUND, VideoDetails(description = it))).html }
+
+        assertTrue("<td>" + "a".repeat(495) + "<br>b...</td>" in htmls[0], htmls[0])
+        assertTrue("<td>Zeile 1<br>Zeile 2<br>Zeile 3</td>" in htmls[1], htmls[1])
+    }
 }
