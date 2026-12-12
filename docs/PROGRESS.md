@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-12, step E6c done (merged, tagged step-E6c). E7 Mail
-notifications was started on step/e7-mail-notifications and blocked:
-questions Q107-Q111 in docs/QUESTIONS.md (commit on the step branch, not
-on main yet). Next: after the answers, record them in DECISIONS.md and
-continue E7 on that branch.
-Findings for E7: GoogleAuthorization already holds the global mail login
-(withMail, scopes gmail.send openid email); README (E3) already documents
-Google's rules (Testing: 7-day refresh tokens, 100 users; gmail.send is
-sensitive, needs verification). MailNotificationPort/VideoNotification
-(C14) carry no video id or channel title. Job error German texts do not
-exist yet. Gmail's web client hides data: URI images (old mail used them).
-Still open from E6: the refresh at start for every account is not wired.
-mvn clean verify green at step-E6c (no code changed since).
+Last session: 2026-12-12, steps E6c and E7 done, merged, tagged.
+Next: E8 Desktop notifications (Gate: test list).
+E7 (answers Q107-Q112 in DECISIONS.md): GmailNotificationPort in
+stfu-adapter-youtube sends with the global mail login on one background
+thread ("mail-notifications"); failures logged at WARNING (event, file,
+never receiver/token), no retry; close waits at most 30 s, counts dropped.
+NotificationMailWriter (bundle i18n/mail, also jobError.* texts for F),
+MimeMail (Jakarta Mail, inline PNG preview by Content-ID), GmailSender
+(users.messages.send via GoogleAuthorization.withGmail). New: LogFile
+post-processor puts logs/stfu-ok.log beside stfu.db (Q112); schema stays V4.
+Still open: the refresh at start for every account (playlists, categories,
+languages) is not wired; no production DesktopNotificationPort bean (E8).
+mvn clean verify green (unit 553+89+5+6+7+38+49+129+27, IT 68+7+35).
