@@ -10,6 +10,7 @@ import java.net.URI
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The category and language listing on the mock transport (analysis/03 Y13, Y14, DEC Q106). */
 class GoogleCategoryLanguageSourceTest {
@@ -44,5 +45,40 @@ class GoogleCategoryLanguageSourceTest {
 
         assertEquals(YouTubeListing.Listed(listOf(VideoCategory("20", "Gaming"), VideoCategory("10", "Musik"))), listing)
         assertEquals(listOf("GET /youtube/v3/videoCategories hl=de part=snippet regionCode=AT"), calls())
+    }
+
+    private fun error(status: Int, reason: String, message: String = reason) =
+        status to """{"error":{"code":$status,"message":"$message","errors":[{"reason":"$reason","message":"$message"}]}}"""
+
+    /** DEC Q106: the core keeps the old lists on any failure; quota, a refused token and anything else are told apart. Never an exception. */
+    @Test
+    fun youTubesAnswersMapToTheListingsFailures() {
+        val cases = listOf(
+            error(403, "quotaExceeded") to "QuotaExceeded",
+            error(400, "invalidRegionCode", "bad region") to "Failed(reason=400 invalidRegionCode: bad region)",
+            (0 to "") to "Failed(reason=SocketTimeoutException: Read timed out)",
+        )
+
+        val listings = cases.flatMap { (answer, _) ->
+            google.catalogAnswers += answer
+            google.catalogAnswers += answer
+            listOf(source.categories(AccountId("UC-1"), "DE", "de").toString(), source.languages(AccountId("UC-1"), "de").toString())
+        }
+
+        assertEquals(cases.flatMap { listOf(it.second, it.second) }, listings)
+    }
+
+    /** DEC Q33e: a token Google refuses, even after a refresh, needs a new sign-in. */
+    @Test
+    fun aRefusedTokenEndsAsAuthorizationFailed() {
+        google.tokenFailure = 400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""
+        google.catalogAnswers += error(401, "authError", "Invalid Credentials")
+        google.catalogAnswers += error(401, "authError", "Invalid Credentials")
+
+        val categories = source.categories(AccountId("UC-1"), "DE", "de")
+        val languages = source.languages(AccountId("UC-1"), "de")
+
+        assertEquals(YouTubeListing.AuthorizationFailed("401 authError: Invalid Credentials"), categories)
+        assertTrue(languages is YouTubeListing.AuthorizationFailed, "$languages")
     }
 }
