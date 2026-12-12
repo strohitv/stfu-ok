@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.youtube
 
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.VideoDetails
@@ -108,5 +109,39 @@ class NotificationMailWriterTest {
 
         assertTrue("<p>Hallo,</p>" in html, html)
         assertTrue("<td>Veröffentlichung am</td><td>keine Veröffentlichung geplant</td>" in html, html)
+    }
+
+    /** SC15, DEC Q108, Q112: the failed mail gives the reason and the log folder instead of the settings. */
+    @Test
+    fun theFailedMailGivesTheReasonAndTheLogFolder() {
+        val failed = VideoNotification(NotificationEvent.UPLOAD_FAILED, AccountId("UC-1"), "/videos/folge1.mp4", uploaded, JobError.VIDEO_FILE_MISSING)
+
+        val html = writer.write(failed).html
+
+        listOf(
+            "Dein Video <b>Folge 1</b> konnte leider nicht erfolgreich hochgeladen werden...",
+            "Grund: Die Videodatei wurde nicht gefunden.",
+            "Genauere Infos findest du in den Logdateien im Ordner /data/stfu-ok/logs.",
+        ).forEach { assertTrue(it in html, "missing \"$it\" in $html") }
+        assertTrue("<table>" !in html, html)
+    }
+
+    /** DEC Q108 (3): the German text of every job error. */
+    @Test
+    fun everyJobErrorHasItsText() {
+        val reasons = JobError.entries.map { error ->
+            val html = writer.write(VideoNotification(NotificationEvent.UPLOAD_FAILED, AccountId("UC-1"), "/v.mp4", uploaded, error)).html
+            html.substringAfter("Grund: ").substringBefore("<br>")
+        }
+
+        assertEquals(
+            listOf(
+                "Der Upload ist auch nach mehreren Versuchen fehlgeschlagen.",
+                "Die Anmeldung für den Kanal ist abgelaufen oder wurde widerrufen. Melde den Kanal neu an.",
+                "Die Videodatei wurde nicht gefunden.",
+                "YouTube hat das Thumbnail abgelehnt (erlaubt sind JPEG oder PNG bis 50 MiB). Das Video selbst ist hochgeladen.",
+            ),
+            reasons,
+        )
     }
 }

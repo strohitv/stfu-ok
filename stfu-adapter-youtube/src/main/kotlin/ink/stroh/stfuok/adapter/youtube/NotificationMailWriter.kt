@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.youtube
 
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
@@ -34,18 +36,33 @@ class NotificationMailWriter(
             append("<div style=\"background-color: ").append(HEADER_COLORS.getValue(notification.event)).append("; padding: 10px\">")
             append("<h2>").append(title).append("</h2></div>")
             append("<p>").append(if (channel.isBlank()) text("mail.greeting.noTitle") else text("mail.greeting", escape(channel))).append("</p>")
-            append("<p>").append(text("mail.${notification.event}.text", title)).append("</p>")
-            append("<table>")
-            row("mail.table.title", title)
-            row("mail.table.privacy", details.privacy?.let { text("mail.privacy.$it") }.orEmpty())
-            row("mail.table.publishAt", details.publishAt?.let { PUBLISH_TIME.format(it.atZone(zone)) } ?: text("mail.publishAt.none"))
-            row("mail.table.description", description(details.description))
-            row("mail.table.tags", escape(details.tags.joinToString(", ")))
-            append("</table>")
+            if (notification.event == NotificationEvent.UPLOAD_FAILED) {
+                failure(title, notification.error)
+            } else {
+                append("<p>").append(text("mail.${notification.event}.text", title)).append("</p>")
+                settings(details, title)
+            }
             append("<p>").append(text("mail.closing")).append("<br>").append(text("mail.signature")).append("</p>")
             append("</body></html>")
         }
         return NotificationMail(text("mail.${notification.event}.subject", details.title), html, null)
+    }
+
+    /** SC15, DEC Q108, Q112: instead of the settings, the reason (when known) and the log folder. */
+    private fun StringBuilder.failure(title: String, error: JobError?) {
+        append("<p>").append(text("mail.UPLOAD_FAILED.text", title))
+        error?.let { append("<br>").append(text("mail.UPLOAD_FAILED.reason", text("jobError.$it"))) }
+        append("<br>").append(text("mail.UPLOAD_FAILED.logs", escape(logFolder))).append("</p>")
+    }
+
+    private fun StringBuilder.settings(details: VideoDetails, title: String) {
+        append("<table>")
+        row("mail.table.title", title)
+        row("mail.table.privacy", details.privacy?.let { text("mail.privacy.$it") }.orEmpty())
+        row("mail.table.publishAt", details.publishAt?.let { PUBLISH_TIME.format(it.atZone(zone)) } ?: text("mail.publishAt.none"))
+        row("mail.table.description", description(details.description))
+        row("mail.table.tags", escape(details.tags.joinToString(", ")))
+        append("</table>")
     }
 
     /** analysis/07 1.4, DEC Q108: over [MAX_DESCRIPTION] characters cut with "...", escaped, line breaks as <br>. */
