@@ -30,6 +30,10 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-adapter-desktop</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-adapter-script</artifactId>
         </dependency>
         <dependency>

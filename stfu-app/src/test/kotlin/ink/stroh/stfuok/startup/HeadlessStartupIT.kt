@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
+import ink.stroh.stfuok.adapter.desktop.DesktopChoice
+import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.BandwidthLimit
 import ink.stroh.stfuok.core.domain.Playlist
@@ -70,6 +72,7 @@ import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -296,6 +299,14 @@ class HeadlessStartupIT {
 
         assertEquals(playlists, port.playlists(reader, TestAccounts.A.id).orFail())
         assertTrue(port.refreshPlaylists(reader, TestAccounts.A.id) is UseCaseResult.Failure)
+    }
+
+    /** E8, DEC E1: the context holds the desktop notifications of the system, off in this headless JVM (its fake comes first). */
+    @Test
+    fun theContextHasTheDesktopNotificationsOfTheSystem() {
+        val desktop = assertIs<SystemDesktopNotifications>(context.getBean("systemDesktopNotifications"))
+
+        assertEquals(DesktopChoice.None("headless JVM"), desktop.choice)
     }
 
     /** DEC Q112: the app logs into the folder "logs" beside its database (here below target/it-db). */

@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.youtube
+package ink.stroh.stfuok.testkit
 
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.RejectedExecutionException

@@ -28,4 +28,21 @@ class LauncherTest {
         assertEquals("true", seenAtStart)
         assertEquals("false", told.getProperty("java.net.useSystemProxies"))
     }
+
+    /**
+     * DEC E1: the desktop app runs with a display (Spring Boot would set AWT headless), so the tray can be chosen;
+     * a -D setting wins.
+     */
+    @Test
+    fun theDesktopIsNotHeadlessUnlessTheJvmWasToldOtherwise() {
+        val unset = Properties()
+        val told = Properties().apply { setProperty("java.awt.headless", "true") }
+        var seenAtStart: String? = null
+
+        Launcher.launch(arrayOf(), unset) { seenAtStart = unset.getProperty("java.awt.headless") }
+        Launcher.launch(arrayOf(), told) {}
+
+        assertEquals("false", seenAtStart)
+        assertEquals("true", told.getProperty("java.awt.headless"))
+    }
 }
