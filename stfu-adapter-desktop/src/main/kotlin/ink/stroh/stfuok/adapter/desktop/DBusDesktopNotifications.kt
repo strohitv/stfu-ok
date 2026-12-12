@@ -18,24 +18,12 @@ class DBusDesktopNotifications(
 ) : DesktopNotificationPort {
 
     override fun show(notification: VideoNotification): NotificationResult {
-        executor.execute { safely(notification) }
+        executor.execute { showSafely(log, notification) { deliver(notification) } }
         return NotificationResult.Done
     }
 
     /** Asked once, on the background thread, at the first notification. */
     private val readsMarkup by lazy { MARKUP in bus.getCapabilities() }
-
-    /** DEC E5: a failure is logged with event and video file and never thrown. */
-    private fun safely(notification: VideoNotification) {
-        try {
-            deliver(notification)
-        } catch (e: RuntimeException) {
-            log.log(
-                System.Logger.Level.WARNING, "Desktop notification {0} for {1} failed: {2}",
-                notification.event, notification.videoFile, "${e.javaClass.simpleName}: ${e.message}",
-            )
-        }
-    }
 
     private fun deliver(notification: VideoNotification) {
         val text = DesktopTexts.of(notification)

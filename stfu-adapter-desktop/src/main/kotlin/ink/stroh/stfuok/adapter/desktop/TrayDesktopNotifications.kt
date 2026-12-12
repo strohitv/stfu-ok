@@ -17,20 +17,8 @@ class TrayDesktopNotifications(
     private var iconAdded = false
 
     override fun show(notification: VideoNotification): NotificationResult {
-        dispatch(Runnable { display(notification) })
+        dispatch(Runnable { showSafely(log, notification) { showOnTray(notification) } })
         return NotificationResult.Done
-    }
-
-    /** DEC E5: a failure (AWTException included) is logged with event and video file and never thrown. */
-    private fun display(notification: VideoNotification) {
-        try {
-            showOnTray(notification)
-        } catch (e: Exception) {
-            log.log(
-                System.Logger.Level.WARNING, "Desktop notification {0} for {1} failed: {2}",
-                notification.event, notification.videoFile, "${e.javaClass.simpleName}: ${e.message}",
-            )
-        }
     }
 
     private fun showOnTray(notification: VideoNotification) {
