@@ -12,7 +12,9 @@ import ink.stroh.stfuok.testkit.InMemoryAccountRepository
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The German notification mails (analysis/07 1.4, SC15, DEC Q108, Q109). */
@@ -143,5 +145,22 @@ class NotificationMailWriterTest {
             ),
             reasons,
         )
+    }
+
+    /** DEC Q109: the 192x108 preview is shown as an inline image (Content-ID); without one, "Kein Thumbnail" as text. */
+    @Test
+    fun theThumbnailPreviewIsShownOrNamedAsMissing() {
+        previews["/videos/folge1.png 192x108"] = byteArrayOf(1, 2, 3)
+
+        val withPreview = writer.write(notification(NotificationEvent.VIDEO_FOUND, VideoDetails(title = "A", thumbnail = "/videos/folge1.png")))
+        val withoutPreview = writer.write(notification(NotificationEvent.VIDEO_FOUND, VideoDetails(title = "B", thumbnail = "/videos/fehlt.png")))
+        val withoutThumbnail = writer.write(notification(NotificationEvent.VIDEO_FOUND, VideoDetails(title = "C")))
+
+        assertContentEquals(byteArrayOf(1, 2, 3), withPreview.thumbnail)
+        assertTrue("<img src=\"cid:${NotificationMail.THUMBNAIL_ID}\"" in withPreview.html, withPreview.html)
+        listOf(withoutPreview, withoutThumbnail).forEach {
+            assertNull(it.thumbnail)
+            assertTrue("Kein Thumbnail" in it.html && "<img" !in it.html, it.html)
+        }
     }
 }

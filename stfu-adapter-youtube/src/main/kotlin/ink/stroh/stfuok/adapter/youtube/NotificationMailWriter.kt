@@ -13,7 +13,12 @@ import java.util.Locale
 import java.util.ResourceBundle
 
 /** A notification mail: the subject as plain text, the HTML body and the thumbnail preview (PNG) it shows, if any. */
-class NotificationMail(val subject: String, val html: String, val thumbnail: ByteArray?)
+class NotificationMail(val subject: String, val html: String, val thumbnail: ByteArray?) {
+    companion object {
+        /** The Content-ID of the inline preview (DEC Q109). */
+        const val THUMBNAIL_ID = "thumbnail"
+    }
+}
 
 /**
  * Writes the German notification mails from the bundle i18n/mail (analysis/07 1.4, SC15, DEC Q108, Q109): the old
@@ -31,9 +36,15 @@ class NotificationMailWriter(
         val details = notification.details
         val title = escape(details.title)
         val channel = accounts.find(notification.accountId)?.title.orEmpty()
+        val thumbnail = details.thumbnail?.let { previews.preview(it, PREVIEW_WIDTH, PREVIEW_HEIGHT) }
         val html = buildString {
             append("<html><body style=\"font-family: sans-serif\">")
             append("<div style=\"background-color: ").append(HEADER_COLORS.getValue(notification.event)).append("; padding: 10px\">")
+            if (thumbnail != null) {
+                append("<img src=\"cid:${NotificationMail.THUMBNAIL_ID}\" width=\"$PREVIEW_WIDTH\" height=\"$PREVIEW_HEIGHT\">")
+            } else {
+                append("<div style=\"width: ${PREVIEW_WIDTH}px; height: ${PREVIEW_HEIGHT}px; border: 1px solid #999\">").append(text("mail.noThumbnail")).append("</div>")
+            }
             append("<h2>").append(title).append("</h2></div>")
             append("<p>").append(if (channel.isBlank()) text("mail.greeting.noTitle") else text("mail.greeting", escape(channel))).append("</p>")
             if (notification.event == NotificationEvent.UPLOAD_FAILED) {
@@ -45,7 +56,7 @@ class NotificationMailWriter(
             append("<p>").append(text("mail.closing")).append("<br>").append(text("mail.signature")).append("</p>")
             append("</body></html>")
         }
-        return NotificationMail(text("mail.${notification.event}.subject", details.title), html, null)
+        return NotificationMail(text("mail.${notification.event}.subject", details.title), html, thumbnail)
     }
 
     /** SC15, DEC Q108, Q112: instead of the settings, the reason (when known) and the log folder. */
@@ -85,6 +96,10 @@ class NotificationMailWriter(
             NotificationEvent.UPLOAD_FINISHED to "#CFC",
             NotificationEvent.UPLOAD_FAILED to "#FCC",
         )
+
+        /** analysis/07 1.4: the preview size of the old mails. */
+        const val PREVIEW_WIDTH = 192
+        const val PREVIEW_HEIGHT = 108
 
         const val MAX_DESCRIPTION = 500
         const val ELLIPSIS = "..."
