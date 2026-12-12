@@ -27,4 +27,10 @@ class DesktopTextsTest {
             texts,
         )
     }
+
+    /** DEC E4: a video without title is named by its file (the old app showed ''). */
+    @Test
+    fun aBlankTitleGivesTheFileName() {
+        assertEquals("Das Video 'folge1.mp4' wird nun hochgeladen.", DesktopTexts.of(notification(NotificationEvent.UPLOAD_STARTED, " ")).text)
+    }
 }
