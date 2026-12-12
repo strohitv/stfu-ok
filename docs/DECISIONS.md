@@ -703,6 +703,9 @@
 - Q111 (a) The Gmail adapter lives in stfu-adapter-youtube next to
   GoogleAuthorization: google-api-services-gmail (users.messages.send,
   raw) plus Jakarta Mail (Angus) only to build the MIME message.
+- Q112 (a) (asked during E7) E7 configures file logging into the folder
+  "logs" in the stfu-ok app data folder (beside stfu.db), as a Spring Boot
+  rolling file; the failed mail names that folder.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions

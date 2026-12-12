@@ -932,3 +932,8 @@ audit; unverified apps show a warning and are capped at 100 users.
   the mail login, withMail), so all Google client libraries stay in one
   module; (b) a new module stfu-adapter-mail that depends on
   stfu-adapter-youtube. Recommendation: (a).
+- [x] Q112 (E7, SC15) SC15 wants the failed mail to name the log folder,
+  but the app logs only to the console. Options: (a) E7 configures file
+  logging into "logs" in the stfu-ok app data folder (beside stfu.db,
+  Spring Boot rolling file) and the failed mail names that folder; (b) no
+  path in the mail, file logging later; (c) block E7. Recommendation: (a).
