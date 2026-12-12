@@ -305,7 +305,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C14 | Read: ADD section 7, analysis/07 | Gate: test list
   - [x] cross-platform approach compared and justified, no-op fallback, contract tests, manual checklist in README
 
-- [ ] **E9 Polling directory source**
+- [!] **E9 Polling directory source** (Q113)
   Depends: C6b | Read: spec/07-autouploader.md (Architecture, Tests)
   - [ ] polling adapter, directory monitoring port contract tests with real temporary directories
 

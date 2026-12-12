@@ -937,3 +937,30 @@ audit; unverified apps show a warning and are capped at 100 users.
   logging into "logs" in the stfu-ok app data folder (beside stfu.db,
   Spring Boot rolling file) and the failed mail names that folder; (b) no
   path in the mail, file logging later; (c) block E7. Recommendation: (a).
+
+## Open questions from E9
+- [ ] Q113 (E9, spec/07 Architecture, DEC Q31a-e) What E9 builds. The plan
+  says "polling adapter" and spec/07 wants a polling implementation of
+  DirectoryChangeSource with a selection component in the adapter layer.
+  But since C6a (DEC Q31a-e) the core polls itself: when watch() gives
+  Failed, AutoUploaderService scans the directory through FileSystemPort
+  every polling interval, reports the mode POLLING, and switches native
+  directories to polling after misses. A polling DirectoryChangeSource
+  would never fail, so the core would report NATIVE for a polled directory
+  and run safety rescans on top of the polling. Also, production has no
+  real FileSystemPort adapter yet (only InMemoryFileSystem in tests), so
+  the core's polling cannot run on real directories.
+  Options: (a) E9 builds the real FileSystemPort adapter on java.nio that
+  the core's polling runs on (FileSystemPortContract against real
+  temporary directories), plus an integration test of the AutoUploader in
+  polling mode on real temporary directories (large file copied slowly,
+  directory deleted or renamed, many files at once) and the
+  DirectoryChangeSource contract in the testkit (real temporary
+  directories) for E10's native adapters; no polling DirectoryChangeSource;
+  E10's selection component chooses only among native mechanisms and gives
+  Failed to let the core poll. (b) As spec/07: a polling
+  DirectoryChangeSource adapter plus selection in the adapter layer; this
+  reopens Q31 (the core's polling and mode reporting would have to move or
+  be duplicated). (c) Drop E9 and do the real FileSystemPort in E10.
+  Recommendation: (a), and rename E9 to "File system adapter and polling
+  on real directories".
