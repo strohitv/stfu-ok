@@ -75,4 +75,17 @@ class NotificationMailWriterTest {
             "strohi",
         ).forEach { assertTrue(it in html, "missing \"$it\" in $html") }
     }
+
+    /** SC15: title, channel, description and tags cannot add HTML to the mail (the old mail did not escape them). */
+    @Test
+    fun everyValueIsEscaped() {
+        accounts.save(Account(AccountId("UC-1"), title = "Tom & Jerry"))
+        val details = VideoDetails(title = "<b>Fett</b>", description = "<script>alert(1)</script>", tags = listOf("\"a\"", "x<y"))
+
+        val html = writer.write(notification(NotificationEvent.VIDEO_FOUND, details)).html
+
+        listOf("Hallo Tom &amp; Jerry,", "<b>&lt;b&gt;Fett&lt;/b&gt;</b>", "&lt;script&gt;alert(1)&lt;/script&gt;", "&quot;a&quot;, x&lt;y")
+            .forEach { assertTrue(it in html, "missing \"$it\" in $html") }
+        assertTrue("<script>" !in html && "<b>Fett" !in html)
+    }
 }
