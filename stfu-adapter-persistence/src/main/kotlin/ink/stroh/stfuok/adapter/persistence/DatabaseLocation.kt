@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import org.springframework.core.env.Environment
 import java.nio.file.Path
 
 /**
@@ -19,4 +20,9 @@ object DatabaseLocation {
         }
         return Path.of(dataDirectory, FOLDER, FILE)
     }
+
+    /** The database file of this run: stfu.database.file when given, else [defaultFile] for this OS and user. */
+    fun configuredFile(environment: Environment): Path =
+        environment.getProperty("${DatabaseSettings.PREFIX}.file")?.takeIf { it.isNotBlank() }?.let(Path::of)
+            ?: defaultFile(System.getProperty("os.name"), System.getProperty("user.home"), System.getenv())
 }
