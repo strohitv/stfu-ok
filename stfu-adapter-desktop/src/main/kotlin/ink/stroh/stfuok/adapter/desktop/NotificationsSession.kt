@@ -3,7 +3,7 @@ package ink.stroh.stfuok.adapter.desktop
 import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 
-/** A connection to the notification server on a session bus (DEC E1); closed when the app ends. */
+/** An own (unshared) connection to the notification server on a session bus (DEC E1); closed when the app ends. */
 class NotificationsSession private constructor(private val connection: DBusConnection, val bus: NotificationsBus) : AutoCloseable {
 
     override fun close() = connection.close()
@@ -15,7 +15,7 @@ class NotificationsSession private constructor(private val connection: DBusConne
          */
         fun open(address: String? = null): Result<NotificationsSession> = runCatching {
             val builder = if (address == null) DBusConnectionBuilder.forSessionBus() else DBusConnectionBuilder.forAddress(address)
-            val connection = builder.build()
+            val connection = builder.withShared(false).build()
             try {
                 val bus = connection.getRemoteObject(NotificationsBus.BUS_NAME, NotificationsBus.OBJECT_PATH, NotificationsBus::class.java)
                 bus.getCapabilities()

@@ -17,6 +17,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * The D-Bus adapter on a real bus (DEC E1, E4): a private embedded daemon with a recording notification server, so
@@ -55,7 +56,7 @@ class DBusNotificationsIT : DesktopNotificationContract() {
 
     private fun serve(capabilities: List<String>): RecordingServer {
         server?.close()
-        val connection = DBusConnectionBuilder.forAddress(address).build()
+        val connection = DBusConnectionBuilder.forAddress(address).withShared(false).build()
         connection.requestBusName(NotificationsBus.BUS_NAME)
         return RecordingServer(capabilities).also { connection.exportObject(NotificationsBus.OBJECT_PATH, it); server = connection }
     }
@@ -80,5 +81,17 @@ class DBusNotificationsIT : DesktopNotificationContract() {
             "stfu-ok|Neues Video in der Warteschlange|Das Video 'Tom & Jerry' wurde in die Warteschlange aufgenommen.|10000",
             recording.received.poll(10, TimeUnit.SECONDS),
         )
+    }
+
+    /** DEC E1: the app's adapter for a D-Bus choice delivers, and its end closes the session. */
+    @Test
+    fun theAppAdapterDeliversAndClosesTheSession() {
+        val app = SystemDesktopNotifications(DesktopChoice.DBus(session), Executors.newSingleThreadExecutor())
+
+        app.show(VideoNotification(NotificationEvent.UPLOAD_STARTED, AccountId("UC-1"), "/v/a.mp4", VideoDetails(title = "A")))
+        app.close()
+
+        assertEquals("stfu-ok|Upload wurde gestartet|Das Video 'A' wird nun hochgeladen.|10000", recording.received.poll(10, TimeUnit.SECONDS))
+        assertFailsWith<RuntimeException> { session.bus.getCapabilities() }
     }
 }
