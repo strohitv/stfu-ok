@@ -56,4 +56,21 @@ class DBusDesktopNotificationsTest {
             bus.calls,
         )
     }
+
+    /** DEC E4: a server that reads markup gets the text escaped; one that does not gets it as it is. */
+    @Test
+    fun theBodyIsEscapedOnlyForAServerThatReadsMarkup() {
+        val title = "Tom & Jerry <3"
+        port.show(notification(NotificationEvent.UPLOAD_STARTED, title))
+        executor.runAll()
+        bus.announced = listOf("body", "body-markup")
+        val markupPort = DBusDesktopNotifications(bus, executor, log)
+        markupPort.show(notification(NotificationEvent.UPLOAD_STARTED, title))
+        executor.runAll()
+
+        assertEquals(
+            listOf("Das Video 'Tom & Jerry <3' wird nun hochgeladen.", "Das Video 'Tom &amp; Jerry &lt;3' wird nun hochgeladen."),
+            bus.calls.map { it.split("|")[4] },
+        )
+    }
 }

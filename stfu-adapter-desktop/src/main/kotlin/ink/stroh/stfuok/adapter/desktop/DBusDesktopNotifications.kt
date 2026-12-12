@@ -22,18 +22,26 @@ class DBusDesktopNotifications(
         return NotificationResult.Done
     }
 
+    /** Asked once, on the background thread, at the first notification. */
+    private val readsMarkup by lazy { MARKUP in bus.getCapabilities() }
+
     private fun deliver(notification: VideoNotification) {
         val text = DesktopTexts.of(notification)
-        bus.sendNotification(APP_NAME, UInt32(0), "", text.title, text.text, emptyList(), HINTS, EXPIRE_MILLIS)
+        val body = if (readsMarkup) escape(text.text) else text.text
+        bus.sendNotification(APP_NAME, UInt32(0), "", text.title, body, emptyList(), HINTS, EXPIRE_MILLIS)
     }
 
     private companion object {
         const val APP_NAME = "stfu-ok"
+        const val MARKUP = "body-markup"
 
         /** DEC E4: the old balloon stayed 10 s. */
         const val EXPIRE_MILLIS = 10_000
 
         /** Urgency 1 = normal (byte, specification "Urgency Levels"). */
         val HINTS: Map<String, Variant<*>> = mapOf("urgency" to Variant(1.toByte()))
+
+        /** The body markup is a small XML subset (specification "Markup"): &, < and > must be written as entities. */
+        fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     }
 }
