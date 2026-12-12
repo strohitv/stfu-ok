@@ -305,9 +305,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C14 | Read: ADD section 7, analysis/07 | Gate: test list
   - [x] cross-platform approach compared and justified, no-op fallback, contract tests, manual checklist in README
 
-- [ ] **E9 File system adapter and polling on real directories** (DEC Q113)
+- [x] **E9 File system adapter and polling on real directories** (DEC Q113)
   Depends: C6b | Read: spec/07-autouploader.md (Architecture, Tests)
-  - [ ] java.nio FileSystemPort adapter with its contract on real temporary directories, AutoUploader polling IT on real directories, DirectoryChangeSource contract for E10
+  - [x] java.nio FileSystemPort adapter with its contract on real temporary directories, AutoUploader polling IT on real directories, DirectoryChangeSource contract for E10
 
 - [ ] **E10 Native directory sources**
   Depends: E9 | Read: spec/07-autouploader.md (Native mechanisms) | Gate: test list
