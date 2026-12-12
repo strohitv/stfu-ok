@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-12, step E6c done, merged, tagged step-E6c.
-Next: E7 Mail notifications (Gmail).
-E6c: CategoryLanguagePort (READ lists, CHANGE_CONFIGURATION refreshes)
-in CategoryLanguageService: categories of Account.region ("DE" when
-unknown), names in UI language "de" (UI_LANGUAGE in UseCaseConfiguration),
-languages sorted with the UI language's Collator; only a success replaces
-a list, failures keep it, are logged, return CATEGORIES_NOT_LOADED /
-LANGUAGES_NOT_LOADED / quota / authorization codes. Refreshed after a
-channel sign-in. V4 recreates youtube_category/youtube_language per account
-and UI language. GoogleCategoryLanguageSource: videoCategories (assignable
-only), i18nLanguages, with the channel token. Still open: the refresh at
-start for every account (playlists, categories, languages) is not wired.
-mvn clean verify green (unit 553+87+5+6+7+38+49+113+27, IT 68+7+33).
+Last session: 2026-12-12, step E6c done (merged, tagged step-E6c). E7 Mail
+notifications was started on step/e7-mail-notifications and blocked:
+questions Q107-Q111 in docs/QUESTIONS.md (commit on the step branch, not
+on main yet). Next: after the answers, record them in DECISIONS.md and
+continue E7 on that branch.
+Findings for E7: GoogleAuthorization already holds the global mail login
+(withMail, scopes gmail.send openid email); README (E3) already documents
+Google's rules (Testing: 7-day refresh tokens, 100 users; gmail.send is
+sensitive, needs verification). MailNotificationPort/VideoNotification
+(C14) carry no video id or channel title. Job error German texts do not
+exist yet. Gmail's web client hides data: URI images (old mail used them).
+Still open from E6: the refresh at start for every account is not wired.
+mvn clean verify green at step-E6c (no code changed since).
