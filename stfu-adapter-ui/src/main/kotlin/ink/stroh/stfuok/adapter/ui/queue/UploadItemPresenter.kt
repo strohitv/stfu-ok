@@ -12,5 +12,6 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
     fun show(item: UploadItemViewModel, view: QueueEntryView) {
         val title = view.details.title.ifBlank { view.videoFile.substringAfterLast('/').substringAfterLast('\\') }
         item.title.set(if (view.skipped) messages.text("queue.item.skipped", title) else title)
+        item.styleClass.set("upload-state-" + view.state.name.lowercase().replace('_', '-'))
     }
 }

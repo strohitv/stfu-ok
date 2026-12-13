@@ -25,4 +25,11 @@ class UploadItemPresenterTest {
         assertEquals("Folge 12.mp4", presenter.newItem(entry()).title.get())
         assertEquals("Mein Video (wird übersprungen)", presenter.newItem(entry(title = "Mein Video", skipped = true)).title.get())
     }
+
+    /** DEC M4: the colors are in the stylesheet, the item only names its state. */
+    @Test
+    fun eachStateHasItsStyleClass() {
+        assertEquals("upload-state-quota-reached", presenter.newItem(entry(JobState.QUOTA_REACHED)).styleClass.get())
+        assertEquals("upload-state-running", presenter.newItem(entry(JobState.RUNNING)).styleClass.get())
+    }
 }
