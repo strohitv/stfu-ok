@@ -395,4 +395,15 @@ class QueueServiceTest {
         assertEquals(listOf("/t/broken.png"), previews.requests.map { it.file })
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), service.thumbnail(caller, QueueEntryId(99), 128, 72))
     }
+
+    /** DEC Q143: the wait is shown only while the job waits; a paused job keeps no stale time. */
+    @Test
+    fun aWaitingEntryTellsWhenItRunsAgain() {
+        val at = Instant.parse("2026-01-16T08:17:00Z")
+        val broke = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4", state = JobState.BROKE, retryAt = at))
+        val paused = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/b.mp4", state = JobState.PAUSED, retryAt = at))
+
+        assertEquals(at, service.entry(caller, broke.id).orFail().retryAt)
+        assertEquals(null, service.entry(caller, paused.id).orFail().retryAt)
+    }
 }

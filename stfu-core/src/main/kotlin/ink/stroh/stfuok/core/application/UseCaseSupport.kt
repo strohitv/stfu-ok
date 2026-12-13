@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
@@ -24,6 +25,7 @@ internal fun invalidPage(page: PageRequest): UseCaseResult.Failure? =
 internal fun QueueEntry.toView() = QueueEntryView(
     id, version, accountId, templateId, videoFile, state, skipped, details, notice, notifications,
     error = error,
+    retryAt = retryAt.takeIf { state == JobState.BROKE || state == JobState.QUOTA_REACHED },
     commands = QueueCommand.entries.filter { execute(it) != null }.toSet(),
 )
 

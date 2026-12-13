@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoDetails
+import java.time.Instant
 
 /** Inbound port for the upload queue. */
 interface QueuePort {
@@ -75,6 +76,8 @@ data class QueueEntryView(
     val notifications: NotificationSettings = NotificationSettings(),
     /** Why the entry is ERROR, else null (DEC M1). */
     val error: JobError? = null,
+    /** When a BROKE or QUOTA_REACHED entry tries again, else null (DEC Q143). */
+    val retryAt: Instant? = null,
     /** The commands the entry accepts now (DEC Q140). */
     val commands: Set<QueueCommand> = emptySet(),
 )
