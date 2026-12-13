@@ -1013,3 +1013,14 @@ to decide before step E12b:
   (b) no checks, failures only at the end. Recommendation: (a).
   Also: both actions work in every run mode (later CLI too), and the
   exit and output are never shown in a dialog, only logged (UI in F9).
+- [ ] Q121 (E12b) Owner's requirement (2026-12-13): both actions get an
+  option "close the app when the command line / script starts". Then the
+  app starts the command, closes itself at once like "close the program"
+  (DEC H2), and the command keeps running on its own; its exit code can no
+  longer be logged. Open detail: its output, which the closed app cannot
+  read (a command writing into a closed pipe may be ended by the OS).
+  Options: (a) the output goes to a file in the "logs" folder of the app
+  data folder (Q112), named end-action-<UTC time>.log, the start is logged
+  with that name; (b) the output is discarded. Without the option, Q117
+  applies (output read, last 20 lines logged). The option is remembered
+  with the command and the script path (Q118 a). Recommendation: (a).
