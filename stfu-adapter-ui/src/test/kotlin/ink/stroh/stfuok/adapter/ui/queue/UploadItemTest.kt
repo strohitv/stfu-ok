@@ -76,4 +76,24 @@ class UploadItemTest {
         assertEquals(false, shown[2])
         assertEquals(listOf("1 PAUSE", "1 skip false"), chosen)
     }
+
+    /** DEC M4: the state's CSS class follows the view model; the previous one is removed. */
+    @Test
+    fun theStateStyleClassFollowsTheViewModel() {
+        val classes = FxThread.run {
+            val item = UploadItem(bundle)
+            fun states() = item.styleClass.filter { it.startsWith("upload-state-") }
+            val model = model().apply { styleClass.set("upload-state-running") }
+            item.bind(model)
+            val running = states()
+            model.styleClass.set("upload-state-paused")
+            val paused = states()
+            item.bind(model(2).apply { styleClass.set("upload-state-error") })
+            val other = states()
+            item.bind(null)
+            listOf(running, paused, other, states())
+        }
+
+        assertEquals(listOf(listOf("upload-state-running"), listOf("upload-state-paused"), listOf("upload-state-error"), emptyList()), classes)
+    }
 }

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
+import javafx.beans.value.ChangeListener
 import javafx.collections.SetChangeListener
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
@@ -46,6 +47,7 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         )
     }
     private val actionsChanged = SetChangeListener<ItemAction> { showActions() }
+    private val stateChanged = ChangeListener<String> { _, old, new -> styleClass.remove(old); styleClass.add(new) }
 
     init {
         FXMLLoader(UploadItem::class.java.getResource("/ui/components/upload-item.fxml"), bundle).apply {
@@ -71,13 +73,19 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         skipItem.disableProperty().bind(model.skipEnabled.not())
         this.model = model
         model.actions.addListener(actionsChanged)
+        model.styleClass.addListener(stateChanged)
+        styleClass.add(model.styleClass.get())
         showActions()
     }
 
     private fun showActions() = menu.forEach { (action, entry) -> entry.isVisible = model?.actions?.contains(action) == true }
 
     private fun unbind() {
-        model?.actions?.removeListener(actionsChanged)
+        model?.let {
+            it.actions.removeListener(actionsChanged)
+            it.styleClass.removeListener(stateChanged)
+            styleClass.remove(it.styleClass.get())
+        }
         model = null
         showActions()
         skipItem.selectedProperty().unbind()
