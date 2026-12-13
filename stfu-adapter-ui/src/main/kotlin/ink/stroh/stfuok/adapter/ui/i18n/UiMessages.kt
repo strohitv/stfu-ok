@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.i18n
 
+import ink.stroh.stfuok.core.port.inbound.Message
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
@@ -14,6 +15,9 @@ import java.util.ResourceBundle
 class UiMessages(val bundle: ResourceBundle, val locale: Locale) {
 
     fun text(key: String, vararg arguments: Any): String = MessageFormat(bundle.getString(key), locale).format(arguments)
+
+    /** A message key with parameters from the core (spec/09 rule 6). */
+    fun text(message: Message): String = text(message.key, *message.parameters.toTypedArray())
 
     companion object {
         fun load(language: UiLanguage, baseName: String): UiMessages = UiMessages(ResourceBundle.getBundle(baseName, language.locale, NO_FALLBACK), language.locale)

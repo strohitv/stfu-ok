@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.i18n
 
+import ink.stroh.stfuok.core.port.inbound.Message
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,5 +28,10 @@ class UiMessagesTest {
     @Test
     fun placeholdersAreFormattedForTheLanguage() {
         assertEquals("Es sind 1.234,5 Dateien in Videos.", messages("de").text("files", 1234.5, "Videos"))
+    }
+
+    @Test
+    fun aMessageOfTheCoreIsTranslatedWithItsParameters() {
+        assertEquals("a.mp4 wurde nach Archiv verschoben.", messages("de").text(Message("moved", listOf("a.mp4", "Archiv"))))
     }
 }
