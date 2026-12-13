@@ -10,6 +10,6 @@ close -> ApplicationExit on thread stfu-exit). Unit tests on the headless
 glass platform; SwingHostIT needs a display (xvfb-run on Linux CI).
 German texts for all core keys in i18n/messages; credentials bundle gone.
 Checks: I18nQualityTest (stfu-app), ViewsInPseudoLocaleTest (adapter-ui).
-Title "Strohis Toolset Für Uploads - On Kotlin" (K1). No SchedulerPort/PathRules beans.
+Title "Strohis Toolset For Uploads - On Kotlin" (K1). No SchedulerPort/PathRules beans.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
 mvn clean verify: 1309 tests green.

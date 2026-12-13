@@ -967,7 +967,7 @@
   with the real window, under xvfb-run on Linux CI.
 
 ## Owner requests after F1 (2026-12-13)
-- K1 The main window title is "Strohis Toolset Für Uploads - On Kotlin"
+- K1 The main window title is "Strohis Toolset For Uploads - On Kotlin"
   (key main.title).
 - K2 New step F1b: the app must start outside the tests. F1 found no
   production SchedulerPort adapter, and PathRules comes only from the test
