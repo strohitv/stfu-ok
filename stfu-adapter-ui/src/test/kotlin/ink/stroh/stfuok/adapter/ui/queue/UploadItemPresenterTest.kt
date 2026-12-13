@@ -3,11 +3,14 @@ package ink.stroh.stfuok.adapter.ui.queue
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.testkit.MutableClock
+import java.time.Duration
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -16,8 +19,16 @@ class UploadItemPresenterTest {
     private val clock = MutableClock()
     private val presenter = UploadItemPresenter(UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME), clock)
 
-    private fun entry(state: JobState = JobState.NOT_STARTED, title: String = "", skipped: Boolean = false) =
-        QueueEntryView(QueueEntryId(7), 3, AccountId("a"), null, "/videos/Folge 12.mp4", state, skipped, VideoDetails(title = title))
+    private fun entry(
+        state: JobState = JobState.NOT_STARTED,
+        title: String = "",
+        skipped: Boolean = false,
+        error: JobError? = null,
+        retryAt: Instant? = null,
+    ) = QueueEntryView(
+        QueueEntryId(7), 3, AccountId("a"), null, "/videos/Folge 12.mp4", state, skipped, VideoDetails(title = title),
+        error = error, retryAt = retryAt,
+    )
 
     @Test
     fun theTitleIsTheVideoTitleOrElseTheFileName() {
@@ -43,5 +54,17 @@ class UploadItemPresenterTest {
             listOf("", "Upload wird gestartet...", "Pausiert", "Abgebrochen", "Erfolgreich hochgeladen", "Unterbrochen, wird fortgesetzt"),
             texts,
         )
+    }
+
+    /** The error and the waits of BROKE and QUOTA_REACHED (DEC Q143), times in the UI language and the clock's zone. */
+    @Test
+    fun anErrorOrAWaitIsNamedInTheStatus() {
+        val error = presenter.newItem(entry(JobState.ERROR, error = JobError.VIDEO_FILE_MISSING)).status.get()
+        val broke = presenter.newItem(entry(JobState.BROKE, retryAt = clock.instant().plus(Duration.ofSeconds(90)))).status.get()
+        val quota = presenter.newItem(entry(JobState.QUOTA_REACHED, retryAt = Instant.parse("2026-01-16T08:17:00Z"))).status.get()
+
+        assertEquals("Fehler: Die Videodatei wurde nicht gefunden.", error)
+        assertEquals("Verbindungsproblem. Warte 01:30 Minuten ...", broke)
+        assertEquals("YouTube-Kontingent erreicht. Warte bis 16.01.26, 08:17 ...", quota)
     }
 }
