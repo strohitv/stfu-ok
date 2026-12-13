@@ -4,6 +4,7 @@ import javafx.application.Platform
 import javafx.embed.swing.JFXPanel
 import javafx.scene.Parent
 import javafx.scene.Scene
+import java.awt.Window
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import javax.swing.JFrame
@@ -13,9 +14,13 @@ import javax.swing.WindowConstants
 /**
  * The Swing host (spec/04): a JFrame with one JFXPanel, built on the Swing thread; the JavaFX content is created on
  * the JavaFX Application Thread. A close request is only reported, the app decides (DEC Q134). Size and position are
- * not stored yet.
+ * not stored yet. The shown window goes to [onShown], which the app wires to the taskbar progress (DEC G2).
  */
-class SwingHostFrame(private val width: Int = 1024, private val height: Int = 720) : HostFrame {
+class SwingHostFrame(
+    private val width: Int = 1024,
+    private val height: Int = 720,
+    private val onShown: (Window) -> Unit = {},
+) : HostFrame {
     @Volatile
     internal var window: JFrame? = null
 
@@ -36,6 +41,7 @@ class SwingHostFrame(private val width: Int = 1024, private val height: Int = 72
         this.panel = panel
         window = frame
         frame.isVisible = true
+        onShown(frame)
         Platform.runLater { panel.scene = Scene(content()) }
     }
 

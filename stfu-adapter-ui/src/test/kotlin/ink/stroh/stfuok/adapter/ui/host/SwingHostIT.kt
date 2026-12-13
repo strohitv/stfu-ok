@@ -16,9 +16,15 @@ import kotlin.test.assertTrue
 
 /** The real Swing window with its JFXPanel (DEC Q138); needs a display (xvfb-run on Linux CI). */
 class SwingHostIT {
-    private val frame = SwingHostFrame()
+    private val shown = mutableListOf<java.awt.Window>()
+    private val frame = SwingHostFrame(onShown = { shown += it })
     private val loaded = CompletableFuture<Parent>()
     private var closeRequests = 0
+
+    init {
+        // Keeps JavaFX running when a test disposes the last JFXPanel (implicit exit off), whatever the test order.
+        FxThread.run { }
+    }
 
     @AfterTest
     fun release() {
@@ -62,5 +68,12 @@ class SwingHostIT {
         SwingUtilities.invokeAndWait { }
 
         assertFalse(window.isDisplayable)
+    }
+
+    @Test
+    fun theShownWindowIsHandedOnForTheTaskbarProgress() {
+        show()
+
+        assertEquals(listOf<java.awt.Window>(frame.window!!), shown)
     }
 }
