@@ -38,12 +38,25 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         }.load<Any>()
     }
 
-    fun bind(model: UploadItemViewModel) {
+    /** Shows [model], or nothing for null (an empty cell); the old view model is let go of. */
+    fun bind(model: UploadItemViewModel?) {
+        unbind()
+        if (model == null) return
         title.textProperty().bind(model.title)
         status.textProperty().bind(model.status)
         detail.textProperty().bind(model.detail)
         progress.progressProperty().bind(model.progress)
         thumbnail.imageProperty().bind(model.thumbnail)
         noThumbnail.visibleProperty().bind(model.thumbnail.isNull)
+    }
+
+    private fun unbind() {
+        listOf(title, status, detail).forEach { it.textProperty().unbind(); it.text = "" }
+        progress.progressProperty().unbind()
+        progress.progress = 0.0
+        thumbnail.imageProperty().unbind()
+        thumbnail.image = null
+        noThumbnail.visibleProperty().unbind()
+        noThumbnail.isVisible = true
     }
 }

@@ -34,4 +34,21 @@ class UploadItemTest {
         assertEquals(listOf("Video", "Lade Video hoch: 30 %", "Bisher benötigt: 00:01:00, verbleibende Zeit: 00:02:00", 0.3, true, false), shown.dropLast(1))
         assertSame(image, shown.last())
     }
+
+    /** A cell reuses its component: binding another view model lets go of the old one; null empties it. */
+    @Test
+    fun bindingAnotherViewModelLetsGoOfTheOldOne() {
+        val shown = FxThread.run {
+            val item = UploadItem(bundle)
+            val first = model(1, "Erstes")
+            item.bind(first)
+            item.bind(model(2, "Zweites"))
+            first.title.set("geändert")
+            val second = item.title.text
+            item.bind(null)
+            listOf(second, item.title.text, item.status.text, item.progress.progress)
+        }
+
+        assertEquals(listOf("Zweites", "", "", 0.0), shown)
+    }
 }
