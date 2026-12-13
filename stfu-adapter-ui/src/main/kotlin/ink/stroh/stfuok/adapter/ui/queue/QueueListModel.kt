@@ -1,0 +1,51 @@
+package ink.stroh.stfuok.adapter.ui.queue
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.QueueEntryView
+import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import java.time.Duration
+import java.util.concurrent.Executor
+
+/**
+ * The upload queue as the list shows it (spec/04, DEC Q144). Port calls run on [core] (DEC Q31h), the list and its
+ * view models change on [fx] only. Subscribes first, then reads all pages, then follows the queue events.
+ */
+class QueueListModel(
+    private val queue: QueuePort,
+    private val events: EventPort,
+    private val presenter: UploadItemPresenter,
+    private val messages: UiMessages,
+    private val core: Executor,
+    private val fx: Executor,
+    private val pageSize: Int = 500,
+    private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+) {
+    val items: ObservableList<UploadItemViewModel> = FXCollections.observableArrayList()
+
+    fun start() = core.execute {
+        events.subscribe(caller, PROGRESS_INTERVAL) { }
+        val all = readAll()
+        fx.execute { all.forEach { items += presenter.newItem(it) } }
+    }
+
+    private fun readAll(): List<QueueEntryView> {
+        val all = mutableListOf<QueueEntryView>()
+        do {
+            val page = (queue.list(caller, QueueQuery(page = PageRequest(all.size, pageSize))) as? UseCaseResult.Success)?.value ?: break
+            all += page.items
+        } while (page.items.isNotEmpty() && all.size < page.total)
+        return all
+    }
+
+    private companion object {
+        /** At most four progress updates per second and entry reach the list (spec/10 rule 9). */
+        val PROGRESS_INTERVAL: Duration = Duration.ofMillis(250)
+    }
+}

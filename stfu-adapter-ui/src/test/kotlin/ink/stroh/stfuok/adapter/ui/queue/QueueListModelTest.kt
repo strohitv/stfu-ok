@@ -1,0 +1,42 @@
+package ink.stroh.stfuok.adapter.ui.queue
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.QueueEntryId
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.QueueEntryView
+import ink.stroh.stfuok.testkit.MutableClock
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The queue list (spec/04, DEC Q144): subscribe, read all pages, follow the events. Port calls run on the core
+ * executor, list changes on the JavaFX one; both executors here run at once and mark where the code runs.
+ */
+class QueueListModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val queue = FakeQueuePort { where == "core" }
+    private val events = FakeEventPort { where == "core" }
+    private val model = QueueListModel(queue, events, UploadItemPresenter(messages, MutableClock()), messages, marking("core"), marking("fx"), pageSize = 2)
+
+    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1) =
+        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title))
+
+    private fun titles() = model.items.map { it.title.get() }
+
+    @Test
+    fun startSubscribesFirstThenReadsAllPagesInQueueOrder() {
+        queue.put(view(1, "A"), view(2, "B"), view(3, "C"))
+        events.subscribedBefore = { queue.calls += "subscribe" }
+
+        model.start()
+
+        assertEquals(listOf("subscribe", "list 0 2", "list 2 2"), queue.calls)
+        assertEquals(listOf("A", "B", "C"), titles())
+    }
+}
