@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.i18n
 
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -10,5 +11,16 @@ class UiMessagesTest {
     @Test
     fun aLanguageWithItsOwnFileGetsItsTexts() {
         assertEquals("Hello", messages("en").text("greeting"))
+    }
+
+    @Test
+    fun aLanguageWithoutItsOwnFileGetsTheGermanBaseEvenWhenTheJvmDefaultHasAFile() {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.ENGLISH)
+        try {
+            assertEquals("Hallo", messages("fr").text("greeting"))
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 }
