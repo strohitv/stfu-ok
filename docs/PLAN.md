@@ -347,7 +347,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] PathRules for the running OS (Windows, macOS, Linux)
   - [x] a startup IT without the test fakes proves the context starts; a further missing production bean found there is wired, or asked in QUESTIONS.md
 
-- [ ] **F2 Upload queue view and custom component**
+- [!] **F2 Upload queue view and custom component** (Q139-Q144)
   Depends: F1, C3b | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
   - [ ] video upload item as fx:root component, view models, ListView cell factory, async thumbnails, step and state display
 

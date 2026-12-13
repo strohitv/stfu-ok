@@ -1153,3 +1153,54 @@ made there.
   the real window; Linux CI runs that IT under xvfb-run, Windows and
   macOS runners have a display; (b) no IT for the real window, only a
   manual checklist in the README. Recommendation: (a).
+
+## Open questions from F2 (upload queue view)
+- [ ] Q139 (F2) Thumbnails in the queue. ThumbnailPreviewPort is outbound,
+  controllers may use inbound ports only, and JavaFX's Image cannot read
+  WebP (DEC Q105 chose ImageIO with TwelveMonkeys). Options: (a)
+  QueuePort.thumbnail(caller, entryId, width, height) gives the PNG
+  preview of the entry's thumbnail (Permission READ) or null; the UI loads
+  it on a worker, caches it per entry and thumbnail path (at most 200),
+  and shows "Kein Thumbnail" from the bundle when there is none; later
+  web or remote clients use the same; (b) a separate inbound preview port
+  that takes a file path. Recommendation: (a), by entry id, so no client
+  can read any file it names (DEC Q6).
+- [ ] Q140 (F2) Which actions an entry allows. The rules live in
+  QueueEntry.execute. Options: (a) QueueEntryView gets `commands`, the set
+  of QueueCommands the entry accepts now, so the UI enables its menu
+  without own rules; (b) the UI copies the rules. Recommendation: (a).
+- [ ] Q141 (F2) The item's menu (analysis/02 C2) on the core commands:
+  "Starten" = RETRY, "Pausieren" = PAUSE, "Fortsetzen" = CONTINUE,
+  "Überspringen" (check item) = SKIP / UNSKIP, "Zurücksetzen" = RESET,
+  "Abbrechen" = CANCEL, "Aus der Liste entfernen" = remove. A version
+  conflict or refused command reloads the entry and shows the German
+  error text. "Details bearbeiten" comes with the edit dialog (W5, later
+  step). Options: (a) as listed; (b) other mapping (please give it).
+  Recommendation: (a).
+- [ ] Q142 (F2) Queue order ("Nach oben schieben" / "Nach unten
+  schieben"). The core has no order operation; entries are listed in the
+  order they were added. Options: (a) a new step F2b adds a queue position
+  (migration for SQLite and PostgreSQL, QueuePort.move up or down, the
+  upload routine and the list follow it) and the two menu items; F2 shows
+  no move items; (b) drop moving for version 1; (c) do it inside F2 (F2
+  gets bigger). Recommendation: (a).
+- [ ] Q143 (F2) Step and wait display. The old texts: "Upload wird
+  gestartet...", "Lade <Objekt> hoch: n %", "Editiere das Video...",
+  "Bisher benötigt: ..., verbleibende Zeit: ...", "Warte 01:30 Minuten
+  ..." (BROKE), "Warte bis morgen ..." (QUOTA_REACHED). The core gives
+  the state and the video progress (confirmedBytes, fileSize) only.
+  Options: (a) a new event UPLOAD_STEP_STARTED (entity queueEntry, data
+  "step") when a step starts, and `retryAt` in QueueEntryView for BROKE
+  and QUOTA_REACHED; the view model formats step, percent, time used and
+  time left (from the progress events and an injected clock) and the
+  wait; (b) F2 shows state and percent only, the rest later.
+  Recommendation: (a).
+- [ ] Q144 (F2) Scope of the view. Options: (a) main.fxml gets a TabPane
+  with the tab "Warteschlange" that holds only the queue list; the run
+  controls of that tab come with F9, the other tabs with F4 and F8; the
+  list subscribes to the events first, then reads all pages (500 per
+  page), then follows QUEUE_ENTRY_ADDED / CHANGED / REMOVED,
+  UPLOAD_PROGRESS (and UPLOAD_STEP_STARTED, Q143), applied on the JavaFX
+  thread; the background color per state is a CSS style class; (b) F2
+  builds the whole main window layout with disabled placeholders.
+  Recommendation: (a).
