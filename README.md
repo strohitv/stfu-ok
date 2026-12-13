@@ -507,9 +507,10 @@ Limits:
   `PostgresPersistenceConfigurationIT` the wiring with
   `stfu.database.vendor=postgresql`, `DatabaseChoiceIT` that the app reads
   `database.properties` and reports problems in German.
-- Settings (DEC Q77, Q78): three groups, each behind its own outbound port
-  with an in-memory fake and a contract: `AutoUploaderSettingsRepository`,
-  `UpdaterSettingsRepository`, `PlaylistServiceSettingsRepository`. Global,
+- Settings (DEC Q77, Q78, I2): four groups, each behind its own outbound
+  port with an in-memory fake and a contract: `AutoUploaderSettingsRepository`,
+  `UpdaterSettingsRepository`, `PlaylistServiceSettingsRepository`,
+  `EndActionSettingsRepository` (E12b, keys `endAction.*`). Global,
   not account-scoped, in `app_setting` with one key per field
   (`autoUploader.stabilityPeriod` = `PT5S`; durations ISO, an empty text
   for "none"). Load gives the defaults until something is saved. An invalid
@@ -521,7 +522,7 @@ Limits:
   `EXPORT_DATA`) writes every account and the settings to a path the caller
   gives and returns the counts; a failed write is `EXPORT_FAILED` naming the
   target. Per account: the account, templates with every field, watch
-  paths, queue entries, archive entries; then the three settings groups.
+  paths, queue entries, archive entries; then the four settings groups.
   Never tokens or passwords (none are in the database), never resume data,
   no playlist, category or language caches. The module
   `stfu-adapter-export` writes it with Jackson 3: UTF-8, pretty-printed with
@@ -1523,6 +1524,36 @@ and let the rest finish):
   `CanPowerOff` (no system bus elsewhere). No test ever shuts down. CI runs
   the process watcher ITs on Windows and macOS (not seen yet).
 
+### Command line and script end actions (step E12b, owner request)
+
+- Two more end actions (DEC Q114-Q121, I1-I8): `RUN_COMMAND` and
+  `RUN_SCRIPT`. The end action is still chosen per run (Q47d); the command
+  line, the script path and for each "close the app when it starts" are
+  stored settings (`EndActionSettings`, edited in the settings view, F).
+  They are read and checked when the run starts and used at its end: an
+  empty command line gives `END_COMMAND_MISSING`, a script path that is no
+  existing file `END_SCRIPT_MISSING`, and the run does not start (German
+  texts with the UI bundle, F).
+- `EndCommandRunner` (stfu-adapter-system) starts in the user's home folder
+  with empty input and does not wait: a command line through `cmd.exe /c`
+  (Windows) or `/bin/sh -c`; a script on Windows `.bat`/`.cmd` through
+  `cmd.exe /c`, `.ps1` through `powershell.exe -NoProfile -ExecutionPolicy
+  Bypass -File`, other types fail; on macOS and Linux an executable file
+  directly, any other through `/bin/sh`. A script gone by the end fails
+  (logged). When it ends, the exit code and the last 20 output lines are
+  logged (INFO for 0, else WARNING). The command line text is never logged
+  (it may hold a password); a script is named by its path.
+- "Close the app when it starts": the output goes to
+  `end-action-<UTC time>.log` in the app's `logs` folder (name logged), then
+  the app closes like "close the program"; the command keeps running. A
+  failed start keeps the app open.
+- Tests: core rules in `RunControlServiceTest`; settings contract on the
+  fake, SQLite and PostgreSQL; `EndCommandLinesTest` (commands per OS);
+  `EndCommandRunnerIT` on real processes (exit codes, last 20 lines, home
+  folder, scripts of the OS, gone script, log file; Windows and macOS in
+  CI, not seen yet); `SystemEndActionsTest` (closing after the start, not
+  after a failed start).
+
 Manual checklist (packaged build; save your work first; choose the end
 action, queue a short video, start):
 
@@ -1534,6 +1565,9 @@ action, queue a short video, start):
 | Linux with a second user logged in | log line "logind does not allow powering off: challenge", no prompt, stays on |
 | Any system, "close the program" | the app closes cleanly (no database backup or lock left behind) |
 | Any system, wait for programs | pick a running editor; the end action waits until it is closed |
+| Any system, run command line | stored command, for example writing a file in the home folder; it runs at the end, the log shows exit code and output; the app stays open |
+| Any system, run script, close the app | the app closes right after the start; the script keeps running (for example one that waits 30 s, then writes a file) and its output is in `logs/end-action-<UTC time>.log` |
+| Windows | `.bat` and `.ps1` scripts run; a `.txt` path is refused at the end with a log line |
 
 ## Run modes
 
