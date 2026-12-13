@@ -33,8 +33,13 @@ class QueueListModelTest {
     /** The core publishes its events on the core executor. */
     private fun publish(event: Event) = core.execute { events.publish(event) }
 
-    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1) =
-        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title))
+    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1, thumbnail: String? = null) =
+        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title, thumbnail = thumbnail))
+
+    /** A real PNG of [width] x 1 pixels, as the core's preview gives it. */
+    private fun png(width: Int): ByteArray = java.io.ByteArrayOutputStream().also {
+        javax.imageio.ImageIO.write(java.awt.image.BufferedImage(width, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", it)
+    }.toByteArray()
 
     private fun event(type: EventType, id: Long, data: Map<String, String> = emptyMap()) =
         Event(type, "queueEntry:$id", AccountId("a"), 1, Instant.EPOCH, data)
@@ -173,5 +178,20 @@ class QueueListModelTest {
         model.stop()
 
         assertEquals(1 to 0, events.closed to events.subscribers.size)
+    }
+
+    /** DEC Q139: a shown item asks for its preview on the core; without one the component shows "Kein Thumbnail". */
+    @Test
+    fun aShownItemLoadsItsThumbnail() {
+        ink.stroh.stfuok.adapter.ui.fx.FxThread.run { }
+        queue.put(view(1, "A", thumbnail = "/t/a.png"), view(2, "B"))
+        queue.previews[1] = png(4)
+        model.start()
+
+        model.items.forEach(model::loadThumbnail)
+
+        assertEquals(listOf("thumbnail 1 128 72", "thumbnail 2 128 72"), queue.calls.filter { it.startsWith("thumbnail") })
+        assertEquals(4.0, model.items[0].thumbnail.get()!!.width)
+        assertEquals(null, model.items[1].thumbnail.get())
     }
 }

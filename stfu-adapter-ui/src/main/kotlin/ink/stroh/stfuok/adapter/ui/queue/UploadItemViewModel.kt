@@ -2,12 +2,15 @@ package ink.stroh.stfuok.adapter.ui.queue
 
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
+import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableSet
+import javafx.scene.image.Image
 import java.time.Instant
 
 /**
@@ -16,6 +19,9 @@ import java.time.Instant
  */
 class UploadItemViewModel(val entryId: Long) {
     val title: StringProperty = SimpleStringProperty("")
+
+    /** The scaled thumbnail; null shows the placeholder "Kein Thumbnail" (DEC Q139). */
+    val thumbnail: ObjectProperty<Image?> = SimpleObjectProperty(null)
 
     /** The first status line: state or running step. */
     val status: StringProperty = SimpleStringProperty("")

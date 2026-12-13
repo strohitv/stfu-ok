@@ -17,6 +17,8 @@ import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import javafx.scene.image.Image
+import java.io.ByteArrayInputStream
 import java.time.Duration
 import java.util.concurrent.Executor
 
@@ -42,6 +44,15 @@ class QueueListModel(
         subscription = (events.subscribe(caller, PROGRESS_INTERVAL) { onEvent(it) } as? UseCaseResult.Success)?.value
         val all = readAll()
         fx.execute { all.forEach { showEntry(it) } }
+    }
+
+    /** Loads the thumbnail of an item a cell shows (DEC Q139): the preview on the core, the image on the JavaFX thread. */
+    fun loadThumbnail(item: UploadItemViewModel) {
+        val id = QueueEntryId(item.entryId)
+        core.execute {
+            val png = (queue.thumbnail(caller, id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT) as? UseCaseResult.Success)?.value
+            fx.execute { item.thumbnail.set(png?.let { Image(ByteArrayInputStream(it)) }) }
+        }
     }
 
     /** Ends following the events, when the view closes. */
@@ -125,6 +136,8 @@ class QueueListModel(
         /** At most four progress updates per second and entry reach the list (spec/10 rule 9). */
         val PROGRESS_INTERVAL: Duration = Duration.ofMillis(250)
         const val ENTITY = "queueEntry:"
+        const val THUMBNAIL_WIDTH = 128
+        const val THUMBNAIL_HEIGHT = 72
 
         val COMMANDS = mapOf(
             ItemAction.START to QueueCommand.RETRY,
