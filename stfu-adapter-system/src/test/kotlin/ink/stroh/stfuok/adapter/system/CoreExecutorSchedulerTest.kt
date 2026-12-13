@@ -1,16 +1,20 @@
 package ink.stroh.stfuok.adapter.system
 
 import org.junit.jupiter.api.AfterEach
+import ink.stroh.stfuok.testkit.RecordingLogger
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** What the production scheduler adds to the contract (DEC L1, Q31h): the core executor, cancel, close. */
 class CoreExecutorSchedulerTest {
@@ -60,5 +64,23 @@ class CoreExecutorSchedulerTest {
 
         core.submit { }.get(10, TimeUnit.SECONDS)
         assertEquals(0, ran.get())
+    }
+
+    /** At the end of the app the core executor may stop first; the hand-over is then dropped, logged only once. */
+    @Test
+    fun aRejectedHandOverIsLoggedOnce() {
+        val attempts = CountDownLatch(3)
+        val log = RecordingLogger()
+        val stopped = CoreExecutorScheduler(Executor { attempts.countDown(); throw RejectedExecutionException("stopped") }, log)
+        try {
+            repeat(3) { stopped.schedule(Duration.ZERO) { } }
+
+            assertTrue(attempts.await(10, TimeUnit.SECONDS))
+            // The third attempt began after the first two were logged (one timer thread), so both are visible here.
+            assertEquals(1, log.entries.size)
+            assertTrue(log.entries.single().startsWith("WARNING"))
+        } finally {
+            stopped.close()
+        }
     }
 }
