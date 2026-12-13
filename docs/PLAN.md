@@ -347,9 +347,14 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] PathRules for the running OS (Windows, macOS, Linux)
   - [x] a startup IT without the test fakes proves the context starts; a further missing production bean found there is wired, or asked in QUESTIONS.md
 
-- [!] **F2 Upload queue view and custom component** (Q139-Q144)
+- [ ] **F2 Upload queue view and custom component** (DEC Q139-Q144)
   Depends: F1, C3b | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
   - [ ] video upload item as fx:root component, view models, ListView cell factory, async thumbnails, step and state display
+
+- [ ] **F2b Queue order** (DEC Q142)
+  Depends: F2 | Read: DEC Q142, analysis/02 (C2) | Gate: test list
+  - [ ] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
+  - [ ] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
 
 - [ ] **F3 Sign-in and settings views**
   Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02

@@ -984,6 +984,27 @@
 - L4 ProductionStartupIT starts the context without the test fakes; the
   fakes for scheduler and path rules become @Primary.
 
+## Answers after F2 was blocked (all recommendations accepted)
+- Q139 (a) QueuePort.thumbnail(caller, entryId, width, height): PNG
+  preview of the entry's thumbnail through ThumbnailPreviewPort (READ) or
+  null; the UI loads it on a worker, caches per entry and thumbnail path
+  (at most 200), placeholder "Kein Thumbnail" from the bundle.
+- Q140 (a) QueueEntryView gets `commands`, the QueueCommands the entry
+  accepts now.
+- Q141 (a) Menu: Starten = RETRY, Pausieren = PAUSE, Fortsetzen =
+  CONTINUE, Überspringen = SKIP / UNSKIP, Zurücksetzen = RESET, Abbrechen
+  = CANCEL, Aus der Liste entfernen = remove; a refusal or conflict
+  reloads the entry and shows the German error; "Details bearbeiten"
+  with W5 later.
+- Q142 (a) New step F2b: queue position, QueuePort.move, the two menu
+  items; F2 has no move items.
+- Q143 (a) New event UPLOAD_STEP_STARTED (entity queueEntry, data
+  "step"); QueueEntryView gets `retryAt` for BROKE and QUOTA_REACHED; the
+  view model formats step, percent, time used, time left and the wait.
+- Q144 (a) main.fxml gets a TabPane with the tab "Warteschlange" holding
+  only the queue list; subscribe, then read all pages, then follow the
+  queue events on the JavaFX thread; state colors as CSS style classes.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
