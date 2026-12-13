@@ -45,6 +45,7 @@ class SwingHostIT {
         val window = frame.window!!
         assertTrue(window.isVisible)
         assertEquals("stfu-ok test", window.title)
+        assertEquals(java.awt.Dimension(1024, 720), window.size)
         assertSame(loaded.get(), FxThread.run { frame.panel!!.scene.root })
     }
 
@@ -75,5 +76,15 @@ class SwingHostIT {
         show()
 
         assertEquals(listOf<java.awt.Window>(frame.window!!), shown)
+    }
+
+    /** FxScale is applied before the JavaFX panel exists; on Linux JavaFX gets Swing's scale (Windows, macOS: unset). */
+    @Test
+    fun onLinuxJavaFxGetsTheScaleOfSwing() {
+        show()
+
+        val awtScale = frame.window!!.graphicsConfiguration.defaultTransform.scaleX
+        val expected = if (System.getProperty("os.name").startsWith("Linux")) awtScale.toString() else null
+        assertEquals(expected, System.getProperty("glass.gtk.uiScale"))
     }
 }

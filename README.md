@@ -1771,13 +1771,19 @@ mvn -q install -DskipTests
 java --enable-native-access=ALL-UNNAMED -jar stfu-app/target/stfu-app-0.0.1-SNAPSHOT.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
 ```
 
-Seen in F1b on this Linux machine (KDE Plasma, Wayland): the context
+Seen on this Linux machine (KDE Plasma, Wayland, 125 %): the context
 starts in about 3.5 s, the main window "Strohis Toolset For Uploads - On
-Kotlin" opens, and closing it ends the JVM with exit code 0 within half a
-second. Open: each start logged one `java.nio.BufferOverflowException`
-from `JFXPanel.paintComponent` (JavaFX's embedded scene, first paint);
-the app keeps running. Not checked yet whether the content is drawn
-correctly, nor on Windows or macOS.
+Kotlin" opens at 1024 x 720, and closing it ends the JVM with exit code 0
+within half a second. Not checked yet on Windows or macOS.
+
+Display scale on Linux: Swing knows only whole scales there (1.0 at
+125 %), while JavaFX reads fractional ones from `Xft.dpi` (1.25). In the
+Swing host that made `JFXPanel` copy 1.25-scaled rows into a 1.0 image
+(`BufferOverflowException`, content not drawn). `FxScale` therefore sets
+`glass.gtk.uiScale` to Swing's scale before JavaFX starts, unless it is
+given on the command line; the app draws at 100 % on a 125 % desktop,
+like other Swing programs there. `-Dsun.java2d.uiScale=1.25` does not help:
+Swing ignores fractional scales on Linux (checked with JDK 25.0.5.1).
 
 ### Production scheduler and path rules (step F1b)
 
