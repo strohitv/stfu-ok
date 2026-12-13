@@ -111,7 +111,7 @@ class QueueListModel(
 
     /** Called on the core executor by the event bus. */
     private fun onEvent(event: Event) {
-        val id = event.entityId.removePrefix(ENTITY).toLongOrNull()?.takeIf { event.entityId.startsWith(ENTITY) } ?: return
+        val id = event.entityId.takeIf { it.startsWith(ENTITY) }?.removePrefix(ENTITY)?.toLongOrNull() ?: return
         when (event.type) {
             EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
             EventType.QUEUE_ENTRY_REMOVED -> fx.execute { items.removeIf { it.entryId == id } }
