@@ -327,12 +327,12 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] core: two more end actions with their command or script path, checks and logging
   - [x] adapter: run them per OS (Windows, macOS, Linux), contract tests, manual checklist
 
-- [ ] **E13a Updater adapters** (DEC Q122-Q130)
+- [x] **E13a Updater adapters** (DEC Q122-Q131, J1-J8)
   Depends: C18 | Read: ADD section 10, analysis/07, spec/13-packaging.md | Gate: test list
-  - [ ] release source adapter as decided in A9, no credentials or keys in the repository
-  - [ ] download with integrity check (checksum or signature as decided)
-  - [ ] per-OS installation approach including a helper process where needed, safe manual fallback (tested against fakes and temporary folders)
-  - [ ] manual verification checklist in README
+  - [x] release source adapter as decided in A9, no credentials or keys in the repository
+  - [x] download with integrity check (checksum or signature as decided)
+  - [x] per-OS installation approach including a helper process where needed, safe manual fallback (tested against fakes and temporary folders)
+  - [x] manual verification checklist in README
 
 ## Phase F: UI
 
