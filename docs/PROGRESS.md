@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-13, step F2 upload queue view blocked [!] (Q139-Q144).
-Next: F2 once DECISIONS.md has the answers (thumbnails, actions, order, steps).
-F1b: CoreExecutorScheduler (stfu-adapter-system): daemon timer thread
-"stfu-scheduler" hands due tasks to the core executor; cancel while
-waiting there wins; close drops/ignores; rejected hand-over logged once.
-SchedulerContract (testkit) for fake and adapter; PathRules.forOsName.
-Wiring: coreExecutorScheduler, systemPathRules; fakes now @Primary.
-ProductionStartupIT starts the context without fakes.
-Fixed after F1b: window opened 0x0 (apply scoping), and JavaFX drew at
-1.25 vs Swing 1.0 on Linux (BufferOverflowException); FxScale sets
-glass.gtk.uiScale to Swing's scale. Manual run: 1024x720, no exception.
+Last session: 2026-12-13, step F2 upload queue view done (DEC Q139-Q144, M1-M4), tagged step-F2.
+Next: F2b queue order (test list gate), then F3.
+Core: QueueEntryView has commands, error, retryAt (stored, migration V5);
+QueuePort.entry and QueuePort.thumbnail (PNG via ThumbnailPreviewPort);
+event UPLOAD_STEP_STARTED. FakeThumbnailPreview in the testkit.
+UI (adapter.ui.queue): UploadItemPresenter -> UploadItemViewModel,
+QueueListModel (subscribe, read pages, follow events; ports on core,
+UI on FX; thumbnails 128x72, cache 200), UploadItem fx:root component,
+UploadItemCell, QueueController (prototype), main.fxml TabPane.
+UiBundle: bundle for components made by FXML; set from UiLanguage.
+German texts written by me (M3) for review; BROKE wait does not count down.
+Manual run: window with queue tab, no exception, exit 0 (empty queue).
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
-mvn clean verify: 1330 tests green.
