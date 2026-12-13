@@ -327,7 +327,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] core: two more end actions with their command or script path, checks and logging
   - [x] adapter: run them per OS (Windows, macOS, Linux), contract tests, manual checklist
 
-- [ ] **E13 Updater adapters**
+- [!] **E13 Updater adapters** (blocked: Q122-Q130)
   Depends: C18 | Read: ADD section 10, analysis/07, spec/13-packaging.md | Gate: test list
   - [ ] release source adapter as decided in A9, no credentials or keys in the repository
   - [ ] download with integrity check (checksum or signature as decided)

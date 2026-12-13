@@ -1024,3 +1024,78 @@ to decide before step E12b:
   with that name; (b) the output is discarded. Without the option, Q117
   applies (output read, last 20 lines logged). The option is remembered
   with the command and the script path (Q118 a). Recommendation: (a).
+
+## Open questions from E13 (Updater adapters)
+Decided so far: GitHub Releases, SHA-256 plus a detached signature checked
+with a built-in public key, Windows installer, macOS app bundle, Linux
+"notify and link" (Q10); ports as in Q64. Packaging (G1-G3) does not exist
+yet, but E13 must be "verified in packaged builds" and depends on choices
+made there.
+- [ ] Q122 (E13) Order with packaging. Options: (a) split: E13a now builds
+  and tests everything that needs no packaged build (release source,
+  download, verification, the per-OS installer adapters against fakes and
+  temporary folders, the helper scripts, README checklist); E13b after G3
+  verifies the full update in the packaged builds on all three OSs and
+  fixes what that shows; (b) move all of E13 after G3. Recommendation: (a).
+- [ ] Q123 (E13) Signature format. Options: (a) Ed25519 with the JDK's own
+  java.security (no dependency): one file SHA256SUMS lists the SHA-256 of
+  every asset, SHA256SUMS.sig is the raw Ed25519 signature over it
+  (Base64); the release workflow signs with the private key from a GitHub
+  secret (openssl); the app verifies the signature first, then the
+  asset's checksum; (b) minisign/signify format (needs BLAKE2b, a new
+  dependency); (c) OpenPGP via Bouncy Castle (large dependency).
+  Recommendation: (a).
+- [ ] Q124 (E13) The public key. "No keys in the repository" means no
+  private keys; the public key has to be built in (Q10). Options: (a) the
+  owner creates the key pair (README gives the openssl commands), commits
+  only the public key as a resource of the Updater adapter, and stores the
+  private key as a GitHub Actions secret; until a public key is committed,
+  the adapter treats every release as "notify only" (link, no install);
+  tests use a test key pair generated at test time; (b) the public key is
+  passed by the build (property), never committed. Recommendation: (a).
+- [ ] Q125 (E13) Release assets. Options: (a) per platform one asset named
+  stfu-ok-<version>-<os>-<arch>.<ext> (os windows, macos, linux; arch x64,
+  aarch64) plus SHA256SUMS and SHA256SUMS.sig; release notes as assets
+  release-notes-<language>.html (Q19), the release body is ignored; a
+  release without an asset for this OS and architecture, or without the
+  two checksum files, is offered as "notify only" with its web page;
+  (b) other naming (please give it). Recommendation: (a).
+- [ ] Q126 (E13) GitHub access. Options: (a) the public REST API without
+  sign-in (GET /repos/{owner}/{repo}/releases, 60 requests per hour per
+  address, one per start is enough) through the JDK's HttpClient with the
+  system proxy (Q99) and the network timeouts of Q99; repository as
+  property stfu.updater.repository, default strohitv/stfu-ok; rate limit
+  or network errors are a failed check (logged only, Q66); (b) through
+  Google's HTTP client like the YouTube adapter. Recommendation: (a).
+- [ ] Q127 (E13, G1) Windows install. A per-machine install in "Program
+  Files" needs administrator rights for every update. Options: (a) jpackage
+  per-user installer (--win-per-user-install, .msi with a fixed upgrade
+  UUID), so updates need no administrator; the helper is a PowerShell
+  script written to the temp folder and started detached: it waits until
+  the app's process id has ended, runs `msiexec /i <file> /passive`, and on
+  success starts the app with the release notes; msiexec rolls back a
+  failed install by itself; (b) per-machine .msi with a UAC prompt at each
+  update; (c) .exe installer. Recommendation: (a).
+- [ ] Q128 (E13, G3) macOS install. Options: (a) the asset is a .zip of
+  stfu-ok.app; the helper is a shell script started detached: waits until
+  the app's process id has ended, renames the running bundle to
+  stfu-ok.app.old in the same folder, unpacks the new bundle with `ditto -x
+  -k`, removes the quarantine attribute, starts the new app with the
+  release notes, deletes the backup on success and restores it on any
+  failure; a bundle folder the user cannot write to (for example
+  /Applications of another user) gives "install failed" with the hint to
+  update by hand; (b) a .dmg that the user installs by hand (then macOS is
+  "notify only" too). Recommendation: (a). Code signing and notarization
+  stay with packaging (G3).
+- [ ] Q129 (E13) Download place and cleanup. Options: (a) folder "updates"
+  in the stfu-ok app data folder (Q72); one download at a time; a failed
+  verification deletes it (Q64); the helper deletes the installer after a
+  successful install; at start the app deletes leftovers older than 7
+  days; (b) the system temp folder. Recommendation: (a).
+- [ ] Q130 (E13) Restart after the update. The old helper started the app
+  with "showReleaseNotes". Options: (a) the helper starts the new version;
+  the release notes come from the stored "last started version" (Q65), so
+  no argument is needed; a failed install leaves the old version, which
+  the helper starts again, and the failure is written to
+  logs/updater-<UTC time>.log; (b) the app is not restarted; the user
+  starts it. Recommendation: (a).
