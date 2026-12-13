@@ -336,7 +336,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase F: UI
 
-- [!] **F1 UI foundation** (Q132-Q138)
+- [ ] **F1 UI foundation** (DEC Q132-Q138)
   Depends: B5, D3 | Read: spec/04 (UI), spec/12-i18n.md
   - [ ] Swing host with JFXPanel, FXMLLoader with Spring controller factory, ResourceBundle message source
   - [ ] i18n quality checks (missing keys, FXML text, load every view with a test locale)
@@ -348,6 +348,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **F3 Sign-in and settings views**
   Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02
   - [ ] account connection view, settings for polling, safety rescan, stability, ignore patterns, bandwidth limit, default "made for kids" for new templates (DEC B3)
+  - [ ] language selection stored in the settings, once a second language exists (DEC Q137)
 
 - [ ] **F4 Paths (AutoUploader) management view**
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02

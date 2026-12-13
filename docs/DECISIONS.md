@@ -948,6 +948,24 @@
 - J7 The helper always writes logs/updater-<UTC time>.log.
 - J8 Downloads older than 7 days are deleted at start (Q129).
 
+## Answers after F1 was blocked (all recommendations accepted)
+- Q132 (a) OpenJFX, the newest stable version (27.0.1.1 now; it needs
+  JDK 25 and has the headless glass platform used by the tests).
+- Q133 (a) New inbound adapter module stfu-adapter-ui.
+- Q134 (a) In run mode DESKTOP the main window (JFrame with one JFXPanel)
+  opens when the context is ready; stfu.ui.enabled (default true, false in
+  the existing ITs); closing the main window closes the app (owner
+  confirmed) through ApplicationExit; title and empty content area only.
+- Q135 (a) One UI bundle i18n/messages, German base, no-fallback Control;
+  F1 adds German texts for every message key the core defines.
+- Q136 (a) The other adapter bundles stay; the quality checks cover every
+  bundle under i18n/.
+- Q137 (a) One UiLanguage bean fixed to "de" (replaces UI_LANGUAGE);
+  storing the choice and a language selection come with a second language
+  (line in F3); a change needs a restart; live switching only explained.
+- Q138 (a) Swing host logic unit tested through a seam, plus SwingHostIT
+  with the real window, under xvfb-run on Linux CI.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
