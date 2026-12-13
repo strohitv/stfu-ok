@@ -37,6 +37,11 @@ class I18nChecksTest {
     }
 
     @Test
+    fun fileNamesAreNoKeys() {
+        assertEquals(setOf("database.unknownVendor"), I18nChecks.keysInSource(""""database.properties" "database.unknownVendor" "database.yaml"""", setOf("database")))
+    }
+
+    @Test
     fun missingAndExtraKeysOfAnotherLanguage() {
         val mismatch = I18nChecks.languageMismatch(setOf("a", "b", "c"), setOf("a", "c", "d"))
 

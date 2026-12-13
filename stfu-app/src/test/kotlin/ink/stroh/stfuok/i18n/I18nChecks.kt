@@ -12,6 +12,8 @@ object I18nChecks {
     private val textAttribute = Regex("""\b(text|promptText|title|accessibleText|accessibleHelp|headerText|contentText)="([^"]*)"""")
     private val keyLiteral = Regex(""""([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+)"""")
 
+    private val fileExtensions = setOf("properties", "yaml", "yml", "json", "xml", "fxml", "html", "sql", "db", "txt", "log", "sh", "ps1")
+
     fun keysInFxml(fxml: String): Set<String> = keyAttribute.findAll(fxml).map { it.groupValues[1] }.toSet()
 
     /** Text attributes whose value is neither empty, a %key nor a ${binding}. */
@@ -20,10 +22,14 @@ object I18nChecks {
         .map { it.value }
         .toList()
 
-    /** String literals shaped like a key ("view.element"); with [prefixes], only those whose first part is one of them. */
+    /**
+     * String literals shaped like a key ("view.element"), not file names; with [prefixes], only those whose first part
+     * is one of them.
+     */
     fun keysInSource(source: String, prefixes: Set<String>?): Set<String> = keyLiteral.findAll(source)
         .map { it.groupValues[1] }
         .filter { prefixes == null || it.substringBefore('.') in prefixes }
+        .filter { it.substringAfterLast('.') !in fileExtensions }
         .toSet()
 
     fun languageMismatch(base: Set<String>, other: Set<String>) = Mismatch(base - other, other - base)
