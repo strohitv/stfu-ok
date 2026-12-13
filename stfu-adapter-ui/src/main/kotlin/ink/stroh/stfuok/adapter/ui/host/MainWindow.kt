@@ -13,4 +13,9 @@ class MainWindow(
     fun open() {
         frame.show(messages.text("main.title"), { views.load("main") }, onClose)
     }
+
+    /** When the app closes (the Spring context ends). */
+    fun close() {
+        frame.dispose()
+    }
 }

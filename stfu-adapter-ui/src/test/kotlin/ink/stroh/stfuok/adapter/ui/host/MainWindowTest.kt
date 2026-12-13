@@ -52,4 +52,14 @@ class MainWindowTest {
 
         assertEquals(1, closed)
     }
+
+    @Test
+    fun theWindowIsDisposedWhenTheAppCloses() {
+        window.open()
+
+        window.close()
+
+        assertEquals(1, frame.disposed)
+        assertEquals(0, closed)
+    }
 }
