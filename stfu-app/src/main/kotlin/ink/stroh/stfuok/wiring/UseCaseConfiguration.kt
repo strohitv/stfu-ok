@@ -42,6 +42,7 @@ import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
+import ink.stroh.stfuok.core.port.outbound.EndActionSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
@@ -259,9 +260,11 @@ class UseCaseConfiguration {
         clock: Clock,
         processes: ProcessWatcherPort,
         templates: TemplateRepository,
+        endActionSettings: EndActionSettingsRepository,
+        fs: FileSystemPort,
     ): RunControlPort = PermissionEnforcement.protect(
         RunControlPort::class.java,
-        RunControlService(autoUploaderService, uploadRoutine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates),
+        RunControlService(autoUploaderService, uploadRoutine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, endActionSettings, fs),
     )
 
     /** For the random delay after the quota reset (analysis/04 3.2). */

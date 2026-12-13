@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.system
 import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.EndActionResult
+import ink.stroh.stfuok.core.port.outbound.EndCommand
 import java.util.concurrent.ThreadFactory
 
 /** Shuts this computer down, or says why it cannot (DEC H3-H6). */
@@ -27,10 +28,14 @@ class SystemEndActions(
             EndAction.NOTHING -> EndActionResult.Done
             EndAction.CLOSE_PROGRAM -> closeProgram()
             EndAction.SHUT_DOWN -> shutdown.shutDown()
+            EndAction.RUN_COMMAND, EndAction.RUN_SCRIPT -> EndActionResult.Failed("$action needs its command line or script")
         }
     } catch (e: Exception) {
         EndActionResult.Failed("${e.javaClass.simpleName}: ${e.message}")
     }
+
+    /** Replaced by the per-OS command runner later in step E12b. */
+    override fun run(command: EndCommand, closeApp: Boolean): EndActionResult = EndActionResult.Failed("running commands is not supported yet")
 
     private fun closeProgram(): EndActionResult {
         threads.newThread {

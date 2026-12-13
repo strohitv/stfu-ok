@@ -19,6 +19,9 @@ import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.EndActionResult
+import ink.stroh.stfuok.core.port.outbound.EndActionSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.EndCommand
+import ink.stroh.stfuok.core.port.outbound.FileSystemPort
 import ink.stroh.stfuok.core.port.outbound.ProcessInfo
 import ink.stroh.stfuok.core.port.outbound.ProcessWatch
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
@@ -45,11 +48,16 @@ class RunControlService(
     private val clock: Clock,
     private val processes: ProcessWatcherPort,
     private val templates: TemplateRepository,
+    private val endActionSettings: EndActionSettingsRepository,
+    private val fs: FileSystemPort,
     private val log: System.Logger = System.getLogger(RunControlService::class.java.name),
 ) : RunControlPort {
     private var status = RunStatus(RunState.STOPPED)
 
     private var pendingShutdown: ScheduledTask? = null
+
+    /** The command line or script of this run's end action with its close option, read at the start (DEC I3). */
+    private var endCommand: Pair<EndCommand, Boolean>? = null
 
     /** The chosen programs that still run (analysis/05 3.2). */
     private val programWatches = mutableMapOf<Long, Subscription>()
@@ -64,6 +72,10 @@ class RunControlService(
     override fun startAutoUploader(caller: CallerContext, command: StartAutoUploader): UseCaseResult<RunStatus> {
         val directories = watchPaths.findAll()
         if (directories.none { !it.inactive && it.id !in command.ignoredThisTime }) return failure(ErrorCode.NO_ACTIVE_DIRECTORY)
+        endCommand = when (val checked = endCommandFor(command.endAction)) {
+            is EndCommandCheck.Missing -> return failure(checked.code)
+            is EndCommandCheck.Ready -> checked.command
+        }
         change(RunStatus(RunState.AUTO_UPLOADER, command.endAction))
         waitFor(command.programs)
         starting = true
@@ -78,6 +90,10 @@ class RunControlService(
     }
 
     override fun startQueue(caller: CallerContext, command: StartQueue): UseCaseResult<RunStatus> {
+        endCommand = when (val checked = endCommandFor(command.endAction)) {
+            is EndCommandCheck.Missing -> return failure(checked.code)
+            is EndCommandCheck.Ready -> checked.command
+        }
         change(RunStatus(RunState.QUEUE_ONLY, command.endAction))
         waitFor(command.programs)
         routine.start()
@@ -122,12 +138,37 @@ class RunControlService(
         if (queue.query(QueueFilter(states = HOLDING), PageRequest(0, Int.MAX_VALUE)).items.any { it.holdsTheEnd() }) return
         val action = status.endAction
         stopEverything()
-        if (action == EndAction.SHUT_DOWN) announceShutdown() else perform(action)
+        val command = endCommand
+        when {
+            action == EndAction.SHUT_DOWN -> announceShutdown()
+            command != null -> report(action, endActions.run(command.first, command.second))
+            else -> perform(action)
+        }
+    }
+
+    private sealed interface EndCommandCheck {
+        data class Ready(val command: Pair<EndCommand, Boolean>?) : EndCommandCheck
+        data class Missing(val code: ErrorCode) : EndCommandCheck
+    }
+
+    /** DEC Q120, I3, I4: the stored command line or script, checked at the start; null for the other actions. */
+    private fun endCommandFor(action: EndAction): EndCommandCheck {
+        val settings = endActionSettings.load()
+        return when (action) {
+            EndAction.RUN_COMMAND ->
+                if (settings.commandLine.isBlank()) EndCommandCheck.Missing(ErrorCode.END_COMMAND_MISSING)
+                else EndCommandCheck.Ready(EndCommand.CommandLine(settings.commandLine) to settings.closeAppWhenCommandStarts)
+            EndAction.RUN_SCRIPT ->
+                if (settings.scriptPath.isBlank() || fs.stat(settings.scriptPath)?.isDirectory != false) EndCommandCheck.Missing(ErrorCode.END_SCRIPT_MISSING)
+                else EndCommandCheck.Ready(EndCommand.Script(settings.scriptPath) to settings.closeAppWhenScriptStarts)
+            else -> EndCommandCheck.Ready(null)
+        }
     }
 
     /** A failure is logged; the run has ended anyway (ADD 8). */
-    private fun perform(action: EndAction) {
-        val result = endActions.perform(action)
+    private fun perform(action: EndAction) = report(action, endActions.perform(action))
+
+    private fun report(action: EndAction, result: EndActionResult) {
         if (result is EndActionResult.Failed) log.log(System.Logger.Level.WARNING, "End action {0} failed: {1}", action, result.reason)
     }
 
