@@ -4,6 +4,8 @@ import javafx.beans.property.DoubleProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ObservableSet
 import java.time.Instant
 
 /**
@@ -21,6 +23,9 @@ class UploadItemViewModel(val entryId: Long) {
 
     /** 0..1, or -1 while it runs without a known share (ProgressBar's indeterminate value). */
     val progress: DoubleProperty = SimpleDoubleProperty(0.0)
+
+    /** The menu entries offered now. */
+    val actions: ObservableSet<ItemAction> = FXCollections.observableSet()
 
     /** The CSS class of the state, for its background color (DEC M4). */
     val styleClass: StringProperty = SimpleStringProperty("")

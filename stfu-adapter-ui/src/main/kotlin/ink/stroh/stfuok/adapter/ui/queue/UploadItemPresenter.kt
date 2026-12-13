@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.queue
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import java.time.Clock
 import java.time.Duration
@@ -26,6 +27,9 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         item.status.set(if (item.step != null) stepText(item) else stateText(view))
         item.progress.set(progressOf(item))
         if (item.firstProgress == null) item.detail.set(view.notice?.let { messages.text("queue.notice.${it.name}") } ?: "")
+        val actions = view.commands.mapNotNull { ACTIONS[it] }.toSet() + ItemAction.REMOVE
+        item.actions.retainAll(actions)
+        item.actions.addAll(actions)
         item.styleClass.set("upload-state-" + view.state.name.lowercase().replace('_', '-'))
     }
 
@@ -91,5 +95,14 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
 
     private companion object {
         const val VIDEO = "VIDEO"
+
+        /** DEC Q141; SKIP and UNSKIP drive the check item instead. */
+        val ACTIONS = mapOf(
+            QueueCommand.RETRY to ItemAction.START,
+            QueueCommand.PAUSE to ItemAction.PAUSE,
+            QueueCommand.CONTINUE to ItemAction.CONTINUE,
+            QueueCommand.RESET to ItemAction.RESET,
+            QueueCommand.CANCEL to ItemAction.CANCEL,
+        )
     }
 }

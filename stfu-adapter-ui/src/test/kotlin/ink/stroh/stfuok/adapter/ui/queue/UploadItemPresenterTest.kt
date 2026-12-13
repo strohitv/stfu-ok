@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
@@ -27,9 +28,10 @@ class UploadItemPresenterTest {
         error: JobError? = null,
         retryAt: Instant? = null,
         notice: JobNotice? = null,
+        commands: Set<QueueCommand> = emptySet(),
     ) = QueueEntryView(
         QueueEntryId(7), 3, AccountId("a"), null, "/videos/Folge 12.mp4", state, skipped, VideoDetails(title = title),
-        notice = notice, error = error, retryAt = retryAt,
+        notice = notice, error = error, retryAt = retryAt, commands = commands,
     )
 
     @Test
@@ -133,5 +135,17 @@ class UploadItemPresenterTest {
 
         assertEquals("Die Videodatei hat sich geändert, der Upload beginnt von vorn.", notice)
         assertEquals("", item.detail.get())
+    }
+
+    /** DEC Q140, Q141: the menu offers what the core accepts now; removing is always offered. */
+    @Test
+    fun theMenuOffersTheCommandsTheEntryAccepts() {
+        val error = presenter.newItem(entry(JobState.ERROR, commands = setOf(QueueCommand.RETRY, QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET)))
+        val running = presenter.newItem(entry(JobState.RUNNING, commands = setOf(QueueCommand.PAUSE, QueueCommand.CANCEL)))
+        val paused = presenter.newItem(entry(JobState.PAUSED, commands = setOf(QueueCommand.CONTINUE)))
+
+        assertEquals(setOf(ItemAction.START, ItemAction.CANCEL, ItemAction.RESET, ItemAction.REMOVE), error.actions.toSet())
+        assertEquals(setOf(ItemAction.PAUSE, ItemAction.CANCEL, ItemAction.REMOVE), running.actions.toSet())
+        assertEquals(setOf(ItemAction.CONTINUE, ItemAction.REMOVE), paused.actions.toSet())
     }
 }
