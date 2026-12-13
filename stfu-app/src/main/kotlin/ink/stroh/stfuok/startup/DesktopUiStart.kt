@@ -13,6 +13,6 @@ class DesktopUiStart(
     private val threads: ThreadFactory,
 ) {
     fun ready() {
-        open()
+        if (enabled) open()
     }
 }

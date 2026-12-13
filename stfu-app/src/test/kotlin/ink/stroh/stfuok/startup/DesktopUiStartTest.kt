@@ -18,4 +18,11 @@ class DesktopUiStartTest {
 
         assertEquals(1, opened)
     }
+
+    @Test
+    fun noWindowOpensWhenTheDesktopUiIsDisabled() {
+        start(enabled = false).ready()
+
+        assertEquals(0, opened)
+    }
 }
