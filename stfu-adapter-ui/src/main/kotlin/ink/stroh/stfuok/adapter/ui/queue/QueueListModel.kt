@@ -13,6 +13,7 @@ import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
 import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
+import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
@@ -35,10 +36,18 @@ class QueueListModel(
 ) {
     val items: ObservableList<UploadItemViewModel> = FXCollections.observableArrayList()
 
+    private var subscription: Subscription? = null
+
     fun start() = core.execute {
-        events.subscribe(caller, PROGRESS_INTERVAL) { onEvent(it) }
+        subscription = (events.subscribe(caller, PROGRESS_INTERVAL) { onEvent(it) } as? UseCaseResult.Success)?.value
         val all = readAll()
         fx.execute { all.forEach { showEntry(it) } }
+    }
+
+    /** Ends following the events, when the view closes. */
+    fun stop() = core.execute {
+        subscription?.close()
+        subscription = null
     }
 
     /** Gets the German text of a refused action, on the JavaFX thread; the controller shows it in a dialog. */

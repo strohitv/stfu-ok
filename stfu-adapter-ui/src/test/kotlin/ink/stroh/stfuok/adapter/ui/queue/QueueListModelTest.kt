@@ -165,4 +165,13 @@ class QueueListModelTest {
         assertEquals("A neu", model.items.single().title.get())
         assertEquals(listOf("fx Der Eintrag wurde inzwischen geändert (erwartet Version 2, aktuell 3). Bitte erneut versuchen."), reported)
     }
+
+    @Test
+    fun stoppingEndsTheSubscription() {
+        model.start()
+
+        model.stop()
+
+        assertEquals(1 to 0, events.closed to events.subscribers.size)
+    }
 }
