@@ -20,6 +20,8 @@ class UiMessages(val bundle: ResourceBundle, val locale: Locale) {
     fun text(message: Message): String = text(message.key, *message.parameters.toTypedArray())
 
     companion object {
+        const val BASE_NAME = "i18n/messages"
+
         fun load(language: UiLanguage, baseName: String): UiMessages = UiMessages(ResourceBundle.getBundle(baseName, language.locale, NO_FALLBACK), language.locale)
 
         private val NO_FALLBACK = ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)
