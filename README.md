@@ -1480,8 +1480,60 @@ and let the rest finish):
   has a new id. `RUN_STATE_CHANGED` follows every state change.
 - Start times (Q47g): per active directory whether its template schedules,
   its slots, and the prefilled start (future suggestion, else the next full
-  hour). Real OS adapters for end actions and processes come later; the
-  test context uses fakes.
+  hour). The OS adapters are described below (E12); the test context uses
+  fakes (@Primary).
+
+### End actions and process watcher (`stfu-adapter-system`, step E12)
+
+- `SystemEndActions` (DEC H2, H6): "nothing" does nothing; "close the
+  program" runs `ApplicationExit` on its own thread `stfu-exit` (close the
+  Spring context, then exit the JVM with its code) and returns at once, as
+  the context closing waits for the core executor; "shut down" uses the
+  `Shutdown` that `ShutdownChoice` picks once at startup (logged). Nothing
+  ever throws; failures come back as Failed and the core logs them.
+- Shutdown without elevated rights, the app's 60 s wait came first (Q47b):
+  - Windows (H3): `%SystemRoot%\System32\shutdown.exe /s /t 0`. Standard
+    users hold the shutdown privilege on a desktop. No `/f`: programs with
+    unsaved work can refuse (the old `-t 60` implied `/f`).
+  - macOS (H4): `osascript -e 'tell application "System Events" to shut
+    down'`. macOS asks once whether stfu-ok may control System Events
+    (Automation); refused gives exit 1 with error -1743 (Failed). The
+    packaged app needs `NSAppleEventsUsageDescription` in its Info.plist
+    (G3).
+  - Linux (H5): systemd-logind on the system bus. `CanPowerOff` first; only
+    "yes" calls `PowerOff(false)`, which never shows a password prompt;
+    "challenge" (for example another user logged in), "no", "na" give
+    Failed. On this machine (openSUSE Tumbleweed, KDE) logind answers
+    "yes". No logind or no system bus at startup: shutdown is not
+    supported, like another OS or a missing program (H6).
+- `ProcessHandleWatcher` (H7) on `ProcessHandle`: lists the processes of the
+  current user whose command the app can read, without the app (Windows
+  "DOMAIN\user" matches the user after the backslash, ignoring case);
+  name = file name of the command, description = its full path (the JDK
+  has no Windows file description, deliberate difference). `watch` gives
+  AlreadyEnded for a gone process, else reports the end once through the
+  core executor, never after cancel.
+- Tests: `ProcessWatcherContract` (testkit) with a real child program (a
+  one-line Java source run by the JDK launcher until its input closes) in
+  `ProcessHandleWatcherIT`; `EndActionContract` on `SystemEndActions` with
+  fakes; `CommandShutdownTest` (exact commands, exit codes, a program that
+  cannot start) and `ProcessCommandRunnerIT` (the JDK launcher as harmless
+  program); `LogindShutdownIT` on an embedded D-Bus daemon with a fake
+  login manager; `LogindSystemBusIT` only asks the real logind
+  `CanPowerOff` (no system bus elsewhere). No test ever shuts down. CI runs
+  the process watcher ITs on Windows and macOS (not seen yet).
+
+Manual checklist (packaged build; save your work first; choose the end
+action, queue a short video, start):
+
+| System | Expected |
+|---|---|
+| Windows 10/11, standard user | 60 s announced, then Windows shuts down; with an unsaved Notepad file Windows asks and the shutdown can be cancelled |
+| macOS, first time | macOS asks to let stfu-ok control System Events; allowed: shuts down; refused: log line "End action SHUT_DOWN failed ... -1743", the Mac stays on |
+| KDE Plasma or GNOME, single user | shuts down without a password prompt |
+| Linux with a second user logged in | log line "logind does not allow powering off: challenge", no prompt, stays on |
+| Any system, "close the program" | the app closes cleanly (no database backup or lock left behind) |
+| Any system, wait for programs | pick a running editor; the end action waits until it is closed |
 
 ## Run modes
 
