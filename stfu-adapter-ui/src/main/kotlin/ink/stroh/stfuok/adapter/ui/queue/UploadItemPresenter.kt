@@ -18,8 +18,10 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         val title = view.details.title.ifBlank { view.videoFile.substringAfterLast('/').substringAfterLast('\\') }
         item.title.set(if (view.skipped) messages.text("queue.item.skipped", title) else title)
         item.running = view.state == JobState.RUNNING
+        item.successful = view.state == JobState.SUCCESSFUL
         if (!item.running) item.step = null
         item.status.set(if (item.step != null) stepText(item) else stateText(view))
+        item.progress.set(progressOf(item))
         item.styleClass.set("upload-state-" + view.state.name.lowercase().replace('_', '-'))
     }
 
@@ -28,6 +30,7 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         item.step = step
         if (step == VIDEO) item.confirmedBytes = 0
         item.status.set(stepText(item))
+        item.progress.set(progressOf(item))
     }
 
     /** UPLOAD_PROGRESS of the video step. */
@@ -36,6 +39,14 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         item.confirmedBytes = confirmedBytes
         item.fileSize = fileSize
         item.status.set(stepText(item))
+        item.progress.set(progressOf(item))
+    }
+
+    private fun progressOf(item: UploadItemViewModel): Double = when {
+        item.successful -> 1.0
+        item.running && item.step == VIDEO && item.fileSize > 0 -> item.confirmedBytes.toDouble() / item.fileSize
+        item.running -> -1.0
+        else -> 0.0
     }
 
     private fun stepText(item: UploadItemViewModel): String =

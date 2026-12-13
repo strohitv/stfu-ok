@@ -88,4 +88,18 @@ class UploadItemPresenterTest {
             texts,
         )
     }
+
+    /** The bar: the video's share while it uploads, moving (-1) in the other running moments, full when done. */
+    @Test
+    fun theProgressBarFollowsTheUpload() {
+        val item = presenter.newItem(entry(JobState.RUNNING))
+        val values = mutableListOf(item.progress.get())
+
+        presenter.progress(item, 250, 1000).also { values += item.progress.get() }
+        presenter.stepStarted(item, "DETAILS").also { values += item.progress.get() }
+        presenter.show(item, entry(JobState.SUCCESSFUL)).also { values += item.progress.get() }
+        presenter.show(item, entry(JobState.PAUSED)).also { values += item.progress.get() }
+
+        assertEquals(listOf(-1.0, 0.25, -1.0, 1.0, 0.0), values)
+    }
 }

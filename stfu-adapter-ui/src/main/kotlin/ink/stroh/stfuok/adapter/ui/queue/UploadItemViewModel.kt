@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
+import javafx.beans.property.DoubleProperty
+import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 
@@ -13,11 +15,15 @@ class UploadItemViewModel(val entryId: Long) {
     /** The first status line: state or running step. */
     val status: StringProperty = SimpleStringProperty("")
 
+    /** 0..1, or -1 while it runs without a known share (ProgressBar's indeterminate value). */
+    val progress: DoubleProperty = SimpleDoubleProperty(0.0)
+
     /** The CSS class of the state, for its background color (DEC M4). */
     val styleClass: StringProperty = SimpleStringProperty("")
 
     // What the presenter remembers between events; read and written on the JavaFX thread only.
     internal var running = false
+    internal var successful = false
     internal var step: String? = null
     internal var confirmedBytes = 0L
     internal var fileSize = 0L
