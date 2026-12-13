@@ -314,9 +314,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] per-OS behavior verified (not assumed), recursive watching, selection and fallback component
   - [x] wrapper that drops events proving the safety rescan end to end
 
-- [ ] **E11 Taskbar adapters**
+- [x] **E11 Taskbar adapters** (DEC G1-G8)
   Depends: C16 | Read: spec/08-taskbar.md | Gate: test list
-  - [ ] Windows, macOS, Linux and no-op adapters, contract tests, manual verification checklist in README
+  - [x] Windows, macOS, Linux and no-op adapters, contract tests, manual verification checklist in README
 
 - [ ] **E12 System power and process watcher adapters**
   Depends: C13 | Read: ADD section 8, analysis/05 | Gate: test list
