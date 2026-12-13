@@ -10,8 +10,9 @@ import java.util.Properties
 object FxScale {
     private const val GTK_SCALE = "glass.gtk.uiScale"
 
-    /** Sets JavaFX's GTK scale to [awtScale] unless it was given. */
+    /** On Linux, sets JavaFX's GTK scale to [awtScale] unless it was given; Windows and macOS agree already. */
     fun align(osName: String, properties: Properties, awtScale: () -> Double) {
+        if (!osName.startsWith("Linux")) return
         if (properties.getProperty(GTK_SCALE) == null) properties.setProperty(GTK_SCALE, awtScale().toString())
     }
 }

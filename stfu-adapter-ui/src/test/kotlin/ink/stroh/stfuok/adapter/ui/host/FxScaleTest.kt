@@ -27,4 +27,12 @@ class FxScaleTest {
 
         assertEquals("2", properties.getProperty("glass.gtk.uiScale"))
     }
+
+    /** Windows and macOS give Swing and JavaFX the same scale; nothing is set and Swing is not asked. */
+    @Test
+    fun otherSystemsAreLeftAlone() {
+        listOf("Windows 11", "Mac OS X").forEach { os -> FxScale.align(os, properties) { error("Swing asked on $os") } }
+
+        assertEquals(null, properties.getProperty("glass.gtk.uiScale"))
+    }
 }
