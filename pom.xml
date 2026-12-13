@@ -29,6 +29,7 @@
         <module>stfu-adapter-desktop</module>
         <module>stfu-adapter-system</module>
         <module>stfu-adapter-updater</module>
+        <module>stfu-adapter-ui</module>
         <module>stfu-app</module>
     </modules>
 
@@ -58,6 +59,8 @@
         <guava.version>33.4.8-jre</guava.version>
         <error-prone-annotations.version>2.36.0</error-prone-annotations.version>
         <!-- Thumbnail previews (DEC Q12, Q105): the WebP reader for the JDK's ImageIO; latest release on 2026-12-11. -->
+        <!-- Desktop UI (DEC Q132): the newest stable OpenJFX; 27 needs JDK 25 and has the headless platform. -->
+        <javafx.version>27.0.1.1</javafx.version>
         <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
     </properties>
 
@@ -102,6 +105,26 @@
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-adapter-updater</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-adapter-ui</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-controls</artifactId>
+                <version>${javafx.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-fxml</artifactId>
+                <version>${javafx.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-swing</artifactId>
+                <version>${javafx.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>

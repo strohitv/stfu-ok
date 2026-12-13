@@ -1,0 +1,52 @@
+package ink.stroh.stfuok.adapter.ui.host
+
+import javafx.application.Platform
+import javafx.embed.swing.JFXPanel
+import javafx.scene.Parent
+import javafx.scene.Scene
+import java.awt.Window
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
+import javax.swing.JFrame
+import javax.swing.SwingUtilities
+import javax.swing.WindowConstants
+
+/**
+ * The Swing host (spec/04): a JFrame with one JFXPanel, built on the Swing thread; the JavaFX content is created on
+ * the JavaFX Application Thread. A close request is only reported, the app decides (DEC Q134). Size and position are
+ * not stored yet. The shown window goes to [onShown], which the app wires to the taskbar progress (DEC G2).
+ */
+class SwingHostFrame(
+    private val width: Int = 1024,
+    private val height: Int = 720,
+    private val onShown: (Window) -> Unit = {},
+) : HostFrame {
+    @Volatile
+    internal var window: JFrame? = null
+
+    @Volatile
+    internal var panel: JFXPanel? = null
+
+    override fun show(title: String, content: () -> Parent, onCloseRequest: () -> Unit) = SwingUtilities.invokeLater {
+        val panel = JFXPanel()
+        val frame = JFrame(title).apply {
+            defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
+            addWindowListener(object : WindowAdapter() {
+                override fun windowClosing(event: WindowEvent) = onCloseRequest()
+            })
+            contentPane.add(panel)
+            setSize(width, height)
+            setLocationRelativeTo(null)
+        }
+        this.panel = panel
+        window = frame
+        frame.isVisible = true
+        onShown(frame)
+        Platform.runLater { panel.scene = Scene(content()) }
+    }
+
+    override fun dispose() = SwingUtilities.invokeLater {
+        window?.dispose()
+        window = null
+    }
+}

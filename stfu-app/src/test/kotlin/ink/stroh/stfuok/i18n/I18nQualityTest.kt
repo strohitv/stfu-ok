@@ -1,0 +1,91 @@
+package ink.stroh.stfuok.i18n
+
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import java.nio.file.Path
+import java.util.Properties
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.extension
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.reader
+import kotlin.io.path.walk
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The i18n quality checks over the whole repository (spec/12, DEC Q135, Q136): read from the source folders of all
+ * modules, so a key that is missing fails the build of the app.
+ */
+@OptIn(ExperimentalPathApi::class)
+class I18nQualityTest {
+    private val root = Path.of("..").toRealPath()
+    private val core = root.resolve("stfu-core")
+    private val uiBundle = root.resolve("stfu-adapter-ui/src/main/resources/i18n/messages.properties")
+
+    private fun keys(file: Path): Set<String> = Properties().apply { file.reader().use { load(it) } }.stringPropertyNames()
+
+    private fun files(module: Path, folder: String, extension: String): List<Path> {
+        val start = module.resolve(folder)
+        return if (start.isDirectory()) start.walk().filter { it.extension == extension }.sorted().toList() else emptyList()
+    }
+
+    private val modules = root.listDirectoryEntries("stfu-*").filter { it.resolve("src/main").isDirectory() }.sorted()
+    private val fxmlFiles = modules.flatMap { files(it, "src/main/resources", "fxml") }
+
+    /** The bundles of a module under i18n/: base name to the base file and the files of other languages. */
+    private fun bundles(module: Path): Map<String, List<Path>> = files(module, "src/main/resources/i18n", "properties")
+        .groupBy { it.name.removeSuffix(".properties").substringBefore('_') }
+
+    private fun source(module: Path) = files(module, "src/main/kotlin", "kt").joinToString("\n") { it.readText() }
+
+    @Test
+    fun everyMessageKeyOfTheCoreHasAGermanTextInTheUiBundle() {
+        val used = ErrorCode.entries.map { it.messageKey }.toSet() + I18nChecks.keysInSource(source(core), null)
+
+        assertEquals(emptySet(), used - keys(uiBundle))
+    }
+
+    @Test
+    fun everyKeyOfAnFxmlViewIsInTheUiBundle() {
+        val missing = fxmlFiles.associate { it.name to I18nChecks.keysInFxml(it.readText()) - keys(uiBundle) }.filterValues { it.isNotEmpty() }
+
+        assertEquals(emptyMap(), missing)
+    }
+
+    @Test
+    fun fxmlViewsHaveNoTextThatIsNoKey() {
+        val texts = fxmlFiles.associate { it.name to I18nChecks.textsWithoutKey(it.readText()) }.filterValues { it.isNotEmpty() }
+
+        assertEquals(emptyMap(), texts)
+    }
+
+    /** Keys written in a module's code, recognised by the first part of its own keys, are in its bundles. */
+    @Test
+    fun everyKeyInTheCodeOfAModuleIsInItsBundles() {
+        val missing = modules.associate { module ->
+            val known = bundles(module).values.flatten().filter { '_' !in it.name }.flatMap { keys(it) }.toSet()
+            module.name to I18nChecks.keysInSource(source(module), known.map { it.substringBefore('.') }.toSet()) - known
+        }.filterValues { it.isNotEmpty() }
+
+        assertEquals(emptyMap(), missing)
+    }
+
+    /** A language file (messages_en.properties) has exactly the keys of its base file. */
+    @Test
+    fun otherLanguagesHaveExactlyTheKeysOfTheBase() {
+        val mismatches = modules.flatMap { bundles(it).values }.flatMap { files ->
+            val base = files.single { '_' !in it.name }
+            (files - base).map { it.name to I18nChecks.languageMismatch(keys(base), keys(it)) }
+        }.filter { (_, mismatch) -> mismatch.missing.isNotEmpty() || mismatch.extra.isNotEmpty() }
+
+        assertEquals(emptyList(), mismatches)
+    }
+
+    @Test
+    fun theChecksSeeTheBundlesAndViews() {
+        assertEquals(setOf("desktop", "mail", "messages", "persistence", "youtube"), modules.flatMap { bundles(it).keys }.toSet())
+        assertEquals(listOf("main.fxml"), fxmlFiles.map { it.name })
+    }
+}

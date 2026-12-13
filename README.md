@@ -62,7 +62,7 @@ re-checks for newer releases then.
 
 | Library | Version | Result on JDK 25 |
 |---|---|---|
-| JavaFX (controls, fxml, swing) | 27.0.1.1 | FXML loaded, JFXPanel inside a Swing JFrame works |
+| JavaFX (controls, fxml, swing) | 27.0.1.1, pinned in the root `pom.xml` (DEC Q132, newest stable on 2026-12-13; needs JDK 25) | FXML loaded, JFXPanel inside a Swing JFrame works; F1: unit tests on its headless platform, SwingHostIT green with a real window on this Linux machine |
 | RichTextFX | 0.11.7 | CodeArea created on the FX thread |
 | Kotlin scripting (`kotlin-scripting-jvm`, `kotlin-scripting-compiler-embeddable`, `kotlin-compiler-embeddable`) | 2.5.0, the project's Kotlin version | E1: K2 REPL sessions, first compile about 1.2-1.6 s, then 50-150 ms |
 | sqlite-jdbc | 3.54.1.0 | WAL and foreign keys enabled on a file database |
@@ -81,7 +81,7 @@ re-checks for newer releases then.
 | Angus Mail (Jakarta Mail, Boot-managed) | 2.0.5 | MIME message with UTF-8 subject written; E7: multipart/related with an inline PNG, read back in tests |
 | TwelveMonkeys imageio-webp | 3.15.3, pinned in the root `pom.xml` (E6b, still the latest release on 2026-12-11) | WebP reader registered; E6b: reads the WebP test image |
 | ArchUnit | 1.5.1 | classes imported |
-| TestFX | 4.0.18 | not checked yet (UI slice) |
+| TestFX | 4.0.18 | F1: not used; the unit tests use the headless platform of JavaFX 27 instead |
 | java-keyring | 1.0.4, pinned, without its Linux backend (DEC Q88) | E2: last release 2023-08; its Linux backend (secret-service 1.8.1) works only on dbus-java 4 and gave the B1 failure "No available keyring backend found" on dbus-java 5, so it is excluded; used for Windows and macOS only (checked in CI, not on this machine) |
 
 Also observed: `java.awt.Taskbar` is not supported on this Linux desktop
@@ -99,7 +99,7 @@ once with `--illegal-native-access=deny` to find every caller:
 | Caller | What it does | Needs |
 |---|---|---|
 | sqlite-jdbc | `System::load` of its native library | native access |
-| JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access |
+| JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access; F1: the tests of `stfu-adapter-ui` run with `--enable-native-access=ALL-UNNAMED`; the app JAR does not carry the manifest attribute yet (packaging, G) |
 | JNA (java-keyring) | native calls | native access; E2: java-keyring loads it only on Windows and macOS, not checked on this Linux machine; to confirm in G5 (E10: directory-watcher is not used) |
 | FSEvents binding (FFM, `stfu-adapter-filesystem`, macOS only) | `SymbolLookup.libraryLookup`, downcalls, one upcall | native access; E10: the module's tests run with `--enable-native-access=ALL-UNNAMED` (no warning); the app JAR does not carry the manifest attribute yet (packaging, G) |
 | dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
@@ -136,6 +136,7 @@ Flags:
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
 | `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
 | `stfu-adapter-desktop` | desktop adapter: desktop notifications from the tray icon (Windows, macOS) and through D-Bus (Linux) (E8) |
+| `stfu-adapter-ui` | desktop UI (inbound adapter): Swing host window with JavaFX content, FXML views, controllers, the UI bundle (F1) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -360,7 +361,7 @@ What is built:
 - Choice (DEC Q91): at startup the OS store is opened and searched once (no
   write, no prompt). If that fails, this run uses the file. The reason is
   logged at WARNING, and `CredentialStorePort` reports the status with a
-  German notice (`credentials.fileFallback` in `i18n/credentials`) for the
+  German notice (`credentials.fileFallback` in the UI bundle `i18n/messages`) for the
   UI (F). Reading looks in the OS store, then in the file; a secret found
   only in the file moves into the OS store. Delete removes from both. A
   failing OS call, for example a dismissed unlock prompt, fails that call
@@ -1657,11 +1658,95 @@ action, queue a short video, start):
 | Any system, run script, close the app | the app closes right after the start; the script keeps running (for example one that waits 30 s, then writes a file) and its output is in `logs/end-action-<UTC time>.log` |
 | Windows | `.bat` and `.ps1` scripts run; a `.txt` path is refused at the end with a log line |
 
+## Desktop UI (`stfu-adapter-ui`, step F1)
+
+The UI is one inbound adapter (spec/04, DEC Q132-Q138). It depends on the
+core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
+
+- Host: `SwingHostFrame` is a JFrame with one JFXPanel, built on the Swing
+  thread; its JavaFX content is created on the JavaFX Application Thread.
+  `MainWindow` takes its title from the bundle and shows the view `main`.
+  The window is a seam (`HostFrame`), so its logic is unit tested without
+  a display. The shown window goes to the taskbar progress (DEC G2).
+- Start and close: in run mode `DESKTOP` the main window opens when the
+  context is ready (`DesktopUiStart`), unless `stfu.ui.enabled` is false
+  (the ITs of `stfu-app` set it false). Closing the window closes the app
+  through `ApplicationExit`, on its own thread, never on the Swing thread
+  (closing waits for the context, and adapters still use the Swing thread
+  then). Window size and position are not stored yet.
+- Views: every window or view is `src/main/resources/ui/<name>.fxml` with
+  a Kotlin controller named in `fx:controller` (Scene Builder compatible).
+  `FxmlViews` loads them only on the JavaFX thread, with the UI bundle for
+  `%key` texts and `SpringControllers` as controller factory: controllers
+  are prototype beans (a new one per loaded view) that get inbound ports
+  injected. Reusable parts will be `fx:root` components (F2).
+- Threads: core events arrive on the core executor, adapter callbacks on
+  their own threads. The UI applies them to its view models only through
+  `FxExecutor` (`Platform.runLater`), so JavaFX objects are touched only on
+  the JavaFX thread. Use case calls that may block will run on a worker and
+  hand their result back the same way (F2 and later).
+
+### Texts and languages
+
+- One UI bundle `i18n/messages` (UTF-8). `messages.properties` is German
+  and the base. Keys are `<view>.<element>`; `error.<code>` for the core's
+  `ErrorCode` message keys (with their parameters as comments).
+- Fallback: `UiMessages` loads the bundle with
+  `ResourceBundle.Control.getNoFallbackControl(FORMAT_PROPERTIES)`. Without
+  it, ResourceBundle tries the JVM's default locale before the base, so an
+  English system would get an English file even when German is chosen. Now
+  the chosen language gets its own file if it has one, otherwise the base.
+- Every text goes through `MessageFormat` in the UI's locale: placeholders
+  `{0}` can be reordered by translators, numbers and dates are formatted
+  for the language, plurals use `{0,choice,...}`. A single quote is
+  written `''`.
+- The core never produces text; it gives keys with parameters
+  (`Message`), which `UiMessages.text(message)` translates.
+- Locale: one `UiLanguage` bean, `de` for now (DEC Q3, Q137); it also
+  gives the language of the YouTube categories. Storing the user's choice
+  and a language selection come with a second language (F3). A change
+  needs a restart.
+- Live switching later would need: a property for the current bundle
+  that controllers and components bind their texts to (instead of `%key`
+  resolved once at load), or reloading the open views when the language
+  changes; texts already formatted into view models re-created; and the
+  other adapters' bundles (desktop, mail, youtube, persistence, which use
+  a fixed German locale today, DEC Q136) moved to the same `UiLanguage`.
+- Quality checks: `I18nQualityTest` (stfu-app) reads the sources of all
+  modules: every core message key and every `%key` of an FXML view is in
+  `messages.properties`; FXML text attributes (`text`, `promptText`,
+  `title`, ...) are keys; keys written in a module's code are in its own
+  bundles (keys built at run time are not seen); a language file has
+  exactly the keys of its base. `ViewsInPseudoLocaleTest` loads every view
+  with a pseudo-locale bundle that marks each text as `[[text]]` and fails
+  on any unmarked text.
+
+### How to add a language
+
+1. Copy `stfu-adapter-ui/src/main/resources/i18n/messages.properties` to
+   `messages_<lang>.properties` (for example `messages_en.properties`),
+   UTF-8, and translate the values; keep the keys, the `{0}` placeholders
+   and `''` for a quote.
+2. Do the same for the other bundles under `i18n/` (desktop, mail,
+   youtube, persistence) once they follow the UI language (DEC Q136).
+3. Run `mvn test`: `I18nQualityTest` fails on missing or extra keys.
+4. Until the language selection exists (F3), it can be tried by changing
+   the `uiLanguage` bean in `UiConfiguration`.
+5. Packaging: the jlink runtime must contain `jdk.localedata` (G1-G3).
+
+### Tests
+
+The unit tests of `stfu-adapter-ui` run JavaFX on its headless platform
+(`glass.platform=headless`, set for Surefire), so they need no display.
+`SwingHostIT` opens the real window and needs a display: on Linux CI it
+runs under `xvfb-run`, Windows and macOS runners have a desktop. Seen on
+this Linux machine (KDE Plasma, Wayland): SwingHostIT green.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
 (non-web). `RunModeResolver` derives the run mode from them; there is only
-`DESKTOP` for now (the desktop UI itself comes later). Later modes
+`DESKTOP` for now, which opens the main window (see "Desktop UI"). Later modes
 (automated CLI, interactive CLI, background) decide which inbound adapters
 start (spec/10 rule 2).
 
@@ -1674,5 +1759,7 @@ start (spec/10 rule 2).
 
 ## Running
 
-Not yet runnable as a desktop app. Packaging, run scripts and launchers
-come in later steps.
+Not yet runnable as a desktop app. Outside the tests the context does not
+start yet: F1 found that no production `SchedulerPort` bean exists (the
+tests use the fake). Packaging, run scripts and launchers come in later
+steps.
