@@ -384,4 +384,15 @@ class QueueServiceTest {
         assertEquals(png.toList(), preview?.toList())
         assertEquals(listOf(FakeThumbnailPreview.Request("/t/a.png", 128, 72)), previews.requests)
     }
+
+    @Test
+    fun withoutAThumbnailOrAReadableImageThereIsNoPreview() {
+        val none = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4"))
+        val unreadable = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/b.mp4", details = VideoDetails(thumbnail = "/t/broken.png")))
+
+        assertEquals(null, service.thumbnail(caller, none.id, 128, 72).orFail())
+        assertEquals(null, service.thumbnail(caller, unreadable.id, 128, 72).orFail())
+        assertEquals(listOf("/t/broken.png"), previews.requests.map { it.file })
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), service.thumbnail(caller, QueueEntryId(99), 128, 72))
+    }
 }

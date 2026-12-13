@@ -48,7 +48,7 @@ class QueueService(
 
     override fun thumbnail(caller: CallerContext, entryId: QueueEntryId, width: Int, height: Int): UseCaseResult<ByteArray?> {
         val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
-        return UseCaseResult.Success(previews.preview(entry.details.thumbnail!!, width, height))
+        return UseCaseResult.Success(entry.details.thumbnail?.let { previews.preview(it, width, height) })
     }
 
     override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> =
