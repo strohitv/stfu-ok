@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-adapter-updater</artifactId>
+    <name>stfu-adapter-updater</name>
+    <description>Updater adapter: GitHub Releases, download, Ed25519 verification and the per-OS installers (ADD 10, DEC Q10, Q122-Q131, J1-J8).</description>
+    <properties>
+        <!-- The helper script tests run where their shell exists: PowerShell on Windows, /bin/sh elsewhere (DEC J6). -->
+        <updater.helper.excluded>**/WindowsHelperScriptIT.java</updater.helper.excluded>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-core</artifactId>
+        </dependency>
+        <!-- Reads the GitHub REST API (DEC J4); Jackson 3 as in the export (Boot-managed, DEC Q81). -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-testkit</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*$*</exclude>
+                        <exclude>${updater.helper.excluded}</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+    <profiles>
+        <profile>
+            <id>windows-helper-script</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <updater.helper.excluded>**/MacHelperScriptIT.java</updater.helper.excluded>
+            </properties>
+        </profile>
+    </profiles>
+</project>

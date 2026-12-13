@@ -921,6 +921,33 @@
   command line and script end actions and native directory watching.
   Linux packaging stays as in spec/13 (.desktop file, jpackage package).
 
+## Answers during E13a (test list accepted)
+- Q131 (owner, 2026-12-13) Linux gets a .deb and an .rpm package (G2,
+  jpackage, installed to /opt/stfu-ok with the .desktop file). The Updater
+  stays "notify only" on Linux, but links straight to the package that
+  matches the system (deb or rpm from /etc/os-release) instead of the
+  release page; the user installs it with the package tool.
+- J1 The install no longer blocks the core thread: install answers
+  DOWNLOADING at once; download and verification run in the adapters on a
+  background thread and report on the core executor (like Q33d); then the
+  core goes on as before (now, after the uploads, hand-over) and announces
+  the outcome with events.
+- J2 The release source lists the addresses of the release notes; the
+  check fetches only the notes of the offered release; a failed fetch
+  gives no notes and is logged.
+- J3 A build not started by the packaged launcher (no jpackage.app-path)
+  shows every release as a link only; Linux always does (Q10, Q131).
+- J4 New module stfu-adapter-updater (JDK HttpClient, Jackson 3);
+  User-Agent "stfu-ok-updater", never signed in.
+- J5 The installed release notes come from the resource
+  release-notes/release-notes-<lang>.html; none yet (the owner writes
+  them), so none are shown.
+- J6 Helper scripts update-windows.ps1 and update-macos.sh are resources,
+  written to the updates folder and started detached; the programs they
+  call are parameters, so tests pass stand-ins.
+- J7 The helper always writes logs/updater-<UTC time>.log.
+- J8 Downloads older than 7 days are deleted at start (Q129).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

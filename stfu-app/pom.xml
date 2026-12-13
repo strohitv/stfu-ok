@@ -38,6 +38,10 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-adapter-updater</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-adapter-filesystem</artifactId>
         </dependency>
         <dependency>

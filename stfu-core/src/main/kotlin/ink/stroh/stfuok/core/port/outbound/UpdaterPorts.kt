@@ -6,6 +6,9 @@ package ink.stroh.stfuok.core.port.outbound
  */
 interface ReleaseSource {
     fun releases(): ReleaseListing
+
+    /** The release notes at [location] (DEC J2), or null when they cannot be fetched. */
+    fun notes(location: String): String?
 }
 
 sealed interface ReleaseListing {
@@ -19,7 +22,7 @@ data class Release(
     val tag: String,
     val draft: Boolean,
     val preRelease: Boolean,
-    /** Release notes per language tag ("de"), if published. */
+    /** Where the release notes are, per language tag ("de"), if published; fetched only for the offer (DEC J2). */
     val notes: Map<String, String>,
     val target: ReleaseTarget,
 )
@@ -31,8 +34,10 @@ sealed interface ReleaseTarget {
     data class NotifyOnly(val link: String) : ReleaseTarget
 }
 
+/** Works on its own thread and reports on the core executor (DEC J1), so the core thread never waits for it. */
 interface UpdateDownloader {
-    fun download(location: String): DownloadResult
+    /** Downloads [location]; [done] gets the result once, on the core executor. */
+    fun download(location: String, done: (DownloadResult) -> Unit)
 
     /** Removes a downloaded file, for example after a failed verification. */
     fun discard(file: String)
@@ -45,8 +50,8 @@ sealed interface DownloadResult {
 }
 
 interface UpdateVerifier {
-    /** Checks the SHA-256 checksum and the detached signature of [file]. */
-    fun verify(file: String, checksum: String, signature: String): UpdateStepResult
+    /** Checks the SHA-256 checksum and the detached signature of [file]; [done] gets the result once, on the core executor (DEC J1). */
+    fun verify(file: String, checksum: String, signature: String, done: (UpdateStepResult) -> Unit)
 }
 
 interface UpdateInstaller {

@@ -105,15 +105,18 @@ class FakeOutboundAdapters {
     @Primary
     fun taskbarProgressPort(): TaskbarProgressPort = FakeTaskbarProgress()
 
-    /** The Updater's adapters (GitHub Releases, per-OS installer) come with the packaging; tests use fakes. */
+    /** Wins over the GitHub release source, which the context also holds (E13a); tests never reach GitHub. */
     @Bean
+    @Primary
     fun releaseSource(): ReleaseSource = FakeReleaseSource()
 
-    /** Downloader, verifier and installer in one fake. */
+    /** Downloader, verifier and installer in one fake; wins over the real ones (E13a), so nothing is installed. */
     @Bean
+    @Primary
     fun updateAdapters(): FakeUpdateAdapters = FakeUpdateAdapters()
 
     @Bean
+    @Primary
     fun installedReleaseNotes(): InstalledReleaseNotes = InstalledReleaseNotes { "<h1>Neu</h1>" }
 
 

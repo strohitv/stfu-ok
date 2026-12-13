@@ -51,9 +51,11 @@ class UpdateService(
         failed(e.message ?: e.javaClass.simpleName)
     }
 
-    private fun updateFailed(version: Version, reason: String?, code: ErrorCode): UseCaseResult.Failure {
+    /** DEC Q66, J1: logged and announced; nothing retries by itself, the offer stays for "try again". */
+    private fun updateFailed(version: Version, reason: String?, code: ErrorCode) {
+        downloading = false
         log.log(System.Logger.Level.WARNING, "Update {0} failed: {1}", version, reason)
-        return failure(code, version.toString())
+        events.publish(EventType.UPDATE_FAILED, "update", null, mapOf("version" to version.toString(), "code" to code.name))
     }
 
     private fun checkFailed(reason: String?): UseCaseResult<UpdateOffer?> {
@@ -65,31 +67,69 @@ class UpdateService(
         if (it == null) log.log(System.Logger.Level.INFO, "Release tag {0} is no version, skipped", release.tag)
     }
 
+    /** DEC J2: the notes of the offered release only; ones that cannot be fetched are left out and logged. */
+    private fun notesOf(release: Release): Map<String, String> = release.notes.mapNotNull { (language, location) ->
+        val text = try {
+            source.notes(location)
+        } catch (e: RuntimeException) {
+            null
+        }
+        if (text == null) log.log(System.Logger.Level.WARNING, "Release notes {0} could not be fetched", location)
+        text?.let { language to it }
+    }.toMap()
+
     /** The release of the last offer, so that only what the user saw is installed. */
     private var offered: Pair<Version, Release>? = null
+
+    /** True from the start of a download until its update is handed over, pending or failed (DEC J1). */
+    private var downloading = false
 
     override fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation> {
         val (version, release) = offered?.takeIf { (version, _) -> version.toString() == command.version }
             ?: return failure(ErrorCode.NO_UPDATE, command.version)
         val target = release.target as? ReleaseTarget.Installable ?: return failure(ErrorCode.UPDATE_NOT_INSTALLABLE, command.version)
         if (command.timing == null && uploadsRun()) return failure(ErrorCode.UPLOADS_RUNNING, command.version)
-        val file = when (val download = guarded(DownloadResult::Failed) { downloader.download(target.download) }) {
-            is DownloadResult.Downloaded -> download.file
-            is DownloadResult.Failed -> return updateFailed(version, download.reason, ErrorCode.UPDATE_DOWNLOAD_FAILED)
+        if (downloading) return UseCaseResult.Success(UpdateInstallation.DOWNLOADING)
+        downloading = true
+        try {
+            downloader.download(target.download) { downloaded(version, target, command.timing, it) }
+        } catch (e: RuntimeException) {
+            updateFailed(version, e.message ?: e.javaClass.simpleName, ErrorCode.UPDATE_DOWNLOAD_FAILED)
         }
-        val verification = guarded(UpdateStepResult::Failed) { verifier.verify(file, target.checksum, target.signature) }
-        if (verification is UpdateStepResult.Failed) {
+        return UseCaseResult.Success(UpdateInstallation.DOWNLOADING)
+    }
+
+    private fun downloaded(version: Version, target: ReleaseTarget.Installable, timing: InstallTiming?, result: DownloadResult) {
+        val file = when (result) {
+            is DownloadResult.Downloaded -> result.file
+            is DownloadResult.Failed -> return updateFailed(version, result.reason, ErrorCode.UPDATE_DOWNLOAD_FAILED)
+        }
+        try {
+            verifier.verify(file, target.checksum, target.signature) { verified(version, file, timing, it) }
+        } catch (e: RuntimeException) {
+            verified(version, file, timing, UpdateStepResult.Failed(e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    /**
+     * DEC Q62, J1: a verified update stops the run only when the user chose "now"; otherwise uploads that run (also
+     * ones that started during the download) are never interrupted and the update waits for the run's end.
+     */
+    private fun verified(version: Version, file: String, timing: InstallTiming?, result: UpdateStepResult) {
+        if (result is UpdateStepResult.Failed) {
             downloader.discard(file)
-            return updateFailed(version, verification.reason, ErrorCode.UPDATE_VERIFICATION_FAILED)
+            return updateFailed(version, result.reason, ErrorCode.UPDATE_VERIFICATION_FAILED)
         }
         if (uploadsRun()) {
-            if (command.timing == InstallTiming.AFTER_UPLOADS) {
+            if (timing != InstallTiming.NOW) {
+                downloading = false
                 pending = version to file
-                return UseCaseResult.Success(UpdateInstallation.PENDING)
+                events.publish(EventType.UPDATE_PENDING, "update", null, mapOf("version" to version.toString()))
+                return
             }
             runs.stop(CallerContext.LOCAL_DESKTOP)
         }
-        return handOver(version, file)
+        handOver(version, file)
     }
 
     override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?> {
@@ -115,11 +155,11 @@ class UpdateService(
         return UseCaseResult.Success(Unit)
     }
 
-    private fun handOver(version: Version, file: String): UseCaseResult<UpdateInstallation> {
+    private fun handOver(version: Version, file: String) {
         val installation = guarded(UpdateStepResult::Failed) { installer.install(file) }
         if (installation is UpdateStepResult.Failed) return updateFailed(version, installation.reason, ErrorCode.UPDATE_INSTALL_FAILED)
+        downloading = false
         events.publish(EventType.UPDATE_HANDED_OVER, "update", null, mapOf("version" to version.toString()))
-        return UseCaseResult.Success(UpdateInstallation.HANDED_OVER)
     }
 
     /** A verified update waiting for the run to end (DEC Q62), like an end action. */
@@ -133,10 +173,7 @@ class UpdateService(
         if (event.type != EventType.RUN_STATE_CHANGED || event.data["state"] != RunState.STOPPED.name) return
         val (version, file) = pending ?: return
         pending = null
-        val result = handOver(version, file)
-        if (result is UseCaseResult.Failure) {
-            events.publish(EventType.UPDATE_FAILED, "update", null, mapOf("version" to version.toString(), "code" to result.error.code.name))
-        }
+        handOver(version, file)
     }
 
     override fun check(caller: CallerContext): UseCaseResult<UpdateOffer?> {
@@ -161,7 +198,7 @@ class UpdateService(
         val (version, release) = newest
         log.log(System.Logger.Level.INFO, "Update {0} available", version)
         return UseCaseResult.Success(UpdateOffer(
-                version.toString(), release.notes, release.target is ReleaseTarget.Installable,
+                version.toString(), notesOf(release), release.target is ReleaseTarget.Installable,
                 (release.target as? ReleaseTarget.NotifyOnly)?.link,
             ))
     }

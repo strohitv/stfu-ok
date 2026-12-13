@@ -1429,33 +1429,121 @@ and let the rest finish):
 
 ## Updater (Automatic Update)
 
-- `UpdatePort` (ADD 10, DEC Q10, Q61-Q66, SC14). The core decides; the
-  adapters (GitHub Releases, download, SHA-256 plus signature check with
-  the built-in key, per-OS installer) come later and are faked in tests.
+- `UpdatePort` (ADD 10, DEC Q10, Q61-Q66, Q122-Q131, J1-J8, SC14). The core
+  decides; the adapters are in `stfu-adapter-updater` (below).
 - `check` (READ): offers the highest release above the installed version
   (`stfu.version`, the Maven project version filled into
   `application.yaml`). Versions follow Semantic Versioning with an
   optional "v"; drafts and tags that are no version are skipped (logged);
   pre-releases only with the opt-in. A failed or throwing release source
-  is logged and offers nothing. An offer is logged ("Update {v}
-  available"), which is all headless modes do (Q63). On Linux the offer
-  only links to the release (`installable = false`).
+  is logged and offers nothing. Only the notes of the offered release are
+  fetched; notes that cannot be fetched are left out and logged (J2). An
+  offer is logged ("Update {v} available"), which is all headless modes do
+  (Q63). A release that can only be linked to has `installable = false`
+  and a `link`.
 - `install` (CHANGE_CONFIGURATION), only for the current offer
-  (`NO_UPDATE`, `UPDATE_NOT_INSTALLABLE`): download, verify, hand over;
-  then `UPDATE_HANDED_OVER` tells the app to exit. A failed verification
-  discards the download. Failures give `UPDATE_DOWNLOAD_FAILED`,
-  `UPDATE_VERIFICATION_FAILED` or `UPDATE_INSTALL_FAILED` (a throwing
-  adapter too); calling `install` again is "try again" (Q66).
+  (`NO_UPDATE`, `UPDATE_NOT_INSTALLABLE`), answers `DOWNLOADING` at once
+  (J1): download and verification run on the Updater's thread and report on
+  the core executor, so the core thread never waits. The outcome is an
+  event: `UPDATE_HANDED_OVER` (the app must exit), `UPDATE_PENDING`
+  (verified, waits for the run's end) or `UPDATE_FAILED` with the code
+  `UPDATE_DOWNLOAD_FAILED`, `UPDATE_VERIFICATION_FAILED` (the download is
+  discarded) or `UPDATE_INSTALL_FAILED` (a throwing adapter too). Calling
+  `install` again is "try again" (Q66); during a download it starts
+  nothing new.
 - While a run is active, `install` without timing gives `UPLOADS_RUNNING`
-  so the UI can ask (Q62): `NOW` verifies first, then stops the run, then
-  hands over; `AFTER_UPLOADS` verifies now (`PENDING`) and hands over when
-  the run has ended (`UPDATE_FAILED` event if that fails);
-  `cancelPendingInstall` drops it. A failed update never stops the run.
+  so the UI can ask (Q62): `NOW` stops the run once the update is
+  verified, then hands over; `AFTER_UPLOADS` (and any install during which
+  uploads started) waits for the run's end; `cancelPendingInstall` drops
+  it. A failed update never stops the run.
 - `releaseNotesAtStart` (once per start): the installed version's notes
   while "show at next start" is on (default, as in the old app) or once
   after an update (the last started version is stored, Q65);
   `releaseNotes` at any time; `options` / `changeOptions` for both
   settings.
+
+### Updater adapters (`stfu-adapter-updater`, step E13a)
+
+- `GitHubReleaseSource` (Q126, J4): `GET
+  https://api.github.com/repos/{stfu.updater.repository}/releases?per_page=30`
+  (default `strohitv/stfu-ok`), never signed in, User-Agent
+  `stfu-ok-updater`, the JDK HttpClient with the system proxy and the
+  Q99 timeouts (`stfu.google.connect-timeout`, `read-timeout`). 403/429
+  (rate limit), other errors, unreadable JSON and no connection are a
+  failed check. The check runs on the calling thread (at start).
+- Release assets (Q125, Q131): `stfu-ok-<version>-<os>-<arch>.<ext>` with
+  os `windows` (`.msi`), `macos` (`.zip` of `stfu-ok.app`), `linux`
+  (`.deb` and `.rpm`), arch `x64` or `aarch64`; `SHA256SUMS` (output of
+  `sha256sum`) and `SHA256SUMS.sig`; notes `release-notes-<lang>.html`
+  (the release body is ignored). Installable only on Windows and macOS,
+  with the asset and both checksum files, from the packaged launcher
+  (`jpackage.app-path`, J3) and with a built-in public key (Q124); Linux
+  links to the `.deb` or `.rpm` that fits `/etc/os-release` (else the
+  release page); everything else links to the release page.
+- `HttpUpdateDownloader` (Q129, J8): into `updates` in the app data folder
+  (beside `stfu.db`) under the asset name, through a `.part` file; one at
+  a time; downloads older than 7 days are deleted at start. No total time
+  limit for a download.
+- `Ed25519UpdateVerifier` (Q123): the JDK's Ed25519 checks the Base64
+  signature over `SHA256SUMS` with the built-in key, then the file's
+  SHA-256 against its line (also `*name`). Without a key nothing is
+  verified.
+- `HelperUpdateInstaller` (Q127, Q128, Q130, J6, J7) writes the helper to
+  `updates` and starts it detached; the app must exit then. Both helpers
+  wait for the app's process id, start the app again (new or old version)
+  and log to `logs/updater-<UTC time>.log`:
+  - Windows `update-windows.ps1`: `msiexec /i <msi> /passive /norestart`
+    (per-user install, msiexec rolls back by itself; 0 or 3010 is
+    success).
+  - macOS `update-macos.sh`: keeps `stfu-ok.app.old`, `ditto -x -k`,
+    removes the quarantine attribute, `open -n`; any failure restores the
+    backup; a folder the user cannot write to keeps the old version and
+    says to update by hand. Signing and notarization are G3.
+- `ResourceReleaseNotes` (J5): `release-notes/release-notes-de.html` from
+  the app's resources; none yet (the owner writes them).
+- Tests: `GitHubReleaseSourceIT` and `HttpUpdateDownloaderIT` against a
+  local HTTP server; `Ed25519UpdateVerifierTest` with a key pair made in the
+  test; `HelperUpdateInstallerTest` with a fake starter;
+  `MacHelperScriptIT` runs the shell helper on a fake bundle (real `ditto`
+  on macOS, an `unzip` stand-in on Linux; seen on Linux);
+  `WindowsHelperScriptIT` runs the PowerShell helper with `.cmd` stand-ins
+  for msiexec and the app (Windows only, through a pom profile; CI, not
+  seen yet). The whole update in packaged builds is step E13b.
+
+Release key and signing (Q123, Q124; the owner, once):
+
+```bash
+openssl genpkey -algorithm ed25519 -out stfu-ok-release.key
+```
+
+```bash
+openssl pkey -in stfu-ok-release.key -pubout -out stfu-adapter-updater/src/main/resources/ink/stroh/stfuok/adapter/updater/release-public-key.pem
+```
+
+Commit only `release-public-key.pem`; store `stfu-ok-release.key` as the
+GitHub Actions secret the release workflow (G5) uses, never in the
+repository. Per release, next to the assets:
+
+```bash
+sha256sum stfu-ok-* > SHA256SUMS
+```
+
+```bash
+openssl pkeyutl -sign -inkey stfu-ok-release.key -rawin -in SHA256SUMS | base64 -w0 > SHA256SUMS.sig
+```
+
+Manual checklist for E13b (packaged builds, a test release above the
+installed version):
+
+| System | Expected |
+|---|---|
+| Windows (per-user .msi) | offer with notes; install closes the app, msiexec shows its passive progress, the new version starts and shows the notes once; `logs/updater-*.log` ends with "updated" |
+| Windows, broken signature | "verification failed", the download is gone from `updates`, the app keeps running |
+| macOS (.app from the zip) | the app closes, the new bundle starts with the notes, no `stfu-ok.app.old` left; Gatekeeper does not block it |
+| macOS, bundle in a folder without write access | the old version starts again; the log says to update by hand |
+| Linux (.deb or .rpm) | the offer links to the package of the system; nothing is downloaded |
+| Uploads running | the question appears; "after the uploads" installs when the run ends, "now" stops the run first |
+| Run scripts or IDE | every release is only a link |
 
 ## Run control
 

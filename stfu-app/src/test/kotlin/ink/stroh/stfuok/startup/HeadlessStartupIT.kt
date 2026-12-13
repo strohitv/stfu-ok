@@ -7,6 +7,12 @@ import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.desktop.taskbar.TaskbarChoice
 import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
 import ink.stroh.stfuok.adapter.system.ProcessHandleWatcher
+import ink.stroh.stfuok.adapter.updater.Ed25519UpdateVerifier
+import ink.stroh.stfuok.adapter.updater.GitHubReleaseSource
+import ink.stroh.stfuok.adapter.updater.HelperUpdateInstaller
+import ink.stroh.stfuok.adapter.updater.HttpUpdateDownloader
+import ink.stroh.stfuok.adapter.updater.ResourceReleaseNotes
+import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
 import ink.stroh.stfuok.adapter.system.EndCommandRunner
 import ink.stroh.stfuok.adapter.persistence.JdbcEndActionSettingsRepository
 import ink.stroh.stfuok.adapter.system.SystemEndActions
@@ -60,6 +66,7 @@ import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
+import ink.stroh.stfuok.testkit.FakeUpdateAdapters
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
@@ -163,6 +170,9 @@ class HeadlessStartupIT {
     lateinit var releaseSource: ReleaseSource
 
     @Autowired
+    lateinit var updateAdapters: FakeUpdateAdapters
+
+    @Autowired
     lateinit var environment: Environment
 
     @Test
@@ -244,7 +254,7 @@ class HeadlessStartupIT {
         assertEquals("4", version)
     }
 
-    /** ADD 10, DEC Q61-Q66: the Updater checks against the version of the build and hands an update over. */
+    /** ADD 10, DEC Q61-Q66, J1: the Updater checks against the version of the build and hands an update over. */
     @Test
     fun theUpdaterInstallsANewerReleaseInTheContext() {
         val port = assertNotNull(updates.ifAvailable, "no UpdatePort in the application context")
@@ -260,7 +270,8 @@ class HeadlessStartupIT {
 
         assertEquals(newer.removePrefix("v"), offer.version)
         assertEquals(ErrorCode.PERMISSION_DENIED, (refused as UseCaseResult.Failure).error.code)
-        assertEquals(UpdateInstallation.HANDED_OVER, installation)
+        assertEquals(UpdateInstallation.DOWNLOADING, installation)
+        assertEquals("install /downloads/$newer.msi", updateAdapters.calls.last())
     }
 
     /** analysis/02 U11-U14, DEC Q56: a video added by hand is prepared, confirmed, and uploaded once the queue starts. */
@@ -323,6 +334,18 @@ class HeadlessStartupIT {
 
         assertIs<JdbcEndActionSettingsRepository>(context.getBean("endActionSettingsRepository"))
         assertEquals(logFile.parent, assertIs<EndCommandRunner>(context.getBean("endCommandRunner")).logs)
+    }
+
+    /** E13a, DEC Q126, Q129, J4, J5: the real Updater adapters; downloads go to "updates" beside the database. */
+    @Test
+    fun theContextHasTheUpdaterAdapters() {
+        val database = Path.of(assertNotNull(context.getBean(DatabaseSettings::class.java)).sqliteFile.toString()).toAbsolutePath()
+
+        assertIs<GitHubReleaseSource>(context.getBean("gitHubReleaseSource"))
+        assertIs<Ed25519UpdateVerifier>(context.getBean("ed25519UpdateVerifier"))
+        assertIs<HelperUpdateInstaller>(context.getBean("helperUpdateInstaller"))
+        assertIs<ResourceReleaseNotes>(context.getBean("resourceReleaseNotes"))
+        assertEquals(database.parent.resolve("updates"), assertIs<HttpUpdateDownloader>(context.getBean("httpUpdateDownloader")).folder)
     }
 
     /** E9, DEC Q113: the context holds the file system on java.nio (its in-memory fake comes first). */
