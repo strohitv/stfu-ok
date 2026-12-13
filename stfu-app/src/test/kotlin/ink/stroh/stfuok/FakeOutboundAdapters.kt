@@ -51,12 +51,14 @@ class FakeOutboundAdapters {
     @Primary
     fun fileSystem(): FileSystemPort = InMemoryFileSystem()
 
-    /** The fake file system uses "/" and case-sensitive names. */
+    /** The fake file system uses "/" and case-sensitive names; wins over the rules of the running OS (F1b). */
     @Bean
+    @Primary
     fun pathRules(): PathRules = PathRules.LINUX
 
-    /** Runs nothing unless a test advances it; the production clock stays untouched. */
+    /** Runs nothing unless a test advances it; wins over the production scheduler (F1b). */
     @Bean
+    @Primary
     fun scheduler(): SchedulerPort = ManualScheduler(MutableClock())
 
     /** Wins over the native directory monitoring, which the context also holds (E10). */

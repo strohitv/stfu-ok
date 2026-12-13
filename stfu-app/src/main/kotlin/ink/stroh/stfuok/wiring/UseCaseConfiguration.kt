@@ -91,6 +91,10 @@ class UseCaseConfiguration {
     @Bean
     fun clock(): Clock = Clock.systemUTC()
 
+    /** Case sensitivity and separators of the running system (DEC L3). */
+    @Bean
+    fun systemPathRules(): PathRules = PathRules.forOsName(System.getProperty("os.name"))
+
     @Bean
     fun eventBus(clock: Clock): EventBus = EventBus(clock)
 
