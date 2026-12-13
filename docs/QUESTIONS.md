@@ -971,17 +971,17 @@ The owner asked (2026-12-13) for two more end actions: "run command line"
 script, the app runs it). Neither the old app nor spec/ADD 8 has them
 (QL9, Q47a: nothing, close, shut down), so this is a new feature. Details
 to decide before step E12b:
-- [ ] Q114 (E12b) What "run script" runs. Options: (a) an OS script file
+- [x] Q114 (E12b) What "run script" runs. Options: (a) an OS script file
   (.bat/.cmd/.ps1 on Windows, .sh/.command or any executable file on macOS
   and Linux); (b) a Kotlin script (.kts) through the app's script runtime
   (E1, timeout, no credentials); (c) both. Recommendation: (a); Kotlin
   scripts stay template scripts.
-- [ ] Q115 (E12b) How the command line runs. Options: (a) through the OS
+- [x] Q115 (E12b) How the command line runs. Options: (a) through the OS
   shell (Windows `cmd.exe /c <command>`, macOS and Linux `/bin/sh -c
   <command>`), so pipes, variables and quoting work as in a terminal;
   (b) split into program and arguments, no shell. Recommendation: (a);
   like template scripts it is trusted code of the user (Q7).
-- [ ] Q116 (E12b) How a script file runs (if Q114 a). Options: (a) by its
+- [x] Q116 (E12b) How a script file runs (if Q114 a). Options: (a) by its
   type: Windows .bat/.cmd through `cmd.exe /c`, .ps1 through `powershell
   -NoProfile -ExecutionPolicy Bypass -File`, any other type fails with a
   clear reason (no opening through the Windows file association);
@@ -989,31 +989,31 @@ to decide before step E12b:
   through `/bin/sh`; (b) always through the shell (`cmd.exe /c` or
   `/bin/sh`). Recommendation: (a). Working directory: the script's folder
   (command line: the user's home folder).
-- [ ] Q117 (E12b) Timing and waiting. Options: (a) at once when the run
+- [x] Q117 (E12b) Timing and waiting. Options: (a) at once when the run
   ends (like "close the program"), the app does not wait for the command;
   it keeps running, and the exit code and the last 20 lines of output go to
   the log when the command ends (non-zero at WARNING); a command still
   running when the app closes keeps running; (b) like shutdown: 60 s
   announced and cancellable first, then (a); (c) the app waits up to a
   timeout and kills the command after it. Recommendation: (a).
-- [ ] Q118 (E12b) Saving. The end action is chosen per run and not saved
+- [x] Q118 (E12b) Saving. The end action is chosen per run and not saved
   (Q47d). Options: (a) still per run, default "nothing", but the last
   command line and the last script path are remembered (stored setting)
   and prefilled the next time; (b) per run, nothing remembered; (c) the
   end action with its command or script is saved and preselected.
   Recommendation: (a).
-- [ ] Q119 (E12b) What the command learns about the run. Options: (a)
+- [x] Q119 (E12b) What the command learns about the run. Options: (a)
   nothing; (b) environment variables, for example STFU_UPLOADED,
   STFU_FAILED, STFU_CANCELLED (counts of this run). Recommendation: (a)
   for v1, (b) can come later without breaking anything.
-- [ ] Q120 (E12b) Checks before the run starts. Options: (a) an empty
+- [x] Q120 (E12b) Checks before the run starts. Options: (a) an empty
   command or a script path that is no readable file refuses the start
   with a German error (new codes END_COMMAND_MISSING, END_SCRIPT_MISSING);
   a script that vanished by the end fails at that time and is logged;
   (b) no checks, failures only at the end. Recommendation: (a).
   Also: both actions work in every run mode (later CLI too), and the
   exit and output are never shown in a dialog, only logged (UI in F9).
-- [ ] Q121 (E12b) Owner's requirement (2026-12-13): both actions get an
+- [x] Q121 (E12b) Owner's requirement (2026-12-13): both actions get an
   option "close the app when the command line / script starts". Then the
   app starts the command, closes itself at once like "close the program"
   (DEC H2), and the command keeps running on its own; its exit code can no

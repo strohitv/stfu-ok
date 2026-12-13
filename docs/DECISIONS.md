@@ -827,6 +827,37 @@
 - H8 EndActionPort and ProcessWatcherPort beans wired (fakes @Primary in
   tests); README per-OS notes and manual checklist.
 
+## Answers after E12b was blocked (owner request: two more end actions)
+- Q114 (a) "Run script" runs an OS script file (.bat, .cmd, .ps1 on
+  Windows; .sh, .command or any executable file on macOS and Linux), not
+  a Kotlin script.
+- Q115 (a) The command line runs through the OS shell (Windows `cmd.exe
+  /c`, macOS and Linux `/bin/sh -c`).
+- Q116 (a) Script by type: Windows .bat/.cmd through cmd.exe, .ps1
+  through powershell -NoProfile -ExecutionPolicy Bypass -File, other types
+  fail with a clear reason; macOS and Linux run the file directly when it
+  is executable, else through /bin/sh. Owner: both the command line and
+  the script run in the user's home folder.
+- Q117 (a) Started at once when the run ends; the app does not wait;
+  exit code and the last 20 lines of output are logged when it ends
+  (non-zero at WARNING); a command still running when the app closes keeps
+  running.
+- Q118 Owner: "probably it will become a setting in the app settings":
+  the command line, the script path and their close-the-app options are
+  stored settings (edited in the app settings, F); the end action itself
+  is still chosen per run (Q47d).
+- Q119 (a) The command learns nothing about the run; a very basic
+  feature for now.
+- Q120 (a) An empty command line or a script path that is no readable
+  file refuses the start with a German error (END_COMMAND_MISSING,
+  END_SCRIPT_MISSING); a script that vanished by the end fails then and is
+  logged. Both actions work in every run mode; output only in the log.
+- Q121 (owner's requirement, (a)) Both actions have the option "close the
+  app when it starts": the app starts the command, then closes like
+  "close the program"; the command keeps running; its output goes to
+  end-action-<UTC time>.log in the "logs" folder (Q112), whose name is
+  logged at the start.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
