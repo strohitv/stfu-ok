@@ -7,6 +7,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -47,5 +48,17 @@ class CoreExecutorSchedulerTest {
         } finally {
             held.close()
         }
+    }
+
+    @Test
+    fun afterCloseNothingRunsAndSchedulingIsIgnored() {
+        val ran = AtomicInteger()
+        scheduler.schedule(Duration.ofMillis(20)) { ran.incrementAndGet() }
+
+        scheduler.close()
+        scheduler.schedule(Duration.ZERO) { ran.incrementAndGet() }.cancel()
+
+        core.submit { }.get(10, TimeUnit.SECONDS)
+        assertEquals(0, ran.get())
     }
 }
