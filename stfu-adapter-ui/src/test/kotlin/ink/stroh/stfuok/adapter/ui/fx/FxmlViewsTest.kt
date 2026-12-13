@@ -5,6 +5,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import javafx.scene.control.Label
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
 /** FXML views get their texts from the bundle and their controllers from the injected factory (spec/04). */
@@ -21,5 +22,13 @@ class FxmlViewsTest {
 
         assertEquals("Hello", label.text)
         assertSame(label, created.single().greeting)
+    }
+
+    @Test
+    fun aViewIsLoadedOnlyOnTheJavaFxThread() {
+        FxThread.run { }
+
+        assertFailsWith<IllegalStateException> { views.load("sample") }
+        assertEquals(emptyList(), created)
     }
 }
