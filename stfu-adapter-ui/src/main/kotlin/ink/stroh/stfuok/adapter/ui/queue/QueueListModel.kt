@@ -43,6 +43,7 @@ class QueueListModel(
         val id = event.entityId.removePrefix(ENTITY).toLongOrNull()?.takeIf { event.entityId.startsWith(ENTITY) } ?: return
         when (event.type) {
             EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
+            EventType.QUEUE_ENTRY_REMOVED -> fx.execute { items.removeIf { it.entryId == id } }
             else -> {}
         }
     }

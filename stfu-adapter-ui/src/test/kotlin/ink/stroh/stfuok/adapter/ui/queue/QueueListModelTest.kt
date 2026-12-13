@@ -88,4 +88,14 @@ class QueueListModelTest {
         assertEquals(listOf(item), model.items.toList())
         assertEquals("A neu" to "Pausiert", item.title.get() to item.status.get())
     }
+
+    @Test
+    fun aRemovedEntryLeavesTheList() {
+        queue.put(view(1, "A"), view(2, "B"))
+        model.start()
+
+        publish(event(EventType.QUEUE_ENTRY_REMOVED, 1))
+
+        assertEquals(listOf("B"), titles())
+    }
 }
