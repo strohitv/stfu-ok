@@ -34,4 +34,6 @@ data class SettingsData(
     val autoUploader: AutoUploaderSettings,
     val updater: UpdaterSettings,
     val playlistService: PlaylistServiceSettings,
+    /** DEC I2: the command line and script configuration of the end actions. */
+    val endAction: EndActionSettings,
 )

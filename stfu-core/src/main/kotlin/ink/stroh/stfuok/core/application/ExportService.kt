@@ -18,6 +18,7 @@ import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.ExportWriter
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.EndActionSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
@@ -38,6 +39,7 @@ class ExportService(
     private val autoUploaderSettings: AutoUploaderSettingsRepository,
     private val updaterSettings: UpdaterSettingsRepository,
     private val playlistServiceSettings: PlaylistServiceSettingsRepository,
+    private val endActionSettings: EndActionSettingsRepository,
     private val writer: ExportWriter,
     private val clock: Clock,
     private val appVersion: String,
@@ -49,7 +51,7 @@ class ExportService(
             clock.instant(),
             appVersion,
             accounts.list().map(::accountData),
-            SettingsData(autoUploaderSettings.load(), updaterSettings.load(), playlistServiceSettings.load()),
+            SettingsData(autoUploaderSettings.load(), updaterSettings.load(), playlistServiceSettings.load(), endActionSettings.load()),
         )
         try {
             writer.write(command.target, export)

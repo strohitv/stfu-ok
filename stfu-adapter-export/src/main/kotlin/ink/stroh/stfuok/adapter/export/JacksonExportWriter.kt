@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.SettingsData
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.domain.VideoDetails
@@ -188,6 +189,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         set("autoUploader", autoUploader(settings.autoUploader))
         set("updater", updater(settings.updater))
         set("playlistService", playlistService(settings.playlistService))
+        set("endAction", endAction(settings.endAction))
     }
 
     private fun autoUploader(settings: AutoUploaderSettings): ObjectNode = mapper.createObjectNode().apply {
@@ -203,6 +205,13 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("showReleaseNotes", settings.showReleaseNotes)
         put("includePreReleases", settings.includePreReleases)
         put("lastStartedVersion", settings.lastStartedVersion)
+    }
+
+    private fun endAction(settings: EndActionSettings): ObjectNode = mapper.createObjectNode().apply {
+        put("commandLine", settings.commandLine)
+        put("closeAppWhenCommandStarts", settings.closeAppWhenCommandStarts)
+        put("scriptPath", settings.scriptPath)
+        put("closeAppWhenScriptStarts", settings.closeAppWhenScriptStarts)
     }
 
     private fun playlistService(settings: PlaylistServiceSettings): ObjectNode = mapper.createObjectNode().apply {

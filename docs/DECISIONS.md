@@ -858,6 +858,27 @@
   end-action-<UTC time>.log in the "logs" folder (Q112), whose name is
   logged at the start.
 
+## Answers during E12b (test list accepted)
+- I1 New end actions RUN_COMMAND and RUN_SCRIPT; EndActionPort gets
+  run(command, closeApp) with a command line or a script path (plain types).
+- I2 New stored settings group EndActionSettings (command line, close the
+  app for it, script path, close the app for it) like Q77/Q78, also in the
+  export; the chosen end action is not stored (owner: only the script
+  paths and configuration). No editing port yet (F).
+- I3 The values are read and checked at the start of a run and used at its
+  end; a change during the run counts from the next run.
+- I4 END_COMMAND_MISSING and END_SCRIPT_MISSING refuse the start; message
+  keys now, German texts with the UI bundle (F).
+- I5 Command line through cmd.exe /c or /bin/sh -c; scripts by type (DEC
+  Q116); both in the home folder; input from the null device.
+- I6 Without closing: started counts as Done; at the end exit code and the
+  last 20 output lines are logged (INFO for 0, else WARNING).
+- I7 With closing: output to logs/end-action-<UTC time>.log (name logged),
+  then the app closes like "close the program"; a failed start keeps the
+  app open and is logged.
+- I8 In stfu-adapter-system with injected OS name, home and logs folder;
+  the app passes logging.file.path.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

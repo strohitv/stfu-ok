@@ -50,6 +50,8 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     SIGN_IN_FAILED(ResultCategory.TEMPORARY_FAILURE, "error.signInFailed"),
     CATEGORIES_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.categoriesNotLoaded"),
     LANGUAGES_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.languagesNotLoaded"),
+    END_COMMAND_MISSING(ResultCategory.INVALID_INPUT, "error.endCommandMissing"),
+    END_SCRIPT_MISSING(ResultCategory.INVALID_INPUT, "error.endScriptMissing"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.EndAction
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
@@ -64,9 +65,10 @@ class RunControlServiceTest {
         changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
     )
     private val endActions = FakeEndActionPort()
+    private val endActionSettings = InMemoryEndActionSettingsRepository()
     private val log = RecordingLogger()
     private val processes = FakeProcessWatcher()
-    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, log)
+    private val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, endActionSettings, fs, log)
 
     @Test
     fun startingTheQueueRunsTheFirstJob() {
@@ -326,6 +328,73 @@ class RunControlServiceTest {
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
     }
 
+    /** DEC Q120, I4: a command line end action needs a command line; nothing starts without one. */
+    @Test
+    fun aRunCommandWithoutACommandLineDoesNotStart() {
+        queued("/videos/a.mp4")
+        fs.directory("/empty")
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/empty", TemplateId(1)))
+        endActionSettings.save(EndActionSettings(commandLine = "   "))
+
+        val results = listOf(control.startQueue(caller, StartQueue(EndAction.RUN_COMMAND)), control.startAutoUploader(caller, StartAutoUploader(EndAction.RUN_COMMAND)))
+
+        assertEquals(List(2) { UseCaseResult.Failure(UseCaseError(ErrorCode.END_COMMAND_MISSING)) }, results)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+        assertEquals(emptyList(), uploads.requests)
+    }
+
+    /** DEC Q120, I4: the script must be an existing file; a missing one or a folder refuses the start. */
+    @Test
+    fun aScriptThatIsNoFileDoesNotStart() {
+        fs.directory("/scripts")
+        val results = listOf("", "/scripts/missing.sh", "/scripts").map { path ->
+            endActionSettings.save(EndActionSettings(scriptPath = path))
+            control.startQueue(caller, StartQueue(EndAction.RUN_SCRIPT))
+        }
+
+        assertEquals(List(3) { UseCaseResult.Failure(UseCaseError(ErrorCode.END_SCRIPT_MISSING)) }, results)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
+    /** DEC Q117, I3: the command line runs when the run ends, with the settings of its start. */
+    @Test
+    fun theCommandLineRunsAtTheEndWithTheSettingsOfTheStart() {
+        endActionSettings.save(EndActionSettings(commandLine = "backup.sh --all", closeAppWhenCommandStarts = true))
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.RUN_COMMAND)).orFail()
+        endActionSettings.save(EndActionSettings(commandLine = "changed during the run"))
+
+        uploadTheRunningJob()
+
+        assertEquals(listOf("command backup.sh --all close=true"), endActions.commands)
+        assertEquals(emptyList(), endActions.performed)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
+    @Test
+    fun theScriptRunsAtTheEndOfAnAutoUploaderRun() {
+        fs.file("/scripts/after.sh")
+        fs.directory("/empty")
+        watchPaths.add(WatchPath.newWithDefaults(TestAccounts.A.id, "/empty", TemplateId(1)))
+        endActionSettings.save(EndActionSettings(scriptPath = "/scripts/after.sh"))
+
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.RUN_SCRIPT)).orFail()
+
+        assertEquals(listOf("script /scripts/after.sh close=false"), endActions.commands)
+    }
+
+    /** DEC I6: a command that cannot start is logged; the run has ended anyway. */
+    @Test
+    fun aFailingCommandIsLogged() {
+        endActions.failing = "cannot start"
+        endActionSettings.save(EndActionSettings(commandLine = "backup.sh"))
+
+        control.startQueue(caller, StartQueue(EndAction.RUN_COMMAND)).orFail()
+
+        assertEquals(listOf("WARNING End action RUN_COMMAND failed: cannot start"), log.entries)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
     /** analysis/05 3.2: the dialog lists the programs sorted by name, with their description. */
     @Test
     fun theProgramsAreListedByName() {
@@ -457,7 +526,7 @@ class RunControlServiceTest {
         val templates = InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id, name = "A"), past)
         val plain = directory("/plain", TestAccounts.A.id, TemplateId(1))
         val old = directory("/old", TestAccounts.A.id, past.id)
-        val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, log)
+        val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, endActionSettings, fs, log)
 
         val startTimes = control.startTimes(caller).orFail()
 

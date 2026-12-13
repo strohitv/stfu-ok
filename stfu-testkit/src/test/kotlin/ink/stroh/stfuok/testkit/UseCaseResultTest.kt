@@ -59,6 +59,8 @@ class UseCaseResultTest {
                 "SIGN_IN_FAILED TEMPORARY_FAILURE error.signInFailed",
                 "CATEGORIES_NOT_LOADED TEMPORARY_FAILURE error.categoriesNotLoaded",
                 "LANGUAGES_NOT_LOADED TEMPORARY_FAILURE error.languagesNotLoaded",
+                "END_COMMAND_MISSING INVALID_INPUT error.endCommandMissing",
+                "END_SCRIPT_MISSING INVALID_INPUT error.endScriptMissing",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
