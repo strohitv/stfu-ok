@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.adapter.export.JacksonExportWriter
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
@@ -113,10 +114,15 @@ class UseCaseConfiguration {
     fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =
         PermissionEnforcement.protect(PlaylistPort::class.java, PlaylistService(source, repository))
 
-    /** DEC Q106: names in the app's UI language, German for now (DEC Q3). */
+    /** DEC Q106: names in the app's UI language (DEC Q137). */
     @Bean
-    fun categoryLanguagePort(source: CategoryLanguageSourcePort, repository: CategoryLanguageRepository, accounts: AccountRepository): CategoryLanguagePort =
-        PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, UI_LANGUAGE))
+    fun categoryLanguagePort(
+        source: CategoryLanguageSourcePort,
+        repository: CategoryLanguageRepository,
+        accounts: AccountRepository,
+        language: UiLanguage,
+    ): CategoryLanguagePort =
+        PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, language.tag))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
@@ -296,8 +302,4 @@ class UseCaseConfiguration {
     fun bandwidthLimitPort(uploadRoutine: UploadRoutine): BandwidthLimitPort =
         PermissionEnforcement.protect(BandwidthLimitPort::class.java, uploadRoutine)
 
-    private companion object {
-        /** The app's UI language (DEC Q3); the language choice comes later (spec/12). */
-        const val UI_LANGUAGE = "de"
-    }
 }
