@@ -322,6 +322,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: C13 | Read: ADD section 8, analysis/05 | Gate: test list
   - [x] shutdown, standby or other end actions on Windows, macOS, Linux (verified per OS, safe fallback), process watcher, contract tests, manual checklist
 
+- [!] **E12b Custom end actions: run a command line or a script** (owner request 2026-12-13, Q114-Q120)
+  Depends: E12 | Read: ADD section 8, analysis/05 (3.1) | Gate: test list
+  - [ ] core: two more end actions with their command or script path, checks and logging
+  - [ ] adapter: run them per OS (Windows, macOS, Linux), contract tests, manual checklist
+
 - [ ] **E13 Updater adapters**
   Depends: C18 | Read: ADD section 10, analysis/07, spec/13-packaging.md | Gate: test list
   - [ ] release source adapter as decided in A9, no credentials or keys in the repository

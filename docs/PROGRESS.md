@@ -1,6 +1,6 @@
 # Progress
 Last session: 2026-12-13, step E12 done (test list accepted, DEC H1-H8), tagged step-E12.
-Next: E13 Updater adapters (Gate: test list).
+Next: E12b custom end actions once Q114-Q120 are answered, else E13 Updater adapters.
 E12: new module stfu-adapter-system: SystemEndActions (close the program
 via ApplicationExit on its own thread; shutdown chosen by ShutdownChoice:
 Windows shutdown.exe /s /t 0, macOS osascript System Events, Linux logind
