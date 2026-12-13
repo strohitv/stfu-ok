@@ -69,10 +69,14 @@ class FakeOutboundAdapters {
     @Primary
     fun uploadPort(): UploadPort = FakeUploadPort()
 
+    /** Wins over the end actions of the system, which the context also holds (E12); nothing closes or shuts down. */
     @Bean
+    @Primary
     fun endActionPort(): EndActionPort = FakeEndActionPort()
 
+    /** Wins over the process watcher of the system, which the context also holds (E12). */
     @Bean
+    @Primary
     fun processWatcherPort(): ProcessWatcherPort = FakeProcessWatcher()
 
     /** Wins over the desktop adapter of the system, which the context also holds (E8). */

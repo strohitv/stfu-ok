@@ -6,6 +6,8 @@ import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.desktop.taskbar.TaskbarChoice
 import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
+import ink.stroh.stfuok.adapter.system.ProcessHandleWatcher
+import ink.stroh.stfuok.adapter.system.SystemEndActions
 import ink.stroh.stfuok.adapter.filesystem.watch.NativeDirectoryChangeSource
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.domain.BandwidthLimit
@@ -303,6 +305,13 @@ class HeadlessStartupIT {
 
         assertEquals(playlists, port.playlists(reader, TestAccounts.A.id).orFail())
         assertTrue(port.refreshPlaylists(reader, TestAccounts.A.id) is UseCaseResult.Failure)
+    }
+
+    /** E12, DEC H1, H8: the context holds the end actions and the process watcher of the system (their fakes come first). */
+    @Test
+    fun theContextHasTheEndActionsAndTheProcessWatcherOfTheSystem() {
+        assertIs<SystemEndActions>(context.getBean("systemEndActions"))
+        assertIs<ProcessHandleWatcher>(context.getBean("processHandleWatcher"))
     }
 
     /** E9, DEC Q113: the context holds the file system on java.nio (its in-memory fake comes first). */
