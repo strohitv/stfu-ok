@@ -176,6 +176,7 @@ class UploadRoutine(
     }
 
     private fun run(job: QueueEntry, step: UploadStep) {
+        events.publish(EventType.UPLOAD_STEP_STARTED, "queueEntry:${job.id.value}", job.accountId, mapOf("step" to step.name))
         val entry = if (step == UploadStep.VIDEO) withResumableSession(job) else job
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)

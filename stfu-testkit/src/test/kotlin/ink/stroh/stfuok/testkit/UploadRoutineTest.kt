@@ -832,6 +832,29 @@ class UploadRoutineTest {
         assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
     }
 
+    /** DEC Q143: the UI shows which step runs; a step that is left out is not announced. */
+    @Test
+    fun eachStepThatRunsIsAnnounced() {
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        fs.file("/videos/a.jpg")
+        val full = queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg", playlistId = "PL1"))
+        val plain = queued("/videos/b.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        repeat(3) { uploads.finish(StepOutcome.Succeeded()) }
+        uploads.finish(StepOutcome.Succeeded("vid-2"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        val steps = received.filter { it.type == EventType.UPLOAD_STEP_STARTED }.map { "${it.entityId} ${it.data["step"]}" }
+        assertEquals(
+            listOf("VIDEO", "THUMBNAIL", "DETAILS", "PLAYLIST").map { "queueEntry:${full.id.value} $it" } +
+                listOf("VIDEO", "DETAILS").map { "queueEntry:${plain.id.value} $it" },
+            steps,
+        )
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))
