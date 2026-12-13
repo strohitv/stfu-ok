@@ -12,6 +12,6 @@ object FxScale {
 
     /** Sets JavaFX's GTK scale to [awtScale] unless it was given. */
     fun align(osName: String, properties: Properties, awtScale: () -> Double) {
-        properties.setProperty(GTK_SCALE, awtScale().toString())
+        if (properties.getProperty(GTK_SCALE) == null) properties.setProperty(GTK_SCALE, awtScale().toString())
     }
 }

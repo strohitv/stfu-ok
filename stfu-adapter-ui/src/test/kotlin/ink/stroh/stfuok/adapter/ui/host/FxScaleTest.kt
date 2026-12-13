@@ -18,4 +18,13 @@ class FxScaleTest {
 
         assertEquals("1.0", properties.getProperty("glass.gtk.uiScale"))
     }
+
+    @Test
+    fun aScaleGivenByTheUserStays() {
+        properties.setProperty("glass.gtk.uiScale", "2")
+
+        FxScale.align("Linux", properties) { 1.0 }
+
+        assertEquals("2", properties.getProperty("glass.gtk.uiScale"))
+    }
 }
