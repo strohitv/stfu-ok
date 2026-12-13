@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.SettingsData
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UpdaterSettings
@@ -48,10 +49,11 @@ class ExportServiceTest {
     private val autoUploaderSettings = InMemoryAutoUploaderSettingsRepository()
     private val updaterSettings = InMemoryUpdaterSettingsRepository()
     private val playlistServiceSettings = InMemoryPlaylistServiceSettingsRepository()
+    private val endActionSettings = InMemoryEndActionSettingsRepository()
     private val writer = RecordingExportWriter()
     private val service = ExportService(
         accounts, templates, watchPaths, queue, archive, autoUploaderSettings, updaterSettings, playlistServiceSettings,
-        writer, clock, "1.2.3",
+        endActionSettings, writer, clock, "1.2.3",
     )
 
     private fun watchPath(template: Template, directory: String) = watchPaths.add(
@@ -69,6 +71,7 @@ class ExportServiceTest {
         autoUploaderSettings.save(AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(8)))
         updaterSettings.save(UpdaterSettings(lastStartedVersion = "1.2.2"))
         playlistServiceSettings.save(PlaylistServiceSettings(host = "playlists.local"))
+        endActionSettings.save(EndActionSettings(scriptPath = "/home/me/after.sh", closeAppWhenScriptStarts = true))
 
         val summary = service.exportAll(caller, ExportAll("/backup/stfu-ok.json")).orFail()
 
@@ -85,6 +88,7 @@ class ExportServiceTest {
                         AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(8)),
                         UpdaterSettings(lastStartedVersion = "1.2.2"),
                         PlaylistServiceSettings(host = "playlists.local"),
+                        EndActionSettings(scriptPath = "/home/me/after.sh", closeAppWhenScriptStarts = true),
                     ),
                 ),
             ),

@@ -164,6 +164,12 @@
       "host" : "",
       "port" : null,
       "user" : ""
+    },
+    "endAction" : {
+      "commandLine" : "",
+      "closeAppWhenCommandStarts" : false,
+      "scriptPath" : "",
+      "closeAppWhenScriptStarts" : false
     }
   }
 }
