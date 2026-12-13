@@ -102,4 +102,23 @@ class UploadItemPresenterTest {
 
         assertEquals(listOf(-1.0, 0.25, -1.0, 1.0, 0.0), values)
     }
+
+    /**
+     * The second line while the video uploads: time since the step started, and the time left at the rate between
+     * the first and the latest progress (a resumed upload does not start at zero), so only from the second progress on.
+     */
+    @Test
+    fun theTimeUsedAndLeftFollowTheProgress() {
+        val item = presenter.newItem(entry(JobState.RUNNING))
+        presenter.stepStarted(item, "VIDEO")
+
+        clock.advance(Duration.ofSeconds(10))
+        presenter.progress(item, 100, 1000)
+        val first = item.detail.get()
+        clock.advance(Duration.ofSeconds(60))
+        presenter.progress(item, 400, 1000)
+
+        assertEquals("", first)
+        assertEquals("Bisher benötigt: 00:01:10, verbleibende Zeit: 00:02:00", item.detail.get())
+    }
 }

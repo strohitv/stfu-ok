@@ -28,6 +28,8 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
     /** A step of a running job starts (UPLOAD_STEP_STARTED); a new video step counts from zero. */
     fun stepStarted(item: UploadItemViewModel, step: String) {
         item.step = step
+        item.stepStartedAt = clock.instant()
+        item.firstProgress = null
         if (step == VIDEO) item.confirmedBytes = 0
         item.status.set(stepText(item))
         item.progress.set(progressOf(item))
@@ -38,9 +40,24 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         item.step = VIDEO
         item.confirmedBytes = confirmedBytes
         item.fileSize = fileSize
+        val now = clock.instant()
+        val first = item.firstProgress ?: (now to confirmedBytes).also { item.firstProgress = it }
         item.status.set(stepText(item))
         item.progress.set(progressOf(item))
+        item.detail.set(timeLine(item, first, now))
     }
+
+    private fun timeLine(item: UploadItemViewModel, first: Pair<Instant, Long>, now: Instant): String {
+        val seconds = Duration.between(first.first, now).toMillis() / 1000.0
+        val bytes = item.confirmedBytes - first.second
+        if (seconds <= 0 || bytes <= 0) return ""
+        val left = Duration.ofSeconds(((item.fileSize - item.confirmedBytes) / (bytes / seconds)).toLong())
+        val used = Duration.between(item.stepStartedAt ?: first.first, now)
+        return messages.text("queue.time", duration(used), duration(left))
+    }
+
+    private fun duration(duration: Duration): String =
+        messages.text("queue.duration", duration.toHours(), duration.toMinutesPart(), duration.toSecondsPart())
 
     private fun progressOf(item: UploadItemViewModel): Double = when {
         item.successful -> 1.0

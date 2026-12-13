@@ -4,6 +4,7 @@ import javafx.beans.property.DoubleProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import java.time.Instant
 
 /**
  * What one upload item shows (spec/04): plain JavaFX properties, no domain types, so the UploadItem component knows
@@ -14,6 +15,9 @@ class UploadItemViewModel(val entryId: Long) {
 
     /** The first status line: state or running step. */
     val status: StringProperty = SimpleStringProperty("")
+
+    /** The second status line: time used and left, or a notice. */
+    val detail: StringProperty = SimpleStringProperty("")
 
     /** 0..1, or -1 while it runs without a known share (ProgressBar's indeterminate value). */
     val progress: DoubleProperty = SimpleDoubleProperty(0.0)
@@ -27,4 +31,6 @@ class UploadItemViewModel(val entryId: Long) {
     internal var step: String? = null
     internal var confirmedBytes = 0L
     internal var fileSize = 0L
+    internal var stepStartedAt: Instant? = null
+    internal var firstProgress: Pair<Instant, Long>? = null
 }
