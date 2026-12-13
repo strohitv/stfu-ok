@@ -336,7 +336,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase F: UI
 
-- [ ] **F1 UI foundation**
+- [!] **F1 UI foundation** (Q132-Q138)
   Depends: B5, D3 | Read: spec/04 (UI), spec/12-i18n.md
   - [ ] Swing host with JFXPanel, FXMLLoader with Spring controller factory, ResourceBundle message source
   - [ ] i18n quality checks (missing keys, FXML text, load every view with a test locale)

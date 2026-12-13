@@ -1099,3 +1099,57 @@ made there.
   the helper starts again, and the failure is written to
   logs/updater-<UTC time>.log; (b) the app is not restarted; the user
   starts it. Recommendation: (a).
+
+## Open questions from F1 (UI foundation)
+- [ ] Q132 (F1) JavaFX version. Options: (a) OpenJFX 27.0.1.1, the latest
+  stable release; it needs JDK 25 (class files are version 69), and it
+  ships a headless glass platform, so FXML views can be loaded in tests
+  and on CI without a display; (b) OpenJFX 25.0.1 (same number as the
+  JDK, no headless platform, tests would need Xvfb on Linux CI).
+  Recommendation: (a). Artifacts javafx-controls, -fxml, -swing from Maven
+  Central with the OS classifier of the build machine (CI builds per OS).
+- [ ] Q133 (F1) Module. Options: (a) a new inbound adapter module
+  stfu-adapter-ui (package ink.stroh.stfuok.adapter.ui) with the Swing
+  host, FXML views, controllers, view models, components and the UI
+  bundle; the app module only wires it; (b) put it into
+  stfu-adapter-desktop (taskbar, notifications). Recommendation: (a).
+- [ ] Q134 (F1) Start and close. Options: (a) in run mode DESKTOP the main
+  window (JFrame with one JFXPanel) opens after the Spring context is
+  ready; property stfu.ui.enabled (default true, false in the existing
+  ITs) turns it off; closing the window closes the app through
+  ApplicationExit like "close the program"; the window has only the
+  title and an empty content area from the bundle until F2+ fill it;
+  window size and position are not stored yet; (b) closing only hides
+  the window (tray icon), please describe. Recommendation: (a).
+- [ ] Q135 (F1) Bundle and existing texts. Options: (a) one UI bundle
+  i18n/messages (messages.properties is German and the base; a new
+  language is messages_<lang>.properties) loaded with
+  ResourceBundle.Control.getNoFallbackControl(FORMAT_PROPERTIES), so the
+  JVM default locale is never used as a fallback; F1 also adds the German
+  texts for every message key the core already defines (31 error.* keys,
+  credentials.fileFallback and the other keys of the ports), written by
+  me and reviewed by you in the diff; the missing-key test covers FXML,
+  controller code and these core keys; (b) the same, but the core keys
+  get their German texts in the step of the view that shows them.
+  Recommendation: (a).
+- [ ] Q136 (F1) The other adapter bundles (i18n/desktop, mail, youtube,
+  credentials, persistence) are loaded with a fixed Locale.GERMAN today.
+  Options: (a) F1 leaves them, but the quality checks (missing keys,
+  extra or missing keys in other languages) cover every bundle under
+  i18n/; using the one active locale in them comes with a later language
+  step; (b) F1 moves them to the active locale through a small port now.
+  Recommendation: (a).
+- [ ] Q137 (F1) The one place for the locale. Options: (a) one UiLanguage
+  bean, fixed to "de" in F1 (it replaces UseCaseConfiguration.UI_LANGUAGE);
+  storing the user's choice in the settings and a language selection come
+  when a second language exists (a line is added to F3); a change needs a
+  restart, live switching is only explained in the README; (b) F1 stores
+  the language as a setting now (repository, export), still only German.
+  Recommendation: (a).
+- [ ] Q138 (F1) Tests that need a display. FXML loading, components and
+  the i18n checks run on the headless platform (Q132). The Swing host
+  with JFXPanel needs a real AWT display. Options: (a) its logic is unit
+  tested through a seam, plus one IT (SwingHostIT) that opens and closes
+  the real window; Linux CI runs that IT under xvfb-run, Windows and
+  macOS runners have a display; (b) no IT for the real window, only a
+  manual checklist in the README. Recommendation: (a).
