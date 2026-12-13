@@ -973,6 +973,17 @@
   production SchedulerPort adapter, and PathRules comes only from the test
   fakes (fixed to Linux).
 
+## Answers during F1b (test list accepted)
+- L1 CoreExecutorScheduler in stfu-adapter-system: one daemon timer thread
+  "stfu-scheduler" hands every due task to the core executor (Q31h); a
+  task cancelled while it waits there does not run; after close nothing
+  runs and scheduling is ignored; a rejected hand-over is logged once.
+- L2 SchedulerContract in the testkit for the fake and the adapter (order
+  by due time, equal delays in scheduling order, cancel, nested tasks).
+- L3 PathRules from the OS name: Windows, macOS, anything else Linux rules.
+- L4 ProductionStartupIT starts the context without the test fakes; the
+  fakes for scheduler and path rules become @Primary.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
