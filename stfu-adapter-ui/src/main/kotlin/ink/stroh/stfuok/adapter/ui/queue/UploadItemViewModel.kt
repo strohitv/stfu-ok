@@ -10,6 +10,9 @@ import javafx.beans.property.StringProperty
 class UploadItemViewModel(val entryId: Long) {
     val title: StringProperty = SimpleStringProperty("")
 
+    /** The first status line: state or running step. */
+    val status: StringProperty = SimpleStringProperty("")
+
     /** The CSS class of the state, for its background color (DEC M4). */
     val styleClass: StringProperty = SimpleStringProperty("")
 }

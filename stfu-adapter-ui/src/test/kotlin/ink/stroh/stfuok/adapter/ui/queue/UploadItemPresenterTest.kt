@@ -32,4 +32,16 @@ class UploadItemPresenterTest {
         assertEquals("upload-state-quota-reached", presenter.newItem(entry(JobState.QUOTA_REACHED)).styleClass.get())
         assertEquals("upload-state-running", presenter.newItem(entry(JobState.RUNNING)).styleClass.get())
     }
+
+    /** DEC M3: the old status texts (analysis/02 C2); a job that has not started says nothing. */
+    @Test
+    fun eachStateHasItsStatusText() {
+        val texts = listOf(JobState.NOT_STARTED, JobState.RUNNING, JobState.PAUSED, JobState.CANCELED, JobState.SUCCESSFUL, JobState.INTERRUPTED)
+            .map { presenter.newItem(entry(it)).status.get() }
+
+        assertEquals(
+            listOf("", "Upload wird gestartet...", "Pausiert", "Abgebrochen", "Erfolgreich hochgeladen", "Unterbrochen, wird fortgesetzt"),
+            texts,
+        )
+    }
 }
