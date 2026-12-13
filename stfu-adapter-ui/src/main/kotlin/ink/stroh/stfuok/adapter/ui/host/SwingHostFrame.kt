@@ -35,7 +35,8 @@ class SwingHostFrame(
                 override fun windowClosing(event: WindowEvent) = onCloseRequest()
             })
             contentPane.add(panel)
-            setSize(width, height)
+            // this@SwingHostFrame: inside apply, plain width and height would be the JFrame's own (still 0) size.
+            setSize(this@SwingHostFrame.width, this@SwingHostFrame.height)
             setLocationRelativeTo(null)
         }
         this.panel = panel

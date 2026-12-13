@@ -45,6 +45,7 @@ class SwingHostIT {
         val window = frame.window!!
         assertTrue(window.isVisible)
         assertEquals("stfu-ok test", window.title)
+        assertEquals(java.awt.Dimension(1024, 720), window.size)
         assertSame(loaded.get(), FxThread.run { frame.panel!!.scene.root })
     }
 
