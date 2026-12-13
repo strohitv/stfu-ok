@@ -6,6 +6,9 @@ package ink.stroh.stfuok.core.port.outbound
  */
 interface ReleaseSource {
     fun releases(): ReleaseListing
+
+    /** The release notes at [location] (DEC J2), or null when they cannot be fetched. */
+    fun notes(location: String): String?
 }
 
 sealed interface ReleaseListing {
@@ -19,7 +22,7 @@ data class Release(
     val tag: String,
     val draft: Boolean,
     val preRelease: Boolean,
-    /** Release notes per language tag ("de"), if published. */
+    /** Where the release notes are, per language tag ("de"), if published; fetched only for the offer (DEC J2). */
     val notes: Map<String, String>,
     val target: ReleaseTarget,
 )

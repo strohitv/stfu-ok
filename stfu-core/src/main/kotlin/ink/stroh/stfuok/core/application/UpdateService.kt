@@ -67,6 +67,17 @@ class UpdateService(
         if (it == null) log.log(System.Logger.Level.INFO, "Release tag {0} is no version, skipped", release.tag)
     }
 
+    /** DEC J2: the notes of the offered release only; ones that cannot be fetched are left out and logged. */
+    private fun notesOf(release: Release): Map<String, String> = release.notes.mapNotNull { (language, location) ->
+        val text = try {
+            source.notes(location)
+        } catch (e: RuntimeException) {
+            null
+        }
+        if (text == null) log.log(System.Logger.Level.WARNING, "Release notes {0} could not be fetched", location)
+        text?.let { language to it }
+    }.toMap()
+
     /** The release of the last offer, so that only what the user saw is installed. */
     private var offered: Pair<Version, Release>? = null
 
@@ -187,7 +198,7 @@ class UpdateService(
         val (version, release) = newest
         log.log(System.Logger.Level.INFO, "Update {0} available", version)
         return UseCaseResult.Success(UpdateOffer(
-                version.toString(), release.notes, release.target is ReleaseTarget.Installable,
+                version.toString(), notesOf(release), release.target is ReleaseTarget.Installable,
                 (release.target as? ReleaseTarget.NotifyOnly)?.link,
             ))
     }

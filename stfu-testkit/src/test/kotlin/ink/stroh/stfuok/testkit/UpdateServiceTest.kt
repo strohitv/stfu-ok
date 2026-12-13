@@ -54,6 +54,31 @@ class UpdateServiceTest {
     }
 
 
+    /** DEC J2: only the notes of the offered release are fetched. */
+    @Test
+    fun onlyTheNotesOfTheOfferedReleaseAreFetched() {
+        source.releases += listOf(release("v0.7.0"), release("v0.9.0"), release("v0.8.5"))
+
+        service.check(caller).orFail()
+
+        assertEquals(listOf("https://example.org/v0.9.0/release-notes-de.html"), source.fetchedNotes)
+    }
+
+    /** DEC J2: notes that cannot be fetched are left out and logged; the update is still offered. */
+    @Test
+    fun notesThatCannotBeFetchedAreLeftOut() {
+        source.releases += release("v0.9.0")
+        source.missingNotes += "https://example.org/v0.9.0/release-notes-de.html"
+
+        val offer = service.check(caller).orFail()
+
+        assertEquals(UpdateOffer("0.9.0", emptyMap(), installable = true), offer)
+        assertEquals(
+            listOf("WARNING Release notes https://example.org/v0.9.0/release-notes-de.html could not be fetched"),
+            log.entries.filter { it.startsWith("WARNING") },
+        )
+    }
+
     /** DEC Q10: where the platform cannot install (Linux), the offer only points to the release. */
     @Test
     fun aNotifyOnlyReleaseIsOfferedWithItsLink() {

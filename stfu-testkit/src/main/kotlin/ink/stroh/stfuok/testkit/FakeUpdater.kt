@@ -10,18 +10,28 @@ import ink.stroh.stfuok.core.port.outbound.UpdateInstaller
 import ink.stroh.stfuok.core.port.outbound.UpdateStepResult
 import ink.stroh.stfuok.core.port.outbound.UpdateVerifier
 
-/** Lists [releases]; [failing] makes the listing fail with it instead, [throwing] is thrown. */
+/**
+ * Lists [releases]; [failing] makes the listing fail with it instead, [throwing] is thrown. Notes at
+ * "https://example.org/<tag>/..." read "Neu in <tag>", except those in [missingNotes]; [fetchedNotes] records them.
+ */
 class FakeReleaseSource : ReleaseSource {
     val releases = mutableListOf<Release>()
     var failing: String? = null
     var throwing: RuntimeException? = null
+    val missingNotes = mutableSetOf<String>()
+    val fetchedNotes = mutableListOf<String>()
+
+    override fun notes(location: String): String? {
+        fetchedNotes += location
+        return if (location in missingNotes) null else "Neu in " + location.removePrefix("https://example.org/").substringBefore('/')
+    }
 
     override fun releases(): ReleaseListing = throwing?.let { throw it } ?: failing?.let { ReleaseListing.Failed(it) } ?: ReleaseListing.Listed(releases.toList())
 
     companion object {
         /** An installable release of [tag] with German notes. */
         fun release(tag: String, preRelease: Boolean = false, draft: Boolean = false) = Release(
-            tag, draft, preRelease, mapOf("de" to "Neu in $tag"),
+            tag, draft, preRelease, mapOf("de" to "https://example.org/$tag/release-notes-de.html"),
             ReleaseTarget.Installable("https://example.org/$tag.msi", "https://example.org/$tag.sha256", "https://example.org/$tag.minisig"),
         )
     }
