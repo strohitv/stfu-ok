@@ -41,11 +41,14 @@ class QueueListModel(
         fx.execute { all.forEach { showEntry(it) } }
     }
 
+    /** Gets the German text of a refused action, on the JavaFX thread; the controller shows it in a dialog. */
+    var onError: (String) -> Unit = {}
+
     /** A menu entry of [item] (DEC Q141), with the version it shows. */
     fun act(item: UploadItemViewModel, action: ItemAction) {
         val id = QueueEntryId(item.entryId)
         val version = item.version
-        core.execute {
+        send(id) {
             when (action) {
                 ItemAction.REMOVE -> queue.remove(caller, RemoveQueueEntry(id, version))
                 else -> queue.execute(caller, ExecuteQueueCommand(id, version, COMMANDS.getValue(action)))
@@ -56,7 +59,17 @@ class QueueListModel(
     /** The "Überspringen" check item. */
     fun skip(item: UploadItemViewModel, skipped: Boolean) {
         val command = ExecuteQueueCommand(QueueEntryId(item.entryId), item.version, if (skipped) QueueCommand.SKIP else QueueCommand.UNSKIP)
-        core.execute { queue.execute(caller, command) }
+        send(command.entryId) { queue.execute(caller, command) }
+    }
+
+    /** Runs [call] on the core; a refusal reads the entry again and reports the error (DEC Q141). */
+    private fun send(id: QueueEntryId, call: () -> UseCaseResult<*>) = core.execute {
+        val failure = call() as? UseCaseResult.Failure ?: return@execute
+        val current = read(id.value)
+        fx.execute {
+            current?.let(::showEntry)
+            onError(messages.text(failure.error.message))
+        }
     }
 
     /** Called on the core executor by the event bus. */

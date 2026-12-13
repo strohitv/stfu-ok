@@ -6,9 +6,11 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.testkit.MutableClock
 import java.time.Instant
 import java.util.concurrent.Executor
@@ -145,5 +147,22 @@ class QueueListModelTest {
                 listOf("remove 1 2", "execute 1 2 SKIP", "execute 1 2 UNSKIP"),
             queue.calls.drop(before),
         )
+    }
+
+    /** DEC Q141: a refused command reads the entry again and reports the German error (shown in a dialog). */
+    @Test
+    fun aRefusedActionReloadsTheEntryAndReportsTheError() {
+        queue.put(view(1, "A", version = 2))
+        model.start()
+        val reported = mutableListOf<String>()
+        model.onError = { reported += "$where $it" }
+        queue.put(view(1, "A neu", version = 3))
+        queue.refusal = UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("2", "3"))
+
+        model.act(model.items.single(), ItemAction.CANCEL)
+
+        assertEquals("entry 1", queue.calls.last())
+        assertEquals("A neu", model.items.single().title.get())
+        assertEquals(listOf("fx Der Eintrag wurde inzwischen geändert (erwartet Version 2, aktuell 3). Bitte erneut versuchen."), reported)
     }
 }
