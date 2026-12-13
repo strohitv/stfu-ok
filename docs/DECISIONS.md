@@ -879,6 +879,48 @@
 - I8 In stfu-adapter-system with injected OS name, home and logs folder;
   the app passes logging.file.path.
 
+## Answers after E13 was blocked (all recommendations accepted)
+- Q122 (a) E13 is split: E13a now (release source, download,
+  verification, per-OS installer adapters and helper scripts against fakes
+  and temporary folders, README checklist); E13b after G3 verifies the
+  whole update in the packaged builds on all three OSs.
+- Q123 (a) Ed25519 with the JDK (no dependency): SHA256SUMS lists the
+  SHA-256 of every asset, SHA256SUMS.sig is the raw Ed25519 signature over
+  it (Base64), signed by the release workflow with the private key from a
+  GitHub secret; the app checks the signature first, then the checksum.
+- Q124 (a) The owner creates the key pair (README gives the openssl
+  commands); only the public key is committed, as a resource of the
+  Updater adapter; the private key is a GitHub Actions secret. Without a
+  committed public key every release is "notify only". Tests generate a
+  test key pair.
+- Q125 (a) Assets stfu-ok-<version>-<os>-<arch>.<ext> (windows, macos,
+  linux; x64, aarch64) plus SHA256SUMS and SHA256SUMS.sig; release notes
+  as release-notes-<language>.html, the release body is ignored; missing
+  asset or checksum files: "notify only" with the release page.
+- Q126 (a) Public GitHub REST API without sign-in, JDK HttpClient with
+  the system proxy and the timeouts of Q99; property
+  stfu.updater.repository, default strohitv/stfu-ok; errors are a failed
+  check (logged only).
+- Q127 (a) Windows: per-user .msi (jpackage --win-per-user-install, fixed
+  upgrade UUID); a PowerShell helper in the temp folder, started detached,
+  waits for the app's process id, runs msiexec /i <file> /passive, then
+  starts the app; msiexec rolls back by itself.
+- Q128 (a) macOS: .zip of stfu-ok.app; a shell helper, started detached,
+  waits for the process id, renames the bundle to stfu-ok.app.old, unpacks
+  with ditto -x -k, removes the quarantine attribute, starts the new app,
+  deletes the backup on success, restores it on failure; an unwritable
+  bundle folder gives "install failed" with a hint. Signing and
+  notarization stay with G3.
+- Q129 (a) Downloads in "updates" in the app data folder; one at a time;
+  deleted after a failed verification and by the helper after a
+  successful install; leftovers older than 7 days are deleted at start.
+- Q130 (a) The helper starts the new version (release notes through the
+  stored last started version, Q65); a failed install starts the old
+  version again and writes logs/updater-<UTC time>.log.
+- No Flatpak (owner, 2026-12-13): it would limit wait-for-programs, the
+  command line and script end actions and native directory watching.
+  Linux packaging stays as in spec/13 (.desktop file, jpackage package).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

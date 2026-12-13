@@ -1,6 +1,6 @@
 # Progress
 Last session: 2026-12-13, step E12b done (owner request, DEC Q114-Q121, I1-I8), tagged step-E12b.
-Next: E13 Updater adapters is blocked on Q122-Q130 (docs/QUESTIONS.md); after the answers, its test list.
+Next: E13a Updater adapters (Q122-Q130 answered; E13b after G3). Gate: test list.
 E12b: EndAction RUN_COMMAND / RUN_SCRIPT; EndActionPort.run(EndCommand,
 closeApp). Stored EndActionSettings (keys endAction.*, in the export);
 the end action itself is chosen per run. RunControlService checks at

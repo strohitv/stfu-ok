@@ -327,11 +327,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] core: two more end actions with their command or script path, checks and logging
   - [x] adapter: run them per OS (Windows, macOS, Linux), contract tests, manual checklist
 
-- [!] **E13 Updater adapters** (blocked: Q122-Q130)
+- [ ] **E13a Updater adapters** (DEC Q122-Q130)
   Depends: C18 | Read: ADD section 10, analysis/07, spec/13-packaging.md | Gate: test list
   - [ ] release source adapter as decided in A9, no credentials or keys in the repository
   - [ ] download with integrity check (checksum or signature as decided)
-  - [ ] per-OS installation approach including a helper process where needed, safe manual fallback, verified in packaged builds on Windows, macOS and Linux
+  - [ ] per-OS installation approach including a helper process where needed, safe manual fallback (tested against fakes and temporary folders)
   - [ ] manual verification checklist in README
 
 ## Phase F: UI
@@ -399,5 +399,9 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **G5 Packaged-build verification and CI packaging**
   Depends: G1-G4, E8, E11, E12, E13 | Read: spec/13-packaging.md
   - [ ] CI matrix builds per OS, verification checklist for packaged builds (script runtime with extra JARs, notifications, power actions, taskbar, Updater: check, download, install, release notes)
+- [ ] **E13b Updater in the packaged builds** (DEC Q122)
+  Depends: E13a, G3 | Read: ADD section 10, spec/13-packaging.md
+  - [ ] the whole update (check, download, verification, install, restart, release notes) verified in the packaged builds on Windows, macOS and Linux, fixes for what that shows
+
 - [ ] **H1 Documentation wrap-up** Depends: all | Read: spec/12 (contributor guide), spec/09 (rule 13)
   - [ ] README, how to add a language, how to add web, API or CLI adapters later
