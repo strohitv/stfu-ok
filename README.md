@@ -1759,7 +1759,39 @@ start (spec/10 rule 2).
 
 ## Running
 
-Not yet runnable as a desktop app. Outside the tests the context does not
-start yet: F1 found that no production `SchedulerPort` bean exists (the
-tests use the fake). Packaging, run scripts and launchers come in later
-steps.
+Since F1b the app starts outside the tests (packaging and launchers come
+in G). For a try without touching your own data, start the built JAR with
+a throwaway database:
+
+```bash
+mvn -q install -DskipTests
+```
+
+```bash
+java --enable-native-access=ALL-UNNAMED -jar stfu-app/target/stfu-app-0.0.1-SNAPSHOT.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
+```
+
+Seen in F1b on this Linux machine (KDE Plasma, Wayland): the context
+starts in about 3.5 s, the main window "Strohis Toolset For Uploads - On
+Kotlin" opens, and closing it ends the JVM with exit code 0 within half a
+second. Open: each start logged one `java.nio.BufferOverflowException`
+from `JFXPanel.paintComponent` (JavaFX's embedded scene, first paint);
+the app keeps running. Not checked yet whether the content is drawn
+correctly, nor on Windows or macOS.
+
+### Production scheduler and path rules (step F1b)
+
+- `CoreExecutorScheduler` (`stfu-adapter-system`, DEC L1) is the
+  production `SchedulerPort`: one daemon timer thread `stfu-scheduler`
+  waits for the delays and hands each due task to the core executor
+  (`stfu-core`, DEC Q31h). A task cancelled while it waits there does not
+  run. On close (end of the app, before the core executor) waiting tasks
+  are dropped and new ones ignored; a task due after the core executor
+  stopped is dropped and logged once at WARNING.
+- `SchedulerContract` (testkit, DEC L2) runs against the test fake and the
+  production scheduler (real time, delays of 20-120 ms).
+- `PathRules.forOsName` (DEC L3): Windows names give the Windows rules
+  (case-insensitive, `\` and `/`), "Mac" names the macOS rules
+  (case-insensitive, `/`), every other system the Linux rules.
+- `ProductionStartupIT` starts the context without the test fakes (DEC
+  L4); in the other ITs the fake scheduler and path rules are `@Primary`.

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.adapter.system.CoreExecutorScheduler
 import ink.stroh.stfuok.adapter.system.EndCommandRunner
 import ink.stroh.stfuok.adapter.system.LogindShutdown
 import ink.stroh.stfuok.adapter.system.ProcessHandleWatcher
@@ -48,4 +49,9 @@ class SystemConfiguration {
     @Bean
     fun processHandleWatcher(@Qualifier("coreExecutor") coreExecutor: ExecutorService): ProcessHandleWatcher =
         ProcessHandleWatcher(coreExecutor::execute)
+
+    /** Delayed core tasks: a timer thread hands them to the core executor (DEC L1, Q31h); closed before it. */
+    @Bean(destroyMethod = "close")
+    fun coreExecutorScheduler(@Qualifier("coreExecutor") coreExecutor: ExecutorService): CoreExecutorScheduler =
+        CoreExecutorScheduler(coreExecutor)
 }
