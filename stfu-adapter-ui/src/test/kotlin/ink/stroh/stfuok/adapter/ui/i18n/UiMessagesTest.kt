@@ -23,4 +23,9 @@ class UiMessagesTest {
             Locale.setDefault(before)
         }
     }
+
+    @Test
+    fun placeholdersAreFormattedForTheLanguage() {
+        assertEquals("Es sind 1.234,5 Dateien in Videos.", messages("de").text("files", 1234.5, "Videos"))
+    }
 }
