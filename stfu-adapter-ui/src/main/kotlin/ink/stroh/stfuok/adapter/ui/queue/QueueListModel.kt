@@ -35,16 +35,22 @@ class QueueListModel(
     fun start() = core.execute {
         events.subscribe(caller, PROGRESS_INTERVAL) { onEvent(it) }
         val all = readAll()
-        fx.execute { all.forEach { items += presenter.newItem(it) } }
+        fx.execute { all.forEach { showEntry(it) } }
     }
 
     /** Called on the core executor by the event bus. */
     private fun onEvent(event: Event) {
         val id = event.entityId.removePrefix(ENTITY).toLongOrNull()?.takeIf { event.entityId.startsWith(ENTITY) } ?: return
         when (event.type) {
-            EventType.QUEUE_ENTRY_ADDED -> read(id)?.let { view -> fx.execute { items += presenter.newItem(view) } }
+            EventType.QUEUE_ENTRY_ADDED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
             else -> {}
         }
+    }
+
+    /** On the JavaFX thread: updates the entry's item, or appends a new one. */
+    private fun showEntry(view: QueueEntryView) {
+        val item = items.firstOrNull { it.entryId == view.id.value }
+        if (item == null) items += presenter.newItem(view) else presenter.show(item, view)
     }
 
     private fun read(id: Long): QueueEntryView? = (queue.entry(caller, QueueEntryId(id)) as? UseCaseResult.Success)?.value

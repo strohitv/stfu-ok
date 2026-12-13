@@ -61,4 +61,15 @@ class QueueListModelTest {
         assertEquals("entry 2", queue.calls.last())
         assertEquals(listOf("A", "B"), titles())
     }
+
+    /** An added event for an entry the list already holds (read with the pages) does not show it twice. */
+    @Test
+    fun anEntryIsNeverShownTwice() {
+        queue.put(view(1, "A"))
+        model.start()
+
+        publish(event(EventType.QUEUE_ENTRY_ADDED, 1))
+
+        assertEquals(listOf("A"), titles())
+    }
 }
