@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.port.inbound
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobNotice
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.Page
@@ -64,6 +65,8 @@ data class QueueEntryView(
     val notice: JobNotice? = null,
     /** Copied from the template when queued, editable per video (DEC Q49, Q60). */
     val notifications: NotificationSettings = NotificationSettings(),
+    /** Why the entry is ERROR, else null (DEC M1). */
+    val error: JobError? = null,
     /** The commands the entry accepts now (DEC Q140). */
     val commands: Set<QueueCommand> = emptySet(),
 )

@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.domain.DetailField
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.NotificationEvent
@@ -352,5 +353,13 @@ class QueueServiceTest {
         assertEquals(setOf(QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET), commands[waiting.id])
         assertEquals(setOf(QueueCommand.CONTINUE, QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET), commands[paused.id])
         assertEquals(emptySet(), commands[done.id])
+    }
+
+    /** DEC M1: the UI shows why the job needs attention. */
+    @Test
+    fun anEntryInErrorTellsItsError() {
+        repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4", state = JobState.ERROR, error = JobError.VIDEO_FILE_MISSING))
+
+        assertEquals(JobError.VIDEO_FILE_MISSING, service.list(caller, QueueQuery()).orFail().items.single().error)
     }
 }

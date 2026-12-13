@@ -23,6 +23,7 @@ internal fun invalidPage(page: PageRequest): UseCaseResult.Failure? =
 
 internal fun QueueEntry.toView() = QueueEntryView(
     id, version, accountId, templateId, videoFile, state, skipped, details, notice, notifications,
+    error = error,
     commands = QueueCommand.entries.filter { execute(it) != null }.toSet(),
 )
 
