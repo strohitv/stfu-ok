@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-13, step E12 done (test list accepted, DEC H1-H8), tagged step-E12.
-Next: E12b custom end actions (Q114-Q121 answered, Gate: test list).
-E12: new module stfu-adapter-system: SystemEndActions (close the program
-via ApplicationExit on its own thread; shutdown chosen by ShutdownChoice:
-Windows shutdown.exe /s /t 0, macOS osascript System Events, Linux logind
-CanPowerOff/PowerOff(false), else Failed) and ProcessHandleWatcher.
-Beans systemEndActions, processHandleWatcher, applicationExit (fakes
-@Primary in tests). No test ever shuts down; manual checklist in README.
-G3 must add NSAppleEventsUsageDescription to the macOS Info.plist.
-CI: new step runs Process*IT and LogindSystemBusIT on Windows and macOS
-(not seen yet). Windows ACL temp-dir fix merged (fix/windows-acl-temp-cleanup).
-Seen on Linux only (logind answered "yes" here).
-mvn clean verify green: 19 test runs, 1197 tests, 0 failures, 0 skipped.
+Last session: 2026-12-13, step E12b done (owner request, DEC Q114-Q121, I1-I8), tagged step-E12b.
+Next: E13 Updater adapters (Gate: test list).
+E12b: EndAction RUN_COMMAND / RUN_SCRIPT; EndActionPort.run(EndCommand,
+closeApp). Stored EndActionSettings (keys endAction.*, in the export);
+the end action itself is chosen per run. RunControlService checks at
+start (END_COMMAND_MISSING, END_SCRIPT_MISSING), runs at the end.
+EndCommandRunner (stfu-adapter-system): home folder, shell or script by
+OS, logs exit code + last 20 lines; close-app: output to
+logs/end-action-<UTC>.log, then ApplicationExit. Command text never logged.
+German texts for the new error codes and the settings UI come in F.
+CI runs EndCommandRunnerIT on Windows and macOS (not seen yet).
+E12 (end actions, process watcher) also done today; Seen on Linux only.
+mvn clean verify green: 19 test runs, 1230 tests, 0 failures, 0 skipped.
