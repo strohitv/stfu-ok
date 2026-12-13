@@ -6,7 +6,7 @@ interface UpdatePort {
     @RequiresPermission(Permission.READ)
     fun check(caller: CallerContext): UseCaseResult<UpdateOffer?>
 
-    /** Downloads, verifies and hands over the offered update (DEC Q62, Q64, Q66); on success the app must exit. */
+    /** Starts downloading, verifying and handing over the offered update (DEC Q62, Q64, Q66, J1); the outcome is an event. */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun install(caller: CallerContext, command: InstallUpdate): UseCaseResult<UpdateInstallation>
 
@@ -38,8 +38,11 @@ data class InstallUpdate(val version: String, val timing: InstallTiming? = null)
 
 enum class InstallTiming { NOW, AFTER_UPLOADS }
 
-/** HANDED_OVER: the app must exit now; PENDING: verified, installs when the run ends (DEC Q62). */
-enum class UpdateInstallation { HANDED_OVER, PENDING }
+/**
+ * DOWNLOADING: download and verification run (DEC J1); the outcome follows as an event: UPDATE_HANDED_OVER (the app
+ * must exit now), UPDATE_PENDING (verified, installs when the run ends, DEC Q62) or UPDATE_FAILED with the code.
+ */
+enum class UpdateInstallation { DOWNLOADING }
 
 data class UpdateOffer(
     val version: String,

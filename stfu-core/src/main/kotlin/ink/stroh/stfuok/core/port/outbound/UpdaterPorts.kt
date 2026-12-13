@@ -31,8 +31,10 @@ sealed interface ReleaseTarget {
     data class NotifyOnly(val link: String) : ReleaseTarget
 }
 
+/** Works on its own thread and reports on the core executor (DEC J1), so the core thread never waits for it. */
 interface UpdateDownloader {
-    fun download(location: String): DownloadResult
+    /** Downloads [location]; [done] gets the result once, on the core executor. */
+    fun download(location: String, done: (DownloadResult) -> Unit)
 
     /** Removes a downloaded file, for example after a failed verification. */
     fun discard(file: String)
@@ -45,8 +47,8 @@ sealed interface DownloadResult {
 }
 
 interface UpdateVerifier {
-    /** Checks the SHA-256 checksum and the detached signature of [file]. */
-    fun verify(file: String, checksum: String, signature: String): UpdateStepResult
+    /** Checks the SHA-256 checksum and the detached signature of [file]; [done] gets the result once, on the core executor (DEC J1). */
+    fun verify(file: String, checksum: String, signature: String, done: (UpdateStepResult) -> Unit)
 }
 
 interface UpdateInstaller {

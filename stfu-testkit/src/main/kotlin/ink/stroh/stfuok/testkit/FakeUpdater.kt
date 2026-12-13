@@ -27,7 +27,10 @@ class FakeReleaseSource : ReleaseSource {
     }
 }
 
-/** Downloads to "/downloads/<last part of the location>", verifies and installs, recording every call in [calls]. */
+/**
+ * Downloads to "/downloads/<last part of the location>", verifies and installs, recording every call in [calls].
+ * Downloads and verifications report at once, or with [deferred] only when [complete] is called (DEC J1).
+ */
 class FakeUpdateAdapters : UpdateDownloader, UpdateVerifier, UpdateInstaller {
     val calls = mutableListOf<String>()
     var downloadFailing: String? = null
@@ -37,20 +40,32 @@ class FakeUpdateAdapters : UpdateDownloader, UpdateVerifier, UpdateInstaller {
     /** "download", "verify" or "install": that call throws. */
     var throwingAt: String? = null
 
-    override fun download(location: String): DownloadResult {
+    var deferred = false
+    private val waiting = ArrayDeque<() -> Unit>()
+
+    /** Reports every deferred download and verification, including those that follow from them. */
+    fun complete() {
+        while (waiting.isNotEmpty()) waiting.removeFirst()()
+    }
+
+    private fun report(result: () -> Unit) = if (deferred) waiting.addLast(result) else result()
+
+    override fun download(location: String, done: (DownloadResult) -> Unit) {
         calls += "download $location"
         if (throwingAt == "download") throw IllegalStateException("download crashed")
-        return downloadFailing?.let { DownloadResult.Failed(it) } ?: DownloadResult.Downloaded("/downloads/" + location.substringAfterLast('/'))
+        val result = downloadFailing?.let { DownloadResult.Failed(it) } ?: DownloadResult.Downloaded("/downloads/" + location.substringAfterLast('/'))
+        report { done(result) }
     }
 
     override fun discard(file: String) {
         calls += "discard $file"
     }
 
-    override fun verify(file: String, checksum: String, signature: String): UpdateStepResult {
+    override fun verify(file: String, checksum: String, signature: String, done: (UpdateStepResult) -> Unit) {
         calls += "verify $file $checksum $signature"
         if (throwingAt == "verify") throw IllegalStateException("verify crashed")
-        return verificationFailing?.let { UpdateStepResult.Failed(it) } ?: UpdateStepResult.Done
+        val result = verificationFailing?.let { UpdateStepResult.Failed(it) } ?: UpdateStepResult.Done
+        report { done(result) }
     }
 
     override fun install(file: String): UpdateStepResult {

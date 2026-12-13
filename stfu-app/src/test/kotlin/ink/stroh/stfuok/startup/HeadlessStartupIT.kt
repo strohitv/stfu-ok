@@ -60,6 +60,7 @@ import ink.stroh.stfuok.testkit.FakePlaylistSource
 import ink.stroh.stfuok.testkit.FakeProcessWatcher
 import ink.stroh.stfuok.testkit.FakeReleaseSource
 import ink.stroh.stfuok.testkit.FakeTaskbarProgress
+import ink.stroh.stfuok.testkit.FakeUpdateAdapters
 import ink.stroh.stfuok.testkit.FakeUploadPort
 import ink.stroh.stfuok.testkit.HeadlessTestClient
 import ink.stroh.stfuok.testkit.InMemoryFileSystem
@@ -163,6 +164,9 @@ class HeadlessStartupIT {
     lateinit var releaseSource: ReleaseSource
 
     @Autowired
+    lateinit var updateAdapters: FakeUpdateAdapters
+
+    @Autowired
     lateinit var environment: Environment
 
     @Test
@@ -244,7 +248,7 @@ class HeadlessStartupIT {
         assertEquals("4", version)
     }
 
-    /** ADD 10, DEC Q61-Q66: the Updater checks against the version of the build and hands an update over. */
+    /** ADD 10, DEC Q61-Q66, J1: the Updater checks against the version of the build and hands an update over. */
     @Test
     fun theUpdaterInstallsANewerReleaseInTheContext() {
         val port = assertNotNull(updates.ifAvailable, "no UpdatePort in the application context")
@@ -260,7 +264,8 @@ class HeadlessStartupIT {
 
         assertEquals(newer.removePrefix("v"), offer.version)
         assertEquals(ErrorCode.PERMISSION_DENIED, (refused as UseCaseResult.Failure).error.code)
-        assertEquals(UpdateInstallation.HANDED_OVER, installation)
+        assertEquals(UpdateInstallation.DOWNLOADING, installation)
+        assertEquals("install /downloads/$newer.msi", updateAdapters.calls.last())
     }
 
     /** analysis/02 U11-U14, DEC Q56: a video added by hand is prepared, confirmed, and uploaded once the queue starts. */

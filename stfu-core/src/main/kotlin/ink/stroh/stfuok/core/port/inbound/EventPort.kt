@@ -27,8 +27,11 @@ enum class EventType(val progress: Boolean) {
     /** The installer has the update (ADD 10, DEC Q64); the app must exit now. Entity "update", data "version". */
     UPDATE_HANDED_OVER(false),
 
-    /** An update waiting for the run's end could not be handed over (DEC Q62, Q66). Data "version" and "code". */
+    /** An update could not be downloaded, verified or handed over (DEC Q62, Q66, J1). Data "version" and "code". */
     UPDATE_FAILED(false),
+
+    /** A verified update waits for the run's end (DEC Q62, J1). Entity "update", data "version". */
+    UPDATE_PENDING(false),
 
     /** A channel was signed in or re-authorized (DEC Q96); entity "account:<id>". */
     ACCOUNT_SIGNED_IN(false),

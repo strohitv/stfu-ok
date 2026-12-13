@@ -118,14 +118,16 @@ class UpdateServiceTest {
         assertEquals(listOf("INFO Update 0.9.0 available"), log.entries)
     }
 
-    /** ADD 10, DEC Q64: with no run active the offered update is downloaded, verified, handed over; the app must exit. */
+    private fun failedCode() = lastEvent(EventType.UPDATE_FAILED)?.data?.get("code")
+
+    /** ADD 10, DEC Q64, J1: with no run active the offered update is downloaded, verified, handed over; the app must exit. */
     @Test
     fun anOfferedUpdateIsDownloadedVerifiedAndHandedOver() {
         offered("v0.9.0")
 
         val installation = service.install(caller, InstallUpdate("0.9.0")).orFail()
 
-        assertEquals(UpdateInstallation.HANDED_OVER, installation)
+        assertEquals(UpdateInstallation.DOWNLOADING, installation)
         assertEquals(
             listOf(
                 "download https://example.org/v0.9.0.msi",
@@ -137,49 +139,73 @@ class UpdateServiceTest {
         assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
     }
 
+    /** DEC J1: the core thread does not wait for the download; the rest follows when the adapters report. */
+    @Test
+    fun theInstallAnswersAtOnceAndGoesOnWhenTheDownloadIsReported() {
+        offered("v0.9.0")
+        adapters.deferred = true
 
-    /** ADD 10, DEC Q64, Q66: an update that fails verification is discarded, never installed, and reported. */
+        val installation = service.install(caller, InstallUpdate("0.9.0")).orFail()
+        val whileDownloading = adapters.calls.map { it.substringBefore(" ") }
+        adapters.complete()
+
+        assertEquals(UpdateInstallation.DOWNLOADING to listOf("download"), installation to whileDownloading)
+        assertEquals(listOf("download", "verify", "install"), adapters.calls.map { it.substringBefore(" ") })
+    }
+
+    /** DEC J1: a second install during the download starts nothing new. */
+    @Test
+    fun aSecondInstallDuringTheDownloadStartsNoSecondDownload() {
+        offered("v0.9.0")
+        adapters.deferred = true
+        service.install(caller, InstallUpdate("0.9.0")).orFail()
+
+        val again = service.install(caller, InstallUpdate("0.9.0")).orFail()
+        adapters.complete()
+
+        assertEquals(UpdateInstallation.DOWNLOADING, again)
+        assertEquals(1, adapters.calls.count { it.startsWith("download") })
+    }
+
+    /** ADD 10, DEC Q64, Q66: an update that fails verification is discarded, never installed, and announced. */
     @Test
     fun anUpdateThatFailsVerificationIsDiscardedAndNeverInstalled() {
         offered("v0.9.0")
         adapters.verificationFailing = "signature mismatch"
 
-        val result = service.install(caller, InstallUpdate("0.9.0"))
+        service.install(caller, InstallUpdate("0.9.0")).orFail()
 
-        assertEquals(ErrorCode.UPDATE_VERIFICATION_FAILED, (result as UseCaseResult.Failure).error.code)
+        assertEquals("UPDATE_VERIFICATION_FAILED", failedCode())
         assertEquals(listOf("download", "verify", "discard /downloads/v0.9.0.msi"), adapters.calls.map { if (it.startsWith("discard")) it else it.substringBefore(" ") })
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
         assertEquals(listOf("WARNING Update 0.9.0 failed: signature mismatch"), log.entries.filter { it.startsWith("WARNING") })
     }
 
-
-    /** analysis/07 2.3, DEC Q66: a failed download installs nothing and is reported. */
+    /** analysis/07 2.3, DEC Q66: a failed download installs nothing and is announced. */
     @Test
     fun aFailedDownloadInstallsNothing() {
         offered("v0.9.0")
         adapters.downloadFailing = "connection lost"
 
-        val result = service.install(caller, InstallUpdate("0.9.0"))
+        service.install(caller, InstallUpdate("0.9.0")).orFail()
 
-        assertEquals(ErrorCode.UPDATE_DOWNLOAD_FAILED, (result as UseCaseResult.Failure).error.code)
+        assertEquals("UPDATE_DOWNLOAD_FAILED", failedCode())
         assertEquals(listOf("download https://example.org/v0.9.0.msi"), adapters.calls)
         assertEquals(listOf("WARNING Update 0.9.0 failed: connection lost"), log.entries.filter { it.startsWith("WARNING") })
     }
 
-
-    /** DEC Q64, Q66: a failed hand-over is reported; the app is not asked to exit. */
+    /** DEC Q64, Q66: a failed hand-over is announced; the app is not asked to exit. */
     @Test
-    fun aFailedHandOverIsReportedAndTheAppContinues() {
+    fun aFailedHandOverIsAnnouncedAndTheAppContinues() {
         offered("v0.9.0")
         adapters.installFailing = "installer did not start"
 
-        val result = service.install(caller, InstallUpdate("0.9.0"))
+        service.install(caller, InstallUpdate("0.9.0")).orFail()
 
-        assertEquals(ErrorCode.UPDATE_INSTALL_FAILED, (result as UseCaseResult.Failure).error.code)
+        assertEquals(mapOf("version" to "0.9.0", "code" to "UPDATE_INSTALL_FAILED"), lastEvent(EventType.UPDATE_FAILED)?.data)
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
         assertEquals(listOf("WARNING Update 0.9.0 failed: installer did not start"), log.entries.filter { it.startsWith("WARNING") })
     }
-
 
     /** DEC Q66 (b): after a failure the offer stays, so "try again" installs it; nothing retries by itself. */
     @Test
@@ -189,10 +215,11 @@ class UpdateServiceTest {
         service.install(caller, InstallUpdate("0.9.0"))
         adapters.downloadFailing = null
 
-        assertEquals(UpdateInstallation.HANDED_OVER, service.install(caller, InstallUpdate("0.9.0")).orFail())
-        assertEquals(2, adapters.calls.count { it.startsWith("download") })
-    }
+        service.install(caller, InstallUpdate("0.9.0")).orFail()
 
+        assertEquals(2, adapters.calls.count { it.startsWith("download") })
+        assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
+    }
 
     /** ADD 10, DEC Q66: an adapter that throws counts as a failed step; a thrown verification discards the download. */
     @Test
@@ -201,14 +228,14 @@ class UpdateServiceTest {
 
         val codes = listOf("download", "verify", "install").map { step ->
             adapters.throwingAt = step
-            (service.install(caller, InstallUpdate("0.9.0")) as UseCaseResult.Failure).error.code
+            service.install(caller, InstallUpdate("0.9.0")).orFail()
+            failedCode()
         }
 
-        assertEquals(listOf(ErrorCode.UPDATE_DOWNLOAD_FAILED, ErrorCode.UPDATE_VERIFICATION_FAILED, ErrorCode.UPDATE_INSTALL_FAILED), codes)
+        assertEquals(listOf("UPDATE_DOWNLOAD_FAILED", "UPDATE_VERIFICATION_FAILED", "UPDATE_INSTALL_FAILED"), codes)
         assertEquals(1, adapters.calls.count { it.startsWith("discard") })
         assertEquals("WARNING Update 0.9.0 failed: install crashed", log.entries.last())
     }
-
 
     /** Only the version of the current offer is installed: none yet, another version, or an offer that went away. */
     @Test
@@ -228,7 +255,6 @@ class UpdateServiceTest {
         assertEquals(List(3) { ErrorCode.NO_UPDATE }, codes)
         assertEquals(emptyList(), adapters.calls)
     }
-
 
     /** DEC Q10: a release that can only be linked to (Linux) is never downloaded or installed. */
     @Test
@@ -255,7 +281,6 @@ class UpdateServiceTest {
         assertEquals(RunState.AUTO_UPLOADER to 0, runs.state to runs.stops)
     }
 
-
     /** DEC Q62 "Jetzt installieren": the update is downloaded and verified first, then the run stops, then it installs. */
     @Test
     fun installingNowStopsTheRunOnlyOnceTheUpdateIsVerified() {
@@ -263,12 +288,11 @@ class UpdateServiceTest {
         runs.begin()
         runs.onStop = { adapters.calls += "stop run" }
 
-        val installation = service.install(caller, InstallUpdate("0.9.0", InstallTiming.NOW)).orFail()
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.NOW)).orFail()
 
-        assertEquals(UpdateInstallation.HANDED_OVER, installation)
         assertEquals(listOf("download", "verify", "stop", "install"), adapters.calls.map { it.substringBefore(" ") })
+        assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
     }
-
 
     /** ADD 10, DEC Q62: when the download or its verification fails, the uploads keep running. */
     @Test
@@ -285,20 +309,36 @@ class UpdateServiceTest {
         assertEquals(RunState.QUEUE_ONLY to 0, runs.state to runs.stops)
     }
 
-    /** DEC Q62 "Nach den Uploads installieren": verified now, handed over once the run has ended, like an end action. */
+    /** DEC Q62 "Nach den Uploads installieren": verified now, announced as pending, handed over once the run has ended. */
     @Test
     fun anUpdateForAfterTheUploadsIsInstalledWhenTheRunEnds() {
         offered("v0.9.0")
         runs.begin()
 
-        val installation = service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail()
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail()
         val beforeTheEnd = adapters.calls.map { it.substringBefore(" ") }
+        val pending = lastEvent(EventType.UPDATE_PENDING)?.data
         runs.end()
 
-        assertEquals(UpdateInstallation.PENDING, installation)
         assertEquals(listOf("download", "verify"), beforeTheEnd)
+        assertEquals(mapOf("version" to "0.9.0"), pending)
         assertEquals("install /downloads/v0.9.0.msi", adapters.calls.last())
         assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_HANDED_OVER)?.data)
+        assertEquals(0, runs.stops)
+    }
+
+    /** DEC Q62, J1: uploads that started during the download are never interrupted without an answer. */
+    @Test
+    fun uploadsThatStartedDuringTheDownloadAreNotInterrupted() {
+        offered("v0.9.0")
+        adapters.deferred = true
+        service.install(caller, InstallUpdate("0.9.0")).orFail()
+        runs.begin()
+
+        adapters.complete()
+
+        assertEquals(mapOf("version" to "0.9.0"), lastEvent(EventType.UPDATE_PENDING)?.data)
+        assertEquals(listOf("download", "verify"), adapters.calls.map { it.substringBefore(" ") })
         assertEquals(0, runs.stops)
     }
 
@@ -316,14 +356,15 @@ class UpdateServiceTest {
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
     }
 
-
     /** DEC Q62: "after the uploads" with no run left installs at once. */
     @Test
     fun anUpdateForAfterTheUploadsInstallsAtOnceWhenNoRunIsActive() {
         offered("v0.9.0")
 
-        assertEquals(UpdateInstallation.HANDED_OVER, service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail())
+        service.install(caller, InstallUpdate("0.9.0", InstallTiming.AFTER_UPLOADS)).orFail()
+
         assertEquals("install /downloads/v0.9.0.msi", adapters.calls.last())
+        assertEquals(null, lastEvent(EventType.UPDATE_PENDING))
     }
 
     /** DEC Q66: a failed hand-over at the run's end has no caller to answer, so it is announced for the UI. */
