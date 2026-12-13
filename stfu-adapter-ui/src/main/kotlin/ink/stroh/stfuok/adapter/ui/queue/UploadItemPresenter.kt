@@ -30,6 +30,8 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         val actions = view.commands.mapNotNull { ACTIONS[it] }.toSet() + ItemAction.REMOVE
         item.actions.retainAll(actions)
         item.actions.addAll(actions)
+        item.skipped.set(view.skipped)
+        item.skipEnabled.set(QueueCommand.SKIP in view.commands || QueueCommand.UNSKIP in view.commands)
         item.styleClass.set("upload-state-" + view.state.name.lowercase().replace('_', '-'))
     }
 

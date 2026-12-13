@@ -148,4 +148,14 @@ class UploadItemPresenterTest {
         assertEquals(setOf(ItemAction.PAUSE, ItemAction.CANCEL, ItemAction.REMOVE), running.actions.toSet())
         assertEquals(setOf(ItemAction.CONTINUE, ItemAction.REMOVE), paused.actions.toSet())
     }
+
+    /** "Überspringen" is checked when the entry is skipped and can be used while the core accepts SKIP or UNSKIP. */
+    @Test
+    fun theSkipItemFollowsTheEntry() {
+        val skipped = presenter.newItem(entry(JobState.NOT_STARTED, skipped = true, commands = setOf(QueueCommand.SKIP, QueueCommand.UNSKIP)))
+        val done = presenter.newItem(entry(JobState.SUCCESSFUL))
+
+        assertEquals(true to true, skipped.skipped.get() to skipped.skipEnabled.get())
+        assertEquals(false to false, done.skipped.get() to done.skipEnabled.get())
+    }
 }

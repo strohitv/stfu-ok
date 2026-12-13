@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
@@ -26,6 +28,10 @@ class UploadItemViewModel(val entryId: Long) {
 
     /** The menu entries offered now. */
     val actions: ObservableSet<ItemAction> = FXCollections.observableSet()
+
+    /** The "Überspringen" check item: checked, and whether it can be used. */
+    val skipped: BooleanProperty = SimpleBooleanProperty(false)
+    val skipEnabled: BooleanProperty = SimpleBooleanProperty(false)
 
     /** The CSS class of the state, for its background color (DEC M4). */
     val styleClass: StringProperty = SimpleStringProperty("")
