@@ -101,6 +101,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             .param("videoId", entry.videoId)
             .param("error", entry.error?.name)
             .param("notice", entry.notice?.name)
+            .param("retryAt", entry.retryAt?.toEpochMilli())
             .param("moveTarget", entry.moveTarget)
             .param("runsCleanup", entry.runsCleanup)
             .param("uploadStarted", entry.uploadStarted)
@@ -126,6 +127,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
     private fun QueueEntry.storedPrecision() = copy(
         resumeData = resumeData?.let { it.copy(fileModified = it.fileModified.storedPrecision(), updatedAt = it.updatedAt.storedPrecision()) },
         details = details.copy(publishAt = details.publishAt?.storedPrecision()),
+        retryAt = retryAt?.storedPrecision(),
     )
 
     private fun insertChildren(id: Long, entry: QueueEntry) {
@@ -184,6 +186,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             doneSteps = jdbc.sql("SELECT step FROM upload_job_done_step WHERE job_id = ?").param(id)
                 .query { rs, _ -> enumOf<UploadStep>(rs.getString("step")) }.set(),
             notice = getString("notice")?.let { enumOf<JobNotice>(it) },
+            retryAt = getLong("retry_at").takeUnless { wasNull() }?.let(Instant::ofEpochMilli),
             moveTarget = getString("move_target"),
             runsCleanup = getBoolean("runs_cleanup"),
             notifications = notifications.read(id, getString("mail_receiver")),
@@ -213,10 +216,10 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
     private companion object {
         const val COLUMNS = "template_id, video_file, video_file_key, state, skipped, video_id, error, notice, move_target, " +
             "runs_cleanup, upload_started, mail_receiver, title, description, category, language, license, privacy, " +
-            "publish_at, embeddable, public_stats, thumbnail, playlist_id, notify_subscribers, auto_levels, stabilize, made_for_kids"
+            "publish_at, embeddable, public_stats, thumbnail, playlist_id, notify_subscribers, auto_levels, stabilize, made_for_kids, retry_at"
         const val VALUES = ":templateId, :videoFile, :videoFileKey, :state, :skipped, :videoId, :error, :notice, :moveTarget, " +
             ":runsCleanup, :uploadStarted, :mailReceiver, :title, :description, :category, :language, :license, :privacy, " +
-            ":publishAt, :embeddable, :publicStats, :thumbnail, :playlistId, :notifySubscribers, :autoLevels, :stabilize, :madeForKids"
+            ":publishAt, :embeddable, :publicStats, :thumbnail, :playlistId, :notifySubscribers, :autoLevels, :stabilize, :madeForKids, :retryAt"
         const val SELECT = "SELECT id, account_id, version, $COLUMNS FROM upload_job"
         val CHILD_TABLES = listOf("upload_job_tag", "upload_job_notification", "upload_job_done_step", "upload_job_changed_detail", "upload_resume")
     }
