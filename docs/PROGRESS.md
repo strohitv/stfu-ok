@@ -7,8 +7,8 @@ waiting there wins; close drops/ignores; rejected hand-over logged once.
 SchedulerContract (testkit) for fake and adapter; PathRules.forOsName.
 Wiring: coreExecutorScheduler, systemPathRules; fakes now @Primary.
 ProductionStartupIT starts the context without fakes.
-Manual (Linux KDE Wayland): JAR starts in ~3.5 s, window opens, closing
-ends the JVM with 0. OPEN: one BufferOverflowException from
-JFXPanel.paintComponent at first paint each start (app keeps running).
+Fixed after F1b: window opened 0x0 (apply scoping), and JavaFX drew at
+1.25 vs Swing 1.0 on Linux (BufferOverflowException); FxScale sets
+glass.gtk.uiScale to Swing's scale. Manual run: 1024x720, no exception.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
 mvn clean verify: 1330 tests green.
