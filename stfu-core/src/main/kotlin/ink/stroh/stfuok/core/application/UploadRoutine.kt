@@ -335,7 +335,7 @@ class UploadRoutine(
 
     /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
     private fun retryLater(entry: QueueEntry, step: UploadStep) {
-        changeState(entry, JobState.BROKE)
+        changeState(entry, JobState.BROKE, clock.instant().plus(retry.wait))
         waits[entry.id] = scheduler.schedule(retry.wait) {
             waits -= entry.id
             val waited = queue.find(entry.id) ?: return@schedule
@@ -359,8 +359,8 @@ class UploadRoutine(
         next()
     }
 
-    private fun changeState(entry: QueueEntry, state: JobState): QueueEntry {
-        val changed = queue.update(entry.copy(state = state))!!
+    private fun changeState(entry: QueueEntry, state: JobState, retryAt: Instant? = null): QueueEntry {
+        val changed = queue.update(entry.copy(state = state, retryAt = retryAt))!!
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
         return changed
     }

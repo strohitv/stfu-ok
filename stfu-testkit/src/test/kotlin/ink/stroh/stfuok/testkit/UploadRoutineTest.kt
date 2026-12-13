@@ -184,6 +184,20 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO", "DETAILS", "DETAILS"), uploads.requests.map { it.step.name })
     }
 
+    /** DEC Q143: a broken job tells when it tries again, until it runs again. */
+    @Test
+    fun aBrokenJobTellsWhenItRunsAgain() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Failed("network"))
+        val waiting = queue.find(entry.id)!!.retryAt
+        scheduler.advance(Duration.ofSeconds(90))
+
+        assertEquals(clock.instant(), waiting)
+        assertNull(queue.find(entry.id)!!.retryAt)
+    }
+
     /** ADD 5: up to 10 attempts with a 90 s wait, then the job needs attention. */
     @Test
     fun aStepThatFailsTenTimesEndsTheJobWithAnError() {
