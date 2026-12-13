@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-13, step E11 done (test list accepted, DEC G1-G8), tagged step-E11.
-Next: E12 System power and process watcher adapters (Gate: test list).
-E11: package adapter.desktop.taskbar: TaskbarChoice picks Windows window
-progress / macOS dock (java.awt.Taskbar, on the event thread) or the Linux
-Unity LauncherEntry signal (own dbus-java connection), else no-op.
-Bean systemTaskbarProgress (fake @Primary in tests); property
-stfu.taskbar.desktop-file (default stfu-ok.desktop, G2 must install it with
-StartupWMClass). F1 must call SystemTaskbarProgress.attach(hostWindow).
-JDK-8300037 workaround (icon set again) to check in the packaged macOS
-build (G3); manual checklist in README "Taskbar adapters".
-Seen on Linux only; AWT paths have no automated test on a real taskbar.
-E10 CI on Windows/macOS: not checked by me this session.
-mvn clean verify green: 17 test runs, 1161 tests, 0 failures, 0 skipped.
+Last session: 2026-12-13, step E12 done (test list accepted, DEC H1-H8), tagged step-E12.
+Next: E13 Updater adapters (Gate: test list).
+E12: new module stfu-adapter-system: SystemEndActions (close the program
+via ApplicationExit on its own thread; shutdown chosen by ShutdownChoice:
+Windows shutdown.exe /s /t 0, macOS osascript System Events, Linux logind
+CanPowerOff/PowerOff(false), else Failed) and ProcessHandleWatcher.
+Beans systemEndActions, processHandleWatcher, applicationExit (fakes
+@Primary in tests). No test ever shuts down; manual checklist in README.
+G3 must add NSAppleEventsUsageDescription to the macOS Info.plist.
+CI: new step runs Process*IT and LogindSystemBusIT on Windows and macOS
+(not seen yet). Windows ACL temp-dir fix merged (fix/windows-acl-temp-cleanup).
+Seen on Linux only (logind answered "yes" here).
+mvn clean verify green: 19 test runs, 1197 tests, 0 failures, 0 skipped.
