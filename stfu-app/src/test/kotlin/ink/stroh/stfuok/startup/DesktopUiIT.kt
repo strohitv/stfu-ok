@@ -33,6 +33,6 @@ class DesktopUiIT {
     @Test
     fun theUiSpeaksGerman() {
         assertEquals("de", messages.locale.language)
-        assertEquals("STFU", messages.text("main.title"))
+        assertEquals("Strohis Toolset Für Uploads - On Kotlin", messages.text("main.title"))
     }
 }
