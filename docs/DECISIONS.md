@@ -799,6 +799,34 @@
   KDE Plasma and GNOME with and without a dock extension, including
   StartupWMClass in the .desktop file.
 
+## Answers during E12 (test list accepted)
+- H1 New module stfu-adapter-system (end actions, process watcher) on the
+  app's dbus-java; also for headless modes.
+- H2 Close the program: the adapter runs an exit hook of the app layer on
+  a new thread (close the Spring context, then exit the JVM) and returns
+  Done at once.
+- H3 Windows shutdown: %SystemRoot%\System32\shutdown.exe /s /t 0 without
+  /f (programs with unsaved work may refuse; the old /t 60 implied /f,
+  deliberate difference); non-zero exit gives Failed with the error output.
+- H4 macOS shutdown: /usr/bin/osascript -e 'tell application "System
+  Events" to shut down' (no root; macOS asks for the Automation permission
+  once; refused gives Failed); the packaged app needs
+  NSAppleEventsUsageDescription (G3).
+- H5 Linux shutdown: logind on the system bus, CanPowerOff first, only
+  "yes" calls PowerOff(false) (never a password prompt); challenge, no, na
+  or no bus give Failed.
+- H6 Mechanism chosen once at startup by OS; a missing program, no system
+  bus or another OS gives the no-op adapter, which reports Failed and never
+  shuts down; adapters never throw.
+- H7 Process watcher on ProcessHandle: processes of the current user the
+  app can read, without the app (Windows: user after the backslash,
+  ignoring case); name = command file name, description = full command
+  path (deliberate difference: no Windows file description); AlreadyEnded
+  for a gone process, else onExit, the listener once on the core executor,
+  never after cancel.
+- H8 EndActionPort and ProcessWatcherPort beans wired (fakes @Primary in
+  tests); README per-OS notes and manual checklist.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
