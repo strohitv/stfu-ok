@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
@@ -25,9 +26,10 @@ class UploadItemPresenterTest {
         skipped: Boolean = false,
         error: JobError? = null,
         retryAt: Instant? = null,
+        notice: JobNotice? = null,
     ) = QueueEntryView(
         QueueEntryId(7), 3, AccountId("a"), null, "/videos/Folge 12.mp4", state, skipped, VideoDetails(title = title),
-        error = error, retryAt = retryAt,
+        notice = notice, error = error, retryAt = retryAt,
     )
 
     @Test
@@ -120,5 +122,16 @@ class UploadItemPresenterTest {
 
         assertEquals("", first)
         assertEquals("Bisher benötigt: 00:01:10, verbleibende Zeit: 00:02:00", item.detail.get())
+    }
+
+    /** spec/05, DEC Q34f: why an upload started over; the time line wins while the video uploads. */
+    @Test
+    fun withoutATimeLineTheSecondLineTellsTheNotice() {
+        val item = presenter.newItem(entry(JobState.INTERRUPTED, notice = JobNotice.RESTARTED_FILE_CHANGED))
+        val notice = item.detail.get()
+        presenter.show(item, entry(JobState.PAUSED))
+
+        assertEquals("Die Videodatei hat sich geändert, der Upload beginnt von vorn.", notice)
+        assertEquals("", item.detail.get())
     }
 }

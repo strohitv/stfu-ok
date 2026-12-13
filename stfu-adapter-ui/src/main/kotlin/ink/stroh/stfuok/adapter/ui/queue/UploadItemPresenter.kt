@@ -19,9 +19,13 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         item.title.set(if (view.skipped) messages.text("queue.item.skipped", title) else title)
         item.running = view.state == JobState.RUNNING
         item.successful = view.state == JobState.SUCCESSFUL
-        if (!item.running) item.step = null
+        if (!item.running) {
+            item.step = null
+            item.firstProgress = null
+        }
         item.status.set(if (item.step != null) stepText(item) else stateText(view))
         item.progress.set(progressOf(item))
+        if (item.firstProgress == null) item.detail.set(view.notice?.let { messages.text("queue.notice.${it.name}") } ?: "")
         item.styleClass.set("upload-state-" + view.state.name.lowercase().replace('_', '-'))
     }
 
