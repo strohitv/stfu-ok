@@ -21,6 +21,10 @@ interface QueuePort {
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>>
 
+    /** One entry, for example after a change event (DEC M1). */
+    @RequiresPermission(Permission.READ)
+    fun entry(caller: CallerContext, entryId: QueueEntryId): UseCaseResult<QueueEntryView>
+
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView>
 

@@ -362,4 +362,13 @@ class QueueServiceTest {
 
         assertEquals(JobError.VIDEO_FILE_MISSING, service.list(caller, QueueQuery()).orFail().items.single().error)
     }
+
+    /** DEC M1: after a change event the UI reads just that entry. */
+    @Test
+    fun oneEntryCanBeRead() {
+        val added = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        assertEquals(added, service.entry(caller, added.id).orFail())
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), service.entry(caller, QueueEntryId(99)))
+    }
 }

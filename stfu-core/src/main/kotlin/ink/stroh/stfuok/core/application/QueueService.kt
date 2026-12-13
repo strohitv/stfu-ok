@@ -41,6 +41,9 @@ class QueueService(
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
     }
 
+    override fun entry(caller: CallerContext, entryId: QueueEntryId): UseCaseResult<QueueEntryView> =
+        queue.find(entryId)?.let { UseCaseResult.Success(it.toView()) } ?: failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
+
     override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> =
         withEntry(command.entryId, command.expectedVersion) { entry ->
             val next = entry.execute(command.command)
