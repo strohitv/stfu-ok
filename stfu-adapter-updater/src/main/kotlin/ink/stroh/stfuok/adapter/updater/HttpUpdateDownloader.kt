@@ -24,7 +24,8 @@ import kotlin.io.path.listDirectoryEntries
  */
 class HttpUpdateDownloader(
     private val http: HttpClient,
-    private val folder: Path,
+    /** "updates" in the app data folder (DEC Q129). */
+    val folder: Path,
     private val worker: (Runnable) -> Unit,
     private val core: (Runnable) -> Unit,
     private val clock: Clock = Clock.systemUTC(),

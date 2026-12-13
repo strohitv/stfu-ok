@@ -7,6 +7,12 @@ import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.desktop.taskbar.TaskbarChoice
 import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
 import ink.stroh.stfuok.adapter.system.ProcessHandleWatcher
+import ink.stroh.stfuok.adapter.updater.Ed25519UpdateVerifier
+import ink.stroh.stfuok.adapter.updater.GitHubReleaseSource
+import ink.stroh.stfuok.adapter.updater.HelperUpdateInstaller
+import ink.stroh.stfuok.adapter.updater.HttpUpdateDownloader
+import ink.stroh.stfuok.adapter.updater.ResourceReleaseNotes
+import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
 import ink.stroh.stfuok.adapter.system.EndCommandRunner
 import ink.stroh.stfuok.adapter.persistence.JdbcEndActionSettingsRepository
 import ink.stroh.stfuok.adapter.system.SystemEndActions
@@ -328,6 +334,18 @@ class HeadlessStartupIT {
 
         assertIs<JdbcEndActionSettingsRepository>(context.getBean("endActionSettingsRepository"))
         assertEquals(logFile.parent, assertIs<EndCommandRunner>(context.getBean("endCommandRunner")).logs)
+    }
+
+    /** E13a, DEC Q126, Q129, J4, J5: the real Updater adapters; downloads go to "updates" beside the database. */
+    @Test
+    fun theContextHasTheUpdaterAdapters() {
+        val database = Path.of(assertNotNull(context.getBean(DatabaseSettings::class.java)).sqliteFile.toString()).toAbsolutePath()
+
+        assertIs<GitHubReleaseSource>(context.getBean("gitHubReleaseSource"))
+        assertIs<Ed25519UpdateVerifier>(context.getBean("ed25519UpdateVerifier"))
+        assertIs<HelperUpdateInstaller>(context.getBean("helperUpdateInstaller"))
+        assertIs<ResourceReleaseNotes>(context.getBean("resourceReleaseNotes"))
+        assertEquals(database.parent.resolve("updates"), assertIs<HttpUpdateDownloader>(context.getBean("httpUpdateDownloader")).folder)
     }
 
     /** E9, DEC Q113: the context holds the file system on java.nio (its in-memory fake comes first). */
