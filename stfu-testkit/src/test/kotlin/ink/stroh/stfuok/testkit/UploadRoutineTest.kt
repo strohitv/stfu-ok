@@ -54,7 +54,7 @@ class UploadRoutineTest {
     private val uploads = FakeUploadPort()
     private val random = FixedRandom(17)
     private val routine = routine()
-    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, testVideoQueuing(queue, events))
+    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, testVideoQueuing(queue, events), FakeThumbnailPreview())
 
     @Test
     fun startingRunsTheVideoStepOfTheFirstJob() {

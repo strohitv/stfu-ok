@@ -25,6 +25,10 @@ interface QueuePort {
     @RequiresPermission(Permission.READ)
     fun entry(caller: CallerContext, entryId: QueueEntryId): UseCaseResult<QueueEntryView>
 
+    /** PNG preview of the entry's thumbnail fitted into [width] x [height]; null shows the UI's placeholder (DEC Q139). */
+    @RequiresPermission(Permission.READ)
+    fun thumbnail(caller: CallerContext, entryId: QueueEntryId, width: Int, height: Int): UseCaseResult<ByteArray?>
+
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView>
 

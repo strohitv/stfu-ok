@@ -49,7 +49,9 @@ class QueueServiceTest {
     private val templateOfA = Template(TemplateId(1), TestAccounts.A.id)
     private val templateOfB = Template(TemplateId(2), TestAccounts.B.id)
     private val repository = InMemoryQueueRepository()
-    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, testVideoQueuing(repository, events))
+    private val png = byteArrayOf(1, 2, 3)
+    private val previews = FakeThumbnailPreview(mapOf("/t/a.png" to png))
+    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, testVideoQueuing(repository, events), previews)
 
     @Test
     fun anEnqueuedVideoBelongsToTheAccountOfItsTemplate() {
@@ -124,7 +126,7 @@ class QueueServiceTest {
         val racingRepository = object : QueueRepository by repository {
             override fun find(id: QueueEntryId) = repository.find(id)?.also { repository.update(it.copy(skipped = true)) }
         }
-        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events))
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events), FakeThumbnailPreview())
         val entry = racingService.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
 
         val result = racingService.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
@@ -301,7 +303,7 @@ class QueueServiceTest {
     @Test
     fun anEnqueuedVideoCarriesTheDetailsOfItsTemplate() {
         val titled = templateOfA.copy(title = "Folge 1")
-        val titledService = QueueService(repository, InMemoryTemplateRepository(titled), events, testVideoQueuing(repository, events))
+        val titledService = QueueService(repository, InMemoryTemplateRepository(titled), events, testVideoQueuing(repository, events), previews)
 
         val added = titledService.enqueue(caller, Enqueue("/videos/clip.mp4", titled.id)).orFail()
 
@@ -370,5 +372,16 @@ class QueueServiceTest {
 
         assertEquals(added, service.entry(caller, added.id).orFail())
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), service.entry(caller, QueueEntryId(99)))
+    }
+
+    /** DEC Q139: the preview of the entry's thumbnail, by entry id, so no client can read a file it names. */
+    @Test
+    fun theThumbnailOfAnEntryComesAsAPreview() {
+        val entry = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4", details = VideoDetails(thumbnail = "/t/a.png")))
+
+        val preview = service.thumbnail(caller, entry.id, 128, 72).orFail()
+
+        assertEquals(png.toList(), preview?.toList())
+        assertEquals(listOf(FakeThumbnailPreview.Request("/t/a.png", 128, 72)), previews.requests)
     }
 }
