@@ -194,4 +194,22 @@ class QueueListModelTest {
         assertEquals(4.0, model.items[0].thumbnail.get()!!.width)
         assertEquals(null, model.items[1].thumbnail.get())
     }
+
+    /** DEC Q139: kept per entry and thumbnail path, so a reused or re-added item costs no second port call. */
+    @Test
+    fun aThumbnailIsLoadedOnce() {
+        ink.stroh.stfuok.adapter.ui.fx.FxThread.run { }
+        queue.put(view(1, "A", thumbnail = "/t/a.png"))
+        queue.previews[1] = png(4)
+        model.start()
+
+        model.loadThumbnail(model.items.single())
+        model.loadThumbnail(model.items.single())
+        publish(event(EventType.QUEUE_ENTRY_REMOVED, 1))
+        publish(event(EventType.QUEUE_ENTRY_ADDED, 1))
+        model.loadThumbnail(model.items.single())
+
+        assertEquals(1, queue.calls.count { it.startsWith("thumbnail") })
+        assertEquals(4.0, model.items.single().thumbnail.get()!!.width)
+    }
 }

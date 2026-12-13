@@ -34,6 +34,7 @@ class QueueListModel(
     private val core: Executor,
     private val fx: Executor,
     private val pageSize: Int = 500,
+    private val maxThumbnails: Int = 200,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
     val items: ObservableList<UploadItemViewModel> = FXCollections.observableArrayList()
@@ -46,12 +47,28 @@ class QueueListModel(
         fx.execute { all.forEach { showEntry(it) } }
     }
 
-    /** Loads the thumbnail of an item a cell shows (DEC Q139): the preview on the core, the image on the JavaFX thread. */
+    /** Previews per entry and thumbnail path, the most recently used [maxThumbnails]; JavaFX thread only. */
+    private val thumbnails = object : LinkedHashMap<String, Image?>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Image?>) = size > maxThumbnails
+    }
+
+    /**
+     * Loads the thumbnail of an item a cell shows, once (DEC Q139): from the cache, else the preview on the core and
+     * the image on the JavaFX thread. Called on the JavaFX thread.
+     */
     fun loadThumbnail(item: UploadItemViewModel) {
+        if (item.thumbnailRequested) return
+        item.thumbnailRequested = true
+        val key = "${item.entryId}|${item.thumbnailPath}"
+        if (thumbnails.containsKey(key)) return item.thumbnail.set(thumbnails[key])
         val id = QueueEntryId(item.entryId)
         core.execute {
             val png = (queue.thumbnail(caller, id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT) as? UseCaseResult.Success)?.value
-            fx.execute { item.thumbnail.set(png?.let { Image(ByteArrayInputStream(it)) }) }
+            fx.execute {
+                val image = png?.let { Image(ByteArrayInputStream(it)) }
+                thumbnails[key] = image
+                if ("${item.entryId}|${item.thumbnailPath}" == key) item.thumbnail.set(image)
+            }
         }
     }
 

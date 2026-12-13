@@ -53,5 +53,7 @@ class UploadItemViewModel(val entryId: Long) {
     internal var confirmedBytes = 0L
     internal var fileSize = 0L
     internal var stepStartedAt: Instant? = null
+    internal var thumbnailPath: String? = null
+    internal var thumbnailRequested = false
     internal var firstProgress: Pair<Instant, Long>? = null
 }
