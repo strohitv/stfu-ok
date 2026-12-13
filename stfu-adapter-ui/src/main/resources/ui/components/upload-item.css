@@ -1,0 +1,30 @@
+/* State colors of the upload items (DEC M4); the style class comes from UploadItemViewModel.styleClass. */
+.upload-item-title {
+    -fx-font-weight: bold;
+}
+
+.upload-item-thumbnail {
+    -fx-background-color: #e8e8e8;
+}
+
+.upload-state-running {
+    -fx-background-color: #dcebfa;
+}
+
+.upload-state-successful {
+    -fx-background-color: #dcf5dc;
+}
+
+.upload-state-error {
+    -fx-background-color: #fadcdc;
+}
+
+.upload-state-paused,
+.upload-state-broke,
+.upload-state-quota-reached {
+    -fx-background-color: #fff5cc;
+}
+
+.upload-state-canceled {
+    -fx-background-color: #e6e6e6;
+}

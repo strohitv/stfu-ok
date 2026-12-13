@@ -1,0 +1,37 @@
+package ink.stroh.stfuok.adapter.ui.queue
+
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import javafx.scene.image.WritableImage
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
+
+/** The upload item component (spec/04, analysis/02 C2): fx:root, presentation only, bound to a view model. */
+class UploadItemTest {
+    private val bundle = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME).bundle
+
+    private fun model(id: Long = 1, title: String = "Video") = UploadItemViewModel(id).apply {
+        this.title.set(title)
+        status.set("Lade Video hoch: 30 %")
+        detail.set("Bisher benötigt: 00:01:00, verbleibende Zeit: 00:02:00")
+        progress.set(0.3)
+    }
+
+    @Test
+    fun itShowsWhatItsViewModelHolds() {
+        val image = WritableImage(4, 2)
+        val shown = FxThread.run {
+            val item = UploadItem(bundle)
+            val model = model()
+            item.bind(model)
+            val placeholderBefore = item.noThumbnail.isVisible
+            model.thumbnail.set(image)
+            listOf(item.title.text, item.status.text, item.detail.text, item.progress.progress, placeholderBefore, item.noThumbnail.isVisible, item.thumbnail.image)
+        }
+
+        assertEquals(listOf("Video", "Lade Video hoch: 30 %", "Bisher benötigt: 00:01:00, verbleibende Zeit: 00:02:00", 0.3, true, false), shown.dropLast(1))
+        assertSame(image, shown.last())
+    }
+}
