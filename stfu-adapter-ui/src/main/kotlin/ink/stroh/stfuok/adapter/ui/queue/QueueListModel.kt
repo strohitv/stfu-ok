@@ -2,8 +2,11 @@ package ink.stroh.stfuok.adapter.ui.queue
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -30,10 +33,21 @@ class QueueListModel(
     val items: ObservableList<UploadItemViewModel> = FXCollections.observableArrayList()
 
     fun start() = core.execute {
-        events.subscribe(caller, PROGRESS_INTERVAL) { }
+        events.subscribe(caller, PROGRESS_INTERVAL) { onEvent(it) }
         val all = readAll()
         fx.execute { all.forEach { items += presenter.newItem(it) } }
     }
+
+    /** Called on the core executor by the event bus. */
+    private fun onEvent(event: Event) {
+        val id = event.entityId.removePrefix(ENTITY).toLongOrNull()?.takeIf { event.entityId.startsWith(ENTITY) } ?: return
+        when (event.type) {
+            EventType.QUEUE_ENTRY_ADDED -> read(id)?.let { view -> fx.execute { items += presenter.newItem(view) } }
+            else -> {}
+        }
+    }
+
+    private fun read(id: Long): QueueEntryView? = (queue.entry(caller, QueueEntryId(id)) as? UseCaseResult.Success)?.value
 
     private fun readAll(): List<QueueEntryView> {
         val all = mutableListOf<QueueEntryView>()
@@ -47,5 +61,6 @@ class QueueListModel(
     private companion object {
         /** At most four progress updates per second and entry reach the list (spec/10 rule 9). */
         val PROGRESS_INTERVAL: Duration = Duration.ofMillis(250)
+        const val ENTITY = "queueEntry:"
     }
 }

@@ -6,8 +6,11 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.testkit.MutableClock
+import java.time.Instant
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,10 +25,17 @@ class QueueListModelTest {
     private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
     private val queue = FakeQueuePort { where == "core" }
     private val events = FakeEventPort { where == "core" }
-    private val model = QueueListModel(queue, events, UploadItemPresenter(messages, MutableClock()), messages, marking("core"), marking("fx"), pageSize = 2)
+    private val core = marking("core")
+    private val model = QueueListModel(queue, events, UploadItemPresenter(messages, MutableClock()), messages, core, marking("fx"), pageSize = 2)
+
+    /** The core publishes its events on the core executor. */
+    private fun publish(event: Event) = core.execute { events.publish(event) }
 
     private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1) =
         QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title))
+
+    private fun event(type: EventType, id: Long, data: Map<String, String> = emptyMap()) =
+        Event(type, "queueEntry:$id", AccountId("a"), 1, Instant.EPOCH, data)
 
     private fun titles() = model.items.map { it.title.get() }
 
@@ -38,5 +48,17 @@ class QueueListModelTest {
 
         assertEquals(listOf("subscribe", "list 0 2", "list 2 2"), queue.calls)
         assertEquals(listOf("A", "B", "C"), titles())
+    }
+
+    @Test
+    fun anAddedEntryIsReadAndAppended() {
+        queue.put(view(1, "A"))
+        model.start()
+
+        queue.put(view(2, "B"))
+        publish(event(EventType.QUEUE_ENTRY_ADDED, 2))
+
+        assertEquals("entry 2", queue.calls.last())
+        assertEquals(listOf("A", "B"), titles())
     }
 }
