@@ -3,6 +3,8 @@ package ink.stroh.stfuok.startup
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.desktop.DesktopChoice
 import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
+import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
+import ink.stroh.stfuok.adapter.desktop.taskbar.TaskbarChoice
 import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
 import ink.stroh.stfuok.adapter.filesystem.watch.NativeDirectoryChangeSource
 import ink.stroh.stfuok.core.application.UploadRoutine
@@ -315,6 +317,14 @@ class HeadlessStartupIT {
         val source = assertIs<NativeDirectoryChangeSource>(context.getBean("nativeDirectoryChangeSource"))
 
         assertEquals("inotify", source.mechanism)
+    }
+
+    /** E11, DEC G1, G5: the context holds the taskbar progress of the system, off in this headless JVM (its fake comes first). */
+    @Test
+    fun theContextHasTheTaskbarProgressOfTheSystem() {
+        val taskbar = assertIs<SystemTaskbarProgress>(context.getBean("systemTaskbarProgress"))
+
+        assertEquals(TaskbarChoice.None("headless JVM"), taskbar.choice)
     }
 
     /** E8, DEC E1: the context holds the desktop notifications of the system, off in this headless JVM (its fake comes first). */
