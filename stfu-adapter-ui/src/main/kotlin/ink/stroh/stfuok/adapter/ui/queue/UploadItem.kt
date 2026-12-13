@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
+import javafx.collections.SetChangeListener
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.CheckMenuItem
@@ -31,11 +32,29 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
     @FXML lateinit var cancelItem: MenuItem
     @FXML lateinit var removeItem: MenuItem
 
+    /** A menu entry was chosen for the bound view model. */
+    var onAction: (UploadItemViewModel, ItemAction) -> Unit = { _, _ -> }
+
+    /** "Überspringen" was switched on or off for the bound view model. */
+    var onSkip: (UploadItemViewModel, Boolean) -> Unit = { _, _ -> }
+
+    private var model: UploadItemViewModel? = null
+    private val menu: Map<ItemAction, MenuItem> by lazy {
+        mapOf(
+            ItemAction.START to startItem, ItemAction.PAUSE to pauseItem, ItemAction.CONTINUE to continueItem,
+            ItemAction.RESET to resetItem, ItemAction.CANCEL to cancelItem, ItemAction.REMOVE to removeItem,
+        )
+    }
+    private val actionsChanged = SetChangeListener<ItemAction> { showActions() }
+
     init {
         FXMLLoader(UploadItem::class.java.getResource("/ui/components/upload-item.fxml"), bundle).apply {
             setRoot(this@UploadItem)
             setController(this@UploadItem)
         }.load<Any>()
+        menu.forEach { (action, entry) -> entry.setOnAction { model?.let { onAction(it, action) } } }
+        // The check state is bound to the view model; a click asks for the opposite, the core's change then shows it.
+        skipItem.setOnAction { model?.let { onSkip(it, !it.skipped.get()) } }
     }
 
     /** Shows [model], or nothing for null (an empty cell); the old view model is let go of. */
@@ -48,9 +67,21 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         progress.progressProperty().bind(model.progress)
         thumbnail.imageProperty().bind(model.thumbnail)
         noThumbnail.visibleProperty().bind(model.thumbnail.isNull)
+        skipItem.selectedProperty().bind(model.skipped)
+        skipItem.disableProperty().bind(model.skipEnabled.not())
+        this.model = model
+        model.actions.addListener(actionsChanged)
+        showActions()
     }
 
+    private fun showActions() = menu.forEach { (action, entry) -> entry.isVisible = model?.actions?.contains(action) == true }
+
     private fun unbind() {
+        model?.actions?.removeListener(actionsChanged)
+        model = null
+        showActions()
+        skipItem.selectedProperty().unbind()
+        skipItem.disableProperty().unbind()
         listOf(title, status, detail).forEach { it.textProperty().unbind(); it.text = "" }
         progress.progressProperty().unbind()
         progress.progress = 0.0

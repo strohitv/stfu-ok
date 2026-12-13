@@ -51,4 +51,29 @@ class UploadItemTest {
 
         assertEquals(listOf("Zweites", "", "", 0.0), shown)
     }
+
+    /** DEC Q140, Q141: the menu shows what the view model offers and follows it; a choice goes to the handlers. */
+    @Test
+    fun theMenuOffersTheActionsOfItsViewModel() {
+        val chosen = mutableListOf<String>()
+        val shown = FxThread.run {
+            val item = UploadItem(bundle)
+            val model = model().apply { actions.addAll(listOf(ItemAction.PAUSE, ItemAction.CANCEL, ItemAction.REMOVE)); skipped.set(true); skipEnabled.set(true) }
+            item.onAction = { m, action -> chosen += "${m.entryId} $action" }
+            item.onSkip = { m, skip -> chosen += "${m.entryId} skip $skip" }
+            item.bind(model)
+            fun visible() = item.actions.items.filter { it.isVisible }.map { it.text }
+            val before = visible()
+            item.pauseItem.fire()
+            item.skipItem.fire()
+            model.actions.remove(ItemAction.PAUSE)
+            model.actions.add(ItemAction.START)
+            listOf(before, visible(), item.skipItem.isDisable)
+        }
+
+        assertEquals(listOf("Pausieren", "Überspringen", "Abbrechen", "Aus der Liste entfernen"), shown[0])
+        assertEquals(listOf("Starten", "Überspringen", "Abbrechen", "Aus der Liste entfernen"), shown[1])
+        assertEquals(false, shown[2])
+        assertEquals(listOf("1 PAUSE", "1 skip false"), chosen)
+    }
 }
