@@ -17,9 +17,31 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
     fun show(item: UploadItemViewModel, view: QueueEntryView) {
         val title = view.details.title.ifBlank { view.videoFile.substringAfterLast('/').substringAfterLast('\\') }
         item.title.set(if (view.skipped) messages.text("queue.item.skipped", title) else title)
-        item.status.set(stateText(view))
+        item.running = view.state == JobState.RUNNING
+        if (!item.running) item.step = null
+        item.status.set(if (item.step != null) stepText(item) else stateText(view))
         item.styleClass.set("upload-state-" + view.state.name.lowercase().replace('_', '-'))
     }
+
+    /** A step of a running job starts (UPLOAD_STEP_STARTED); a new video step counts from zero. */
+    fun stepStarted(item: UploadItemViewModel, step: String) {
+        item.step = step
+        if (step == VIDEO) item.confirmedBytes = 0
+        item.status.set(stepText(item))
+    }
+
+    /** UPLOAD_PROGRESS of the video step. */
+    fun progress(item: UploadItemViewModel, confirmedBytes: Long, fileSize: Long) {
+        item.step = VIDEO
+        item.confirmedBytes = confirmedBytes
+        item.fileSize = fileSize
+        item.status.set(stepText(item))
+    }
+
+    private fun stepText(item: UploadItemViewModel): String =
+        if (item.step == VIDEO) messages.text("queue.step.VIDEO", percent(item)) else messages.text("queue.step.${item.step}")
+
+    private fun percent(item: UploadItemViewModel): Long = if (item.fileSize > 0) item.confirmedBytes * 100 / item.fileSize else 0
 
     private fun stateText(view: QueueEntryView): String = when (view.state) {
         JobState.ERROR -> messages.text("queue.state.ERROR", view.error?.let { messages.text("queue.error.${it.name}") } ?: "")
@@ -34,4 +56,8 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
     }
 
     private val dateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(messages.locale).withZone(clock.zone)
+
+    private companion object {
+        const val VIDEO = "VIDEO"
+    }
 }

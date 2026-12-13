@@ -67,4 +67,25 @@ class UploadItemPresenterTest {
         assertEquals("Verbindungsproblem. Warte 01:30 Minuten ...", broke)
         assertEquals("YouTube-Kontingent erreicht. Warte bis 16.01.26, 08:17 ...", quota)
     }
+
+    /** DEC Q143: the running step, the video with its percent; a re-read while running keeps the step. */
+    @Test
+    fun aRunningEntryShowsItsStep() {
+        val item = presenter.newItem(entry(JobState.RUNNING))
+        val texts = mutableListOf<String>()
+
+        presenter.stepStarted(item, "VIDEO").also { texts += item.status.get() }
+        presenter.progress(item, 250, 1000).also { texts += item.status.get() }
+        presenter.show(item, entry(JobState.RUNNING)).also { texts += item.status.get() }
+        listOf("THUMBNAIL", "DETAILS", "PLAYLIST").forEach { presenter.stepStarted(item, it); texts += item.status.get() }
+        presenter.show(item, entry(JobState.SUCCESSFUL)).also { texts += item.status.get() }
+
+        assertEquals(
+            listOf(
+                "Lade Video hoch: 0 %", "Lade Video hoch: 25 %", "Lade Video hoch: 25 %", "Lade Thumbnail hoch...",
+                "Editiere das Video...", "Füge das Video der Playlist hinzu...", "Erfolgreich hochgeladen",
+            ),
+            texts,
+        )
+    }
 }

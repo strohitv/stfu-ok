@@ -15,4 +15,10 @@ class UploadItemViewModel(val entryId: Long) {
 
     /** The CSS class of the state, for its background color (DEC M4). */
     val styleClass: StringProperty = SimpleStringProperty("")
+
+    // What the presenter remembers between events; read and written on the JavaFX thread only.
+    internal var running = false
+    internal var step: String? = null
+    internal var confirmedBytes = 0L
+    internal var fileSize = 0L
 }
