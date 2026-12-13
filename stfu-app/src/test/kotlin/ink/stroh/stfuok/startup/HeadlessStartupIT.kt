@@ -7,6 +7,8 @@ import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.desktop.taskbar.TaskbarChoice
 import ink.stroh.stfuok.adapter.filesystem.NioFileSystem
 import ink.stroh.stfuok.adapter.system.ProcessHandleWatcher
+import ink.stroh.stfuok.adapter.system.EndCommandRunner
+import ink.stroh.stfuok.adapter.persistence.JdbcEndActionSettingsRepository
 import ink.stroh.stfuok.adapter.system.SystemEndActions
 import ink.stroh.stfuok.adapter.filesystem.watch.NativeDirectoryChangeSource
 import ink.stroh.stfuok.core.application.UploadRoutine
@@ -312,6 +314,15 @@ class HeadlessStartupIT {
     fun theContextHasTheEndActionsAndTheProcessWatcherOfTheSystem() {
         assertIs<SystemEndActions>(context.getBean("systemEndActions"))
         assertIs<ProcessHandleWatcher>(context.getBean("processHandleWatcher"))
+    }
+
+    /** E12b, DEC I2, I8: the stored end action settings, and command lines run with their output beside the app's log. */
+    @Test
+    fun endCommandsRunWithTheStoredSettingsAndTheLogsFolder() {
+        val logFile = Path.of(assertNotNull(environment.getProperty("logging.file.name"))).toAbsolutePath()
+
+        assertIs<JdbcEndActionSettingsRepository>(context.getBean("endActionSettingsRepository"))
+        assertEquals(logFile.parent, assertIs<EndCommandRunner>(context.getBean("endCommandRunner")).logs)
     }
 
     /** E9, DEC Q113: the context holds the file system on java.nio (its in-memory fake comes first). */

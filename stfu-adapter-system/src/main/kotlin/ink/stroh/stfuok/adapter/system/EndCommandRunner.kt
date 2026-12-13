@@ -25,7 +25,8 @@ fun interface EndCommandStarter {
 class EndCommandRunner(
     osName: String,
     private val home: Path,
-    private val logs: Path,
+    /** Where the output goes when the app closes (DEC I7). */
+    val logs: Path,
     private val clock: Clock = Clock.systemUTC(),
     private val log: System.Logger = System.getLogger(EndCommandRunner::class.java.name),
     isExecutable: (String) -> Boolean = { Files.isExecutable(Path.of(it)) },

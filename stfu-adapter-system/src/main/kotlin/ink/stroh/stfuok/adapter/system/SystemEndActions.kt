@@ -12,13 +12,14 @@ fun interface Shutdown {
 }
 
 /**
- * The end actions of this system (ADD 8, DEC QL9, H2, H6). Shutting down uses [shutdown], chosen once at startup.
+ * The end actions of this system (ADD 8, DEC QL9, H2, H6, I1). Shutting down uses [shutdown], chosen once at startup.
  * Closing the program runs [exit] (close the app, then the JVM) on its own thread from [threads] and returns at once:
  * the app's shutdown waits for the core executor, which is the caller. Nothing is ever thrown.
  */
 class SystemEndActions(
     private val shutdown: Shutdown,
     private val exit: () -> Unit,
+    private val commands: EndCommandStarter,
     private val threads: ThreadFactory = ThreadFactory { task -> Thread(task, "stfu-exit") },
 ) : EndActionPort {
     private val log = System.getLogger(SystemEndActions::class.java.name)
@@ -34,8 +35,19 @@ class SystemEndActions(
         EndActionResult.Failed("${e.javaClass.simpleName}: ${e.message}")
     }
 
-    /** Replaced by the per-OS command runner later in step E12b. */
-    override fun run(command: EndCommand, closeApp: Boolean): EndActionResult = EndActionResult.Failed("running commands is not supported yet")
+    /**
+     * DEC Q117, Q121, I6, I7: starts the command line or script through [commands]; with [closeApp] its output goes to
+     * a log file and the program closes once it has started. A failed start keeps the program open.
+     */
+    override fun run(command: EndCommand, closeApp: Boolean): EndActionResult {
+        val started = try {
+            commands.start(command, toLogFile = closeApp)
+        } catch (e: Exception) {
+            return EndActionResult.Failed("${e.javaClass.simpleName}: ${e.message}")
+        }
+        if (started == EndActionResult.Done && closeApp) closeProgram()
+        return started
+    }
 
     private fun closeProgram(): EndActionResult {
         threads.newThread {
