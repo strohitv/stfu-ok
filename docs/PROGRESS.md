@@ -1,6 +1,6 @@
 # Progress
-Last session: 2026-12-13, step F1b app start done (DEC K2, L1-L4), tagged step-F1b.
-Next: F2 upload queue view and custom component (test list gate).
+Last session: 2026-12-13, step F2 upload queue view blocked [!] (Q139-Q144).
+Next: F2 once DECISIONS.md has the answers (thumbnails, actions, order, steps).
 F1b: CoreExecutorScheduler (stfu-adapter-system): daemon timer thread
 "stfu-scheduler" hands due tasks to the core executor; cancel while
 waiting there wins; close drops/ignores; rejected hand-over logged once.
