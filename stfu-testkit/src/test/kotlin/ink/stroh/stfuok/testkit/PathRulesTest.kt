@@ -11,4 +11,10 @@ class PathRulesTest {
         assertEquals(PathRules.LINUX, PathRules.forOsName("Linux"))
         assertEquals(PathRules.LINUX, PathRules.forOsName("FreeBSD"))
     }
+
+    @Test
+    fun windowsGetsTheWindowsRules() {
+        assertEquals(PathRules.WINDOWS, PathRules.forOsName("Windows 11"))
+        assertEquals(PathRules.WINDOWS, PathRules.forOsName("Windows Server 2025"))
+    }
 }

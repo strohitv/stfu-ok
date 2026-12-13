@@ -36,6 +36,9 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
         val LINUX = PathRules(caseSensitive = true, separators = setOf('/'))
 
         /** The rules of the system named by [osName] (the os.name property, DEC L3). */
-        fun forOsName(osName: String): PathRules = LINUX
+        fun forOsName(osName: String): PathRules = when {
+            osName.startsWith("Windows") -> WINDOWS
+            else -> LINUX
+        }
     }
 }
