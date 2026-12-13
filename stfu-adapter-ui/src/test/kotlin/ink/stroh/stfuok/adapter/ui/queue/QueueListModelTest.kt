@@ -112,4 +112,19 @@ class QueueListModelTest {
         assertEquals("Lade Video hoch: 30 %", model.items.single().status.get())
         assertEquals(reads, queue.calls.size)
     }
+
+    /** spec/04: JavaFX objects change only on its thread; the fakes check that the ports are called on the core one. */
+    @Test
+    fun theListChangesOnlyOnTheJavaFxExecutor() {
+        val seen = mutableListOf<String>()
+        model.items.addListener(javafx.collections.ListChangeListener { seen += where })
+        queue.put(view(1, "A"))
+        model.start()
+
+        queue.put(view(2, "B"))
+        publish(event(EventType.QUEUE_ENTRY_ADDED, 2))
+        publish(event(EventType.QUEUE_ENTRY_REMOVED, 1))
+
+        assertEquals(listOf("fx", "fx", "fx"), seen)
+    }
 }
