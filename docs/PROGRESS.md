@@ -1,15 +1,14 @@
 # Progress
-Last session: 2026-12-13, step F1 UI foundation done (DEC Q132-Q138), tagged step-F1.
-Next: F1b app start outside the tests (DEC K2, test list gate), then F2.
-F1: new module stfu-adapter-ui (OpenJFX 27.0.1.1): UiLanguage ("de"),
-UiMessages (no-fallback Control, MessageFormat), FxmlViews (/ui/*.fxml,
-FX thread only, SpringControllers = prototype beans), FxExecutor,
-MainWindow + SwingHostFrame (JFrame+JFXPanel, window -> taskbar attach).
-App: UiConfiguration, DesktopUiStart (opens when ready, stfu.ui.enabled,
-close -> ApplicationExit on thread stfu-exit). Unit tests on the headless
-glass platform; SwingHostIT needs a display (xvfb-run on Linux CI).
-German texts for all core keys in i18n/messages; credentials bundle gone.
-Checks: I18nQualityTest (stfu-app), ViewsInPseudoLocaleTest (adapter-ui).
-Title "Strohis Toolset For Uploads - On Kotlin" (K1). No SchedulerPort/PathRules beans.
+Last session: 2026-12-13, step F1b app start done (DEC K2, L1-L4), tagged step-F1b.
+Next: F2 upload queue view and custom component (test list gate).
+F1b: CoreExecutorScheduler (stfu-adapter-system): daemon timer thread
+"stfu-scheduler" hands due tasks to the core executor; cancel while
+waiting there wins; close drops/ignores; rejected hand-over logged once.
+SchedulerContract (testkit) for fake and adapter; PathRules.forOsName.
+Wiring: coreExecutorScheduler, systemPathRules; fakes now @Primary.
+ProductionStartupIT starts the context without fakes.
+Manual (Linux KDE Wayland): JAR starts in ~3.5 s, window opens, closing
+ends the JVM with 0. OPEN: one BufferOverflowException from
+JFXPanel.paintComponent at first paint each start (app keeps running).
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
-mvn clean verify: 1309 tests green.
+mvn clean verify: 1330 tests green.
