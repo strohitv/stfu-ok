@@ -2,3 +2,6 @@
 stfu:
   database:
     file: target/it-db/${random.uuid}/stfu.db
+  # The main window stays closed in tests (DEC Q134); SwingHostIT covers the real window.
+  ui:
+    enabled: false
