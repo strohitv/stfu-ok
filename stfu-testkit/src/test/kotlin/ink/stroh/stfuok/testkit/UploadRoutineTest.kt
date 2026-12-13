@@ -54,7 +54,7 @@ class UploadRoutineTest {
     private val uploads = FakeUploadPort()
     private val random = FixedRandom(17)
     private val routine = routine()
-    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, testVideoQueuing(queue, events))
+    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, testVideoQueuing(queue, events), FakeThumbnailPreview())
 
     @Test
     fun startingRunsTheVideoStepOfTheFirstJob() {
@@ -184,6 +184,20 @@ class UploadRoutineTest {
         assertEquals(listOf("VIDEO", "DETAILS", "DETAILS"), uploads.requests.map { it.step.name })
     }
 
+    /** DEC Q143: a broken job tells when it tries again, until it runs again. */
+    @Test
+    fun aBrokenJobTellsWhenItRunsAgain() {
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Failed("network"))
+        val waiting = queue.find(entry.id)!!.retryAt
+        scheduler.advance(Duration.ofSeconds(90))
+
+        assertEquals(clock.instant(), waiting)
+        assertNull(queue.find(entry.id)!!.retryAt)
+    }
+
     /** ADD 5: up to 10 attempts with a 90 s wait, then the job needs attention. */
     @Test
     fun aStepThatFailsTenTimesEndsTheJobWithAnError() {
@@ -235,6 +249,21 @@ class UploadRoutineTest {
         scheduler.advance(Duration.ofSeconds(1))
 
         assertEquals(listOf<Any>(JobState.QUOTA_REACHED, 1, 2, JobState.RUNNING), listOf(waiting, early, uploads.requests.size, state(entry.id)))
+    }
+
+    /** DEC Q143: a job waiting for the quota tells when it tries again. */
+    @Test
+    fun aJobWaitingForTheQuotaTellsWhenItRunsAgain() {
+        moveClockTo("2026-01-15T22:20:00Z")
+        val entry = queued("/videos/a.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.QuotaExceeded)
+        val waiting = queue.find(entry.id)!!.retryAt
+        moveClockTo("2026-01-16T08:17:00Z")
+
+        assertEquals(Instant.parse("2026-01-16T08:17:00Z"), waiting)
+        assertNull(queue.find(entry.id)!!.retryAt)
     }
 
     /** Daylight saving time starts in Los Angeles on 2026-03-08, so the next midnight there is 07:00 UTC, not 08:00. */
@@ -830,6 +859,29 @@ class UploadRoutineTest {
 
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
         assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
+    /** DEC Q143: the UI shows which step runs; a step that is left out is not announced. */
+    @Test
+    fun eachStepThatRunsIsAnnounced() {
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        fs.file("/videos/a.jpg")
+        val full = queued("/videos/a.mp4", VideoDetails(thumbnail = "/videos/a.jpg", playlistId = "PL1"))
+        val plain = queued("/videos/b.mp4")
+        routine.start()
+
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        repeat(3) { uploads.finish(StepOutcome.Succeeded()) }
+        uploads.finish(StepOutcome.Succeeded("vid-2"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        val steps = received.filter { it.type == EventType.UPLOAD_STEP_STARTED }.map { "${it.entityId} ${it.data["step"]}" }
+        assertEquals(
+            listOf("VIDEO", "THUMBNAIL", "DETAILS", "PLAYLIST").map { "queueEntry:${full.id.value} $it" } +
+                listOf("VIDEO", "DETAILS").map { "queueEntry:${plain.id.value} $it" },
+            steps,
+        )
     }
 
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {

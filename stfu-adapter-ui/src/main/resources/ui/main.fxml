@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 
+<!-- The main window's content (DEC Q144): the tab "Warteschlange"; the other tabs follow in F4 and F8. -->
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ink.stroh.stfuok.adapter.ui.MainController"
-            prefWidth="1024.0" prefHeight="720.0"/>
+            prefWidth="1024.0" prefHeight="720.0">
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <Tab text="%queue.tab">
+                <content>
+                    <fx:include source="queue.fxml"/>
+                </content>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>

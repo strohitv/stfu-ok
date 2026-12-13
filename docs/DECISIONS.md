@@ -1005,6 +1005,17 @@
   only the queue list; subscribe, then read all pages, then follow the
   queue events on the JavaFX thread; state colors as CSS style classes.
 
+## Answers during F2 (test list accepted)
+- M1 QueueEntryView also gets `error`; QueuePort.entry(caller, entryId)
+  reads one entry (for the reload of Q141).
+- M2 retryAt is stored with the entry (migration V5, SQLite and
+  PostgreSQL).
+- M3 German status, step, error and notice texts written in F2, reviewed
+  by the owner in the diff.
+- M4 State colors as CSS classes: running light blue, successful light
+  green, error light red, paused, broke and quota light yellow, canceled
+  grey.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.domain.DetailField
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobNotice
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.NotificationEvent
@@ -48,7 +49,9 @@ class QueueServiceTest {
     private val templateOfA = Template(TemplateId(1), TestAccounts.A.id)
     private val templateOfB = Template(TemplateId(2), TestAccounts.B.id)
     private val repository = InMemoryQueueRepository()
-    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, testVideoQueuing(repository, events))
+    private val png = byteArrayOf(1, 2, 3)
+    private val previews = FakeThumbnailPreview(mapOf("/t/a.png" to png))
+    private val service = QueueService(repository, InMemoryTemplateRepository(templateOfA, templateOfB), events, testVideoQueuing(repository, events), previews)
 
     @Test
     fun anEnqueuedVideoBelongsToTheAccountOfItsTemplate() {
@@ -123,7 +126,7 @@ class QueueServiceTest {
         val racingRepository = object : QueueRepository by repository {
             override fun find(id: QueueEntryId) = repository.find(id)?.also { repository.update(it.copy(skipped = true)) }
         }
-        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events))
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events), FakeThumbnailPreview())
         val entry = racingService.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
 
         val result = racingService.execute(caller, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.CANCEL))
@@ -300,7 +303,7 @@ class QueueServiceTest {
     @Test
     fun anEnqueuedVideoCarriesTheDetailsOfItsTemplate() {
         val titled = templateOfA.copy(title = "Folge 1")
-        val titledService = QueueService(repository, InMemoryTemplateRepository(titled), events, testVideoQueuing(repository, events))
+        val titledService = QueueService(repository, InMemoryTemplateRepository(titled), events, testVideoQueuing(repository, events), previews)
 
         val added = titledService.enqueue(caller, Enqueue("/videos/clip.mp4", titled.id)).orFail()
 
@@ -338,5 +341,69 @@ class QueueServiceTest {
 
         assertEquals(ErrorCode.VERSION_CONFLICT, (stale as UseCaseResult.Failure).error.code)
         assertEquals("Kept settings" to NotificationSettings(), repository.find(entry.id)!!.let { it.details.title to it.notifications })
+    }
+
+    /** DEC Q140: the UI enables its menu from these, without own rules. */
+    @Test
+    fun anEntryTellsWhichCommandsItAcceptsNow() {
+        val waiting = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4"))
+        val paused = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/b.mp4", state = JobState.PAUSED))
+        val done = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/c.mp4", state = JobState.SUCCESSFUL))
+
+        val commands = service.list(caller, QueueQuery()).orFail().items.associate { it.id to it.commands }
+
+        assertEquals(setOf(QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET), commands[waiting.id])
+        assertEquals(setOf(QueueCommand.CONTINUE, QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET), commands[paused.id])
+        assertEquals(emptySet(), commands[done.id])
+    }
+
+    /** DEC M1: the UI shows why the job needs attention. */
+    @Test
+    fun anEntryInErrorTellsItsError() {
+        repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4", state = JobState.ERROR, error = JobError.VIDEO_FILE_MISSING))
+
+        assertEquals(JobError.VIDEO_FILE_MISSING, service.list(caller, QueueQuery()).orFail().items.single().error)
+    }
+
+    /** DEC M1: after a change event the UI reads just that entry. */
+    @Test
+    fun oneEntryCanBeRead() {
+        val added = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
+
+        assertEquals(added, service.entry(caller, added.id).orFail())
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), service.entry(caller, QueueEntryId(99)))
+    }
+
+    /** DEC Q139: the preview of the entry's thumbnail, by entry id, so no client can read a file it names. */
+    @Test
+    fun theThumbnailOfAnEntryComesAsAPreview() {
+        val entry = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4", details = VideoDetails(thumbnail = "/t/a.png")))
+
+        val preview = service.thumbnail(caller, entry.id, 128, 72).orFail()
+
+        assertEquals(png.toList(), preview?.toList())
+        assertEquals(listOf(FakeThumbnailPreview.Request("/t/a.png", 128, 72)), previews.requests)
+    }
+
+    @Test
+    fun withoutAThumbnailOrAReadableImageThereIsNoPreview() {
+        val none = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4"))
+        val unreadable = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/b.mp4", details = VideoDetails(thumbnail = "/t/broken.png")))
+
+        assertEquals(null, service.thumbnail(caller, none.id, 128, 72).orFail())
+        assertEquals(null, service.thumbnail(caller, unreadable.id, 128, 72).orFail())
+        assertEquals(listOf("/t/broken.png"), previews.requests.map { it.file })
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), service.thumbnail(caller, QueueEntryId(99), 128, 72))
+    }
+
+    /** DEC Q143: the wait is shown only while the job waits; a paused job keeps no stale time. */
+    @Test
+    fun aWaitingEntryTellsWhenItRunsAgain() {
+        val at = Instant.parse("2026-01-16T08:17:00Z")
+        val broke = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4", state = JobState.BROKE, retryAt = at))
+        val paused = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/b.mp4", state = JobState.PAUSED, retryAt = at))
+
+        assertEquals(at, service.entry(caller, broke.id).orFail().retryAt)
+        assertEquals(null, service.entry(caller, paused.id).orFail().retryAt)
     }
 }

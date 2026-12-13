@@ -5,7 +5,14 @@ import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
+import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
+import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
+import ink.stroh.stfuok.testkit.MutableClock
 import javafx.scene.Parent
+import javafx.scene.control.TabPane
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -33,7 +40,17 @@ class MainWindowTest {
     private val controllers = mutableListOf<Any>()
     private var closed = 0
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
-    private val window = MainWindow(messages, FxmlViews(messages) { MainController().also { controllers += it } }, frame) { closed++ }
+    private val now = java.util.concurrent.Executor { it.run() }
+    private val views = FxmlViews(messages) { type ->
+        when (type) {
+            QueueController::class.java -> QueueController(
+                QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
+                messages,
+            )
+            else -> MainController()
+        }.also { controllers += it }
+    }
+    private val window = MainWindow(messages, views, frame) { closed++ }
 
     @Test
     fun openingShowsTheTitleFromTheBundleAndTheMainView() {
@@ -41,7 +58,18 @@ class MainWindowTest {
 
         assertEquals(messages.text("main.title"), frame.title)
         assertNotNull(FxThread.run { frame.content!!() })
-        assertEquals(MainController::class, controllers.single()::class)
+        assertEquals(MainController::class, controllers.first()::class)
+    }
+
+    /** DEC Q144: the main view is a TabPane whose tab "Warteschlange" holds the queue view. */
+    @Test
+    fun theMainViewHasTheQueueTab() {
+        window.open()
+
+        val tabs = FxThread.run { (frame.content!!().lookup(".tab-pane") as TabPane).tabs.map { it.text to (it.content.lookup(".list-view") != null) } }
+
+        assertEquals(listOf("Warteschlange" to true), tabs)
+        assertEquals(listOf(MainController::class, QueueController::class), controllers.map { it::class })
     }
 
     @Test

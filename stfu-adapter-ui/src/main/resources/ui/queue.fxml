@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The upload queue (analysis/02 C1, DEC Q144); the run controls of the tab follow in F9. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.queue.QueueController">
+    <ListView fx:id="list" VBox.vgrow="ALWAYS"/>
+</VBox>

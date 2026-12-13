@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckMenuItem?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- One entry of the upload queue (analysis/02 C2); the Kotlin class ink.stroh.stfuok.adapter.ui.queue.UploadItem. -->
+<fx:root type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+         styleClass="upload-item" spacing="8.0" stylesheets="@upload-item.css">
+    <padding>
+        <Insets top="6.0" right="8.0" bottom="6.0" left="8.0"/>
+    </padding>
+    <StackPane styleClass="upload-item-thumbnail" minWidth="128.0" minHeight="72.0" prefWidth="128.0" prefHeight="72.0">
+        <ImageView fx:id="thumbnail" fitWidth="128.0" fitHeight="72.0" preserveRatio="true"/>
+        <Label fx:id="noThumbnail" text="%queue.item.noThumbnail" wrapText="true"/>
+    </StackPane>
+    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+        <Label fx:id="title" styleClass="upload-item-title" wrapText="true"/>
+        <ProgressBar fx:id="progress" maxWidth="Infinity"/>
+        <Label fx:id="status" wrapText="true"/>
+        <Label fx:id="detail" wrapText="true"/>
+    </VBox>
+    <MenuButton fx:id="actions" text="%queue.item.actions">
+        <items>
+            <MenuItem fx:id="startItem" text="%queue.action.START"/>
+            <MenuItem fx:id="pauseItem" text="%queue.action.PAUSE"/>
+            <MenuItem fx:id="continueItem" text="%queue.action.CONTINUE"/>
+            <CheckMenuItem fx:id="skipItem" text="%queue.action.SKIP"/>
+            <MenuItem fx:id="resetItem" text="%queue.action.RESET"/>
+            <MenuItem fx:id="cancelItem" text="%queue.action.CANCEL"/>
+            <MenuItem fx:id="removeItem" text="%queue.action.REMOVE"/>
+        </items>
+    </MenuButton>
+</fx:root>

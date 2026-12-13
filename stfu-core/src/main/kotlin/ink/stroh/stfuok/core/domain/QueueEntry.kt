@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.core.domain
 
+import java.time.Instant
+
 /**
  * A video in the upload queue with its state and the skip flag of the old
  * app ("ShouldBeSkipped"). Without a template the empty default template
@@ -33,6 +35,8 @@ data class QueueEntry(
     val uploadStarted: Boolean = false,
     /** The detail fields changed since the last successful details step: all after the insert (SC16 (a), SC17). */
     val changedDetails: Set<DetailField> = emptySet(),
+    /** When a BROKE or QUOTA_REACHED job tries again (DEC Q143); null in every other state. */
+    val retryAt: Instant? = null,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

@@ -176,6 +176,7 @@ class UploadRoutine(
     }
 
     private fun run(job: QueueEntry, step: UploadStep) {
+        events.publish(EventType.UPLOAD_STEP_STARTED, "queueEntry:${job.id.value}", job.accountId, mapOf("step" to step.name))
         val entry = if (step == UploadStep.VIDEO) withResumableSession(job) else job
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
@@ -308,10 +309,10 @@ class UploadRoutine(
      * goes on at the same step when it is resumed (DEC Q33f, Q33h).
      */
     private fun waitForQuota(entry: QueueEntry) {
-        changeState(entry, JobState.QUOTA_REACHED)
         val now = clock.instant()
         val retryAt = now.atZone(QUOTA_ZONE).toLocalDate().plusDays(1).atStartOfDay(QUOTA_ZONE)
             .plusMinutes(random.nextInt(1, 60).toLong()).toInstant()
+        changeState(entry, JobState.QUOTA_REACHED, retryAt)
         quotaUntil[entry.accountId] = retryAt
         current = null
         waits[entry.id] = scheduler.schedule(Duration.between(now, retryAt)) {
@@ -334,7 +335,7 @@ class UploadRoutine(
 
     /** analysis/04 1.5: the job is broken until the same step runs again after the wait. */
     private fun retryLater(entry: QueueEntry, step: UploadStep) {
-        changeState(entry, JobState.BROKE)
+        changeState(entry, JobState.BROKE, clock.instant().plus(retry.wait))
         waits[entry.id] = scheduler.schedule(retry.wait) {
             waits -= entry.id
             val waited = queue.find(entry.id) ?: return@schedule
@@ -358,8 +359,8 @@ class UploadRoutine(
         next()
     }
 
-    private fun changeState(entry: QueueEntry, state: JobState): QueueEntry {
-        val changed = queue.update(entry.copy(state = state))!!
+    private fun changeState(entry: QueueEntry, state: JobState, retryAt: Instant? = null): QueueEntry {
+        val changed = queue.update(entry.copy(state = state, retryAt = retryAt))!!
         events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
         return changed
     }

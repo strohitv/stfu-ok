@@ -19,12 +19,14 @@ import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 
 class QueueService(
     private val queue: QueueRepository,
     private val templates: TemplateRepository,
     private val events: EventPublisher,
     private val videos: VideoQueuing,
+    private val previews: ThumbnailPreviewPort,
 ) : QueuePort {
 
     /** Idempotent: a video that is already queued is not queued twice (spec/09 rule 4). */
@@ -39,6 +41,14 @@ class QueueService(
         invalidPage(query.page)?.let { return it }
         val page = queue.query(query.filter, query.page)
         return UseCaseResult.Success(Page(page.items.map { it.toView() }, page.total))
+    }
+
+    override fun entry(caller: CallerContext, entryId: QueueEntryId): UseCaseResult<QueueEntryView> =
+        queue.find(entryId)?.let { UseCaseResult.Success(it.toView()) } ?: failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
+
+    override fun thumbnail(caller: CallerContext, entryId: QueueEntryId, width: Int, height: Int): UseCaseResult<ByteArray?> {
+        val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
+        return UseCaseResult.Success(entry.details.thumbnail?.let { previews.preview(it, width, height) })
     }
 
     override fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView> =

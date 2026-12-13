@@ -59,6 +59,7 @@ import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
 import ink.stroh.stfuok.core.port.outbound.TaskbarProgressPort
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import ink.stroh.stfuok.core.port.outbound.ThumbnailPreviewPort
 import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import ink.stroh.stfuok.core.port.outbound.UpdateDownloader
 import ink.stroh.stfuok.core.port.outbound.UpdateInstaller
@@ -191,8 +192,13 @@ class UseCaseConfiguration {
     )
 
     @Bean
-    fun queuePort(queue: QueueRepository, templates: TemplateRepository, events: EventPublisher, videoQueuing: VideoQueuing): QueuePort =
-        PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing))
+    fun queuePort(
+        queue: QueueRepository,
+        templates: TemplateRepository,
+        events: EventPublisher,
+        videoQueuing: VideoQueuing,
+        previews: ThumbnailPreviewPort,
+    ): QueuePort = PermissionEnforcement.protect(QueuePort::class.java, QueueService(queue, templates, events, videoQueuing, previews))
 
     @Bean
     fun archiveService(

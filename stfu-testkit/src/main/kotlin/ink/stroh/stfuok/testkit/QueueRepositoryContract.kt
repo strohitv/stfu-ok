@@ -53,6 +53,18 @@ abstract class QueueRepositoryContract {
         assertEquals(updated, repository.find(added.id))
     }
 
+    /** DEC Q143, M2: the time a waiting job tries again is stored (milliseconds, Q68). */
+    @Test
+    fun theRetryTimeOfAWaitingEntryIsStored() {
+        val repository = createRepository()
+        val added = repository.add(entry(accountA, "/videos/1.mp4"))
+
+        val waiting = repository.update(added.copy(state = JobState.BROKE, retryAt = java.time.Instant.parse("2026-01-16T08:17:00.123Z")))
+
+        assertEquals(waiting, repository.find(added.id))
+        assertEquals(java.time.Instant.parse("2026-01-16T08:17:00.123Z"), repository.find(added.id)!!.retryAt)
+    }
+
     @Test
     fun anUpdateBasedOnAnOutdatedVersionIsRejected() {
         val repository = createRepository()

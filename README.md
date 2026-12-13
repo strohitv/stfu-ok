@@ -1742,6 +1742,41 @@ The unit tests of `stfu-adapter-ui` run JavaFX on its headless platform
 runs under `xvfb-run`, Windows and macOS runners have a desktop. Seen on
 this Linux machine (KDE Plasma, Wayland): SwingHostIT green.
 
+### Upload queue view (step F2)
+
+The main window's tab "Warteschlange" shows the upload queue (analysis/02
+C1, C2; DEC Q139-Q144, M1-M4). How the parts fit into the hexagon:
+
+- Core (inbound port `QueuePort`): `list`, `entry` (one entry, for a
+  reload), `thumbnail` (PNG preview by entry id through the outbound
+  `ThumbnailPreviewPort`, so no client names a file), `execute`,
+  `remove`. `QueueEntryView` carries the `commands` the entry accepts
+  now, its `error` and, while BROKE or QUOTA_REACHED, `retryAt` (stored,
+  migration V5). The upload routine announces each step with the event
+  `UPLOAD_STEP_STARTED`.
+- `QueueListModel` (UI adapter): subscribes to the events, then reads all
+  pages (500 each), then follows QUEUE_ENTRY_ADDED / CHANGED (read the
+  entry again) / REMOVED, UPLOAD_STEP_STARTED and UPLOAD_PROGRESS (at most
+  four per second and entry). Port calls run on the core executor, list
+  and view model changes on the JavaFX thread. Menu actions send the
+  shown version; a refusal reads the entry again and is shown in a dialog.
+  Thumbnails are loaded when a cell shows the item, 128 x 72, kept for
+  the newest 200 entry/path pairs.
+- `UploadItemPresenter` turns entries and events into
+  `UploadItemViewModel` (plain JavaFX properties: title, status, second
+  line, progress, thumbnail, actions, skip state, state style class).
+  The time left uses the rate between the first and the latest progress,
+  so a resumed upload is not counted from zero. The wait of a BROKE job
+  is computed when its state is shown; it does not count down.
+- `UploadItem` (fx:root component, `ui/components/upload-item.fxml`) shows
+  one view model and knows no domain types; `UploadItemCell` reuses one
+  per ListView cell and rebinds it in `updateItem`. FXML and Scene Builder
+  create it without arguments; it then takes `UiBundle.current`, which
+  the app sets from its one UI language.
+- `QueueController` (Spring prototype) connects the ListView, the cells
+  and the list model; it stops following the events when its view leaves
+  the scene. State colors are in `upload-item.css` (DEC M4).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

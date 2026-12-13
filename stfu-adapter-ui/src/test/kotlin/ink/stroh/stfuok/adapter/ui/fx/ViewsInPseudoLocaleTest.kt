@@ -1,10 +1,20 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
+import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
+import ink.stroh.stfuok.adapter.ui.queue.UploadItem
+import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
+import ink.stroh.stfuok.testkit.MutableClock
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Labeled
+import javafx.scene.control.MenuButton
+import javafx.scene.control.TabPane
 import javafx.scene.control.TextInputControl
 import java.nio.file.Path
 import java.util.Collections
@@ -27,19 +37,49 @@ class ViewsInPseudoLocaleTest {
         override fun handleGetObject(key: String): Any = "[[${base.getString(key)}]]"
         override fun getKeys(): Enumeration<String> = Collections.enumeration(base.keySet())
     }
-    private val views = FxmlViews(UiMessages(pseudo, Locale.forLanguageTag("en-XA"))) { type -> type.getDeclaredConstructor().newInstance() }
+    private val pseudoMessages = UiMessages(pseudo, Locale.forLanguageTag("en-XA"))
+    private val now = java.util.concurrent.Executor { it.run() }
+
+    /** Controllers with dependencies get fakes; the others are made with their no-argument constructor. */
+    private val views = FxmlViews(pseudoMessages) { type ->
+        when (type) {
+            QueueController::class.java -> QueueController(
+                QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(pseudoMessages, MutableClock()), pseudoMessages, now, now),
+                pseudoMessages,
+            )
+            else -> type.getDeclaredConstructor().newInstance()
+        }
+    }
     private val names = Path.of("src/main/resources/ui").listDirectoryEntries("*.fxml").map { it.nameWithoutExtension }.sorted()
 
     private fun texts(node: Node): List<String> = listOfNotNull(
         (node as? Labeled)?.text,
         (node as? TextInputControl)?.promptText,
-    ).filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
+    ).plus((node as? MenuButton)?.items?.map { it.text } ?: emptyList())
+        .plus((node as? TabPane)?.tabs?.flatMap { tab -> listOf(tab.text) + (tab.content?.let(::texts) ?: emptyList()) } ?: emptyList())
+        .filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
 
     @Test
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main"), names)
+        assertEquals(listOf("main", "queue"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
+    }
+
+    /** The fx:root components under ui/components, made the way FXML makes them (no arguments, the app's bundle). */
+    @Test
+    fun everyComponentLoadsWithOnlyBundleTexts() {
+        val components = Path.of("src/main/resources/ui/components").listDirectoryEntries("*.fxml").map { it.nameWithoutExtension }.sorted()
+        val before = UiBundle.current
+        UiBundle.current = pseudo
+        try {
+            val unmarked = FxThread.run { texts(UploadItem()).filterNot { it.startsWith("[[") } }
+
+            assertEquals(listOf("upload-item"), components)
+            assertEquals(emptyList(), unmarked)
+        } finally {
+            UiBundle.current = before
+        }
     }
 }

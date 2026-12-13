@@ -8,6 +8,9 @@ import java.time.Instant
 enum class EventType(val progress: Boolean) {
     WATCH_PATH_ADDED(false),
     UPLOAD_PROGRESS(true),
+
+    /** A step of a job starts, also again after a wait (DEC Q143); entity "queueEntry:<id>", data "step". */
+    UPLOAD_STEP_STARTED(false),
     QUEUE_ENTRY_ADDED(false),
     QUEUE_ENTRY_CHANGED(false),
     QUEUE_ENTRY_REMOVED(false),

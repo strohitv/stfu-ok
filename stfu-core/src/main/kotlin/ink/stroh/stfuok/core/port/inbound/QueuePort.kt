@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.port.inbound
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.JobNotice
+import ink.stroh.stfuok.core.domain.JobError
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.Page
@@ -11,6 +12,7 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoDetails
+import java.time.Instant
 
 /** Inbound port for the upload queue. */
 interface QueuePort {
@@ -19,6 +21,14 @@ interface QueuePort {
 
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, query: QueueQuery): UseCaseResult<Page<QueueEntryView>>
+
+    /** One entry, for example after a change event (DEC M1). */
+    @RequiresPermission(Permission.READ)
+    fun entry(caller: CallerContext, entryId: QueueEntryId): UseCaseResult<QueueEntryView>
+
+    /** PNG preview of the entry's thumbnail fitted into [width] x [height]; null shows the UI's placeholder (DEC Q139). */
+    @RequiresPermission(Permission.READ)
+    fun thumbnail(caller: CallerContext, entryId: QueueEntryId, width: Int, height: Int): UseCaseResult<ByteArray?>
 
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView>
@@ -64,4 +74,10 @@ data class QueueEntryView(
     val notice: JobNotice? = null,
     /** Copied from the template when queued, editable per video (DEC Q49, Q60). */
     val notifications: NotificationSettings = NotificationSettings(),
+    /** Why the entry is ERROR, else null (DEC M1). */
+    val error: JobError? = null,
+    /** When a BROKE or QUOTA_REACHED entry tries again, else null (DEC Q143). */
+    val retryAt: Instant? = null,
+    /** The commands the entry accepts now (DEC Q140). */
+    val commands: Set<QueueCommand> = emptySet(),
 )
