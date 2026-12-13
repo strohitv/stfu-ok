@@ -309,10 +309,10 @@ class UploadRoutine(
      * goes on at the same step when it is resumed (DEC Q33f, Q33h).
      */
     private fun waitForQuota(entry: QueueEntry) {
-        changeState(entry, JobState.QUOTA_REACHED)
         val now = clock.instant()
         val retryAt = now.atZone(QUOTA_ZONE).toLocalDate().plusDays(1).atStartOfDay(QUOTA_ZONE)
             .plusMinutes(random.nextInt(1, 60).toLong()).toInstant()
+        changeState(entry, JobState.QUOTA_REACHED, retryAt)
         quotaUntil[entry.accountId] = retryAt
         current = null
         waits[entry.id] = scheduler.schedule(Duration.between(now, retryAt)) {
