@@ -36,6 +36,10 @@ class UploadItemViewModel(val entryId: Long) {
     /** The CSS class of the state, for its background color (DEC M4). */
     val styleClass: StringProperty = SimpleStringProperty("")
 
+    /** The version of the entry shown, for commands and to ignore older reads (spec/09 rule 4). */
+    var version = 0L
+        internal set
+
     // What the presenter remembers between events; read and written on the JavaFX thread only.
     internal var running = false
     internal var successful = false

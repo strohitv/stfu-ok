@@ -42,7 +42,7 @@ class QueueListModel(
     private fun onEvent(event: Event) {
         val id = event.entityId.removePrefix(ENTITY).toLongOrNull()?.takeIf { event.entityId.startsWith(ENTITY) } ?: return
         when (event.type) {
-            EventType.QUEUE_ENTRY_ADDED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
+            EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
             else -> {}
         }
     }
@@ -50,7 +50,10 @@ class QueueListModel(
     /** On the JavaFX thread: updates the entry's item, or appends a new one. */
     private fun showEntry(view: QueueEntryView) {
         val item = items.firstOrNull { it.entryId == view.id.value }
-        if (item == null) items += presenter.newItem(view) else presenter.show(item, view)
+        when {
+            item == null -> items += presenter.newItem(view)
+            view.version >= item.version -> presenter.show(item, view)
+        }
     }
 
     private fun read(id: Long): QueueEntryView? = (queue.entry(caller, QueueEntryId(id)) as? UseCaseResult.Success)?.value

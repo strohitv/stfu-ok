@@ -72,4 +72,20 @@ class QueueListModelTest {
 
         assertEquals(listOf("A"), titles())
     }
+
+    /** The cell keeps its view model, so a change updates the same object; an older version than shown is ignored. */
+    @Test
+    fun aChangedEntryIsReadAgainAndUpdatesItsItem() {
+        queue.put(view(1, "A", version = 2))
+        model.start()
+        val item = model.items.single()
+
+        queue.put(view(1, "A neu", JobState.PAUSED, version = 3))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+        queue.put(view(1, "A alt", version = 1))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+
+        assertEquals(listOf(item), model.items.toList())
+        assertEquals("A neu" to "Pausiert", item.title.get() to item.status.get())
+    }
 }
