@@ -1,6 +1,6 @@
 # Progress
-Last session: 2026-12-13, step F2 upload queue view done (DEC Q139-Q144, M1-M4), tagged step-F2.
-Next: F2b queue order (test list gate), then F3.
+Last session: 2026-12-13, step F2 done, tagged step-F2; F2b test list written, no code.
+Next: F2b queue order: show docs/test-lists/F2b.md (proposals P-a..P-e), wait for OK.
 Core: QueueEntryView has commands, error, retryAt (stored, migration V5);
 QueuePort.entry and QueuePort.thumbnail (PNG via ThumbnailPreviewPort);
 event UPLOAD_STEP_STARTED. FakeThumbnailPreview in the testkit.
