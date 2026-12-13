@@ -20,7 +20,8 @@ class CoreExecutorScheduler(
     private val core: Executor,
     private val log: System.Logger = System.getLogger(CoreExecutorScheduler::class.java.name),
 ) : SchedulerPort, AutoCloseable {
-    private val timer = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
+    private val timer = ScheduledThreadPoolExecutor(1) { task -> Thread(task, "stfu-scheduler").apply { isDaemon = true } }
+        .apply { removeOnCancelPolicy = true }
     private val rejectionLogged = AtomicBoolean()
 
     override fun schedule(delay: Duration, task: () -> Unit): ScheduledTask {

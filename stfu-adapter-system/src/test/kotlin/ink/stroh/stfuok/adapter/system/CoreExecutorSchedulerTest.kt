@@ -83,4 +83,19 @@ class CoreExecutorSchedulerTest {
             stopped.close()
         }
     }
+
+    @Test
+    fun theTimerThreadIsNamedAndDoesNotKeepTheAppAlive() {
+        val timerThread = CompletableFuture<Thread>()
+        val probe = CoreExecutorScheduler(Executor { timerThread.complete(Thread.currentThread()) })
+        try {
+            probe.schedule(Duration.ZERO) { }
+
+            val thread = timerThread.get(10, TimeUnit.SECONDS)
+            assertEquals("stfu-scheduler", thread.name)
+            assertTrue(thread.isDaemon)
+        } finally {
+            probe.close()
+        }
+    }
 }
