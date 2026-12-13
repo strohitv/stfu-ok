@@ -98,4 +98,18 @@ class QueueListModelTest {
 
         assertEquals(listOf("B"), titles())
     }
+
+    /** Step and progress events carry what the item needs, so the entry is not read again (DEC Q143). */
+    @Test
+    fun stepAndProgressUpdateTheItemWithoutARead() {
+        queue.put(view(1, "A", JobState.RUNNING))
+        model.start()
+        val reads = queue.calls.size
+
+        publish(event(EventType.UPLOAD_STEP_STARTED, 1, mapOf("step" to "VIDEO")))
+        publish(event(EventType.UPLOAD_PROGRESS, 1, mapOf("confirmedBytes" to "300", "fileSize" to "1000", "videoFile" to "/v/1.mp4")))
+
+        assertEquals("Lade Video hoch: 30 %", model.items.single().status.get())
+        assertEquals(reads, queue.calls.size)
+    }
 }

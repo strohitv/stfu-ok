@@ -44,8 +44,18 @@ class QueueListModel(
         when (event.type) {
             EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
             EventType.QUEUE_ENTRY_REMOVED -> fx.execute { items.removeIf { it.entryId == id } }
+            EventType.UPLOAD_STEP_STARTED -> event.data["step"]?.let { step -> onItem(id) { presenter.stepStarted(it, step) } }
+            EventType.UPLOAD_PROGRESS -> {
+                val confirmed = event.data["confirmedBytes"]?.toLongOrNull() ?: return
+                val size = event.data["fileSize"]?.toLongOrNull() ?: return
+                onItem(id) { presenter.progress(it, confirmed, size) }
+            }
             else -> {}
         }
+    }
+
+    private fun onItem(id: Long, change: (UploadItemViewModel) -> Unit) = fx.execute {
+        items.firstOrNull { it.entryId == id }?.let(change)
     }
 
     /** On the JavaFX thread: updates the entry's item, or appends a new one. */
