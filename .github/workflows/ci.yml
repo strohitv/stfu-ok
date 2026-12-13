@@ -43,7 +43,7 @@ jobs:
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-updater -am
       - name: process watcher, end command and shutdown probe integration tests (real processes, nothing shuts down)
         if: runner.os != 'Linux'
-        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-system -am "-Dit.test=Process*IT,LogindSystemBusIT,EndCommandRunnerIT" -Dfailsafe.failIfNoSpecifiedTests=false
+        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-system -am "-Dit.test=Process*IT,LogindSystemBusIT,EndCommandRunnerIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
 
   integration-tests:
     name: unit and integration tests (ubuntu-latest, PostgreSQL via Testcontainers)
