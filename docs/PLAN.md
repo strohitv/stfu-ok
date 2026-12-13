@@ -341,7 +341,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] Swing host with JFXPanel, FXMLLoader with Spring controller factory, ResourceBundle message source
   - [x] i18n quality checks (missing keys, FXML text, load every view with a test locale)
 
-- [ ] **F1b App start outside the tests** (owner request 2026-12-13, DEC K2)
+- [x] **F1b App start outside the tests** (owner request 2026-12-13, DEC K2, L1-L4)
   Depends: F1 | Read: DEC (Q31h, K2) | Gate: test list
   - [x] production SchedulerPort adapter (delayed tasks, cancel, results on the core executor as in Q31h), contract test for the port shared with the fake
   - [x] PathRules for the running OS (Windows, macOS, Linux)
