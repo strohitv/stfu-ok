@@ -2,14 +2,17 @@ package ink.stroh.stfuok.adapter.ui.queue
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
+import ink.stroh.stfuok.core.port.inbound.RemoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
@@ -36,6 +39,24 @@ class QueueListModel(
         events.subscribe(caller, PROGRESS_INTERVAL) { onEvent(it) }
         val all = readAll()
         fx.execute { all.forEach { showEntry(it) } }
+    }
+
+    /** A menu entry of [item] (DEC Q141), with the version it shows. */
+    fun act(item: UploadItemViewModel, action: ItemAction) {
+        val id = QueueEntryId(item.entryId)
+        val version = item.version
+        core.execute {
+            when (action) {
+                ItemAction.REMOVE -> queue.remove(caller, RemoveQueueEntry(id, version))
+                else -> queue.execute(caller, ExecuteQueueCommand(id, version, COMMANDS.getValue(action)))
+            }
+        }
+    }
+
+    /** The "Überspringen" check item. */
+    fun skip(item: UploadItemViewModel, skipped: Boolean) {
+        val command = ExecuteQueueCommand(QueueEntryId(item.entryId), item.version, if (skipped) QueueCommand.SKIP else QueueCommand.UNSKIP)
+        core.execute { queue.execute(caller, command) }
     }
 
     /** Called on the core executor by the event bus. */
@@ -82,5 +103,13 @@ class QueueListModel(
         /** At most four progress updates per second and entry reach the list (spec/10 rule 9). */
         val PROGRESS_INTERVAL: Duration = Duration.ofMillis(250)
         const val ENTITY = "queueEntry:"
+
+        val COMMANDS = mapOf(
+            ItemAction.START to QueueCommand.RETRY,
+            ItemAction.PAUSE to QueueCommand.PAUSE,
+            ItemAction.CONTINUE to QueueCommand.CONTINUE,
+            ItemAction.RESET to QueueCommand.RESET,
+            ItemAction.CANCEL to QueueCommand.CANCEL,
+        )
     }
 }
