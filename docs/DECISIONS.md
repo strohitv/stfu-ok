@@ -966,6 +966,13 @@
 - Q138 (a) Swing host logic unit tested through a seam, plus SwingHostIT
   with the real window, under xvfb-run on Linux CI.
 
+## Owner requests after F1 (2026-12-13)
+- K1 The main window title is "Strohis Toolset Für Uploads - On Kotlin"
+  (key main.title).
+- K2 New step F1b: the app must start outside the tests. F1 found no
+  production SchedulerPort adapter, and PathRules comes only from the test
+  fakes (fixed to Linux).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

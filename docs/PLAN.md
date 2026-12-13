@@ -341,6 +341,12 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] Swing host with JFXPanel, FXMLLoader with Spring controller factory, ResourceBundle message source
   - [x] i18n quality checks (missing keys, FXML text, load every view with a test locale)
 
+- [ ] **F1b App start outside the tests** (owner request 2026-12-13, DEC K2)
+  Depends: F1 | Read: DEC (Q31h, K2) | Gate: test list
+  - [ ] production SchedulerPort adapter (delayed tasks, cancel, results on the core executor as in Q31h), contract test for the port shared with the fake
+  - [ ] PathRules for the running OS (Windows, macOS, Linux)
+  - [ ] a startup IT without the test fakes proves the context starts; a further missing production bean found there is wired, or asked in QUESTIONS.md
+
 - [ ] **F2 Upload queue view and custom component**
   Depends: F1, C3b | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
   - [ ] video upload item as fx:root component, view models, ListView cell factory, async thumbnails, step and state display
