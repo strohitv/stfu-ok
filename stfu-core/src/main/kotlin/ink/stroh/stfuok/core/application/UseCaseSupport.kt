@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueCommand
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -20,7 +21,10 @@ internal fun failure(code: ErrorCode, vararg parameters: Any) =
 internal fun invalidPage(page: PageRequest): UseCaseResult.Failure? =
     if (page.offset < 0 || page.limit !in 1..MAX_PAGE_SIZE) failure(ErrorCode.INVALID_PAGE, page.offset, page.limit) else null
 
-internal fun QueueEntry.toView() = QueueEntryView(id, version, accountId, templateId, videoFile, state, skipped, details, notice, notifications)
+internal fun QueueEntry.toView() = QueueEntryView(
+    id, version, accountId, templateId, videoFile, state, skipped, details, notice, notifications,
+    commands = QueueCommand.entries.filter { execute(it) != null }.toSet(),
+)
 
 private const val QUEUE_ENTRY_PREFIX = "queueEntry:"
 

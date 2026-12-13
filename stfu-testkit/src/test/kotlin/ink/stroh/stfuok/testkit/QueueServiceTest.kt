@@ -339,4 +339,18 @@ class QueueServiceTest {
         assertEquals(ErrorCode.VERSION_CONFLICT, (stale as UseCaseResult.Failure).error.code)
         assertEquals("Kept settings" to NotificationSettings(), repository.find(entry.id)!!.let { it.details.title to it.notifications })
     }
+
+    /** DEC Q140: the UI enables its menu from these, without own rules. */
+    @Test
+    fun anEntryTellsWhichCommandsItAcceptsNow() {
+        val waiting = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/a.mp4"))
+        val paused = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/b.mp4", state = JobState.PAUSED))
+        val done = repository.add(QueueEntry(TestAccounts.A.id, templateOfA.id, "/v/c.mp4", state = JobState.SUCCESSFUL))
+
+        val commands = service.list(caller, QueueQuery()).orFail().items.associate { it.id to it.commands }
+
+        assertEquals(setOf(QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET), commands[waiting.id])
+        assertEquals(setOf(QueueCommand.CONTINUE, QueueCommand.CANCEL, QueueCommand.SKIP, QueueCommand.UNSKIP, QueueCommand.RESET), commands[paused.id])
+        assertEquals(emptySet(), commands[done.id])
+    }
 }

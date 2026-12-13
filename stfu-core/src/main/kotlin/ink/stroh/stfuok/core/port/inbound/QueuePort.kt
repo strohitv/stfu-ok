@@ -64,4 +64,6 @@ data class QueueEntryView(
     val notice: JobNotice? = null,
     /** Copied from the template when queued, editable per video (DEC Q49, Q60). */
     val notifications: NotificationSettings = NotificationSettings(),
+    /** The commands the entry accepts now (DEC Q140). */
+    val commands: Set<QueueCommand> = emptySet(),
 )
