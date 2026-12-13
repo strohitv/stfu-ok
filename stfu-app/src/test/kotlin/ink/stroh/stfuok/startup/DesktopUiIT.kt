@@ -33,6 +33,6 @@ class DesktopUiIT {
     @Test
     fun theUiSpeaksGerman() {
         assertEquals("de", messages.locale.language)
-        assertEquals("stfu-ok", messages.text("main.title"))
+        assertEquals("STFU", messages.text("main.title"))
     }
 }

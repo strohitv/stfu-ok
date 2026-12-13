@@ -360,7 +360,7 @@ What is built:
 - Choice (DEC Q91): at startup the OS store is opened and searched once (no
   write, no prompt). If that fails, this run uses the file. The reason is
   logged at WARNING, and `CredentialStorePort` reports the status with a
-  German notice (`credentials.fileFallback` in `i18n/credentials`) for the
+  German notice (`credentials.fileFallback` in the UI bundle `i18n/messages`) for the
   UI (F). Reading looks in the OS store, then in the file; a secret found
   only in the file moves into the OS store. Delete removes from both. A
   failing OS call, for example a dismissed unlock prompt, fails that call

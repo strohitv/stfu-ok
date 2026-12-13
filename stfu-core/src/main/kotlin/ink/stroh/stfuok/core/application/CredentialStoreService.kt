@@ -20,7 +20,7 @@ class CredentialStoreService(private val source: CredentialStoreStatusSource) : 
     }
 
     companion object {
-        /** Its German text is in the credential adapter's bundle (i18n/credentials). */
+        /** Its German text is in the UI bundle (i18n/messages, DEC Q135). */
         const val FILE_FALLBACK_NOTICE = "credentials.fileFallback"
     }
 }
