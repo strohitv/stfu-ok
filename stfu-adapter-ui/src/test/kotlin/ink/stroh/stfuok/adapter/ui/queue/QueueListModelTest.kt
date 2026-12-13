@@ -212,4 +212,39 @@ class QueueListModelTest {
         assertEquals(1, queue.calls.count { it.startsWith("thumbnail") })
         assertEquals(4.0, model.items.single().thumbnail.get()!!.width)
     }
+
+    /** At most the newest [maxThumbnails] previews stay (200 in the app); an older one is loaded again. */
+    @Test
+    fun theThumbnailCacheIsLimited() {
+        ink.stroh.stfuok.adapter.ui.fx.FxThread.run { }
+        val small = QueueListModel(queue, events, UploadItemPresenter(messages, MutableClock()), messages, core, marking("fx"), maxThumbnails = 1)
+        queue.put(view(1, "A", thumbnail = "/t/a.png"), view(2, "B", thumbnail = "/t/b.png"))
+        small.start()
+        small.items.forEach(small::loadThumbnail)
+
+        publish(event(EventType.QUEUE_ENTRY_REMOVED, 1))
+        publish(event(EventType.QUEUE_ENTRY_ADDED, 1))
+        small.items.forEach(small::loadThumbnail)
+
+        assertEquals(listOf(1L, 2L, 1L), queue.calls.filter { it.startsWith("thumbnail") }.map { it.split(" ")[1].toLong() })
+    }
+
+    /** DEC Q139: an edited thumbnail path shows the new image. */
+    @Test
+    fun aNewThumbnailPathLoadsTheNewImage() {
+        ink.stroh.stfuok.adapter.ui.fx.FxThread.run { }
+        queue.put(view(1, "A", thumbnail = "/t/a.png"))
+        queue.previews[1] = png(4)
+        model.start()
+        model.loadThumbnail(model.items.single())
+
+        queue.put(view(1, "A", version = 2, thumbnail = "/t/neu.png"))
+        queue.previews[1] = png(8)
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+        val cleared = model.items.single().thumbnail.get()
+        model.loadThumbnail(model.items.single())
+
+        assertEquals(null, cleared)
+        assertEquals(8.0, model.items.single().thumbnail.get()!!.width)
+    }
 }
