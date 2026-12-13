@@ -983,8 +983,8 @@ to decide before step E12b:
   like template scripts it is trusted code of the user (Q7).
 - [ ] Q116 (E12b) How a script file runs (if Q114 a). Options: (a) by its
   type: Windows .bat/.cmd through `cmd.exe /c`, .ps1 through `powershell
-  -NoProfile -ExecutionPolicy Bypass -File`, any other file is opened by
-  Windows' file association is NOT done (fails with a clear reason);
+  -NoProfile -ExecutionPolicy Bypass -File`, any other type fails with a
+  clear reason (no opening through the Windows file association);
   macOS and Linux run the file directly when it is executable, else
   through `/bin/sh`; (b) always through the shell (`cmd.exe /c` or
   `/bin/sh`). Recommendation: (a). Working directory: the script's folder
