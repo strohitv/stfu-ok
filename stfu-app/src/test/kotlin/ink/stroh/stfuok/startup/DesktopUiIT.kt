@@ -2,7 +2,9 @@ package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.QueueController
 import ink.stroh.stfuok.wiring.SpringControllers
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -11,6 +13,7 @@ import org.springframework.context.annotation.Import
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 
 /** The desktop UI wiring (spec/04, DEC Q134-Q137); the window stays closed in tests (stfu.ui.enabled=false). */
 @SpringBootTest
@@ -34,5 +37,15 @@ class DesktopUiIT {
     fun theUiSpeaksGerman() {
         assertEquals("de", messages.locale.language)
         assertEquals("Strohis Toolset For Uploads - On Kotlin", messages.text("main.title"))
+    }
+
+    /** DEC Q144: the queue view's controller is a prototype with the real ports; components get the app's bundle. */
+    @Test
+    fun theQueueControllerComesFromTheContextAndComponentsSpeakTheAppLanguage() {
+        val first = controllers(QueueController::class.java)
+
+        assertIs<QueueController>(first)
+        assertNotSame(first, controllers(QueueController::class.java))
+        assertSame(messages.bundle, UiBundle.current)
     }
 }

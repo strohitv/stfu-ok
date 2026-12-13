@@ -2,16 +2,24 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.fx.FxExecutor
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.host.MainWindow
 import ink.stroh.stfuok.adapter.ui.host.SwingHostFrame
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
+import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
+import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
 import ink.stroh.stfuok.startup.RunMode
 import org.springframework.beans.factory.BeanFactory
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.beans.factory.config.ConfigurableBeanFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
@@ -19,6 +27,8 @@ import org.springframework.context.ApplicationListener
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Scope
+import java.time.Clock
+import java.util.concurrent.ExecutorService
 
 /**
  * The desktop UI (spec/04, spec/12, DEC Q132-Q138): one UI language, the German base bundle, FXML views with
@@ -31,8 +41,9 @@ class UiConfiguration {
     @Bean
     fun uiLanguage(): UiLanguage = UiLanguage("de")
 
+    /** Also the bundle of components that FXML creates without arguments (UiBundle). */
     @Bean
-    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME)
+    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also { UiBundle.current = it.bundle }
 
     @Bean
     fun springControllers(beans: BeanFactory): SpringControllers = SpringControllers(beans)
@@ -43,6 +54,18 @@ class UiConfiguration {
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun mainController(): MainController = MainController()
+
+    /** The queue view (DEC Q144): its list model calls the ports on the core executor, the UI on the JavaFX thread. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun queueController(
+        queue: QueuePort,
+        events: EventPort,
+        messages: UiMessages,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): QueueController =
+        QueueController(QueueListModel(queue, events, UploadItemPresenter(messages, clock), messages, core, FxExecutor()), messages)
 
     @Bean
     fun desktopUiStart(
