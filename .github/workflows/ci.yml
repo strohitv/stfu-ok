@@ -3,6 +3,8 @@
 # adapter's integration tests run against the real OS store on every OS (DEC Q93): on Linux an unlocked
 # gnome-keyring in a private D-Bus session, on Windows the Credential Manager, on macOS the login keychain.
 # The file system and directory monitoring integration tests use real temporary directories on every OS (spec/07).
+# The desktop UI's unit tests run JavaFX headless; its window test (SwingHostIT) needs a display: Xvfb on Linux,
+# the runner's desktop on Windows and macOS (DEC Q138).
 # Uses the Maven installed on the runner image (no Maven wrapper).
 name: ci
 
@@ -44,6 +46,9 @@ jobs:
       - name: process watcher, end command and shutdown probe integration tests (real processes, nothing shuts down)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-system -am "-Dit.test=Process*IT,LogindSystemBusIT,EndCommandRunnerIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
+      - name: desktop ui integration tests (real Swing window with JavaFX content)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-ui -am
 
   integration-tests:
     name: unit and integration tests (ubuntu-latest, PostgreSQL via Testcontainers)
@@ -57,10 +62,10 @@ jobs:
           cache: maven
       - name: show versions
         run: mvn -v && docker version
-      - name: install the Secret Service (gnome-keyring)
-        run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus
+      - name: install the Secret Service (gnome-keyring) and a virtual display (Xvfb)
+        run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus xvfb
       - name: unit and integration tests
         run: >-
           dbus-run-session -- bash -c
           'echo -n ci-keyring | gnome-keyring-daemon --unlock --components=secrets
-          && mvn -B --no-transfer-progress verify'
+          && xvfb-run -a mvn -B --no-transfer-progress verify'
