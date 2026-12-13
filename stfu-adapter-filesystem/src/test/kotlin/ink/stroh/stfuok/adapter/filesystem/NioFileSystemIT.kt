@@ -25,6 +25,9 @@ class NioFileSystemIT : FileSystemPortContract() {
     /** Locks held for [Tree.lockedFiles], like another program that still writes. */
     private val locks = mutableListOf<FileChannel>()
 
+    /** Gives [Tree.unreadableDirectories] their permissions back, so JUnit can delete the temporary directory. */
+    private val restores = mutableListOf<() -> Unit>()
+
     override fun createFileSystem(tree: Tree): Pair<FileSystemPort, String> {
         (tree.directories + tree.hiddenDirectories + tree.unreadableDirectories).forEach { Files.createDirectories(root.resolve(it)) }
         tree.files.forEach { (file, size) -> Files.write(root.resolve(file), ByteArray(size.toInt())) }
@@ -38,8 +41,12 @@ class NioFileSystemIT : FileSystemPortContract() {
         return NioFileSystem() to root.toString()
     }
 
+    /** Windows: JUnit's cleanup walks the tree, and a directory that denies listing cannot be deleted. */
     @AfterEach
-    fun releaseLocks() = locks.forEach { it.close() }
+    fun release() {
+        locks.forEach { it.close() }
+        restores.forEach { it() }
+    }
 
     /** A leading dot hides on Linux and macOS; Windows needs the DOS attribute as well. */
     private fun hide(path: Path) {
@@ -48,8 +55,14 @@ class NioFileSystemIT : FileSystemPortContract() {
 
     private fun forbidReading(path: Path) {
         val posix = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
-        if (posix != null) return posix.setPermissions(PosixFilePermissions.fromString("---------"))
+        if (posix != null) {
+            val original = posix.readAttributes().permissions()
+            restores += { posix.setPermissions(original) }
+            return posix.setPermissions(PosixFilePermissions.fromString("---------"))
+        }
         val acl = Files.getFileAttributeView(path, AclFileAttributeView::class.java)
+        val original = acl.acl
+        restores += { acl.acl = original }
         val deny = AclEntry.newBuilder().setType(AclEntryType.DENY).setPrincipal(acl.owner)
             .setPermissions(AclEntryPermission.LIST_DIRECTORY, AclEntryPermission.READ_DATA).build()
         acl.acl = listOf(deny) + acl.acl
