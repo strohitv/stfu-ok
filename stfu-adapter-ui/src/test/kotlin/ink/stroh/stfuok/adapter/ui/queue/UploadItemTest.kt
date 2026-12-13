@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import javafx.scene.image.WritableImage
@@ -95,5 +96,19 @@ class UploadItemTest {
         }
 
         assertEquals(listOf(listOf("upload-state-running"), listOf("upload-state-paused"), listOf("upload-state-error"), emptyList()), classes)
+    }
+
+    /** spec/04: usable from other FXML files and Scene Builder, which create it without arguments; the app's bundle. */
+    @Test
+    fun withoutArgumentsItTakesTheBundleOfTheApp() {
+        val before = UiBundle.current
+        UiBundle.current = object : java.util.ListResourceBundle() {
+            override fun getContents() = bundle.keySet().map { arrayOf<Any>(it, "[[${bundle.getString(it)}]]") }.toTypedArray()
+        }
+        try {
+            assertEquals("[[Aktionen]]", FxThread.run { UploadItem().actions.text })
+        } finally {
+            UiBundle.current = before
+        }
     }
 }

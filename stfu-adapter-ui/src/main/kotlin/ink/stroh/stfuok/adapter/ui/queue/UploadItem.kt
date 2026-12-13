@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import javafx.beans.value.ChangeListener
 import javafx.collections.SetChangeListener
 import javafx.fxml.FXML
@@ -18,6 +19,9 @@ import java.util.ResourceBundle
  * only. It shows the [UploadItemViewModel] it is bound to; the list's cells reuse it for other entries.
  */
 class UploadItem(bundle: ResourceBundle) : HBox() {
+    /** For FXML and Scene Builder: the app's bundle. */
+    constructor() : this(UiBundle.current)
+
     @FXML lateinit var thumbnail: ImageView
     @FXML lateinit var noThumbnail: Label
     @FXML lateinit var title: Label
@@ -74,7 +78,7 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         this.model = model
         model.actions.addListener(actionsChanged)
         model.styleClass.addListener(stateChanged)
-        styleClass.add(model.styleClass.get())
+        model.styleClass.get().takeIf { it.isNotBlank() }?.let(styleClass::add)
         showActions()
     }
 
