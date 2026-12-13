@@ -17,4 +17,9 @@ class PathRulesTest {
         assertEquals(PathRules.WINDOWS, PathRules.forOsName("Windows 11"))
         assertEquals(PathRules.WINDOWS, PathRules.forOsName("Windows Server 2025"))
     }
+
+    @Test
+    fun macOsGetsTheMacOsRules() {
+        assertEquals(PathRules.MACOS, PathRules.forOsName("Mac OS X"))
+    }
 }
