@@ -96,8 +96,9 @@ class FakeOutboundAdapters {
     fun categoryLanguageSourcePort(): CategoryLanguageSourcePort = FakeCategoryLanguageSource()
 
 
-    /** The headless modes get a no-op adapter later (spec/08); tests record the calls. */
+    /** Wins over the taskbar progress of the system, which the context also holds (E11); tests record the calls. */
     @Bean
+    @Primary
     fun taskbarProgressPort(): TaskbarProgressPort = FakeTaskbarProgress()
 
     /** The Updater's adapters (GitHub Releases, per-OS installer) come with the packaging; tests use fakes. */

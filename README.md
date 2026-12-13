@@ -1349,9 +1349,8 @@ Manual checklist (start the app, queue a video with desktop events
 
 - Outbound `TaskbarProgressPort` (spec/08): `setProgress(0.0..1.0)`,
   `setState(NONE, NORMAL, INDETERMINATE, PAUSED, ERROR)`, `clear()`. The
-  platform adapters (Windows, macOS, Linux D-Bus, no-op for headless
-  modes) and their manual verification checklist come in a later step;
-  the test context uses `FakeTaskbarProgress`.
+  platform adapters are described below (E11); the test context uses
+  `FakeTaskbarProgress` (@Primary).
 - `TaskbarProgressService` follows the events of the local machine (all
   accounts) and the queue:
   - value per batch (DEC Q53): (bytes of the jobs finished in this batch +
@@ -1369,6 +1368,63 @@ Manual checklist (start the app, queue a video with desktop events
     (DEC Q55). A throwing adapter is logged and never reaches the core.
 - Deliberate differences to the old app (average of the started jobs,
   always "normal", a full bar when idle, never cleared): see DEC Q53-Q54.
+
+### Taskbar adapters (`stfu-adapter-desktop`, step E11)
+
+- Verified in the JDK 25 source (jdk25u), not assumed: `java.awt.Taskbar`
+  on Windows has window-level progress value and state (a window without
+  native peer is ignored); on macOS only the app's dock progress value, no
+  states; on Linux it works only when `XDG_CURRENT_DESKTOP` is exactly
+  `Unity` and libunity loads, so not on KDE Plasma or GNOME.
+- `TaskbarChoice.choose` once at startup (DEC G5), logged: a run mode other
+  than DESKTOP or a headless JVM gives no-op without touching AWT or the
+  bus; Windows needs `PROGRESS_VALUE_WINDOW` and `PROGRESS_STATE_WINDOW`,
+  macOS `PROGRESS_VALUE`, Linux a session bus; else no-op.
+  `SystemTaskbarProgress` is the bean; F1 calls `attach(window)` with the
+  Swing host window.
+- Windows (`WindowsTaskbarProgress`, DEC G2): on the AWT event thread;
+  NONE and clear give OFF, the other states map 1:1; a value is sent only
+  while the bar is normal, paused or error (Windows turns a hidden or
+  indeterminate bar normal when it gets a value), and again when it
+  becomes one of them; before `attach` the last value and state are kept.
+- macOS (`MacTaskbarProgress`, DEC G3): dock value in percent, NONE and
+  clear give -1 (hidden), the other states keep the value. JDK-8300037
+  (open, P4, "tbd", read 2026-12-13): the dock bar does not appear in an
+  app started by the jpackage launcher; the workaround from its comments
+  (set the icon to itself) runs once before the first value. To be
+  checked in the packaged build (G3).
+- Linux (`UnityTaskbarProgress`, `LauncherSession`, DEC G4): own signal
+  `com.canonical.Unity.LauncherEntry.Update(s app_uri, a{sv})` from
+  `/ink/stroh/stfuok/launcher` on an own session bus connection (dbus-java
+  5.2.2, already in the app); verified in plasma-desktop's task manager
+  (smartlauncherbackend: any sender and path, `application://` prefix,
+  the .desktop file must be installed; `progress`, `progress-visible`,
+  `urgent`). `app_uri` is `application://` plus `stfu.taskbar.desktop-file`
+  (default `stfu-ok.desktop`, installed by G2). NONE and clear hide the
+  value and end "urgent"; ERROR sets "urgent"; indeterminate and paused
+  show the current value. The spec's "LauncherAPI" is the old name; the
+  signal's interface is `LauncherEntry`.
+- Never throws (DEC G6): values clamped to 0..1, NaN as 0; a failing call
+  is logged at WARNING once until a call works again. Tests:
+  `TaskbarProgressContract` (testkit) on every adapter, the no-op and the
+  app's no-op path, with the feature missing or failing; unit tests per
+  adapter with fakes; `LauncherEntryIT` and `SystemTaskbarProgressIT` on an
+  embedded D-Bus daemon (nothing reaches the desktop). Seen on Linux only;
+  the AWT paths have no automated test with a real taskbar.
+
+Manual checklist (packaged build, DEC G8; queue two videos of a few hundred
+MB, start the run, then pause, resume, let one fail by deleting its file,
+and let the rest finish):
+
+| System | Expected |
+|---|---|
+| Windows 10/11 | taskbar button: green bar growing; indeterminate before the first bytes; yellow when paused; red with an error; gone when done |
+| macOS (app from jpackage) | dock icon bar growing; stays at its value when paused or failed; gone when done (JDK-8300037 workaround works) |
+| macOS (`java -jar`) | same as above |
+| KDE Plasma | task manager entry: bar growing; highlighted (urgent) with an error; gone when done; the window groups with the launcher (`StartupWMClass` in the .desktop file) |
+| GNOME with Ubuntu Dock or Dash to Dock | dock icon bar growing and gone when done; urgent with an error |
+| GNOME without a dock extension | nothing on the taskbar, no error in the log; the in-window progress shows the upload |
+| Any system, headless or CLI mode | log line "Taskbar progress is off", no AWT window, no bus connection |
 
 ## Updater (Automatic Update)
 

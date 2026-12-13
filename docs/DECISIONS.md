@@ -768,6 +768,37 @@
   wired with the core executor.
 - F8 E10 is not split.
 
+## Answers during E11 (test list accepted)
+- G1 The taskbar adapters live in stfu-adapter-desktop; a production
+  TaskbarProgressPort bean is wired (the test fake stays @Primary).
+- G2 Windows: window-level java.awt.Taskbar progress value and state on the
+  AWT event thread; the Swing host window is attached in F1; until then the
+  last value and state are kept and applied on attach; NONE and clear give
+  OFF, the other states map 1:1.
+- G3 macOS: java.awt.Taskbar dock progress value (no states); NONE and clear
+  hide it (-1); the other states keep the value. Workaround for
+  JDK-8300037 (open, P4): the icon image is read and set again once before
+  the first progress; checked in the packaged build (G3).
+- G4 Linux: own signal com.canonical.Unity.LauncherEntry.Update(app_uri,
+  properties) on dbus-java from /ink/stroh/stfuok/launcher; app_uri
+  "application://" plus property stfu.taskbar.desktop-file (default
+  stfu-ok.desktop, installed by G2); NONE and clear send progress-visible
+  false and urgent false, ERROR urgent true, indeterminate shows the current
+  value; own session bus connection, no bus gives no-op. java.awt.Taskbar
+  works on Linux only with XDG_CURRENT_DESKTOP=Unity and libunity.
+- G5 Selection once at startup: a run mode other than DESKTOP or a headless
+  JVM gives no-op without touching AWT; Windows needs window progress,
+  macOS dock progress, Linux a session bus; else no-op; logged once.
+- G6 Never throw: AWT calls on the event thread, D-Bus signals on one
+  background thread; values clamped to 0..1, NaN as 0; a failure is logged
+  at WARNING once until a call works again.
+- G7 TaskbarProgressContract in the testkit (any values, all states, clear;
+  never throws, also with the feature missing or failing) for every adapter
+  and the no-op.
+- G8 Manual checklist in the README for packaged builds on Windows, macOS,
+  KDE Plasma and GNOME with and without a dock extension, including
+  StartupWMClass in the .desktop file.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
