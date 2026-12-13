@@ -1,0 +1,35 @@
+package ink.stroh.stfuok.adapter.ui.queue
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import javafx.fxml.FXML
+import javafx.scene.control.Alert
+import javafx.scene.control.ButtonType
+import javafx.scene.control.ListView
+
+/**
+ * Controller of the queue view (DEC Q144), a Spring prototype: hands the ListView the list model's items and the
+ * upload item cells, starts following the queue and stops when the view leaves its scene. A refused action is shown
+ * through [showError], by default a dialog.
+ */
+class QueueController(
+    private val model: QueueListModel,
+    private val messages: UiMessages,
+    private val showError: (String) -> Unit = { text ->
+        Alert(Alert.AlertType.WARNING, text, ButtonType.OK).apply {
+            title = messages.text("queue.error.title")
+            headerText = null
+        }.show()
+    },
+) {
+    @FXML
+    lateinit var list: ListView<UploadItemViewModel>
+
+    @FXML
+    fun initialize() {
+        list.items = model.items
+        list.setCellFactory { UploadItemCell(messages.bundle, model::loadThumbnail, model::act, model::skip) }
+        model.onError = showError
+        list.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
+        model.start()
+    }
+}
