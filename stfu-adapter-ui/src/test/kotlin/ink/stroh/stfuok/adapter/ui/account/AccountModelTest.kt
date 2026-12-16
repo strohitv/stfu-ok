@@ -111,5 +111,14 @@ class AccountModelTest {
         )
     }
 
+    @Test
+    fun stoppingEndsTheSubscription() {
+        model.start()
+
+        model.stop()
+
+        assertEquals(listOf(1, 0), listOf(events.closed, events.subscribers.size))
+    }
+
     private fun publish(event: Event) = Executor { task -> where = "core"; task.run(); where = "test" }.execute { events.publish(event) }
 }

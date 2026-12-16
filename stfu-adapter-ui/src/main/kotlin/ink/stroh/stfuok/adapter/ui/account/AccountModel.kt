@@ -58,6 +58,12 @@ class AccountModel(
         read()
     }
 
+    /** Ends following the events, when the main view closes. */
+    fun stop() = core.execute {
+        subscription?.close()
+        subscription = null
+    }
+
     /** "Verbindung lösen" (DEC Q146): signs the shown channel out; its data stays (DEC A1). */
     fun signOut() {
         val id = signedIn ?: return
