@@ -71,6 +71,20 @@ abstract class QueueRepositoryContract {
         assertEquals(listOf("/videos/2.mp4", "/videos/1.mp4", "/videos/3.mp4"), repository.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
     }
 
+    /** DEC N2: the entry before or after another one in the order of the whole queue, whatever its account or state. */
+    @Test
+    fun theNeighbourIsTheEntryBeforeOrAfterInTheWholeQueue() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountB, "/videos/2.mp4"))
+        val third = repository.update(repository.add(entry(accountA, "/videos/3.mp4")).copy(state = JobState.SUCCESSFUL))!!
+        val (movedUp, movedDown) = repository.swapOrder(third, second)!!
+
+        assertEquals(listOf(first, movedUp), listOf(repository.neighbour(movedUp.id, up = true), repository.neighbour(movedDown.id, up = true)))
+        assertEquals(listOf(movedDown, movedUp), listOf(repository.neighbour(movedUp.id, up = false), repository.neighbour(first.id, up = false)))
+        assertEquals(listOf(null, null, null), listOf(repository.neighbour(first.id, up = true), repository.neighbour(movedDown.id, up = false), repository.neighbour(QueueEntryId(99), up = true)))
+    }
+
     /** DEC N2: a swap based on an outdated version of either entry changes nothing (optimistic concurrency). */
     @Test
     fun aSwapBasedOnAnOutdatedVersionChangesNothing() {

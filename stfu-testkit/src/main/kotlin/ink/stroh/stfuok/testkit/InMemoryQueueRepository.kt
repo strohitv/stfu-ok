@@ -32,6 +32,13 @@ class InMemoryQueueRepository : QueueRepository {
         entries.removeIf { it.id == id }
     }
 
+    override fun neighbour(id: QueueEntryId, up: Boolean): QueueEntry? {
+        val ordered = entries.sortedBy { it.position }
+        val index = ordered.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        return ordered.getOrNull(if (up) index - 1 else index + 1)
+    }
+
     override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? {
         val firstIndex = entries.indexOfFirst { it.id == first.id }
         val secondIndex = entries.indexOfFirst { it.id == second.id }

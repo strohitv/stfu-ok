@@ -66,6 +66,14 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         jdbc.sql("DELETE FROM upload_job WHERE id = ?").param(id.value).update()
     }
 
+    override fun neighbour(id: QueueEntryId, up: Boolean): QueueEntry? = database.inTransaction {
+        val (comparison, direction) = if (up) "<" to "DESC" else ">" to "ASC"
+        jdbc.sql("$SELECT WHERE position $comparison (SELECT position FROM upload_job WHERE id = ?) ORDER BY position $direction LIMIT 1")
+            .param(id.value)
+            .query { rs, _ -> rs.toEntry() }
+            .optional().orElse(null)
+    }
+
     override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? = database.inTransaction {
         val current = jdbc.sql("SELECT COUNT(*) FROM upload_job WHERE (id = :first AND version = :firstVersion) OR (id = :second AND version = :secondVersion)")
             .param("first", first.id.value)
