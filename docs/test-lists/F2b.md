@@ -1,4 +1,4 @@
-# F2b Queue order: proposed test list (waits for the owner's OK)
+# F2b Queue order: test list (accepted by the owner, DEC N1-N5)
 
 Today the queue order is the entry id (JdbcQueueRepository: ORDER BY id).
 
