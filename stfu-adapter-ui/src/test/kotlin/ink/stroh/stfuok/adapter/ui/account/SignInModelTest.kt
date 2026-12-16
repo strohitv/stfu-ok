@@ -98,4 +98,15 @@ class SignInModelTest {
         )
         assertEquals(0, events.subscribers.size)
     }
+
+    /** DEC O3: a failed sign-in closes the dialog and shows the German text of its code. */
+    @Test
+    fun aFailedSignInClosesAndReportsItsError() {
+        model(SignInKind.CHANNEL).start()
+
+        publish(EventType.SIGN_IN_FAILED, mapOf("code" to "ONLY_ONE_ACCOUNT"))
+
+        assertEquals(listOf("fx close", "fx Es kann nur ein Konto verbunden werden."), reported)
+        assertEquals(0, events.subscribers.size)
+    }
 }

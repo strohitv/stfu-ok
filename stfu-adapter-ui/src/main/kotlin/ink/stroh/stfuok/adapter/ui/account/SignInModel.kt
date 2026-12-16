@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -68,6 +69,7 @@ class SignInModel(
 
     /** On the core executor. */
     private fun onEvent(event: Event) {
+        if (event.type == EventType.SIGN_IN_FAILED) return failed(event.data["code"])
         if (event.type != SUCCESS.getValue(kind)) return
         end()
         val key = "signIn.${kind.name.lowercase()}.success"
@@ -77,7 +79,17 @@ class SignInModel(
         }
     }
 
-    /** On the core executor: the dialog follows no more events. */
+    /** On the core executor; an unknown code shows the general sign-in error. */
+    private fun failed(code: String?) {
+        end()
+        val error = ErrorCode.entries.firstOrNull { it.name == code } ?: ErrorCode.SIGN_IN_FAILED
+        fx.execute {
+            onClose()
+            onError(messages.text(error.messageKey))
+        }
+    }
+
+        /** On the core executor: the dialog follows no more events. */
     private fun end() {
         subscription?.close()
         subscription = null
