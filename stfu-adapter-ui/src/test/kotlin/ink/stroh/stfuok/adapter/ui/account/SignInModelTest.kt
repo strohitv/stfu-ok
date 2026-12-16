@@ -6,6 +6,9 @@ import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
+import java.time.Instant
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +28,13 @@ class SignInModelTest {
     private fun model(kind: SignInKind) = SignInModel(kind, accounts, events, messages, marking("core"), marking("fx")).apply {
         onOpen = { opened += "$where open" }
         onError = { reported += "$where $it" }
+        onInfo = { title, text -> reported += "$where $title: $text" }
+        onClose = { reported += "$where close" }
     }
+
+    /** The core publishes its events on the core executor. */
+    private fun publish(type: EventType, data: Map<String, String> = emptyMap()) =
+        marking("core").execute { events.publish(Event(type, "x", null, 1, Instant.EPOCH, data)) }
     private val reported = mutableListOf<String>()
 
     /** DEC Q147: the dialog starts a sign-in of its kind and opens with the address to visit. */
@@ -65,5 +74,27 @@ class SignInModelTest {
         model.finish()
 
         assertEquals(listOf("startSignIn CHANNEL", "finishSignIn http://localhost:4711/?code=abc"), accounts.calls)
+    }
+
+    /** DEC O3, O4 (old MainForm.cs:277): the success of its own kind closes the dialog and informs; the other kind does not. */
+    @Test
+    fun theSuccessOfItsKindClosesAndInforms() {
+        model(SignInKind.CHANNEL).start()
+        publish(EventType.MAIL_SIGNED_IN)
+        val afterOtherKind = reported.toList()
+
+        publish(EventType.ACCOUNT_SIGNED_IN)
+        model(SignInKind.MAIL).start()
+        publish(EventType.MAIL_SIGNED_IN)
+
+        assertEquals(emptyList(), afterOtherKind)
+        assertEquals(
+            listOf(
+                "fx close", "fx Account verbunden!: Der Uploader wurde erfolgreich mit dem Account verbunden!",
+                "fx close", "fx Mailversand angemeldet: Der Mailversand wurde erfolgreich angemeldet.",
+            ),
+            reported,
+        )
+        assertEquals(0, events.subscribers.size)
     }
 }

@@ -4,10 +4,14 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.SignInKind
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import java.time.Duration
 import java.util.concurrent.Executor
 
 /** One sign-in dialog of [kind] (DEC Q147, O3). */
@@ -32,8 +36,17 @@ class SignInModel(
     /** Gets the German text of a refusal or failure, on the JavaFX thread; the app shows a warning dialog (DEC O3). */
     var onError: (String) -> Unit = {}
 
-    /** Asks the core for the address of a new sign-in; on the core executor. */
+    /** Gets title and text of the information after success, on the JavaFX thread (DEC O4). */
+    var onInfo: (String, String) -> Unit = { _, _ -> }
+
+    /** Called on the JavaFX thread when the dialog must close. */
+    var onClose: () -> Unit = {}
+
+    private var subscription: Subscription? = null
+
+    /** Follows the events first, then asks the core for the address of a new sign-in. */
     fun start() = core.execute {
+        subscription = (events.subscribe(caller, Duration.ZERO, ::onEvent) as? UseCaseResult.Success)?.value
         val started = accounts.startSignIn(caller, kind)
         when (started) {
             is UseCaseResult.Success -> fx.execute {
@@ -48,5 +61,26 @@ class SignInModel(
     fun finish() {
         val redirect = pasted.get().trim()
         if (redirect.isNotEmpty()) core.execute { accounts.finishSignIn(caller, redirect) }
+    }
+
+    /** On the core executor. */
+    private fun onEvent(event: Event) {
+        if (event.type != SUCCESS.getValue(kind)) return
+        end()
+        val key = "signIn.${kind.name.lowercase()}.success"
+        fx.execute {
+            onClose()
+            onInfo(messages.text("$key.title"), messages.text("$key.text"))
+        }
+    }
+
+    /** On the core executor: the dialog follows no more events. */
+    private fun end() {
+        subscription?.close()
+        subscription = null
+    }
+
+    private companion object {
+        val SUCCESS = mapOf(SignInKind.CHANNEL to EventType.ACCOUNT_SIGNED_IN, SignInKind.MAIL to EventType.MAIL_SIGNED_IN)
     }
 }
