@@ -1030,6 +1030,10 @@
   QUEUE_ENTRY_CHANGED; the UI keeps its list sorted by position.
 - N5 The UI offers "Nach oben schieben" except on the first item and
   "Nach unten schieben" except on the last; the core still refuses.
+- N6 (replaces the error of N3) Two error codes without parameters, both
+  INVALID_INPUT: QUEUE_ENTRY_AT_START "Der Eintrag steht schon ganz
+  oben." and QUEUE_ENTRY_AT_END "Der Eintrag steht schon ganz unten."
+  (MessageFormat cannot pick a word from a string parameter).
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
