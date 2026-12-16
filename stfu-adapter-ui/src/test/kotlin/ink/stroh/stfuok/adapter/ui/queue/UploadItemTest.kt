@@ -78,6 +78,29 @@ class UploadItemTest {
         assertEquals(listOf("1 PAUSE", "1 skip false"), chosen)
     }
 
+    /** DEC N5, analysis/02 C2: the move entries with the old texts follow the view model and go to the handler. */
+    @Test
+    fun theMoveEntriesFollowTheViewModel() {
+        val chosen = mutableListOf<String>()
+        val shown = FxThread.run {
+            val item = UploadItem(bundle)
+            val model = model().apply { actions.addAll(listOf(ItemAction.MOVE_DOWN, ItemAction.REMOVE)) }
+            item.onAction = { m, action -> chosen += "${m.entryId} $action" }
+            item.bind(model)
+            fun visible() = item.actions.items.filter { it.isVisible }.map { it.text }
+            val before = visible()
+            item.moveDownItem.fire()
+            model.actions.add(ItemAction.MOVE_UP)
+            val after = visible()
+            item.moveUpItem.fire()
+            listOf(before, after)
+        }
+
+        assertEquals(listOf("Überspringen", "Nach unten schieben", "Aus der Liste entfernen"), shown[0])
+        assertEquals(listOf("Überspringen", "Nach oben schieben", "Nach unten schieben", "Aus der Liste entfernen"), shown[1])
+        assertEquals(listOf("1 MOVE_DOWN", "1 MOVE_UP"), chosen)
+    }
+
     /** DEC M4: the state's CSS class follows the view model; the previous one is removed. */
     @Test
     fun theStateStyleClassFollowsTheViewModel() {
