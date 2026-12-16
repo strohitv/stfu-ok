@@ -1790,6 +1790,34 @@ C1, C2; DEC Q139-Q144, M1-M4). How the parts fit into the hexagon:
   and the list model; it stops following the events when its view leaves
   the scene. State colors are in `upload-item.css` (DEC M4).
 
+### Account views (step F3a)
+
+The main window got a menu bar and a status bar, and there is a sign-in
+dialog (analysis/02 W1, W2; DEC Q145-Q148, O1-O7). No core change: it
+uses `AccountPort` and the account events.
+
+- Menu: "Datei" > "Beenden" (closes the app like closing the window);
+  "Verwalten" > "Youtube-Account" > "Anmelden mit Google" / "Verbindung
+  lösen" and "Verwalten" > "Mailversand" > "Anmelden mit Google" /
+  "Abmelden". "Einstellungen..." follows in F3b, the other menus with
+  their steps.
+- `AccountModel` subscribes, reads `accounts()`, and reads again on
+  ACCOUNT_SIGNED_IN / _OUT and MAIL_SIGNED_IN / _OUT. It gives the status
+  bar "Youtube:" with the channel title as a link to
+  https://www.youtube.com/channel/<id> ("nicht angemeldet" without one,
+  "<title> (Anmeldung erforderlich)" for a stored channel without a token)
+  and "Mailversand: <address>", and enables the menu entries as the old
+  app did. Signing out shows the old "Verbindung getrennt!" information.
+- `SignInDialogs` opens `sign-in.fxml` as a window-modal Stage once
+  `startSignIn` returned the address: the old explanation, the address,
+  "Im Browser öffnen", and "Adresse aus dem Browser einfügen" with
+  "Übernehmen" (`finishSignIn`, DEC Q4). `SignInModel` closes the dialog on
+  the success event of its kind (with the old "Account verbunden!"
+  information) or on SIGN_IN_FAILED (German error in a warning dialog);
+  "Abbrechen" or closing the window cancels the sign-in once.
+- `SystemBrowser` opens addresses through `java.awt.Desktop` on a virtual
+  thread; if that fails, the dialog asks to copy the address.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
