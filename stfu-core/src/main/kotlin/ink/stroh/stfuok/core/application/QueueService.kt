@@ -75,7 +75,8 @@ class QueueService(
             val up = command.direction == MoveDirection.UP
             val other = queue.neighbour(entry.id, up)
                 ?: return failure(if (up) ErrorCode.QUEUE_ENTRY_AT_START else ErrorCode.QUEUE_ENTRY_AT_END)
-            val (moved, passed) = queue.swapOrder(entry, other)!!
+            val (moved, passed) = queue.swapOrder(entry, other)
+                ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
             events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, moved)
             events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, passed)
             UseCaseResult.Success(moved.toView())

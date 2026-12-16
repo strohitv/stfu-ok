@@ -204,6 +204,22 @@ class QueueServiceTest {
         assertEquals(JobState.NOT_STARTED, repository.find(entry.id)?.state)
     }
 
+    /** The neighbour is changed by another writer between reading and swapping (DEC N2, N3). */
+    @Test
+    fun aMoveLosingARaceAgainstAnotherChangeIsAConflict() {
+        val racingRepository = object : QueueRepository by repository {
+            override fun neighbour(id: QueueEntryId, up: Boolean) = repository.neighbour(id, up)?.also { repository.update(it.copy(skipped = true)) }
+        }
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events), FakeThumbnailPreview())
+        racingService.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = racingService.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+
+        val result = racingService.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP))
+
+        assertEquals(ResultCategory.CONFLICT, result.category)
+        assertEquals(listOf("/videos/1.mp4", "/videos/2.mp4"), repository.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
     @Test
     fun aCommandForAnUnknownEntryIsNotFound() {
         val result = service.execute(caller, ExecuteQueueCommand(QueueEntryId(99), 1, QueueCommand.SKIP))
