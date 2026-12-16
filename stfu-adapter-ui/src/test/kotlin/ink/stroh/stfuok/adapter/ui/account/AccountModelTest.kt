@@ -90,5 +90,26 @@ class AccountModelTest {
         assertEquals(listOf("Strohi", "https://www.youtube.com/channel/UC1", "in false", "out true"), shown())
     }
 
+    /** DEC O4 (old MainForm.cs:592): signing out calls the port on the core and then informs on the JavaFX thread. */
+    @Test
+    fun signingOutCallsThePortAndInforms() {
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = true)), "me@example.org")
+        val informed = mutableListOf<String>()
+        model.onInfo = { title, text -> informed += "$where $title: $text" }
+        model.start()
+
+        model.signOut()
+        model.signOutMail()
+
+        assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
+        assertEquals(
+            listOf(
+                "fx Verbindung getrennt!: Die Verbindung zum Youtube-Account wurde erfolgreich getrennt.",
+                "fx Mailversand abgemeldet: Der Mailversand wurde abgemeldet.",
+            ),
+            informed,
+        )
+    }
+
     private fun publish(event: Event) = Executor { task -> where = "core"; task.run(); where = "test" }.execute { events.publish(event) }
 }

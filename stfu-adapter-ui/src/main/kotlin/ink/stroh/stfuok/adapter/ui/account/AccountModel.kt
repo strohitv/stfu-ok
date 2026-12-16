@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.account
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -44,12 +45,33 @@ class AccountModel(
     val mailSignInEnabled: BooleanProperty = SimpleBooleanProperty(false)
     val mailSignOutEnabled: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** Gets title and text of an information dialog, on the JavaFX thread (DEC O4). */
+    var onInfo: (String, String) -> Unit = { _, _ -> }
+
     private var subscription: Subscription? = null
+
+    /** The authorized channel shown; JavaFX thread only. */
+    private var signedIn: AccountId? = null
 
     fun start() = core.execute {
         subscription = (events.subscribe(caller, Duration.ZERO) { if (it.type in ACCOUNT_EVENTS) read() } as? UseCaseResult.Success)?.value
         read()
     }
+
+    /** "Verbindung lösen" (DEC Q146): signs the shown channel out; its data stays (DEC A1). */
+    fun signOut() {
+        val id = signedIn ?: return
+        core.execute {
+            if (accounts.signOut(caller, id) is UseCaseResult.Success) inform("account.signedOut.title", "account.signedOut.text")
+        }
+    }
+
+    /** "Mailversand" > "Abmelden" (DEC Q146). */
+    fun signOutMail() = core.execute {
+        if (accounts.signOutMail(caller) is UseCaseResult.Success) inform("account.mailSignedOut.title", "account.mailSignedOut.text")
+    }
+
+    private fun inform(title: String, text: String) = fx.execute { onInfo(messages.text(title), messages.text(text)) }
 
     /** On the core executor. */
     private fun read() {
@@ -72,6 +94,7 @@ class AccountModel(
         channelLink.set(channel?.channelId?.let { CHANNEL_ADDRESS + it } ?: "")
         channelSignInEnabled.set(!authorized)
         channelSignOutEnabled.set(authorized)
+        signedIn = channel?.id?.takeIf { authorized }
         val mail = overview.mailLogin
         mailText.set(mail?.let { messages.text("account.mail", it) } ?: "")
         mailSignInEnabled.set(mail == null)
