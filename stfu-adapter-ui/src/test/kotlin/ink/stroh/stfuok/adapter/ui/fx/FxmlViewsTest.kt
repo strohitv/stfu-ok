@@ -24,6 +24,15 @@ class FxmlViewsTest {
         assertSame(label, created.single().greeting)
     }
 
+    /** A dialog hands its controller the model of this one dialog (DEC O6). */
+    @Test
+    fun aViewCanBeLoadedWithItsController() {
+        val (root, controller) = FxThread.run { views.loadWithController<SampleController>("sample") }
+
+        assertSame(created.single(), controller)
+        assertSame(root.childrenUnmodifiable.single(), controller.greeting)
+    }
+
     @Test
     fun aViewIsLoadedOnlyOnTheJavaFxThread() {
         FxThread.run { }

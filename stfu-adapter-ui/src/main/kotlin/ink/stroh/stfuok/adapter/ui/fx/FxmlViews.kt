@@ -15,9 +15,18 @@ class FxmlViews(
     private val root: String = "/ui/",
     private val controllers: (Class<*>) -> Any,
 ) {
-    fun load(view: String): Parent {
+    fun load(view: String): Parent = loader(view).load()
+
+    /** Loads [view] and returns its root with the controller the factory made for it. */
+    fun <C> loadWithController(view: String): Pair<Parent, C> {
+        val loader = loader(view)
+        val root = loader.load<Parent>()
+        return root to loader.getController()
+    }
+
+    private fun loader(view: String): FXMLLoader {
         check(Platform.isFxApplicationThread()) { "views are loaded on the JavaFX Application Thread only" }
         val location = FxmlViews::class.java.getResource("$root$view.fxml") ?: error("no view $root$view.fxml")
-        return FXMLLoader(location, messages.bundle, null, controllers).load()
+        return FXMLLoader(location, messages.bundle, null, controllers)
     }
 }
