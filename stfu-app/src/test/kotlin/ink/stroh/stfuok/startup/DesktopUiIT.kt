@@ -2,6 +2,11 @@ package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.adapter.ui.account.SignInController
+import ink.stroh.stfuok.adapter.ui.account.SignInDialogs
+import ink.stroh.stfuok.adapter.ui.account.SystemBrowser
+import org.springframework.beans.factory.ObjectProvider
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
@@ -12,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -47,5 +53,22 @@ class DesktopUiIT {
         assertIs<QueueController>(first)
         assertNotSame(first, controllers(QueueController::class.java))
         assertSame(messages.bundle, UiBundle.current)
+    }
+
+    @Autowired
+    lateinit var browser: Browser
+
+    @Autowired
+    lateinit var signInDialogs: ObjectProvider<SignInDialogs>
+
+    /** DEC Q147, O5, O6: the sign-in dialog, its prototype controller and the system browser come from the context. */
+    @Test
+    fun theSignInDialogItsControllerAndTheBrowserComeFromTheContext() {
+        val first = controllers(SignInController::class.java)
+
+        assertIs<SignInController>(first)
+        assertNotSame(first, controllers(SignInController::class.java))
+        assertIs<SystemBrowser>(browser)
+        assertNotNull(signInDialogs.ifAvailable)
     }
 }

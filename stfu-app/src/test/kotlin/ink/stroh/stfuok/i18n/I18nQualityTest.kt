@@ -86,6 +86,6 @@ class I18nQualityTest {
     @Test
     fun theChecksSeeTheBundlesAndViews() {
         assertEquals(setOf("desktop", "mail", "messages", "persistence", "youtube"), modules.flatMap { bundles(it).keys }.toSet())
-        assertEquals(setOf("main.fxml", "queue.fxml", "upload-item.fxml"), fxmlFiles.map { it.name }.toSet())
+        assertEquals(setOf("main.fxml", "queue.fxml", "sign-in.fxml", "upload-item.fxml"), fxmlFiles.map { it.name }.toSet())
     }
 }

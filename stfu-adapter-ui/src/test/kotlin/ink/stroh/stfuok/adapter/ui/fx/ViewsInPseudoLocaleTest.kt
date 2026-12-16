@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
+import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
@@ -13,7 +16,11 @@ import ink.stroh.stfuok.testkit.MutableClock
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Labeled
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuButton
+import javafx.scene.control.MenuItem
+import javafx.scene.control.TitledPane
 import javafx.scene.control.TabPane
 import javafx.scene.control.TextInputControl
 import java.nio.file.Path
@@ -47,6 +54,7 @@ class ViewsInPseudoLocaleTest {
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(pseudoMessages, MutableClock()), pseudoMessages, now, now),
                 pseudoMessages,
             )
+            MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {})
             else -> type.getDeclaredConstructor().newInstance()
         }
     }
@@ -57,13 +65,17 @@ class ViewsInPseudoLocaleTest {
         (node as? TextInputControl)?.promptText,
     ).plus((node as? MenuButton)?.items?.map { it.text } ?: emptyList())
         .plus((node as? TabPane)?.tabs?.flatMap { tab -> listOf(tab.text) + (tab.content?.let(::texts) ?: emptyList()) } ?: emptyList())
+        .plus((node as? MenuBar)?.menus?.flatMap(::menuTexts) ?: emptyList())
+        .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
         .filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
+
+    private fun menuTexts(item: MenuItem): List<String> = listOf(item.text) + ((item as? Menu)?.items?.flatMap(::menuTexts) ?: emptyList())
 
     @Test
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "queue"), names)
+        assertEquals(listOf("main", "queue", "sign-in"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 

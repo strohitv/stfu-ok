@@ -2,6 +2,13 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.adapter.ui.account.SignInController
+import ink.stroh.stfuok.adapter.ui.account.SignInDialogs
+import ink.stroh.stfuok.adapter.ui.account.SignInModel
+import ink.stroh.stfuok.adapter.ui.account.SystemBrowser
+import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.adapter.ui.fx.FxExecutor
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.host.MainWindow
@@ -53,7 +60,40 @@ class UiConfiguration {
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    fun mainController(): MainController = MainController()
+    fun mainController(
+        accounts: AccountPort,
+        events: EventPort,
+        messages: UiMessages,
+        start: DesktopUiStart,
+        signInDialogs: SignInDialogs,
+        browser: Browser,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): MainController = MainController(
+        AccountModel(accounts, events, messages, core, FxExecutor()),
+        signIn = signInDialogs::open,
+        browser = browser,
+        exit = start::closeRequested,
+    )
+
+    /** DEC O5: the system browser, for the sign-in address and the channel link. */
+    @Bean
+    fun browser(): Browser = SystemBrowser()
+
+    /** DEC Q147, O6: one dialog per sign-in, its model calls the ports on the core executor. */
+    @Bean
+    fun signInDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        events: EventPort,
+        browser: Browser,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): SignInDialogs = SignInDialogs(views, messages, { kind -> SignInModel(kind, accounts, events, messages, core, FxExecutor(), browser) })
+
+    /** The sign-in dialog's controller; the dialog hands it the model of its sign-in. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun signInController(): SignInController = SignInController()
 
     /** The queue view (DEC Q144): its list model calls the ports on the core executor, the UI on the JavaFX thread. */
     @Bean

@@ -1066,6 +1066,25 @@
 - Q153 (a) The language selection moves to a new step F13 that waits for
   a second language.
 
+## Answers during F3a (test list accepted)
+- O1 AccountModel in the UI adapter: subscribe, read the accounts, read
+  again on every account or mail event; status bar texts, menu enabling,
+  sign-out of channel and mail.
+- O2 A stored but unauthorized channel shows "Youtube: <title> (Anmeldung
+  erforderlich)"; channel sign-in enabled, "Verbindung lösen" disabled.
+- O3 SignInModel per dialog: closes on the matching success event; on
+  SIGN_IN_FAILED it closes and shows the German error in a warning
+  dialog; nothing after the user cancelled; a refused start shows the
+  error instead of the dialog.
+- O4 Information dialogs as in the old app after channel sign-in and
+  sign-out (MainForm.cs:277, :592), no confirmation before sign-out; new
+  texts for mail sign-in and sign-out.
+- O5 Opening the browser is a UI-local seam (java.awt.Desktop.browse off
+  the JavaFX thread); on failure the address stays to copy, with a hint.
+- O6 The sign-in dialog is a WINDOW_MODAL JavaFX Stage owned by the main
+  view's window, from sign-in.fxml.
+- O7 "Datei" has only "Beenden" in F3a; "Einstellungen..." comes with F3b.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

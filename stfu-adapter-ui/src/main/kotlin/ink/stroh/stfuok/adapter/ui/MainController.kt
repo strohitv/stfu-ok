@@ -1,4 +1,64 @@
 package ink.stroh.stfuok.adapter.ui
 
-/** Controller of the main view; its content area is filled by the views of the next steps (F2+). */
-class MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.core.domain.SignInKind
+import javafx.fxml.FXML
+import javafx.scene.control.Alert
+import javafx.scene.control.ButtonType
+import javafx.scene.control.Hyperlink
+import javafx.scene.control.Label
+import javafx.scene.control.MenuBar
+import javafx.scene.control.MenuItem
+import javafx.stage.Window
+
+/**
+ * Controller of the main view (DEC Q146, Q148, O1, O7), a Spring prototype: the menu bar with the account entries
+ * and the status bar. [signIn] opens the sign-in dialog of a kind over the given window; [exit] closes the app like
+ * closing the window; [showInfo] shows title and text, by default in an information dialog.
+ */
+class MainController(
+    private val account: AccountModel,
+    private val signIn: (SignInKind, Window?) -> Unit,
+    private val browser: Browser,
+    private val exit: () -> Unit,
+    private val showInfo: (String, String) -> Unit = { title, text ->
+        Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
+            this.title = title
+            headerText = null
+        }.show()
+    },
+) {
+    @FXML lateinit var menuBar: MenuBar
+    @FXML lateinit var channelSignInItem: MenuItem
+    @FXML lateinit var channelSignOutItem: MenuItem
+    @FXML lateinit var mailSignInItem: MenuItem
+    @FXML lateinit var mailSignOutItem: MenuItem
+    @FXML lateinit var channelLink: Hyperlink
+    @FXML lateinit var mailStatus: Label
+
+    @FXML
+    fun initialize() {
+        channelSignInItem.disableProperty().bind(account.channelSignInEnabled.not())
+        channelSignOutItem.disableProperty().bind(account.channelSignOutEnabled.not())
+        mailSignInItem.disableProperty().bind(account.mailSignInEnabled.not())
+        mailSignOutItem.disableProperty().bind(account.mailSignOutEnabled.not())
+        channelLink.textProperty().bind(account.channelText)
+        channelLink.disableProperty().bind(account.channelLink.isEmpty)
+        mailStatus.textProperty().bind(account.mailText)
+        account.onInfo = showInfo
+        account.start()
+    }
+
+    @FXML fun quit() = exit()
+
+    @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
+
+    @FXML fun signInChannel() = signIn(SignInKind.CHANNEL, menuBar.scene?.window)
+
+    @FXML fun signOutChannel() = account.signOut()
+
+    @FXML fun signInMail() = signIn(SignInKind.MAIL, menuBar.scene?.window)
+
+    @FXML fun signOutMail() = account.signOutMail()
+}

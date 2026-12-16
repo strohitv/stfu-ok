@@ -1,0 +1,106 @@
+package ink.stroh.stfuok.adapter.ui
+
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
+import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
+import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.SignInKind
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.testkit.MutableClock
+import javafx.scene.Parent
+import javafx.scene.control.Hyperlink
+import javafx.scene.control.Labeled
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuBar
+import javafx.scene.control.MenuItem
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The main view's menu bar and status bar (DEC Q146, Q148, O1, O7). */
+class MainControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val accounts = FakeAccountPort().apply {
+        overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = true)), null)
+    }
+    private val actions = mutableListOf<String>()
+    private val views = FxmlViews(messages) { type ->
+        when (type) {
+            QueueController::class.java -> QueueController(
+                QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
+                messages,
+            )
+            else -> MainController(
+                AccountModel(accounts, FakeEventPort(), messages, now, now),
+                signIn = { kind, _ -> actions += "sign in $kind" },
+                browser = { address, _ -> actions += "browse $address" },
+                exit = { actions += "exit" },
+                showInfo = { title, _ -> actions += "info $title" },
+            )
+        }
+    }
+
+    private fun Menu.describe(): List<String> = items.flatMap { item ->
+        if (item is Menu) listOf(item.text + ":") + item.describe().map { "  $it" } else listOf(item.text + if (item.isDisable) " (aus)" else "")
+    }
+
+    /** DEC Q146, O7: the menus and their enabling with a signed-in channel and no mail login. */
+    @Test
+    fun theMenuBarHasTheAccountEntriesEnabledAsInTheOldApp() {
+        val menus = FxThread.run {
+            val bar = views.load("main").lookup(".menu-bar") as MenuBar
+            bar.menus.map { menu -> menu.text to menu.describe() }
+        }
+
+        assertEquals(
+            listOf(
+                "Datei" to listOf("Beenden"),
+                "Verwalten" to listOf(
+                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen",
+                    "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
+                ),
+            ),
+            menus,
+        )
+    }
+
+    /** DEC Q146, O4, O7: each entry calls its action; signing out informs; "Beenden" closes the app. */
+    @Test
+    fun theMenuEntriesCallTheirActions() {
+        accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
+        FxThread.run {
+            val bar = views.load("main").lookup(".menu-bar") as MenuBar
+            fun all(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) all(it.items) else listOf(it) }
+            all(bar.menus.flatMap { it.items }).forEach { it.fire() }
+        }
+
+        assertEquals(listOf("exit", "sign in CHANNEL", "info Verbindung getrennt!", "sign in MAIL", "info Mailversand abgemeldet"), actions)
+        assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
+    }
+
+    /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */
+    @Test
+    fun theStatusBarShowsTheChannelAsALinkAndTheMailLogin() {
+        accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
+        val texts = FxThread.run {
+            val bar = views.load("main").lookup(".status-bar") as Parent
+            val link = bar.lookup(".hyperlink") as Hyperlink
+            link.fire()
+            bar.childrenUnmodifiable.map { (it as Labeled).text }
+        }
+
+        assertEquals(listOf("Youtube:", "Strohi", "Mailversand: me@example.org"), texts)
+        assertEquals(listOf("browse https://www.youtube.com/channel/UC1"), actions)
+    }
+}

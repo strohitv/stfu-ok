@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.host
 
 import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
@@ -47,7 +49,7 @@ class MainWindowTest {
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,
             )
-            else -> MainController()
+            else -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), messages, now, now), { _, _ -> }, { _, _ -> }, {})
         }.also { controllers += it }
     }
     private val window = MainWindow(messages, views, frame) { closed++ }
