@@ -27,6 +27,8 @@ import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
@@ -65,6 +67,18 @@ class UploadRoutineTest {
 
         assertEquals(listOf("VIDEO /videos/a.mp4 account-a"), requests())
         assertEquals(JobState.RUNNING, state(entry.id))
+    }
+
+    /** DEC N3: the routine takes the next job in the order the user set by moving entries. */
+    @Test
+    fun theRoutineTakesTheFirstJobOfTheMovedOrder() {
+        queued("/videos/a.mp4")
+        val moved = queued("/videos/b.mp4")
+        queueService.move(CallerContext.LOCAL_DESKTOP, MoveQueueEntry(moved.id, moved.version, MoveDirection.UP)).orFail()
+
+        routine.start()
+
+        assertEquals(listOf("VIDEO /videos/b.mp4 account-a"), requests())
     }
 
     /** DEC Q33a: video, thumbnail, details, playlist; the playlist service is disabled in v1. */

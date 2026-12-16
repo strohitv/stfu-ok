@@ -148,6 +148,17 @@ class ArchiveServiceTest {
         )
     }
 
+    /** DEC N1: an entry moved back goes to the end of the queue, even if it was first before. */
+    @Test
+    fun anEntryMovedBackGoesToTheEndOfTheQueue() {
+        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/other.mp4"))
+
+        service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
+
+        assertEquals(listOf("/videos/other.mp4", "/videos/clip.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
     /** DEC Q40, Q44: from the start, with its template kept as reference and without its cleanup script. */
     @Test
     fun anEntryMovedBackIsQueuedAgainFromTheStart() {
