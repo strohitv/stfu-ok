@@ -143,6 +143,21 @@ class QueueServiceTest {
         assertEquals(listOf(first, last), service.list(caller, QueueQuery()).orFail().items)
     }
 
+    /** DEC N3: a move based on an outdated version changes nothing; an unknown entry is not found. */
+    @Test
+    fun aMoveBasedOnAnOutdatedVersionOrForAnUnknownEntryChangesNothing() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+        val current = service.execute(caller, ExecuteQueueCommand(second.id, second.version, QueueCommand.SKIP)).orFail()
+
+        val outdated = service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP))
+        val unknown = service.move(caller, MoveQueueEntry(QueueEntryId(99), 1, MoveDirection.UP))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${second.version}", "${current.version}"))), outdated)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), unknown)
+        assertEquals(listOf(first, current), service.list(caller, QueueQuery()).orFail().items)
+    }
+
     @Test
     fun aCommandChangesTheEntryAsItsNextVersion() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
@@ -330,6 +345,7 @@ class QueueServiceTest {
         assertEquals(denied, port.execute(reader, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)))
         assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
         assertEquals(denied, port.editDetails(reader, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))))
+        assertEquals(denied, port.move(reader, MoveQueueEntry(entry.id, entry.version, MoveDirection.DOWN)))
     }
 
     /** analysis/04 1.7, DEC Q33b: a changed title re-runs the finished details step, nothing else. */
