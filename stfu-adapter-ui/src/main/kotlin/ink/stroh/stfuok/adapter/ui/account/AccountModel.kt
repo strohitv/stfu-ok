@@ -38,6 +38,11 @@ class AccountModel(
     val channelSignInEnabled: BooleanProperty = SimpleBooleanProperty(false)
     val channelSignOutEnabled: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** "Mailversand: <address>" with a mail login (DEC Q97, Q100), else empty. */
+    val mailText: StringProperty = SimpleStringProperty("")
+    val mailSignInEnabled: BooleanProperty = SimpleBooleanProperty(false)
+    val mailSignOutEnabled: BooleanProperty = SimpleBooleanProperty(false)
+
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
@@ -61,6 +66,10 @@ class AccountModel(
         channelLink.set(channel?.channelId?.let { CHANNEL_ADDRESS + it } ?: "")
         channelSignInEnabled.set(!authorized)
         channelSignOutEnabled.set(authorized)
+        val mail = overview.mailLogin
+        mailText.set(mail?.let { messages.text("account.mail", it) } ?: "")
+        mailSignInEnabled.set(mail == null)
+        mailSignOutEnabled.set(mail != null)
     }
 
     private companion object {

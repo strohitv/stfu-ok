@@ -59,4 +59,18 @@ class AccountModelTest {
 
         assertEquals(listOf("Strohi (Anmeldung erforderlich)", "https://www.youtube.com/channel/UC1", "in true", "out false"), shown())
     }
+
+    /** DEC Q146, Q148, Q100: the mail login shows its address and can be signed out; without one it can be signed in. */
+    @Test
+    fun theMailLoginShowsItsAddressAndItsMenuEntries() {
+        fun mail() = listOf(model.mailText.get(), "in ${model.mailSignInEnabled.get()}", "out ${model.mailSignOutEnabled.get()}")
+        model.start()
+        val without = mail()
+
+        accounts.overview = AccountOverview(emptyList(), "me@example.org")
+        model.start()
+
+        assertEquals(listOf("", "in true", "out false"), without)
+        assertEquals(listOf("Mailversand: me@example.org", "in false", "out true"), mail())
+    }
 }
