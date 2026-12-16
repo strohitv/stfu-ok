@@ -1,6 +1,6 @@
 # Progress
-Last session: 2026-12-16, step F2b queue order done, merged, tagged step-F2b.
-Next: F3 sign-in and settings views (first open step whose dependencies are done).
+Last session: 2026-12-16, step F2b done (tagged step-F2b); F3 blocked [!], no code.
+Next: F3 waits for answers Q145-Q153 in docs/QUESTIONS.md (split, menu, sign-in, settings port).
 Core: QueueEntry.position (repository-assigned, migration V6, old rows
 position = id); new entries and entries moved back from the archive go to the end.
 QueueRepository.neighbour(id, up) and swapOrder(a, b) (version-checked,
