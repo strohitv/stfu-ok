@@ -52,4 +52,23 @@ class SignInControllerTest {
             texts,
         )
     }
+
+    /** DEC Q147, O5: the buttons open the browser, finish with the pasted address and cancel. */
+    @Test
+    fun theButtonsOpenTheBrowserFinishAndCancel() {
+        model.start()
+        FxThread.run {
+            val (root, controller) = views.loadWithController<SignInController>("sign-in")
+            controller.bind(model)
+            fun button(text: String) = (root.lookupAll(".button") + (root.lookup(".titled-pane") as TitledPane).content.lookupAll(".button"))
+                .map { it as Button }.first { it.text == text }
+            button("Im Browser öffnen").fire()
+            controller.pasted.text = "http://localhost:4711/?code=abc"
+            button("Übernehmen").fire()
+            button("Abbrechen").fire()
+        }
+
+        assertEquals(listOf(accounts.address), browsed)
+        assertEquals(listOf("startSignIn CHANNEL", "finishSignIn http://localhost:4711/?code=abc", "cancelSignIn"), accounts.calls)
+    }
 }
