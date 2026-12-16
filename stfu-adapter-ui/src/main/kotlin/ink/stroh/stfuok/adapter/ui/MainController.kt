@@ -42,4 +42,14 @@ class MainController(
         account.onInfo = showInfo
         account.start()
     }
+
+    @FXML fun quit() = exit()
+
+    @FXML fun signInChannel() = signIn(SignInKind.CHANNEL, menuBar.scene?.window)
+
+    @FXML fun signOutChannel() = account.signOut()
+
+    @FXML fun signInMail() = signIn(SignInKind.MAIL, menuBar.scene?.window)
+
+    @FXML fun signOutMail() = account.signOutMail()
 }

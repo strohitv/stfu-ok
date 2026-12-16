@@ -14,16 +14,16 @@
     <top>
         <MenuBar fx:id="menuBar">
             <Menu text="%menu.file">
-                <MenuItem text="%menu.file.quit"/>
+                <MenuItem text="%menu.file.quit" onAction="#quit"/>
             </Menu>
             <Menu text="%menu.manage">
                 <Menu text="%menu.manage.youtube">
-                    <MenuItem fx:id="channelSignInItem" text="%menu.signIn"/>
-                    <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut"/>
+                    <MenuItem fx:id="channelSignInItem" text="%menu.signIn" onAction="#signInChannel"/>
+                    <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut" onAction="#signOutChannel"/>
                 </Menu>
                 <Menu text="%menu.manage.mail">
-                    <MenuItem fx:id="mailSignInItem" text="%menu.signIn"/>
-                    <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut"/>
+                    <MenuItem fx:id="mailSignInItem" text="%menu.signIn" onAction="#signInMail"/>
+                    <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>
                 </Menu>
             </Menu>
         </MenuBar>

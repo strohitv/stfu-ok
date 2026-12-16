@@ -72,4 +72,18 @@ class MainControllerTest {
             menus,
         )
     }
+
+    /** DEC Q146, O4, O7: each entry calls its action; signing out informs; "Beenden" closes the app. */
+    @Test
+    fun theMenuEntriesCallTheirActions() {
+        accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
+        FxThread.run {
+            val bar = views.load("main").lookup(".menu-bar") as MenuBar
+            fun all(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) all(it.items) else listOf(it) }
+            all(bar.menus.flatMap { it.items }).forEach { it.fire() }
+        }
+
+        assertEquals(listOf("exit", "sign in CHANNEL", "info Verbindung getrennt!", "sign in MAIL", "info Mailversand abgemeldet"), actions)
+        assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
+    }
 }
