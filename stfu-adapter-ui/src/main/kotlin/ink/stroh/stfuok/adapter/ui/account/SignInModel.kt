@@ -44,6 +44,7 @@ class SignInModel(
     var onClose: () -> Unit = {}
 
     private var subscription: Subscription? = null
+    private var cancelled = false
 
     /** Follows the events first, then asks the core for the address of a new sign-in. */
     fun start() = core.execute {
@@ -67,7 +68,17 @@ class SignInModel(
         if (redirect.isNotEmpty()) core.execute { accounts.finishSignIn(caller, redirect) }
     }
 
-    /** On the core executor. */
+    /** "Abbrechen" or closing the window, on the JavaFX thread: cancels the pending sign-in once. */
+    fun cancel() {
+        if (cancelled) return
+        cancelled = true
+        core.execute {
+            end()
+            accounts.cancelSignIn(caller)
+        }
+    }
+
+        /** On the core executor. */
     private fun onEvent(event: Event) {
         if (event.type == EventType.SIGN_IN_FAILED) return failed(event.data["code"])
         if (event.type != SUCCESS.getValue(kind)) return

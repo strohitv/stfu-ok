@@ -109,4 +109,18 @@ class SignInModelTest {
         assertEquals(listOf("fx close", "fx Es kann nur ein Konto verbunden werden."), reported)
         assertEquals(0, events.subscribers.size)
     }
+
+    /** DEC Q147, O3: "Abbrechen" or closing the window cancels once; the cancel event that follows shows nothing. */
+    @Test
+    fun cancellingCancelsOnceAndReportsNothing() {
+        val model = model(SignInKind.CHANNEL)
+        model.start()
+
+        model.cancel()
+        model.cancel()
+        publish(EventType.SIGN_IN_FAILED, mapOf("code" to "SIGN_IN_CANCELLED"))
+
+        assertEquals(listOf("startSignIn CHANNEL", "cancelSignIn"), accounts.calls)
+        assertEquals(emptyList(), reported)
+    }
 }
