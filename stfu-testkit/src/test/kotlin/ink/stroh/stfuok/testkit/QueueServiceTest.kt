@@ -115,6 +115,19 @@ class QueueServiceTest {
         assertEquals(first.version + 1, repository.find(first.id)?.version)
     }
 
+    /** DEC N3: an entry moved down changes places with the one after it. */
+    @Test
+    fun anEntryMovedDownChangesPlacesWithTheOneAfterIt() {
+        service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+        val third = service.enqueue(caller, Enqueue("/videos/3.mp4", templateOfA.id)).orFail()
+
+        val moved = service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.DOWN)).orFail()
+
+        assertEquals(second.copy(version = second.version + 1, position = third.position), moved)
+        assertEquals(listOf("/videos/1.mp4", "/videos/3.mp4", "/videos/2.mp4"), service.list(caller, QueueQuery()).orFail().items.map { it.videoFile })
+    }
+
     @Test
     fun aCommandChangesTheEntryAsItsNextVersion() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
