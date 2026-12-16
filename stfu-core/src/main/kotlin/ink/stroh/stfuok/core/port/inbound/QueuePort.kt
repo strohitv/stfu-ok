@@ -80,4 +80,6 @@ data class QueueEntryView(
     val retryAt: Instant? = null,
     /** The commands the entry accepts now (DEC Q140). */
     val commands: Set<QueueCommand> = emptySet(),
+    /** The place in the queue order: a smaller position comes first (DEC N4). */
+    val position: Long = 0,
 )

@@ -89,6 +89,16 @@ class QueueServiceTest {
         service.list(caller, QueueQuery(page = PageRequest(0, 500))).orFail()
     }
 
+    /** DEC N4: the view shows the queue position. */
+    @Test
+    fun theViewShowsTheQueuePosition() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+
+        assertEquals(listOf(repository.find(first.id)?.position, repository.find(second.id)?.position), listOf(first.position, second.position))
+        assertEquals(listOf(1L, 2L), service.list(caller, QueueQuery()).orFail().items.map { it.position })
+    }
+
     @Test
     fun aCommandChangesTheEntryAsItsNextVersion() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
