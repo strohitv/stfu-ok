@@ -61,6 +61,8 @@ class UseCaseResultTest {
                 "LANGUAGES_NOT_LOADED TEMPORARY_FAILURE error.languagesNotLoaded",
                 "END_COMMAND_MISSING INVALID_INPUT error.endCommandMissing",
                 "END_SCRIPT_MISSING INVALID_INPUT error.endScriptMissing",
+                "QUEUE_ENTRY_AT_START INVALID_INPUT error.queueEntryAtStart",
+                "QUEUE_ENTRY_AT_END INVALID_INPUT error.queueEntryAtEnd",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

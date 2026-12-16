@@ -128,6 +128,21 @@ class QueueServiceTest {
         assertEquals(listOf("/videos/1.mp4", "/videos/3.mp4", "/videos/2.mp4"), service.list(caller, QueueQuery()).orFail().items.map { it.videoFile })
     }
 
+    /** DEC N6: the first entry cannot move up, the last not down; nothing changes. */
+    @Test
+    fun theFirstEntryCannotMoveUpAndTheLastNotDown() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val last = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+
+        val up = service.move(caller, MoveQueueEntry(first.id, first.version, MoveDirection.UP))
+        val down = service.move(caller, MoveQueueEntry(last.id, last.version, MoveDirection.DOWN))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_AT_START, emptyList())), up)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_AT_END, emptyList())), down)
+        assertEquals(ResultCategory.INVALID_INPUT, up.category)
+        assertEquals(listOf(first, last), service.list(caller, QueueQuery()).orFail().items)
+    }
+
     @Test
     fun aCommandChangesTheEntryAsItsNextVersion() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()

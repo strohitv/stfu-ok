@@ -52,6 +52,8 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     LANGUAGES_NOT_LOADED(ResultCategory.TEMPORARY_FAILURE, "error.languagesNotLoaded"),
     END_COMMAND_MISSING(ResultCategory.INVALID_INPUT, "error.endCommandMissing"),
     END_SCRIPT_MISSING(ResultCategory.INVALID_INPUT, "error.endScriptMissing"),
+    QUEUE_ENTRY_AT_START(ResultCategory.INVALID_INPUT, "error.queueEntryAtStart"),
+    QUEUE_ENTRY_AT_END(ResultCategory.INVALID_INPUT, "error.queueEntryAtEnd"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */
