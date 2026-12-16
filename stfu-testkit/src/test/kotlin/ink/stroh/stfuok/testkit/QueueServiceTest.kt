@@ -236,6 +236,24 @@ class QueueServiceTest {
         )
     }
 
+    /** DEC N4: both entries that changed places are announced, the moved one first. */
+    @Test
+    fun movingAnnouncesBothEntriesThatChangedPlaces() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+        val received = subscribe()
+
+        service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP)).orFail()
+
+        assertEquals(
+            listOf(
+                "QUEUE_ENTRY_CHANGED queueEntry:${second.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/2.mp4, state=NOT_STARTED, skipped=false, version=2}",
+                "QUEUE_ENTRY_CHANGED queueEntry:${first.id.value} ${TestAccounts.A.id.value} {videoFile=/videos/1.mp4, state=NOT_STARTED, skipped=false, version=2}",
+            ),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
     @Test
     fun removingAnnouncesTheRemovedEntry() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfB.id)).orFail()

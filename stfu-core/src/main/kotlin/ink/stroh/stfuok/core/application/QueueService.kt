@@ -73,7 +73,9 @@ class QueueService(
     override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> =
         withEntry(command.entryId, command.expectedVersion) { entry ->
             val other = queue.neighbour(entry.id, up = command.direction == MoveDirection.UP)!!
-            val (moved, _) = queue.swapOrder(entry, other)!!
+            val (moved, passed) = queue.swapOrder(entry, other)!!
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, moved)
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, passed)
             UseCaseResult.Success(moved.toView())
         }
 
