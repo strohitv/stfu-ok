@@ -47,12 +47,20 @@ class AccountModel(
     }
 
     private fun show(overview: AccountOverview) {
-        val channel = overview.accounts.firstOrNull { it.authorized }?.account
+        val state = overview.accounts.firstOrNull { it.authorized } ?: overview.accounts.firstOrNull()
+        val channel = state?.account
+        val authorized = state?.authorized == true
         displayName.set(channel?.title ?: "")
-        channelText.set(channel?.title ?: messages.text("account.notSignedIn"))
+        channelText.set(
+            when {
+                channel == null -> messages.text("account.notSignedIn")
+                authorized -> channel.title
+                else -> messages.text("account.authorizationRequired", channel.title)
+            },
+        )
         channelLink.set(channel?.channelId?.let { CHANNEL_ADDRESS + it } ?: "")
-        channelSignInEnabled.set(channel == null)
-        channelSignOutEnabled.set(channel != null)
+        channelSignInEnabled.set(!authorized)
+        channelSignOutEnabled.set(authorized)
     }
 
     private companion object {

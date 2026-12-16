@@ -49,4 +49,14 @@ class AccountModelTest {
         assertEquals(listOf("Strohi", "https://www.youtube.com/channel/UC1", "in false", "out true"), shown())
         assertEquals("Strohi", model.displayName.get())
     }
+
+    /** DEC O2: a stored channel without a token asks for a new sign-in, which re-authorizes it (Q96). */
+    @Test
+    fun aStoredChannelWithoutATokenAsksForANewSignIn() {
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = false)), null)
+
+        model.start()
+
+        assertEquals(listOf("Strohi (Anmeldung erforderlich)", "https://www.youtube.com/channel/UC1", "in true", "out false"), shown())
+    }
 }
