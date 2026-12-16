@@ -3,6 +3,10 @@ package ink.stroh.stfuok.adapter.ui.account
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,5 +37,16 @@ class AccountModelTest {
 
         assertEquals(listOf("subscribe", "accounts"), accounts.calls)
         assertEquals(listOf("nicht angemeldet", "", "in true", "out false"), shown())
+    }
+
+    /** DEC Q148, spec/06 rule 12: the channel title links to the channel; the model carries the display name. */
+    @Test
+    fun anAuthorizedChannelLinksToItsChannelAndCanBeSignedOut() {
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = true)), null)
+
+        model.start()
+
+        assertEquals(listOf("Strohi", "https://www.youtube.com/channel/UC1", "in false", "out true"), shown())
+        assertEquals("Strohi", model.displayName.get())
     }
 }

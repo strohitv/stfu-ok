@@ -30,6 +30,9 @@ class AccountModel(
     /** The channel as the status bar shows it after "Youtube:". */
     val channelText: StringProperty = SimpleStringProperty("")
 
+    /** The account's display name for views that show the account later (spec/06 rule 12); empty without one. */
+    val displayName: StringProperty = SimpleStringProperty("")
+
     /** The channel's address, empty without a channel. */
     val channelLink: StringProperty = SimpleStringProperty("")
     val channelSignInEnabled: BooleanProperty = SimpleBooleanProperty(false)
@@ -44,9 +47,15 @@ class AccountModel(
     }
 
     private fun show(overview: AccountOverview) {
-        channelText.set(messages.text("account.notSignedIn"))
-        channelLink.set("")
-        channelSignInEnabled.set(true)
-        channelSignOutEnabled.set(false)
+        val channel = overview.accounts.firstOrNull { it.authorized }?.account
+        displayName.set(channel?.title ?: "")
+        channelText.set(channel?.title ?: messages.text("account.notSignedIn"))
+        channelLink.set(channel?.channelId?.let { CHANNEL_ADDRESS + it } ?: "")
+        channelSignInEnabled.set(channel == null)
+        channelSignOutEnabled.set(channel != null)
+    }
+
+    private companion object {
+        const val CHANNEL_ADDRESS = "https://www.youtube.com/channel/"
     }
 }
