@@ -356,9 +356,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
   - [x] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
 
-- [ ] **F3a Account views** (DEC Q145-Q148)
+- [x] **F3a Account views** (DEC Q145-Q148, O1-O7)
   Depends: F1, E3 | Read: spec/06 (rule 12), analysis/02 | Gate: test list
-  - [ ] menu bar with the account entries, sign-in dialog for the channel and the mail login, sign-out, status bar
+  - [x] menu bar with the account entries, sign-in dialog for the channel and the mail login, sign-out, status bar
 
 - [ ] **F3b Settings view** (DEC Q149-Q151)
   Depends: F3a, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
