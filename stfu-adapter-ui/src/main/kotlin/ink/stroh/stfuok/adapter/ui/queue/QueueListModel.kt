@@ -9,6 +9,8 @@ import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -88,6 +90,8 @@ class QueueListModel(
         send(id) {
             when (action) {
                 ItemAction.REMOVE -> queue.remove(caller, RemoveQueueEntry(id, version))
+                ItemAction.MOVE_UP -> queue.move(caller, MoveQueueEntry(id, version, MoveDirection.UP))
+                ItemAction.MOVE_DOWN -> queue.move(caller, MoveQueueEntry(id, version, MoveDirection.DOWN))
                 else -> queue.execute(caller, ExecuteQueueCommand(id, version, COMMANDS.getValue(action)))
             }
         }

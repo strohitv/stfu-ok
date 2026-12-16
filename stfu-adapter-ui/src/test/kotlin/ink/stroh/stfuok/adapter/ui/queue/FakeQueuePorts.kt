@@ -65,7 +65,11 @@ class FakeQueuePort(private val inCore: () -> Boolean = { true }) : QueuePort {
 
     override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> = error("not used")
 
-    override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> = error("not used")
+    override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> {
+        call("move ${command.entryId.value} ${command.expectedVersion} ${command.direction}")
+        refusal?.let { refusal = null; return UseCaseResult.Failure(it) }
+        return UseCaseResult.Success(entries.getValue(command.entryId.value))
+    }
 }
 
 /** An event port whose test publishes the events itself; it records subscribing, the interval and closing. */

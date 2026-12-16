@@ -152,7 +152,7 @@ class QueueListModelTest {
         assertEquals(listOf("fx", "fx", "fx"), seen)
     }
 
-    /** DEC Q141: each menu entry is one port call with the entry's id and the version shown. */
+    /** DEC Q141, N3: each menu entry is one port call with the entry's id and the version shown. */
     @Test
     fun menuActionsCallThePortWithTheShownVersion() {
         queue.put(view(1, "A", JobState.ERROR, version = 2))
@@ -166,7 +166,7 @@ class QueueListModelTest {
 
         assertEquals(
             listOf("RETRY", "PAUSE", "CONTINUE", "RESET", "CANCEL").map { "execute 1 2 $it" } +
-                listOf("remove 1 2", "execute 1 2 SKIP", "execute 1 2 UNSKIP"),
+                listOf("move 1 2 UP", "move 1 2 DOWN", "remove 1 2", "execute 1 2 SKIP", "execute 1 2 UNSKIP"),
             queue.calls.drop(before),
         )
     }
