@@ -118,7 +118,10 @@ class QueueListModel(
         val id = event.entityId.takeIf { it.startsWith(ENTITY) }?.removePrefix(ENTITY)?.toLongOrNull() ?: return
         when (event.type) {
             EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
-            EventType.QUEUE_ENTRY_REMOVED -> fx.execute { items.removeIf { it.entryId == id } }
+            EventType.QUEUE_ENTRY_REMOVED -> fx.execute {
+                items.removeIf { it.entryId == id }
+                offerMoves()
+            }
             EventType.UPLOAD_STEP_STARTED -> event.data["step"]?.let { step -> onItem(id) { presenter.stepStarted(it, step) } }
             EventType.UPLOAD_PROGRESS -> {
                 val confirmed = event.data["confirmedBytes"]?.toLongOrNull() ?: return
@@ -141,6 +144,17 @@ class QueueListModel(
             view.version >= item.version -> presenter.show(item, view)
         }
         if (items.zipWithNext().any { (before, after) -> before.position > after.position }) FXCollections.sort(items, BY_POSITION)
+        offerMoves()
+    }
+
+    /** On the JavaFX thread: moving up is offered except on the first item, moving down except on the last (DEC N5). */
+    private fun offerMoves() = items.forEachIndexed { index, item ->
+        item.actions.offer(ItemAction.MOVE_UP, index > 0)
+        item.actions.offer(ItemAction.MOVE_DOWN, index < items.lastIndex)
+    }
+
+    private fun MutableSet<ItemAction>.offer(action: ItemAction, offered: Boolean) {
+        if (offered) add(action) else remove(action)
     }
 
     private fun read(id: Long): QueueEntryView? = (queue.entry(caller, QueueEntryId(id)) as? UseCaseResult.Success)?.value

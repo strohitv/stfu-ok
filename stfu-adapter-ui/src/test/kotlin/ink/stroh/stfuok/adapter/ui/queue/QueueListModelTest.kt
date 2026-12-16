@@ -113,6 +113,29 @@ class QueueListModelTest {
         assertEquals(items, model.items.toSet())
     }
 
+    /** DEC N5: moving up is offered except on the first item, moving down except on the last; also after changes. */
+    @Test
+    fun movingIsOfferedExceptPastTheEnds() {
+        queue.put(view(1, "A"), view(2, "B"), view(3, "C"))
+        model.start()
+        val loaded = moves()
+
+        queue.entries.remove(3)
+        publish(event(EventType.QUEUE_ENTRY_REMOVED, 3))
+        val removed = moves()
+        queue.put(view(1, "A", version = 2, position = 2), view(2, "B", version = 2, position = 1))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 2))
+
+        assertEquals(listOf("A: DOWN", "B: UP DOWN", "C: UP"), loaded)
+        assertEquals(listOf("A: DOWN", "B: UP"), removed)
+        assertEquals(listOf("B: DOWN", "A: UP"), moves())
+    }
+
+    private fun moves() = model.items.map { item ->
+        "${item.title.get()}:" + listOf(ItemAction.MOVE_UP to " UP", ItemAction.MOVE_DOWN to " DOWN").filter { it.first in item.actions }.joinToString("") { it.second }
+    }
+
     @Test
     fun aRemovedEntryLeavesTheList() {
         queue.put(view(1, "A"), view(2, "B"))
