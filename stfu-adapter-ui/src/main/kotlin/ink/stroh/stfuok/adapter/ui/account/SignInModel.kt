@@ -26,6 +26,9 @@ class SignInModel(
     /** Called on the JavaFX thread once the address is there: the dialog shows. */
     var onOpen: () -> Unit = {}
 
+    /** The address the browser shows after consent, pasted by the user (DEC Q4). */
+    val pasted: StringProperty = SimpleStringProperty("")
+
     /** Gets the German text of a refusal or failure, on the JavaFX thread; the app shows a warning dialog (DEC O3). */
     var onError: (String) -> Unit = {}
 
@@ -39,5 +42,11 @@ class SignInModel(
             }
             is UseCaseResult.Failure -> fx.execute { onError(messages.text(started.error.message)) }
         }
+    }
+
+    /** "Übernehmen": finishes the sign-in with the pasted address; an empty field does nothing. */
+    fun finish() {
+        val redirect = pasted.get().trim()
+        if (redirect.isNotEmpty()) core.execute { accounts.finishSignIn(caller, redirect) }
     }
 }
