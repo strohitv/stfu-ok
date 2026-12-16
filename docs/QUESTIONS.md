@@ -1204,3 +1204,77 @@ made there.
   thread; the background color per state is a CSS style class; (b) F2
   builds the whole main window layout with disabled placeholders.
   Recommendation: (a).
+
+## Open questions from F3 (sign-in and settings views)
+- [ ] Q145 (F3) Step size. F3 needs a menu bar (main.fxml has none yet),
+  the sign-in dialog, sign-out, the mail login, a status bar, a new
+  inbound settings port, a new stored setting, a settings dialog and the
+  speed limit controls. Options: (a) split into F3a "account" (menu bar
+  with the account entries, sign-in dialog, sign-out, mail login, status
+  bar), F3b "settings" (port, settings dialog, "made for kids" default)
+  and F3c "speed limit" (controls in the queue tab), each with "Gate:
+  test list"; (b) keep one step F3, with "Gate: test list". Recommendation:
+  (a).
+- [ ] Q146 (F3) Menu bar (old W1 menu, analysis/02 1.2). Options: (a)
+  "Datei" > "Einstellungen...", "Beenden"; "Verwalten" > "Youtube-Account"
+  > "Anmelden mit Google", "Verbindung lösen", and "Verwalten" >
+  "Mailversand" > "Anmelden mit Google", "Abmelden" (the global mail login,
+  DEC Q97); enabling as in the old app ("Anmelden" only without a signed-in
+  channel, "Verbindung lösen" only with one); "Templates", "Pfade",
+  "Playlists" and "Hilfe / Support" come with their steps; (b) the account
+  entries on a tab "Konto" instead of a menu. Recommendation: (a).
+- [ ] Q147 (F3) Sign-in dialog (old W2) for the current flow
+  (AccountPort.startSignIn returns the address; the result arrives as
+  ACCOUNT_SIGNED_IN, MAIL_SIGNED_IN or SIGN_IN_FAILED; DEC Q4 allows
+  pasting the address the browser shows). The old checkbox "Mailversand
+  aktivieren" is gone, because mail is its own login (Q97). Options: (a)
+  one modal dialog for both kinds: title "Youtube-Account anmelden" or
+  "Mailversand anmelden", the old explanation, the read-only address,
+  "Im Browser öffnen" (system browser, UI-local), a field "Adresse aus dem
+  Browser einfügen" with "Übernehmen" (finishSignIn), "Abbrechen"
+  (cancelSignIn); it closes itself on the success event and shows the
+  German error on SIGN_IN_FAILED; (b) without the paste field.
+  Recommendation: (a).
+- [ ] Q148 (F3) Status bar (old "Youtube: <channel>", U4). Options: (a) a
+  status bar under the tabs with "Youtube:" and the channel title as a
+  link that opens https://www.youtube.com/channel/<channelId> in the
+  system browser, "nicht angemeldet" without a channel, and "Mailversand:
+  <address>" when a mail login exists (Q100); the view model carries the
+  account's display name (spec/06 rule 12); (b) channel title only, no
+  link. Recommendation: (a).
+- [ ] Q149 (F3) Port for the AutoUploader settings. Only the outbound
+  AutoUploaderSettingsRepository exists, and the app reads the settings
+  once at startup (UseCaseConfiguration). Options: (a) a new inbound
+  SettingsPort: `settings` (READ) and `saveSettings` (CHANGE_CONFIGURATION)
+  with polling interval, safety rescan interval (null = off), stability
+  period, ignore patterns and the "made for kids" default (Q150); a value
+  below its minimum gives a new error code INVALID_SETTING (field and
+  minimum as parameters); saved values apply at the next start of the app,
+  and the dialog says so; (b) as (a), but the AutoUploader takes the new
+  values at its next start without an app restart (AutoUploaderService
+  reads the repository when it starts). Recommendation: (b).
+- [ ] Q150 (F3) "Made for kids" default for new templates (DEC B3). No
+  storage exists yet. Options: (a) one installation-wide value in
+  app_setting (like the other settings, not account-scoped), default
+  "no", through the SettingsPort of Q149; (b) per account.
+  Recommendation: (a).
+- [ ] Q151 (F3) Settings dialog. Options: (a) one modal dialog
+  "Einstellungen" (from "Datei" > "Einstellungen...") with the groups
+  "Ordnerüberwachung" ("Abfrageintervall" in seconds, "Sicherheits-Scan"
+  checkbox + minutes, "Wartezeit bis eine Datei fertig ist" in seconds,
+  "Ignorierte Dateien" ;-separated patterns) and "Templates" ("Neue
+  Templates sind für Kinder gemacht"), spinners with the domain minimums,
+  "Speichern" / "Abbrechen"; misses for polling and the miss window stay
+  hidden (not in spec/07); German texts written by me for your review in
+  the diff; (b) other layout (please give it). Recommendation: (a).
+- [ ] Q152 (F3) Speed limit (old queue tab: checkbox "Uploadgeschwindigkeit
+  pro Job limitieren auf:", number, unit kByte/s, MByte/s, GByte/s,
+  TByte/s; BandwidthLimitPort exists, kept in memory, DEC Q35-Q38).
+  Options: (a) in the queue tab under the list as in the old app, applied
+  at once when changed; (b) in the settings dialog. Recommendation: (a).
+- [ ] Q153 (F3) Language selection. There is no second language, so the
+  F3 line "language selection stored in the settings, once a second
+  language exists" (DEC Q137) cannot be built now. Options: (a) move the
+  line out of F3 into a new step "F13 Language selection" that waits for
+  a second language; F3 completes without it; (b) build the selection now
+  with German only. Recommendation: (a).

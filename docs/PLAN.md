@@ -356,7 +356,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
   - [x] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
 
-- [ ] **F3 Sign-in and settings views**
+- [!] **F3 Sign-in and settings views** (Q145-Q153)
   Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02
   - [ ] account connection view, settings for polling, safety rescan, stability, ignore patterns, bandwidth limit, default "made for kids" for new templates (DEC B3)
   - [ ] language selection stored in the settings, once a second language exists (DEC Q137)
