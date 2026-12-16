@@ -33,8 +33,8 @@ class QueueListModelTest {
     /** The core publishes its events on the core executor. */
     private fun publish(event: Event) = core.execute { events.publish(event) }
 
-    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1, thumbnail: String? = null) =
-        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title, thumbnail = thumbnail))
+    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1, thumbnail: String? = null, position: Long = id) =
+        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title, thumbnail = thumbnail), position = position)
 
     /** A real PNG of [width] x 1 pixels, as the core's preview gives it. */
     private fun png(width: Int): ByteArray = java.io.ByteArrayOutputStream().also {
@@ -96,6 +96,46 @@ class QueueListModelTest {
         assertEquals("A neu" to "Pausiert", item.title.get() to item.status.get())
     }
 
+    /** DEC N4: the items stay in position order after the load and after changes; the cells keep their view models. */
+    @Test
+    fun theListKeepsItsItemsInPositionOrder() {
+        queue.put(view(1, "A", position = 2), view(2, "B", position = 1), view(3, "C", position = 3))
+        model.start()
+        val loaded = titles()
+        val items = model.items.toSet()
+
+        queue.put(view(3, "C", version = 2, position = 2), view(1, "A", version = 2, position = 3))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 3))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+
+        assertEquals(listOf("B", "A", "C"), loaded)
+        assertEquals(listOf("B", "C", "A"), titles())
+        assertEquals(items, model.items.toSet())
+    }
+
+    /** DEC N5: moving up is offered except on the first item, moving down except on the last; also after changes. */
+    @Test
+    fun movingIsOfferedExceptPastTheEnds() {
+        queue.put(view(1, "A"), view(2, "B"), view(3, "C"))
+        model.start()
+        val loaded = moves()
+
+        queue.entries.remove(3)
+        publish(event(EventType.QUEUE_ENTRY_REMOVED, 3))
+        val removed = moves()
+        queue.put(view(1, "A", version = 2, position = 2), view(2, "B", version = 2, position = 1))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 2))
+
+        assertEquals(listOf("A: DOWN", "B: UP DOWN", "C: UP"), loaded)
+        assertEquals(listOf("A: DOWN", "B: UP"), removed)
+        assertEquals(listOf("B: DOWN", "A: UP"), moves())
+    }
+
+    private fun moves() = model.items.map { item ->
+        "${item.title.get()}:" + listOf(ItemAction.MOVE_UP to " UP", ItemAction.MOVE_DOWN to " DOWN").filter { it.first in item.actions }.joinToString("") { it.second }
+    }
+
     @Test
     fun aRemovedEntryLeavesTheList() {
         queue.put(view(1, "A"), view(2, "B"))
@@ -135,7 +175,7 @@ class QueueListModelTest {
         assertEquals(listOf("fx", "fx", "fx"), seen)
     }
 
-    /** DEC Q141: each menu entry is one port call with the entry's id and the version shown. */
+    /** DEC Q141, N3: each menu entry is one port call with the entry's id and the version shown. */
     @Test
     fun menuActionsCallThePortWithTheShownVersion() {
         queue.put(view(1, "A", JobState.ERROR, version = 2))
@@ -149,7 +189,7 @@ class QueueListModelTest {
 
         assertEquals(
             listOf("RETRY", "PAUSE", "CONTINUE", "RESET", "CANCEL").map { "execute 1 2 $it" } +
-                listOf("remove 1 2", "execute 1 2 SKIP", "execute 1 2 UNSKIP"),
+                listOf("move 1 2 UP", "move 1 2 DOWN", "remove 1 2", "execute 1 2 SKIP", "execute 1 2 UNSKIP"),
             queue.calls.drop(before),
         )
     }
@@ -169,6 +209,21 @@ class QueueListModelTest {
         assertEquals("entry 1", queue.calls.last())
         assertEquals("A neu", model.items.single().title.get())
         assertEquals(listOf("fx Der Eintrag wurde inzwischen geändert (erwartet Version 2, aktuell 3). Bitte erneut versuchen."), reported)
+    }
+
+    /** DEC N5, N6: a refused move reads the entry again and reports the German error like the other actions. */
+    @Test
+    fun aRefusedMoveReloadsTheEntryAndReportsTheError() {
+        queue.put(view(1, "A"), view(2, "B"))
+        model.start()
+        val reported = mutableListOf<String>()
+        model.onError = { reported += "$where $it" }
+        queue.refusal = UseCaseError(ErrorCode.QUEUE_ENTRY_AT_START, emptyList())
+
+        model.act(model.items.first(), ItemAction.MOVE_UP)
+
+        assertEquals(listOf("move 1 1 UP", "entry 1"), queue.calls.takeLast(2))
+        assertEquals(listOf("fx Der Eintrag steht schon ganz oben."), reported)
     }
 
     @Test

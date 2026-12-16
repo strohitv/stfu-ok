@@ -9,6 +9,8 @@ import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -88,6 +90,8 @@ class QueueListModel(
         send(id) {
             when (action) {
                 ItemAction.REMOVE -> queue.remove(caller, RemoveQueueEntry(id, version))
+                ItemAction.MOVE_UP -> queue.move(caller, MoveQueueEntry(id, version, MoveDirection.UP))
+                ItemAction.MOVE_DOWN -> queue.move(caller, MoveQueueEntry(id, version, MoveDirection.DOWN))
                 else -> queue.execute(caller, ExecuteQueueCommand(id, version, COMMANDS.getValue(action)))
             }
         }
@@ -114,7 +118,10 @@ class QueueListModel(
         val id = event.entityId.takeIf { it.startsWith(ENTITY) }?.removePrefix(ENTITY)?.toLongOrNull() ?: return
         when (event.type) {
             EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED -> read(id)?.let { view -> fx.execute { showEntry(view) } }
-            EventType.QUEUE_ENTRY_REMOVED -> fx.execute { items.removeIf { it.entryId == id } }
+            EventType.QUEUE_ENTRY_REMOVED -> fx.execute {
+                items.removeIf { it.entryId == id }
+                offerMoves()
+            }
             EventType.UPLOAD_STEP_STARTED -> event.data["step"]?.let { step -> onItem(id) { presenter.stepStarted(it, step) } }
             EventType.UPLOAD_PROGRESS -> {
                 val confirmed = event.data["confirmedBytes"]?.toLongOrNull() ?: return
@@ -129,13 +136,25 @@ class QueueListModel(
         items.firstOrNull { it.entryId == id }?.let(change)
     }
 
-    /** On the JavaFX thread: updates the entry's item, or appends a new one. */
+    /** On the JavaFX thread: updates the entry's item, or adds a new one, and keeps the position order (DEC N4). */
     private fun showEntry(view: QueueEntryView) {
         val item = items.firstOrNull { it.entryId == view.id.value }
         when {
             item == null -> items += presenter.newItem(view)
             view.version >= item.version -> presenter.show(item, view)
         }
+        if (items.zipWithNext().any { (before, after) -> before.position > after.position }) FXCollections.sort(items, BY_POSITION)
+        offerMoves()
+    }
+
+    /** On the JavaFX thread: moving up is offered except on the first item, moving down except on the last (DEC N5). */
+    private fun offerMoves() = items.forEachIndexed { index, item ->
+        item.actions.offer(ItemAction.MOVE_UP, index > 0)
+        item.actions.offer(ItemAction.MOVE_DOWN, index < items.lastIndex)
+    }
+
+    private fun MutableSet<ItemAction>.offer(action: ItemAction, offered: Boolean) {
+        if (offered) add(action) else remove(action)
     }
 
     private fun read(id: Long): QueueEntryView? = (queue.entry(caller, QueueEntryId(id)) as? UseCaseResult.Success)?.value
@@ -153,6 +172,7 @@ class QueueListModel(
         /** At most four progress updates per second and entry reach the list (spec/10 rule 9). */
         val PROGRESS_INTERVAL: Duration = Duration.ofMillis(250)
         const val ENTITY = "queueEntry:"
+        val BY_POSITION = compareBy<UploadItemViewModel> { it.position }
         const val THUMBNAIL_WIDTH = 128
         const val THUMBNAIL_HEIGHT = 72
 

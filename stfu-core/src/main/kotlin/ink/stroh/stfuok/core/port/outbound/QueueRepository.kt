@@ -21,6 +21,15 @@ interface QueueRepository {
 
     fun remove(id: QueueEntryId)
 
+    /** The entry right before ([up]) or after the entry [id] in the order of the whole queue; null at the end or for an unknown id (DEC N2). */
+    fun neighbour(id: QueueEntryId, up: Boolean): QueueEntry?
+
+    /**
+     * Swaps the queue positions of [first] and [second] in one transaction and stores both as their next version
+     * (DEC N2); returns them as stored.
+     */
+    fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>?
+
     /** The entry for exactly this path (string comparison; per-OS case rules come with C5). */
     fun findByVideoFile(videoFile: String): QueueEntry?
 

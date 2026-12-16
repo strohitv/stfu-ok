@@ -35,6 +35,8 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
     @FXML lateinit var skipItem: CheckMenuItem
     @FXML lateinit var resetItem: MenuItem
     @FXML lateinit var cancelItem: MenuItem
+    @FXML lateinit var moveUpItem: MenuItem
+    @FXML lateinit var moveDownItem: MenuItem
     @FXML lateinit var removeItem: MenuItem
 
     /** A menu entry was chosen for the bound view model. */
@@ -47,7 +49,8 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
     private val menu: Map<ItemAction, MenuItem> by lazy {
         mapOf(
             ItemAction.START to startItem, ItemAction.PAUSE to pauseItem, ItemAction.CONTINUE to continueItem,
-            ItemAction.RESET to resetItem, ItemAction.CANCEL to cancelItem, ItemAction.REMOVE to removeItem,
+            ItemAction.RESET to resetItem, ItemAction.CANCEL to cancelItem, ItemAction.MOVE_UP to moveUpItem,
+            ItemAction.MOVE_DOWN to moveDownItem, ItemAction.REMOVE to removeItem,
         )
     }
     private val actionsChanged = SetChangeListener<ItemAction> { showActions() }

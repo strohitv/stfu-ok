@@ -351,10 +351,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C3b | Read: spec/04 (UI lists and components), analysis/02 | Gate: test list
   - [x] video upload item as fx:root component, view models, ListView cell factory, async thumbnails, step and state display
 
-- [ ] **F2b Queue order** (DEC Q142)
+- [x] **F2b Queue order** (DEC Q142, N1-N6)
   Depends: F2 | Read: DEC Q142, analysis/02 (C2) | Gate: test list
-  - [ ] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
-  - [ ] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
+  - [x] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
+  - [x] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
 
 - [ ] **F3 Sign-in and settings views**
   Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02

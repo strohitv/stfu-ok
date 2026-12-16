@@ -34,13 +34,14 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         val keys = GeneratedKeyHolder()
         jdbc.sql(
             """
-            INSERT INTO upload_job (account_id, version, $COLUMNS)
-            VALUES (:accountId, 1, $VALUES)
+            INSERT INTO upload_job (account_id, version, position, $COLUMNS)
+            VALUES (:accountId, 1, (SELECT COALESCE(MAX(position), 0) + 1 FROM upload_job), $VALUES)
             """,
         ).bind(entry).param("accountId", entry.accountId.value).update(keys, "id")
         val id = keys.generatedId()
         insertChildren(id, entry)
-        entry.storedPrecision().copy(id = QueueEntryId(id), version = 1)
+        val position = jdbc.sql("SELECT position FROM upload_job WHERE id = ?").param(id).query(Long::class.java).single()
+        entry.storedPrecision().copy(id = QueueEntryId(id), version = 1, position = position)
     }
 
     override fun find(id: QueueEntryId): QueueEntry? = database.inTransaction {
@@ -57,11 +58,40 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         if (rows == 0) return@inTransaction null
         CHILD_TABLES.forEach { table -> jdbc.sql("DELETE FROM $table WHERE job_id = ?").param(changed.id.value).update() }
         insertChildren(changed.id.value, changed)
-        changed.storedPrecision().copy(version = changed.version + 1)
+        val position = jdbc.sql("SELECT position FROM upload_job WHERE id = ?").param(changed.id.value).query(Long::class.java).single()
+        changed.storedPrecision().copy(version = changed.version + 1, position = position)
     }
 
     override fun remove(id: QueueEntryId) {
         jdbc.sql("DELETE FROM upload_job WHERE id = ?").param(id.value).update()
+    }
+
+    override fun neighbour(id: QueueEntryId, up: Boolean): QueueEntry? = database.inTransaction {
+        val (comparison, direction) = if (up) "<" to "DESC" else ">" to "ASC"
+        jdbc.sql("$SELECT WHERE position $comparison (SELECT position FROM upload_job WHERE id = ?) ORDER BY position $direction LIMIT 1")
+            .param(id.value)
+            .query { rs, _ -> rs.toEntry() }
+            .optional().orElse(null)
+    }
+
+    override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? = database.inTransaction {
+        val current = jdbc.sql("SELECT COUNT(*) FROM upload_job WHERE (id = :first AND version = :firstVersion) OR (id = :second AND version = :secondVersion)")
+            .param("first", first.id.value)
+            .param("firstVersion", first.version)
+            .param("second", second.id.value)
+            .param("secondVersion", second.version)
+            .query(Int::class.java).single()
+        if (current != 2) return@inTransaction null
+        val swapped = first.copy(version = first.version + 1, position = second.position) to
+            second.copy(version = second.version + 1, position = first.position)
+        swapped.toList().forEach { entry ->
+            jdbc.sql("UPDATE upload_job SET version = :version, position = :position WHERE id = :id")
+                .param("version", entry.version)
+                .param("position", entry.position)
+                .param("id", entry.id.value)
+                .update()
+        }
+        swapped
     }
 
     override fun findByVideoFile(videoFile: String): QueueEntry? = database.inTransaction {
@@ -79,7 +109,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             if (filter.states.isNotEmpty()) param("states", filter.states.map { it.name })
         }
         val total = jdbc.sql("SELECT COUNT(*) FROM upload_job$where").filtered().query(Int::class.java).single()
-        val items = jdbc.sql("$SELECT$where ORDER BY id LIMIT :limit OFFSET :offset")
+        val items = jdbc.sql("$SELECT$where ORDER BY position, id LIMIT :limit OFFSET :offset")
             .filtered()
             .param("limit", page.limit)
             .param("offset", page.offset)
@@ -163,6 +193,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             resumeData = resumeData(id),
             id = QueueEntryId(id),
             version = getLong("version"),
+            position = getLong("position"),
             details = VideoDetails(
                 title = getString("title"),
                 description = getString("description"),
@@ -220,7 +251,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         const val VALUES = ":templateId, :videoFile, :videoFileKey, :state, :skipped, :videoId, :error, :notice, :moveTarget, " +
             ":runsCleanup, :uploadStarted, :mailReceiver, :title, :description, :category, :language, :license, :privacy, " +
             ":publishAt, :embeddable, :publicStats, :thumbnail, :playlistId, :notifySubscribers, :autoLevels, :stabilize, :madeForKids, :retryAt"
-        const val SELECT = "SELECT id, account_id, version, $COLUMNS FROM upload_job"
+        const val SELECT = "SELECT id, account_id, version, position, $COLUMNS FROM upload_job"
         val CHILD_TABLES = listOf("upload_job_tag", "upload_job_notification", "upload_job_done_step", "upload_job_changed_detail", "upload_resume")
     }
 }

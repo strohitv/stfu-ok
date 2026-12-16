@@ -12,6 +12,8 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -66,6 +68,18 @@ class QueueService(
             queue.remove(command.entryId)
             events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
+        }
+
+    override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> =
+        withEntry(command.entryId, command.expectedVersion) { entry ->
+            val up = command.direction == MoveDirection.UP
+            val other = queue.neighbour(entry.id, up)
+                ?: return failure(if (up) ErrorCode.QUEUE_ENTRY_AT_START else ErrorCode.QUEUE_ENTRY_AT_END)
+            val (moved, passed) = queue.swapOrder(entry, other)
+                ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, moved)
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, passed)
+            UseCaseResult.Success(moved.toView())
         }
 
     override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> =

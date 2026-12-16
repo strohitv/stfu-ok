@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Contract every [QueueRepository] implementation must fulfil (the fake and the real adapters). */
 abstract class QueueRepositoryContract {
@@ -37,9 +38,64 @@ abstract class QueueRepositoryContract {
         val first = repository.add(entry(accountA, "/videos/1.mp4"))
         val second = repository.add(entry(accountA, "/videos/2.mp4"))
 
-        assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id, version = 1), repository.find(first.id))
+        assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id, version = 1, position = first.position), repository.find(first.id))
         assertEquals(listOf(1L, 1L), listOf(first.version, second.version))
         assertEquals(2, setOf(first.id, second.id).size)
+    }
+
+    /** DEC N1: a new entry goes to the end of the whole queue, whatever its account; its position is kept by updates. */
+    @Test
+    fun aNewEntryGoesToTheEndOfTheQueue() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountB, "/videos/2.mp4"))
+        val third = repository.add(entry(accountA, "/videos/3.mp4"))
+        repository.update(second.copy(state = JobState.PAUSED))
+
+        assertTrue(first.position < second.position && second.position < third.position, "positions ${listOf(first, second, third).map { it.position }}")
+        assertEquals(listOf(first.position, second.position, third.position), listOf(first, second, third).map { repository.find(it.id)?.position })
+    }
+
+    /** DEC N2: two entries swap their places in one write, both as their next version; the queue order follows. */
+    @Test
+    fun twoSwappedEntriesChangePlacesInTheQueue() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountB, "/videos/2.mp4"))
+        repository.add(entry(accountA, "/videos/3.mp4"))
+
+        val swapped = repository.swapOrder(first, second)
+
+        assertEquals(first.copy(version = 2, position = second.position) to second.copy(version = 2, position = first.position), swapped)
+        assertEquals<List<QueueEntry?>?>(swapped?.toList(), listOf(repository.find(first.id), repository.find(second.id)))
+        assertEquals(listOf("/videos/2.mp4", "/videos/1.mp4", "/videos/3.mp4"), repository.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
+    /** DEC N2: the entry before or after another one in the order of the whole queue, whatever its account or state. */
+    @Test
+    fun theNeighbourIsTheEntryBeforeOrAfterInTheWholeQueue() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountB, "/videos/2.mp4"))
+        val third = repository.update(repository.add(entry(accountA, "/videos/3.mp4")).copy(state = JobState.SUCCESSFUL))!!
+        val (movedUp, movedDown) = repository.swapOrder(third, second)!!
+
+        assertEquals(listOf(first, movedUp), listOf(repository.neighbour(movedUp.id, up = true), repository.neighbour(movedDown.id, up = true)))
+        assertEquals(listOf(movedDown, movedUp), listOf(repository.neighbour(movedUp.id, up = false), repository.neighbour(first.id, up = false)))
+        assertEquals(listOf(null, null, null), listOf(repository.neighbour(first.id, up = true), repository.neighbour(movedDown.id, up = false), repository.neighbour(QueueEntryId(99), up = true)))
+    }
+
+    /** DEC N2: a swap based on an outdated version of either entry changes nothing (optimistic concurrency). */
+    @Test
+    fun aSwapBasedOnAnOutdatedVersionChangesNothing() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountA, "/videos/2.mp4"))
+        val current = repository.update(second.copy(state = JobState.PAUSED))
+
+        assertNull(repository.swapOrder(first, second))
+        assertNull(repository.swapOrder(current!!, first.copy(version = 7)))
+        assertEquals(listOf(first, current), listOf(repository.find(first.id), repository.find(second.id)))
     }
 
     @Test
@@ -197,7 +253,7 @@ abstract class QueueRepositoryContract {
         val changed = added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS), changedDetails = setOf(DetailField.TAGS))
         val updated = repository.update(changed)
 
-        assertEquals(full.copy(id = added.id, version = 1), added)
+        assertEquals(full.copy(id = added.id, version = 1, position = added.position), added)
         assertEquals(changed.copy(version = 2), repository.find(added.id))
         assertEquals(updated, repository.find(added.id))
     }

@@ -46,6 +46,10 @@ class UploadItemViewModel(val entryId: Long) {
     var version = 0L
         internal set
 
+    /** The entry's place in the queue order; the list sorts by it (DEC N4). */
+    var position = 0L
+        internal set
+
     // What the presenter remembers between events; read and written on the JavaFX thread only.
     internal var running = false
     internal var successful = false

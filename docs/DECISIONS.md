@@ -1016,6 +1016,25 @@
   green, error light red, paused, broke and quota light yellow, canceled
   grey.
 
+## Answers during F2b (test list accepted)
+- N1 The order is a stored position per entry (migration V6, SQLite and
+  PostgreSQL, filled with the id); a new entry and one moved back from
+  the archive go to the end.
+- N2 QueueRepository gets neighbour(id, up) and swapOrder(a, b) (one
+  transaction, both versions + 1).
+- N3 QueuePort.move(caller, MoveQueueEntry(entryId, expectedVersion,
+  UP / DOWN)), permission CONTROL_QUEUE; the first entry up or the last
+  down gives QUEUE_ENTRY_AT_END (INVALID_INPUT, one German key with the
+  direction as parameter).
+- N4 QueueEntryView gets `position`; both moved entries publish
+  QUEUE_ENTRY_CHANGED; the UI keeps its list sorted by position.
+- N5 The UI offers "Nach oben schieben" except on the first item and
+  "Nach unten schieben" except on the last; the core still refuses.
+- N6 (replaces the error of N3) Two error codes without parameters, both
+  INVALID_INPUT: QUEUE_ENTRY_AT_START "Der Eintrag steht schon ganz
+  oben." and QUEUE_ENTRY_AT_END "Der Eintrag steht schon ganz unten."
+  (MessageFormat cannot pick a word from a string parameter).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

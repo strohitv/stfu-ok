@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import com.zaxxer.hikari.HikariDataSource
+import org.flywaydb.core.Flyway
 import org.springframework.jdbc.core.simple.JdbcClient
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -14,6 +15,12 @@ abstract class MigrationContract {
 
     /** An empty database, migrated with the vendor's folder. */
     protected abstract fun migratedDatabase(): HikariDataSource
+
+    /** A new, empty database that is not migrated yet. */
+    protected abstract fun emptyDatabase(): HikariDataSource
+
+    /** The vendor's migration folder. */
+    protected abstract val location: String
 
     /** The names of the tables in the database, sorted. */
     protected abstract fun tableNames(jdbc: JdbcClient): List<String?>
@@ -79,5 +86,29 @@ abstract class MigrationContract {
         )
 
         assertEquals(listOf(true, false, true, false), results)
+    }
+
+    /** DEC N1: migration 6 keeps the queue order of an older database, the order of the ids. */
+    @Test
+    fun migrationSixKeepsTheQueueOrderOfAnOlderDatabase() {
+        emptyDatabase().use { old ->
+            Flyway.configure().dataSource(old).locations(location).target("5").load().migrate()
+            val jdbc = JdbcClient.create(old)
+            jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
+            listOf(7L, 3L, 5L).forEach { id ->
+                jdbc.sql(
+                    """
+                    INSERT INTO upload_job (id, account_id, version, video_file, video_file_key, state, skipped, runs_cleanup,
+                        upload_started, mail_receiver, title, description)
+                    VALUES (?, 'a', 1, ?, ?, 'NOT_STARTED', FALSE, TRUE, FALSE, '', '', '')
+                    """,
+                ).params(id, "/videos/$id.mp4", "/videos/$id.mp4").update()
+            }
+
+            Flyway.configure().dataSource(old).locations(location).load().migrate()
+
+            val order = jdbc.sql("SELECT id, position FROM upload_job ORDER BY position").query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list()
+            assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
+        }
     }
 }

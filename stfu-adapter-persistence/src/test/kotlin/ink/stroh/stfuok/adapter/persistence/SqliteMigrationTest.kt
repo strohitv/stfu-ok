@@ -12,6 +12,10 @@ class SqliteMigrationTest : MigrationContract() {
 
     override fun migratedDatabase(): HikariDataSource = TestDatabase.migrated(directory)
 
+    override fun emptyDatabase(): HikariDataSource = SqliteDataSource.create(directory.resolve("old.db"))
+
+    override val location = TestDatabase.SQLITE_LOCATION
+
     override fun tableNames(jdbc: JdbcClient): List<String?> =
         jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
             .query(String::class.java).list()

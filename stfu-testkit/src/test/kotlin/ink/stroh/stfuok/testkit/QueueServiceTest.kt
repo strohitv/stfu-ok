@@ -26,6 +26,8 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
@@ -89,6 +91,73 @@ class QueueServiceTest {
         service.list(caller, QueueQuery(page = PageRequest(0, 500))).orFail()
     }
 
+    /** DEC N4: the view shows the queue position. */
+    @Test
+    fun theViewShowsTheQueuePosition() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+
+        assertEquals(listOf(repository.find(first.id)?.position, repository.find(second.id)?.position), listOf(first.position, second.position))
+        assertEquals(listOf(1L, 2L), service.list(caller, QueueQuery()).orFail().items.map { it.position })
+    }
+
+    /** DEC N3: an entry moved up changes places with the one before it; both are stored as their next version. */
+    @Test
+    fun anEntryMovedUpChangesPlacesWithTheOneBeforeIt() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+        service.enqueue(caller, Enqueue("/videos/3.mp4", templateOfA.id)).orFail()
+
+        val moved = service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP)).orFail()
+
+        assertEquals(second.copy(version = second.version + 1, position = first.position), moved)
+        assertEquals(listOf("/videos/2.mp4", "/videos/1.mp4", "/videos/3.mp4"), service.list(caller, QueueQuery()).orFail().items.map { it.videoFile })
+        assertEquals(first.version + 1, repository.find(first.id)?.version)
+    }
+
+    /** DEC N3: an entry moved down changes places with the one after it. */
+    @Test
+    fun anEntryMovedDownChangesPlacesWithTheOneAfterIt() {
+        service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+        val third = service.enqueue(caller, Enqueue("/videos/3.mp4", templateOfA.id)).orFail()
+
+        val moved = service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.DOWN)).orFail()
+
+        assertEquals(second.copy(version = second.version + 1, position = third.position), moved)
+        assertEquals(listOf("/videos/1.mp4", "/videos/3.mp4", "/videos/2.mp4"), service.list(caller, QueueQuery()).orFail().items.map { it.videoFile })
+    }
+
+    /** DEC N6: the first entry cannot move up, the last not down; nothing changes. */
+    @Test
+    fun theFirstEntryCannotMoveUpAndTheLastNotDown() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val last = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+
+        val up = service.move(caller, MoveQueueEntry(first.id, first.version, MoveDirection.UP))
+        val down = service.move(caller, MoveQueueEntry(last.id, last.version, MoveDirection.DOWN))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_AT_START, emptyList())), up)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_AT_END, emptyList())), down)
+        assertEquals(ResultCategory.INVALID_INPUT, up.category)
+        assertEquals(listOf(first, last), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    /** DEC N3: a move based on an outdated version changes nothing; an unknown entry is not found. */
+    @Test
+    fun aMoveBasedOnAnOutdatedVersionOrForAnUnknownEntryChangesNothing() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+        val current = service.execute(caller, ExecuteQueueCommand(second.id, second.version, QueueCommand.SKIP)).orFail()
+
+        val outdated = service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP))
+        val unknown = service.move(caller, MoveQueueEntry(QueueEntryId(99), 1, MoveDirection.UP))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.VERSION_CONFLICT, listOf("${second.version}", "${current.version}"))), outdated)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), unknown)
+        assertEquals(listOf(first, current), service.list(caller, QueueQuery()).orFail().items)
+    }
+
     @Test
     fun aCommandChangesTheEntryAsItsNextVersion() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
@@ -133,6 +202,22 @@ class QueueServiceTest {
 
         assertEquals(ResultCategory.CONFLICT, result.category)
         assertEquals(JobState.NOT_STARTED, repository.find(entry.id)?.state)
+    }
+
+    /** The neighbour is changed by another writer between reading and swapping (DEC N2, N3). */
+    @Test
+    fun aMoveLosingARaceAgainstAnotherChangeIsAConflict() {
+        val racingRepository = object : QueueRepository by repository {
+            override fun neighbour(id: QueueEntryId, up: Boolean) = repository.neighbour(id, up)?.also { repository.update(it.copy(skipped = true)) }
+        }
+        val racingService = QueueService(racingRepository, InMemoryTemplateRepository(templateOfA), events, testVideoQueuing(racingRepository, events), FakeThumbnailPreview())
+        racingService.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = racingService.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+
+        val result = racingService.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP))
+
+        assertEquals(ResultCategory.CONFLICT, result.category)
+        assertEquals(listOf("/videos/1.mp4", "/videos/2.mp4"), repository.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
     }
 
     @Test
@@ -193,6 +278,24 @@ class QueueServiceTest {
 
         assertEquals(
             listOf("QUEUE_ENTRY_CHANGED queueEntry:${entry.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/clip.mp4, state=CANCELED, skipped=false, version=2}"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
+        )
+    }
+
+    /** DEC N4: both entries that changed places are announced, the moved one first. */
+    @Test
+    fun movingAnnouncesBothEntriesThatChangedPlaces() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+        val received = subscribe()
+
+        service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP)).orFail()
+
+        assertEquals(
+            listOf(
+                "QUEUE_ENTRY_CHANGED queueEntry:${second.id.value} ${TestAccounts.B.id.value} {videoFile=/videos/2.mp4, state=NOT_STARTED, skipped=false, version=2}",
+                "QUEUE_ENTRY_CHANGED queueEntry:${first.id.value} ${TestAccounts.A.id.value} {videoFile=/videos/1.mp4, state=NOT_STARTED, skipped=false, version=2}",
+            ),
             received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
         )
     }
@@ -258,6 +361,7 @@ class QueueServiceTest {
         assertEquals(denied, port.execute(reader, ExecuteQueueCommand(entry.id, entry.version, QueueCommand.SKIP)))
         assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
         assertEquals(denied, port.editDetails(reader, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))))
+        assertEquals(denied, port.move(reader, MoveQueueEntry(entry.id, entry.version, MoveDirection.DOWN)))
     }
 
     /** analysis/04 1.7, DEC Q33b: a changed title re-runs the finished details step, nothing else. */

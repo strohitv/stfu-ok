@@ -27,6 +27,7 @@ internal fun QueueEntry.toView() = QueueEntryView(
     error = error,
     retryAt = retryAt.takeIf { state == JobState.BROKE || state == JobState.QUOTA_REACHED },
     commands = QueueCommand.entries.filter { execute(it) != null }.toSet(),
+    position = position,
 )
 
 private const val QUEUE_ENTRY_PREFIX = "queueEntry:"
