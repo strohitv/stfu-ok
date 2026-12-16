@@ -1,14 +1,15 @@
 # Progress
-Last session: 2026-12-13, step F2 done, tagged step-F2; F2b test list written, no code.
-Next: F2b queue order: show docs/test-lists/F2b.md (proposals P-a..P-e), wait for OK.
-Core: QueueEntryView has commands, error, retryAt (stored, migration V5);
-QueuePort.entry and QueuePort.thumbnail (PNG via ThumbnailPreviewPort);
-event UPLOAD_STEP_STARTED. FakeThumbnailPreview in the testkit.
-UI (adapter.ui.queue): UploadItemPresenter -> UploadItemViewModel,
-QueueListModel (subscribe, read pages, follow events; ports on core,
-UI on FX; thumbnails 128x72, cache 200), UploadItem fx:root component,
-UploadItemCell, QueueController (prototype), main.fxml TabPane.
-UiBundle: bundle for components made by FXML; set from UiLanguage.
-German texts written by me (M3) for review; BROKE wait does not count down.
-Manual run: window with queue tab, no exception, exit 0 (empty queue).
+Last session: 2026-12-16, step F2b queue order done, merged, tagged step-F2b.
+Next: F3 sign-in and settings views (first open step whose dependencies are done).
+Core: QueueEntry.position (repository-assigned, migration V6, old rows
+position = id); new entries and entries moved back from the archive go to the end.
+QueueRepository.neighbour(id, up) and swapOrder(a, b) (version-checked,
+one transaction). QueuePort.move(MoveQueueEntry(id, version, UP/DOWN)),
+CONTROL_QUEUE; errors QUEUE_ENTRY_AT_START / QUEUE_ENTRY_AT_END (DEC N6),
+race -> VERSION_CONFLICT; both entries publish QUEUE_ENTRY_CHANGED.
+QueueEntryView.position. Upload routine follows the order (query by position).
+UI: list sorted by position; ItemAction MOVE_UP/MOVE_DOWN offered except
+first/last; menu "Nach oben schieben" / "Nach unten schieben".
+Schema guards now expect version 6 (BackupBeforeMigrationTest, HeadlessStartupIT).
+Not done: no manual run of the window this step.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
