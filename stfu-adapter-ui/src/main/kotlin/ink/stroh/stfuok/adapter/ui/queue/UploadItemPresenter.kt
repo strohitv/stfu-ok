@@ -17,6 +17,7 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
 
     fun show(item: UploadItemViewModel, view: QueueEntryView) {
         item.version = view.version
+        item.position = view.position
         if (view.details.thumbnail != item.thumbnailPath) {
             item.thumbnailPath = view.details.thumbnail
             item.thumbnailRequested = false

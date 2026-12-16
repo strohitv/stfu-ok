@@ -353,7 +353,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **F2b Queue order** (DEC Q142)
   Depends: F2 | Read: DEC Q142, analysis/02 (C2) | Gate: test list
-  - [ ] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
+  - [x] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
   - [ ] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
 
 - [ ] **F3 Sign-in and settings views**

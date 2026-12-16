@@ -129,13 +129,14 @@ class QueueListModel(
         items.firstOrNull { it.entryId == id }?.let(change)
     }
 
-    /** On the JavaFX thread: updates the entry's item, or appends a new one. */
+    /** On the JavaFX thread: updates the entry's item, or adds a new one, and keeps the position order (DEC N4). */
     private fun showEntry(view: QueueEntryView) {
         val item = items.firstOrNull { it.entryId == view.id.value }
         when {
             item == null -> items += presenter.newItem(view)
             view.version >= item.version -> presenter.show(item, view)
         }
+        if (items.zipWithNext().any { (before, after) -> before.position > after.position }) FXCollections.sort(items, BY_POSITION)
     }
 
     private fun read(id: Long): QueueEntryView? = (queue.entry(caller, QueueEntryId(id)) as? UseCaseResult.Success)?.value
@@ -153,6 +154,7 @@ class QueueListModel(
         /** At most four progress updates per second and entry reach the list (spec/10 rule 9). */
         val PROGRESS_INTERVAL: Duration = Duration.ofMillis(250)
         const val ENTITY = "queueEntry:"
+        val BY_POSITION = compareBy<UploadItemViewModel> { it.position }
         const val THUMBNAIL_WIDTH = 128
         const val THUMBNAIL_HEIGHT = 72
 

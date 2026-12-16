@@ -33,8 +33,8 @@ class QueueListModelTest {
     /** The core publishes its events on the core executor. */
     private fun publish(event: Event) = core.execute { events.publish(event) }
 
-    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1, thumbnail: String? = null) =
-        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title, thumbnail = thumbnail))
+    private fun view(id: Long, title: String, state: JobState = JobState.NOT_STARTED, version: Long = 1, thumbnail: String? = null, position: Long = id) =
+        QueueEntryView(QueueEntryId(id), version, AccountId("a"), null, "/v/$id.mp4", state, false, VideoDetails(title = title, thumbnail = thumbnail), position = position)
 
     /** A real PNG of [width] x 1 pixels, as the core's preview gives it. */
     private fun png(width: Int): ByteArray = java.io.ByteArrayOutputStream().also {
@@ -94,6 +94,23 @@ class QueueListModelTest {
 
         assertEquals(listOf(item), model.items.toList())
         assertEquals("A neu" to "Pausiert", item.title.get() to item.status.get())
+    }
+
+    /** DEC N4: the items stay in position order after the load and after changes; the cells keep their view models. */
+    @Test
+    fun theListKeepsItsItemsInPositionOrder() {
+        queue.put(view(1, "A", position = 2), view(2, "B", position = 1), view(3, "C", position = 3))
+        model.start()
+        val loaded = titles()
+        val items = model.items.toSet()
+
+        queue.put(view(3, "C", version = 2, position = 2), view(1, "A", version = 2, position = 3))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 3))
+        publish(event(EventType.QUEUE_ENTRY_CHANGED, 1))
+
+        assertEquals(listOf("B", "A", "C"), loaded)
+        assertEquals(listOf("B", "C", "A"), titles())
+        assertEquals(items, model.items.toSet())
     }
 
     @Test
