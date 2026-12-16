@@ -53,7 +53,10 @@ class SignInModel(
                 address.set(started.value)
                 onOpen()
             }
-            is UseCaseResult.Failure -> fx.execute { onError(messages.text(started.error.message)) }
+            is UseCaseResult.Failure -> {
+                end()
+                fx.execute { onError(messages.text(started.error.message)) }
+            }
         }
     }
 

@@ -60,6 +60,7 @@ class SignInModelTest {
 
         assertEquals(listOf("fx " + messages.text(ErrorCode.GOOGLE_CLIENT_NOT_CONFIGURED.messageKey)), reported)
         assertEquals(emptyList(), opened)
+        assertEquals(0, events.subscribers.size)
     }
 
     /** DEC Q4, Q147: "Übernehmen" finishes the sign-in with the pasted address; an empty field does nothing. */
