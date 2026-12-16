@@ -12,6 +12,7 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -66,6 +67,13 @@ class QueueService(
             queue.remove(command.entryId)
             events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
+        }
+
+    override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> =
+        withEntry(command.entryId, command.expectedVersion) { entry ->
+            val other = queue.neighbour(entry.id, up = true)!!
+            val (moved, _) = queue.swapOrder(entry, other)!!
+            UseCaseResult.Success(moved.toView())
         }
 
     override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> =

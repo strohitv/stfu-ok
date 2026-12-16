@@ -37,6 +37,10 @@ interface QueuePort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit>
 
+    /** Moves an entry one place up or down in the queue ("Nach oben / unten schieben" in the old app, DEC N3). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView>
+
     /** Changes the details of a queued job; finished steps they affect run again (analysis/04 1.7, DEC Q33b). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView>
@@ -49,6 +53,11 @@ data class Enqueue(val videoFile: String, val templateId: TemplateId)
 data class ExecuteQueueCommand(val entryId: QueueEntryId, val expectedVersion: Long, val command: QueueCommand)
 
 data class RemoveQueueEntry(val entryId: QueueEntryId, val expectedVersion: Long)
+
+/** Moves the entry one place towards the start ([MoveDirection.UP]) or the end of the queue if it still has [expectedVersion] (DEC N3). */
+data class MoveQueueEntry(val entryId: QueueEntryId, val expectedVersion: Long, val direction: MoveDirection)
+
+enum class MoveDirection { UP, DOWN }
 
 /** [notifications] null keeps the entry's settings (DEC Q60). */
 data class EditDetails(

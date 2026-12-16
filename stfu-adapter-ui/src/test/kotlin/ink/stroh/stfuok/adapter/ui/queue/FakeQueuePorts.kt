@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventSubscriber
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.QueueQuery
@@ -63,6 +64,8 @@ class FakeQueuePort(private val inCore: () -> Boolean = { true }) : QueuePort {
     }
 
     override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> = error("not used")
+
+    override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> = error("not used")
 }
 
 /** An event port whose test publishes the events itself; it records subscribing, the interval and closing. */

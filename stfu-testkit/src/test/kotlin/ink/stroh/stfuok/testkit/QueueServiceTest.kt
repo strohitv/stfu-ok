@@ -26,6 +26,8 @@ import ink.stroh.stfuok.core.port.inbound.Enqueue
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.ExecuteQueueCommand
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveQueueEntry
 import ink.stroh.stfuok.core.port.inbound.Permission
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.core.port.inbound.QueuePort
@@ -97,6 +99,20 @@ class QueueServiceTest {
 
         assertEquals(listOf(repository.find(first.id)?.position, repository.find(second.id)?.position), listOf(first.position, second.position))
         assertEquals(listOf(1L, 2L), service.list(caller, QueueQuery()).orFail().items.map { it.position })
+    }
+
+    /** DEC N3: an entry moved up changes places with the one before it; both are stored as their next version. */
+    @Test
+    fun anEntryMovedUpChangesPlacesWithTheOneBeforeIt() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfB.id)).orFail()
+        service.enqueue(caller, Enqueue("/videos/3.mp4", templateOfA.id)).orFail()
+
+        val moved = service.move(caller, MoveQueueEntry(second.id, second.version, MoveDirection.UP)).orFail()
+
+        assertEquals(second.copy(version = second.version + 1, position = first.position), moved)
+        assertEquals(listOf("/videos/2.mp4", "/videos/1.mp4", "/videos/3.mp4"), service.list(caller, QueueQuery()).orFail().items.map { it.videoFile })
+        assertEquals(first.version + 1, repository.find(first.id)?.version)
     }
 
     @Test
