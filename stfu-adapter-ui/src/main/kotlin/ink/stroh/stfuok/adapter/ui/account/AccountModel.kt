@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
@@ -46,8 +47,13 @@ class AccountModel(
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
-        subscription = (events.subscribe(caller, Duration.ZERO) { } as? UseCaseResult.Success)?.value
-        val overview = (accounts.accounts(caller) as? UseCaseResult.Success)?.value ?: return@execute
+        subscription = (events.subscribe(caller, Duration.ZERO) { if (it.type in ACCOUNT_EVENTS) read() } as? UseCaseResult.Success)?.value
+        read()
+    }
+
+    /** On the core executor. */
+    private fun read() {
+        val overview = (accounts.accounts(caller) as? UseCaseResult.Success)?.value ?: return
         fx.execute { show(overview) }
     }
 
@@ -74,5 +80,6 @@ class AccountModel(
 
     private companion object {
         const val CHANNEL_ADDRESS = "https://www.youtube.com/channel/"
+        val ACCOUNT_EVENTS = setOf(EventType.ACCOUNT_SIGNED_IN, EventType.ACCOUNT_SIGNED_OUT, EventType.MAIL_SIGNED_IN, EventType.MAIL_SIGNED_OUT)
     }
 }

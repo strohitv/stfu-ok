@@ -7,6 +7,9 @@ import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
+import java.time.Instant
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,4 +76,19 @@ class AccountModelTest {
         assertEquals(listOf("", "in true", "out false"), without)
         assertEquals(listOf("Mailversand: me@example.org", "in false", "out true"), mail())
     }
+
+    /** DEC O1: every account or mail event reads the accounts again; other events do not. */
+    @Test
+    fun accountAndMailEventsReadTheAccountsAgain() {
+        model.start()
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = true)), "me@example.org")
+
+        listOf(EventType.QUEUE_ENTRY_CHANGED, EventType.ACCOUNT_SIGNED_IN, EventType.MAIL_SIGNED_IN, EventType.ACCOUNT_SIGNED_OUT, EventType.MAIL_SIGNED_OUT)
+            .forEach { type -> publish(Event(type, "x", null, 1, Instant.EPOCH, emptyMap())) }
+
+        assertEquals(5, accounts.calls.count { it == "accounts" })
+        assertEquals(listOf("Strohi", "https://www.youtube.com/channel/UC1", "in false", "out true"), shown())
+    }
+
+    private fun publish(event: Event) = Executor { task -> where = "core"; task.run(); where = "test" }.execute { events.publish(event) }
 }
