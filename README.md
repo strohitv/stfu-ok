@@ -561,6 +561,16 @@ Limits:
   are announced as `QUEUE_ENTRY_ADDED`, `_CHANGED`, `_REMOVED` events.
   `uploadCandidates` (not on the port) gives the upload routine the ready
   entries in queue order.
+- Queue order (step F2b, DEC N1-N6): every entry has a stored `position`
+  (migration V6; older entries keep their order, position = id). A new
+  entry, also one moved back from the archive, goes to the end. `move`
+  (permission `CONTROL_QUEUE`) swaps an entry with the one before (`UP`)
+  or after (`DOWN`) it in the whole queue, across accounts and states,
+  through `QueueRepository.neighbour` and `swapOrder` (one transaction,
+  both versions + 1, refused on an outdated version). Both entries are
+  announced as `QUEUE_ENTRY_CHANGED`. The first entry cannot move up
+  (`QUEUE_ENTRY_AT_START`), the last not down (`QUEUE_ENTRY_AT_END`),
+  both `INVALID_INPUT`. The upload routine takes the next job in this order.
 - Resume data (`ResumeData`) holds the opaque resume handle; it never
   appears in `toString` or in a port view.
 - Ports: `QueueRepository` (version-checked `update`) and a minimal
@@ -1761,7 +1771,10 @@ C1, C2; DEC Q139-Q144, M1-M4). How the parts fit into the hexagon:
   and view model changes on the JavaFX thread. Menu actions send the
   shown version; a refusal reads the entry again and is shown in a dialog.
   Thumbnails are loaded when a cell shows the item, 128 x 72, kept for
-  the newest 200 entry/path pairs.
+  the newest 200 entry/path pairs. The items are kept sorted by the
+  entries' `position` (step F2b); "Nach oben schieben" is offered on
+  every item but the first, "Nach unten schieben" on every item but the
+  last, and both call `QueuePort.move`.
 - `UploadItemPresenter` turns entries and events into
   `UploadItemViewModel` (plain JavaFX properties: title, status, second
   line, progress, thumbnail, actions, skip state, state style class).
