@@ -156,7 +156,7 @@ class ArchiveServiceTest {
 
         val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
 
-        val expected = QueueEntry(TestAccounts.B.id, TemplateId(2), "/videos/clip.mp4", id = requeued.id, version = 1, runsCleanup = false)
+        val expected = QueueEntry(TestAccounts.B.id, TemplateId(2), "/videos/clip.mp4", id = requeued.id, version = 1, position = 2, runsCleanup = false)
         assertEquals(expected, queue.find(requeued.id))
         assertEquals(listOf("/videos/other.mp4", "/videos/clip.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
         assertEquals(0, service.list(caller, ArchiveQuery()).orFail().total)
@@ -253,7 +253,7 @@ class ArchiveServiceTest {
             category = "20", language = "de", license = License.YOUTUBE, privacy = Privacy.PRIVATE,
             embeddable = true, publicStats = false, thumbnail = "",
         )
-        assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1, details = empty), queue.find(requeued.id))
+        assertEquals(QueueEntry(TestAccounts.A.id, null, "/videos/1.mp4", id = requeued.id, version = 1, position = 1, details = empty), queue.find(requeued.id))
     }
 
     /** DEC Q40: a manual entry moved back gets the template of its path and the details it gives. */

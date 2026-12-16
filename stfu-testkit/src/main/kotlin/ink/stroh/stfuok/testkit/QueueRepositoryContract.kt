@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Contract every [QueueRepository] implementation must fulfil (the fake and the real adapters). */
 abstract class QueueRepositoryContract {
@@ -37,9 +38,22 @@ abstract class QueueRepositoryContract {
         val first = repository.add(entry(accountA, "/videos/1.mp4"))
         val second = repository.add(entry(accountA, "/videos/2.mp4"))
 
-        assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id, version = 1), repository.find(first.id))
+        assertEquals(entry(accountA, "/videos/1.mp4").copy(id = first.id, version = 1, position = first.position), repository.find(first.id))
         assertEquals(listOf(1L, 1L), listOf(first.version, second.version))
         assertEquals(2, setOf(first.id, second.id).size)
+    }
+
+    /** DEC N1: a new entry goes to the end of the whole queue, whatever its account; its position is kept by updates. */
+    @Test
+    fun aNewEntryGoesToTheEndOfTheQueue() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountB, "/videos/2.mp4"))
+        val third = repository.add(entry(accountA, "/videos/3.mp4"))
+        repository.update(second.copy(state = JobState.PAUSED))
+
+        assertTrue(first.position < second.position && second.position < third.position, "positions ${listOf(first, second, third).map { it.position }}")
+        assertEquals(listOf(first.position, second.position, third.position), listOf(first, second, third).map { repository.find(it.id)?.position })
     }
 
     @Test
@@ -197,7 +211,7 @@ abstract class QueueRepositoryContract {
         val changed = added.copy(details = full.details.copy(tags = listOf("drei")), doneSteps = setOf(UploadStep.DETAILS), changedDetails = setOf(DetailField.TAGS))
         val updated = repository.update(changed)
 
-        assertEquals(full.copy(id = added.id, version = 1), added)
+        assertEquals(full.copy(id = added.id, version = 1, position = added.position), added)
         assertEquals(changed.copy(version = 2), repository.find(added.id))
         assertEquals(updated, repository.find(added.id))
     }

@@ -13,7 +13,7 @@ class InMemoryQueueRepository : QueueRepository {
     private var lastId = 0L
 
     override fun add(entry: QueueEntry): QueueEntry {
-        val stored = entry.copy(id = QueueEntryId(++lastId), version = 1)
+        val stored = entry.copy(id = QueueEntryId(++lastId), version = 1, position = (entries.maxOfOrNull { it.position } ?: 0) + 1)
         entries += stored
         return stored
     }
@@ -23,7 +23,7 @@ class InMemoryQueueRepository : QueueRepository {
     override fun update(changed: QueueEntry): QueueEntry? {
         val index = entries.indexOfFirst { it.id == changed.id }
         if (index < 0 || entries[index].version != changed.version) return null
-        val stored = changed.copy(version = changed.version + 1)
+        val stored = changed.copy(version = changed.version + 1, position = entries[index].position)
         entries[index] = stored
         return stored
     }

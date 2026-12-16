@@ -5,8 +5,9 @@ import java.time.Instant
 /**
  * A video in the upload queue with its state and the skip flag of the old
  * app ("ShouldBeSkipped"). Without a template the empty default template
- * applies (DEC Q24c, QL13). Id and version are assigned by the repository;
- * the version counts the stored changes (optimistic concurrency, spec/09 rule 4).
+ * applies (DEC Q24c, QL13). Id, version and position are assigned by the
+ * repository; the version counts the stored changes (optimistic concurrency,
+ * spec/09 rule 4), the position gives the queue order (DEC N1).
  */
 data class QueueEntry(
     val accountId: AccountId,
@@ -17,6 +18,7 @@ data class QueueEntry(
     val resumeData: ResumeData? = null,
     val id: QueueEntryId = QueueEntryId(0),
     val version: Long = 0,
+    val position: Long = 0,
     val details: VideoDetails = VideoDetails(),
     /** Set once the video step succeeded; the later steps need it. */
     val videoId: String? = null,

@@ -34,13 +34,14 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         val keys = GeneratedKeyHolder()
         jdbc.sql(
             """
-            INSERT INTO upload_job (account_id, version, $COLUMNS)
-            VALUES (:accountId, 1, $VALUES)
+            INSERT INTO upload_job (account_id, version, position, $COLUMNS)
+            VALUES (:accountId, 1, (SELECT COALESCE(MAX(position), 0) + 1 FROM upload_job), $VALUES)
             """,
         ).bind(entry).param("accountId", entry.accountId.value).update(keys, "id")
         val id = keys.generatedId()
         insertChildren(id, entry)
-        entry.storedPrecision().copy(id = QueueEntryId(id), version = 1)
+        val position = jdbc.sql("SELECT position FROM upload_job WHERE id = ?").param(id).query(Long::class.java).single()
+        entry.storedPrecision().copy(id = QueueEntryId(id), version = 1, position = position)
     }
 
     override fun find(id: QueueEntryId): QueueEntry? = database.inTransaction {
@@ -57,7 +58,8 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         if (rows == 0) return@inTransaction null
         CHILD_TABLES.forEach { table -> jdbc.sql("DELETE FROM $table WHERE job_id = ?").param(changed.id.value).update() }
         insertChildren(changed.id.value, changed)
-        changed.storedPrecision().copy(version = changed.version + 1)
+        val position = jdbc.sql("SELECT position FROM upload_job WHERE id = ?").param(changed.id.value).query(Long::class.java).single()
+        changed.storedPrecision().copy(version = changed.version + 1, position = position)
     }
 
     override fun remove(id: QueueEntryId) {
@@ -163,6 +165,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             resumeData = resumeData(id),
             id = QueueEntryId(id),
             version = getLong("version"),
+            position = getLong("position"),
             details = VideoDetails(
                 title = getString("title"),
                 description = getString("description"),
@@ -220,7 +223,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         const val VALUES = ":templateId, :videoFile, :videoFileKey, :state, :skipped, :videoId, :error, :notice, :moveTarget, " +
             ":runsCleanup, :uploadStarted, :mailReceiver, :title, :description, :category, :language, :license, :privacy, " +
             ":publishAt, :embeddable, :publicStats, :thumbnail, :playlistId, :notifySubscribers, :autoLevels, :stabilize, :madeForKids, :retryAt"
-        const val SELECT = "SELECT id, account_id, version, $COLUMNS FROM upload_job"
+        const val SELECT = "SELECT id, account_id, version, position, $COLUMNS FROM upload_job"
         val CHILD_TABLES = listOf("upload_job_tag", "upload_job_notification", "upload_job_done_step", "upload_job_changed_detail", "upload_resume")
     }
 }
