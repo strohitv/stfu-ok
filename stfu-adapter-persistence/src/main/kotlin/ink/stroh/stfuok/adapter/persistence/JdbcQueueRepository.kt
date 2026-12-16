@@ -67,6 +67,13 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
     }
 
     override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? = database.inTransaction {
+        val current = jdbc.sql("SELECT COUNT(*) FROM upload_job WHERE (id = :first AND version = :firstVersion) OR (id = :second AND version = :secondVersion)")
+            .param("first", first.id.value)
+            .param("firstVersion", first.version)
+            .param("second", second.id.value)
+            .param("secondVersion", second.version)
+            .query(Int::class.java).single()
+        if (current != 2) return@inTransaction null
         val swapped = first.copy(version = first.version + 1, position = second.position) to
             second.copy(version = second.version + 1, position = first.position)
         swapped.toList().forEach { entry ->

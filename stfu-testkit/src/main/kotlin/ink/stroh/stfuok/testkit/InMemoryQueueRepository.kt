@@ -35,6 +35,7 @@ class InMemoryQueueRepository : QueueRepository {
     override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? {
         val firstIndex = entries.indexOfFirst { it.id == first.id }
         val secondIndex = entries.indexOfFirst { it.id == second.id }
+        if (entries.getOrNull(firstIndex)?.version != first.version || entries.getOrNull(secondIndex)?.version != second.version) return null
         val swapped = first.copy(version = first.version + 1, position = second.position) to
             second.copy(version = second.version + 1, position = first.position)
         entries[firstIndex] = swapped.first

@@ -71,6 +71,19 @@ abstract class QueueRepositoryContract {
         assertEquals(listOf("/videos/2.mp4", "/videos/1.mp4", "/videos/3.mp4"), repository.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
     }
 
+    /** DEC N2: a swap based on an outdated version of either entry changes nothing (optimistic concurrency). */
+    @Test
+    fun aSwapBasedOnAnOutdatedVersionChangesNothing() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountA, "/videos/2.mp4"))
+        val current = repository.update(second.copy(state = JobState.PAUSED))
+
+        assertNull(repository.swapOrder(first, second))
+        assertNull(repository.swapOrder(current!!, first.copy(version = 7)))
+        assertEquals(listOf(first, current), listOf(repository.find(first.id), repository.find(second.id)))
+    }
+
     @Test
     fun anUpdateIsStoredAsTheNextVersion() {
         val repository = createRepository()
