@@ -32,10 +32,21 @@ class InMemoryQueueRepository : QueueRepository {
         entries.removeIf { it.id == id }
     }
 
+    override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? {
+        val firstIndex = entries.indexOfFirst { it.id == first.id }
+        val secondIndex = entries.indexOfFirst { it.id == second.id }
+        val swapped = first.copy(version = first.version + 1, position = second.position) to
+            second.copy(version = second.version + 1, position = first.position)
+        entries[firstIndex] = swapped.first
+        entries[secondIndex] = swapped.second
+        return swapped
+    }
+
     override fun findByVideoFile(videoFile: String): QueueEntry? = entries.find { it.videoFile == videoFile }
 
     override fun query(filter: QueueFilter, page: PageRequest): Page<QueueEntry> {
         val matching = entries
+            .sortedBy { it.position }
             .filter { filter.accountId == null || it.accountId == filter.accountId }
             .filter { filter.states.isEmpty() || it.state in filter.states }
         return Page(matching.drop(page.offset).take(page.limit), matching.size)

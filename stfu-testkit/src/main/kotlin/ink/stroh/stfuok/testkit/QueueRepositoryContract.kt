@@ -56,6 +56,21 @@ abstract class QueueRepositoryContract {
         assertEquals(listOf(first.position, second.position, third.position), listOf(first, second, third).map { repository.find(it.id)?.position })
     }
 
+    /** DEC N2: two entries swap their places in one write, both as their next version; the queue order follows. */
+    @Test
+    fun twoSwappedEntriesChangePlacesInTheQueue() {
+        val repository = createRepository()
+        val first = repository.add(entry(accountA, "/videos/1.mp4"))
+        val second = repository.add(entry(accountB, "/videos/2.mp4"))
+        repository.add(entry(accountA, "/videos/3.mp4"))
+
+        val swapped = repository.swapOrder(first, second)
+
+        assertEquals(first.copy(version = 2, position = second.position) to second.copy(version = 2, position = first.position), swapped)
+        assertEquals<List<QueueEntry?>?>(swapped?.toList(), listOf(repository.find(first.id), repository.find(second.id)))
+        assertEquals(listOf("/videos/2.mp4", "/videos/1.mp4", "/videos/3.mp4"), repository.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+    }
+
     @Test
     fun anUpdateIsStoredAsTheNextVersion() {
         val repository = createRepository()

@@ -66,6 +66,19 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         jdbc.sql("DELETE FROM upload_job WHERE id = ?").param(id.value).update()
     }
 
+    override fun swapOrder(first: QueueEntry, second: QueueEntry): Pair<QueueEntry, QueueEntry>? = database.inTransaction {
+        val swapped = first.copy(version = first.version + 1, position = second.position) to
+            second.copy(version = second.version + 1, position = first.position)
+        swapped.toList().forEach { entry ->
+            jdbc.sql("UPDATE upload_job SET version = :version, position = :position WHERE id = :id")
+                .param("version", entry.version)
+                .param("position", entry.position)
+                .param("id", entry.id.value)
+                .update()
+        }
+        swapped
+    }
+
     override fun findByVideoFile(videoFile: String): QueueEntry? = database.inTransaction {
         jdbc.sql("$SELECT WHERE video_file = ? ORDER BY id LIMIT 1").param(videoFile).query { rs, _ -> rs.toEntry() }.optional().orElse(null)
     }
@@ -81,7 +94,7 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
             if (filter.states.isNotEmpty()) param("states", filter.states.map { it.name })
         }
         val total = jdbc.sql("SELECT COUNT(*) FROM upload_job$where").filtered().query(Int::class.java).single()
-        val items = jdbc.sql("$SELECT$where ORDER BY id LIMIT :limit OFFSET :offset")
+        val items = jdbc.sql("$SELECT$where ORDER BY position, id LIMIT :limit OFFSET :offset")
             .filtered()
             .param("limit", page.limit)
             .param("offset", page.offset)
