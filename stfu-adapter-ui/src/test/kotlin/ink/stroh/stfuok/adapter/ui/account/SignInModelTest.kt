@@ -4,6 +4,8 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.core.domain.SignInKind
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +24,9 @@ class SignInModelTest {
 
     private fun model(kind: SignInKind) = SignInModel(kind, accounts, events, messages, marking("core"), marking("fx")).apply {
         onOpen = { opened += "$where open" }
+        onError = { reported += "$where $it" }
     }
+    private val reported = mutableListOf<String>()
 
     /** DEC Q147: the dialog starts a sign-in of its kind and opens with the address to visit. */
     @Test
@@ -36,5 +40,16 @@ class SignInModelTest {
         assertEquals(listOf("startSignIn CHANNEL", "startSignIn MAIL"), accounts.calls)
         assertEquals(listOf(accounts.address, accounts.address), listOf(channel.address.get(), mail.address.get()))
         assertEquals(listOf("fx open", "fx open"), opened)
+    }
+
+    /** DEC O3: a refused start shows the German error instead of the dialog. */
+    @Test
+    fun aRefusedStartReportsTheErrorAndDoesNotOpen() {
+        accounts.refusal = UseCaseError(ErrorCode.GOOGLE_CLIENT_NOT_CONFIGURED)
+
+        model(SignInKind.CHANNEL).start()
+
+        assertEquals(listOf("fx " + messages.text(ErrorCode.GOOGLE_CLIENT_NOT_CONFIGURED.messageKey)), reported)
+        assertEquals(emptyList(), opened)
     }
 }

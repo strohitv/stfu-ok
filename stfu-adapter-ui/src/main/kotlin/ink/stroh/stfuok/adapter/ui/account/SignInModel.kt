@@ -26,14 +26,18 @@ class SignInModel(
     /** Called on the JavaFX thread once the address is there: the dialog shows. */
     var onOpen: () -> Unit = {}
 
+    /** Gets the German text of a refusal or failure, on the JavaFX thread; the app shows a warning dialog (DEC O3). */
+    var onError: (String) -> Unit = {}
+
     /** Asks the core for the address of a new sign-in; on the core executor. */
     fun start() = core.execute {
         val started = accounts.startSignIn(caller, kind)
-        if (started is UseCaseResult.Success) {
-            fx.execute {
+        when (started) {
+            is UseCaseResult.Success -> fx.execute {
                 address.set(started.value)
                 onOpen()
             }
+            is UseCaseResult.Failure -> fx.execute { onError(messages.text(started.error.message)) }
         }
     }
 }
