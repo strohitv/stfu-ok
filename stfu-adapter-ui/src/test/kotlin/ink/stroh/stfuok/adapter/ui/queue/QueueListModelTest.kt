@@ -211,6 +211,21 @@ class QueueListModelTest {
         assertEquals(listOf("fx Der Eintrag wurde inzwischen geändert (erwartet Version 2, aktuell 3). Bitte erneut versuchen."), reported)
     }
 
+    /** DEC N5, N6: a refused move reads the entry again and reports the German error like the other actions. */
+    @Test
+    fun aRefusedMoveReloadsTheEntryAndReportsTheError() {
+        queue.put(view(1, "A"), view(2, "B"))
+        model.start()
+        val reported = mutableListOf<String>()
+        model.onError = { reported += "$where $it" }
+        queue.refusal = UseCaseError(ErrorCode.QUEUE_ENTRY_AT_START, emptyList())
+
+        model.act(model.items.first(), ItemAction.MOVE_UP)
+
+        assertEquals(listOf("move 1 1 UP", "entry 1"), queue.calls.takeLast(2))
+        assertEquals(listOf("fx Der Eintrag steht schon ganz oben."), reported)
+    }
+
     @Test
     fun stoppingEndsTheSubscription() {
         model.start()
