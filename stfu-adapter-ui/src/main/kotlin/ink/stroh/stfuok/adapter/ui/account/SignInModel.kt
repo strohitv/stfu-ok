@@ -44,7 +44,8 @@ class SignInModel(
     var onClose: () -> Unit = {}
 
     private var subscription: Subscription? = null
-    private var cancelled = false
+    /** Whether the sign-in ended by success, failure or cancel; JavaFX thread only. */
+    private var ended = false
 
     /** Follows the events first, then asks the core for the address of a new sign-in. */
     fun start() = core.execute {
@@ -70,8 +71,8 @@ class SignInModel(
 
     /** "Abbrechen" or closing the window, on the JavaFX thread: cancels the pending sign-in once. */
     fun cancel() {
-        if (cancelled) return
-        cancelled = true
+        if (ended) return
+        ended = true
         core.execute {
             end()
             accounts.cancelSignIn(caller)
@@ -85,6 +86,7 @@ class SignInModel(
         end()
         val key = "signIn.${kind.name.lowercase()}.success"
         fx.execute {
+            ended = true
             onClose()
             onInfo(messages.text("$key.title"), messages.text("$key.text"))
         }
@@ -95,6 +97,7 @@ class SignInModel(
         end()
         val error = ErrorCode.entries.firstOrNull { it.name == code } ?: ErrorCode.SIGN_IN_FAILED
         fx.execute {
+            ended = true
             onClose()
             onError(messages.text(error.messageKey))
         }

@@ -123,4 +123,20 @@ class SignInModelTest {
         assertEquals(listOf("startSignIn CHANNEL", "cancelSignIn"), accounts.calls)
         assertEquals(emptyList(), reported)
     }
+
+    /** Closing the window after success or failure has nothing left to cancel. */
+    @Test
+    fun anEndedSignInIsNotCancelled() {
+        val succeeded = model(SignInKind.CHANNEL)
+        succeeded.start()
+        publish(EventType.ACCOUNT_SIGNED_IN)
+        val failed = model(SignInKind.MAIL)
+        failed.start()
+        publish(EventType.SIGN_IN_FAILED, mapOf("code" to "SIGN_IN_DENIED"))
+
+        succeeded.cancel()
+        failed.cancel()
+
+        assertEquals(listOf("startSignIn CHANNEL", "startSignIn MAIL"), accounts.calls)
+    }
 }
