@@ -25,7 +25,11 @@ class SignInModelTest {
     private val events = FakeEventPort { where == "core" }
     private val opened = mutableListOf<String>()
 
-    private fun model(kind: SignInKind) = SignInModel(kind, accounts, events, messages, marking("core"), marking("fx")).apply {
+    private val browsed = mutableListOf<String>()
+    private var browserFails = false
+    private val browser = Browser { address, failed -> browsed += address; if (browserFails) marking("browser").execute(failed) }
+
+    private fun model(kind: SignInKind) = SignInModel(kind, accounts, events, messages, marking("core"), marking("fx"), browser).apply {
         onOpen = { opened += "$where open" }
         onError = { reported += "$where $it" }
         onInfo = { title, text -> reported += "$where $title: $text" }
@@ -138,5 +142,21 @@ class SignInModelTest {
         failed.cancel()
 
         assertEquals(listOf("startSignIn CHANNEL", "startSignIn MAIL"), accounts.calls)
+    }
+
+    /** DEC O5: the browser gets the address; if it cannot open, a hint asks to copy the address. */
+    @Test
+    fun theBrowserOpensTheAddressOrAHintAsksToCopyIt() {
+        val model = model(SignInKind.CHANNEL)
+        model.start()
+        model.openBrowser()
+        val hintBefore = model.browserHint.get()
+
+        browserFails = true
+        model.openBrowser()
+
+        assertEquals(listOf(accounts.address, accounts.address), browsed)
+        assertEquals("", hintBefore)
+        assertEquals("Der Browser konnte nicht geöffnet werden. Bitte den Link kopieren und selbst im Browser öffnen.", model.browserHint.get())
     }
 }

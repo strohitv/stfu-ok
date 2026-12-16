@@ -23,6 +23,7 @@ class SignInModel(
     private val messages: UiMessages,
     private val core: Executor,
     private val fx: Executor,
+    private val browser: Browser,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
     /** The address to open in the browser (read-only in the dialog). */
@@ -30,6 +31,9 @@ class SignInModel(
 
     /** Called on the JavaFX thread once the address is there: the dialog shows. */
     var onOpen: () -> Unit = {}
+
+    /** Asks to copy the address when the browser could not be opened (DEC O5), else empty. */
+    val browserHint: StringProperty = SimpleStringProperty("")
 
     /** The address the browser shows after consent, pasted by the user (DEC Q4). */
     val pasted: StringProperty = SimpleStringProperty("")
@@ -69,7 +73,10 @@ class SignInModel(
         if (redirect.isNotEmpty()) core.execute { accounts.finishSignIn(caller, redirect) }
     }
 
-    /** "Abbrechen" or closing the window, on the JavaFX thread: cancels the pending sign-in once. */
+    /** "Im Browser öffnen". */
+    fun openBrowser() = browser.open(address.get()) { fx.execute { browserHint.set(messages.text("signIn.browserFailed")) } }
+
+        /** "Abbrechen" or closing the window, on the JavaFX thread: cancels the pending sign-in once. */
     fun cancel() {
         if (ended) return
         ended = true
