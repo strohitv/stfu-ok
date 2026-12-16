@@ -1,4 +1,4 @@
-# F3a Account views: proposed test list (waits for the owner's OK)
+# F3a Account views: test list (accepted by the owner, DEC O1-O7)
 
 Builds on AccountPort (startSignIn, finishSignIn, cancelSignIn, signOut,
 signOutMail, accounts) and the events ACCOUNT_SIGNED_IN / _OUT,
