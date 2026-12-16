@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
+import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
@@ -47,6 +50,7 @@ class ViewsInPseudoLocaleTest {
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(pseudoMessages, MutableClock()), pseudoMessages, now, now),
                 pseudoMessages,
             )
+            MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {})
             else -> type.getDeclaredConstructor().newInstance()
         }
     }

@@ -1,13 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 
-<!-- The main window's content (DEC Q144): the tab "Warteschlange"; the other tabs follow in F4 and F8. -->
+<!-- The main window's content (DEC Q144, Q146): the menu bar and the tab "Warteschlange"; the other tabs follow in F4 and F8. -->
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ink.stroh.stfuok.adapter.ui.MainController"
             prefWidth="1024.0" prefHeight="720.0">
+    <top>
+        <MenuBar fx:id="menuBar">
+            <Menu text="%menu.file">
+                <MenuItem text="%menu.file.quit"/>
+            </Menu>
+            <Menu text="%menu.manage">
+                <Menu text="%menu.manage.youtube">
+                    <MenuItem fx:id="channelSignInItem" text="%menu.signIn"/>
+                    <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut"/>
+                </Menu>
+                <Menu text="%menu.manage.mail">
+                    <MenuItem fx:id="mailSignInItem" text="%menu.signIn"/>
+                    <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut"/>
+                </Menu>
+            </Menu>
+        </MenuBar>
+    </top>
     <center>
         <TabPane tabClosingPolicy="UNAVAILABLE">
             <Tab text="%queue.tab">

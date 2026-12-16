@@ -2,6 +2,8 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.adapter.ui.fx.FxExecutor
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.host.MainWindow
@@ -53,7 +55,19 @@ class UiConfiguration {
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
-    fun mainController(): MainController = MainController()
+    fun mainController(
+        accounts: AccountPort,
+        events: EventPort,
+        messages: UiMessages,
+        start: DesktopUiStart,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): MainController = MainController(
+        AccountModel(accounts, events, messages, core, FxExecutor()),
+        // The sign-in dialog and the system browser are wired with the account views' last items (F3a W1).
+        signIn = { _, _ -> },
+        browser = { _, _ -> },
+        exit = start::closeRequested,
+    )
 
     /** The queue view (DEC Q144): its list model calls the ports on the core executor, the UI on the JavaFX thread. */
     @Bean
