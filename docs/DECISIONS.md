@@ -1035,6 +1035,37 @@
   oben." and QUEUE_ENTRY_AT_END "Der Eintrag steht schon ganz unten."
   (MessageFormat cannot pick a word from a string parameter).
 
+## Answers after F3 was blocked (all recommendations accepted)
+- Q145 (a) F3 is split into F3a account views, F3b settings view and F3c
+  speed limit controls, each with "Gate: test list".
+- Q146 (a) Menu bar: "Datei" > "Einstellungen...", "Beenden";
+  "Verwalten" > "Youtube-Account" > "Anmelden mit Google", "Verbindung
+  lösen"; "Verwalten" > "Mailversand" > "Anmelden mit Google", "Abmelden";
+  enabled as in the old app; the other menus come with their steps.
+- Q147 (a) One modal sign-in dialog for both kinds: old explanation,
+  read-only address, "Im Browser öffnen", a field "Adresse aus dem Browser
+  einfügen" with "Übernehmen" (finishSignIn), "Abbrechen" (cancelSignIn);
+  it closes on the success event and shows the German error on
+  SIGN_IN_FAILED.
+- Q148 (a) Status bar: "Youtube:" with the channel title as a link to
+  https://www.youtube.com/channel/<channelId>, "nicht angemeldet" without
+  a channel, "Mailversand: <address>" with a mail login; the view model
+  carries the account's display name.
+- Q149 (b) New inbound SettingsPort (settings READ, saveSettings
+  CHANGE_CONFIGURATION); a value below its minimum gives INVALID_SETTING
+  (field and minimum); the AutoUploader reads the stored settings when it
+  starts, so no app restart is needed.
+- Q150 (a) The "made for kids" default is one installation-wide value in
+  app_setting, default "no", through the SettingsPort.
+- Q151 (a) Modal dialog "Einstellungen" with the groups
+  "Ordnerüberwachung" and "Templates", spinners with the domain minimums,
+  "Speichern" / "Abbrechen"; misses for polling and miss window hidden;
+  German texts reviewed by the owner in the diff.
+- Q152 (a) Speed limit controls in the queue tab under the list as in the
+  old app, applied at once.
+- Q153 (a) The language selection moves to a new step F13 that waits for
+  a second language.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

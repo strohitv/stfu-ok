@@ -356,10 +356,17 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] queue position (migrations for SQLite and PostgreSQL), QueuePort.move up or down, the list and the upload routine follow it
   - [x] "Nach oben schieben" / "Nach unten schieben" in the upload item's menu
 
-- [!] **F3 Sign-in and settings views** (Q145-Q153)
-  Depends: F1, E3, C9 | Read: spec/06 (rule 12), spec/07 (UI), analysis/02
-  - [ ] account connection view, settings for polling, safety rescan, stability, ignore patterns, bandwidth limit, default "made for kids" for new templates (DEC B3)
-  - [ ] language selection stored in the settings, once a second language exists (DEC Q137)
+- [ ] **F3a Account views** (DEC Q145-Q148)
+  Depends: F1, E3 | Read: spec/06 (rule 12), analysis/02 | Gate: test list
+  - [ ] menu bar with the account entries, sign-in dialog for the channel and the mail login, sign-out, status bar
+
+- [ ] **F3b Settings view** (DEC Q149-Q151)
+  Depends: F3a, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
+  - [ ] settings port, settings dialog for polling, safety rescan, stability, ignore patterns, default "made for kids" for new templates (DEC B3)
+
+- [ ] **F3c Speed limit controls** (DEC Q152)
+  Depends: F2, C9 | Read: analysis/02 | Gate: test list
+  - [ ] speed limit controls in the queue tab, applied at once
 
 - [ ] **F4 Paths (AutoUploader) management view**
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02
@@ -397,6 +404,10 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **F12 Remaining windows**
   Depends: F2-F11 | Read: analysis/02
   - [ ] split into one step per window group in this file, then do them one at a time
+
+- [ ] **F13 Language selection** (DEC Q137, Q153)
+  Depends: a second language (not planned yet) | Read: DEC Q137
+  - [ ] language selection stored in the settings
 
 ## Phase G: Packaging and wrap-up
 
