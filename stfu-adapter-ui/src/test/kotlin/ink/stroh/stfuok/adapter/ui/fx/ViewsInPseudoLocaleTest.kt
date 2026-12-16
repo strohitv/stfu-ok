@@ -16,7 +16,11 @@ import ink.stroh.stfuok.testkit.MutableClock
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Labeled
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuButton
+import javafx.scene.control.MenuItem
+import javafx.scene.control.TitledPane
 import javafx.scene.control.TabPane
 import javafx.scene.control.TextInputControl
 import java.nio.file.Path
@@ -61,7 +65,11 @@ class ViewsInPseudoLocaleTest {
         (node as? TextInputControl)?.promptText,
     ).plus((node as? MenuButton)?.items?.map { it.text } ?: emptyList())
         .plus((node as? TabPane)?.tabs?.flatMap { tab -> listOf(tab.text) + (tab.content?.let(::texts) ?: emptyList()) } ?: emptyList())
+        .plus((node as? MenuBar)?.menus?.flatMap(::menuTexts) ?: emptyList())
+        .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
         .filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
+
+    private fun menuTexts(item: MenuItem): List<String> = listOf(item.text) + ((item as? Menu)?.items?.flatMap(::menuTexts) ?: emptyList())
 
     @Test
     fun everyViewLoadsWithOnlyBundleTexts() {
