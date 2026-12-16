@@ -18,6 +18,8 @@ import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.testkit.MutableClock
 import javafx.scene.Parent
+import javafx.scene.control.Hyperlink
+import javafx.scene.control.Labeled
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
@@ -85,5 +87,20 @@ class MainControllerTest {
 
         assertEquals(listOf("exit", "sign in CHANNEL", "info Verbindung getrennt!", "sign in MAIL", "info Mailversand abgemeldet"), actions)
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
+    }
+
+    /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */
+    @Test
+    fun theStatusBarShowsTheChannelAsALinkAndTheMailLogin() {
+        accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
+        val texts = FxThread.run {
+            val bar = views.load("main").lookup(".status-bar") as Parent
+            val link = bar.lookup(".hyperlink") as Hyperlink
+            link.fire()
+            bar.childrenUnmodifiable.map { (it as Labeled).text }
+        }
+
+        assertEquals(listOf("Youtube:", "Strohi", "Mailversand: me@example.org"), texts)
+        assertEquals(listOf("browse https://www.youtube.com/channel/UC1"), actions)
     }
 }

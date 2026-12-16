@@ -6,6 +6,8 @@ import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
+import javafx.scene.control.Hyperlink
+import javafx.scene.control.Label
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.stage.Window
@@ -32,6 +34,8 @@ class MainController(
     @FXML lateinit var channelSignOutItem: MenuItem
     @FXML lateinit var mailSignInItem: MenuItem
     @FXML lateinit var mailSignOutItem: MenuItem
+    @FXML lateinit var channelLink: Hyperlink
+    @FXML lateinit var mailStatus: Label
 
     @FXML
     fun initialize() {
@@ -39,11 +43,16 @@ class MainController(
         channelSignOutItem.disableProperty().bind(account.channelSignOutEnabled.not())
         mailSignInItem.disableProperty().bind(account.mailSignInEnabled.not())
         mailSignOutItem.disableProperty().bind(account.mailSignOutEnabled.not())
+        channelLink.textProperty().bind(account.channelText)
+        channelLink.disableProperty().bind(account.channelLink.isEmpty)
+        mailStatus.textProperty().bind(account.mailText)
         account.onInfo = showInfo
         account.start()
     }
 
     @FXML fun quit() = exit()
+
+    @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
 
     @FXML fun signInChannel() = signIn(SignInKind.CHANNEL, menuBar.scene?.window)
 

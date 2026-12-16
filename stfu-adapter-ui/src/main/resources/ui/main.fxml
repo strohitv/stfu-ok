@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 
 <!-- The main window's content (DEC Q144, Q146): the menu bar and the tab "Warteschlange"; the other tabs follow in F4 and F8. -->
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
@@ -37,4 +40,12 @@
             </Tab>
         </TabPane>
     </center>
+    <bottom>
+        <!-- Status bar (old W1, DEC Q148): the channel as a link to its page, and the mail login. -->
+        <HBox styleClass="status-bar" spacing="8.0" alignment="CENTER_LEFT">
+            <Label text="%status.youtube"/>
+            <Hyperlink fx:id="channelLink" onAction="#openChannel"/>
+            <Label fx:id="mailStatus"/>
+        </HBox>
+    </bottom>
 </BorderPane>
