@@ -21,6 +21,7 @@ import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.ResumeData
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.SettingsData
 import ink.stroh.stfuok.core.domain.EndActionSettings
@@ -140,7 +141,13 @@ class JacksonExportWriterTest {
     private val accountData = AccountData(
         accountA,
         listOf(template),
-        listOf(WatchPath(WatchPathId(4), accountA.id, "/videos/lp", TemplateId(1), "*.mp4;*.mkv", true, false, false, SearchOrder.NAME_ASCENDING, true, "/videos/done")),
+        // The last detected file is run-time state and never reaches the file (DEC Q165); the golden file has none.
+        listOf(
+            WatchPath(
+                WatchPathId(4), accountA.id, "/videos/lp", TemplateId(1), "*.mp4;*.mkv", true, false, false, SearchOrder.NAME_ASCENDING, true,
+                "/videos/done", DetectedFile("/videos/lp/1.mp4", Instant.parse("2026-01-02T10:00:00Z")),
+            ),
+        ),
         listOf(queueEntry),
         listOf(ArchiveEntry(accountA.id, "/videos/lp/0.mp4", TemplateId(1), Instant.parse("2026-01-01T10:00:00Z"), ArchiveEntryId(2))),
     )
