@@ -1116,6 +1116,14 @@
   app limits width and height itself. SwingHostIT expects the requested
   size limited by that area (macOS CI showed 1024 x 677).
 
+## Answers after the flaky SwingHostIT (owner, after F3c)
+- R2 On X11 (here XWayland under KWin) Java guesses the frame border of its
+  first window (5, 25, 5, 5) before the window manager tells the real one
+  (0, 28, 0, 0); depending on timing the window keeps the guessed content
+  size, so 800 x 600 became 790 x 598. A unit test checks the requested
+  size exactly (R1); SwingHostIT only checks that the window fits inside
+  the usable area.
+
 ## Answers during F3c (test list accepted)
 - S1 The speed limit row is its own view speed-limit.fxml (SpeedLimitController,
   SpeedLimitModel), included in queue.fxml under the list; QueueController
