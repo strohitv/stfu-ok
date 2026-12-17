@@ -107,6 +107,10 @@ abstract class SchedulerContract {
         assertEquals(listOf("a"), ran())
     }
 
+    /**
+     * Time passes in two steps: the second starts only after "a" ran and scheduled "b", so a slow timer (macOS CI ran
+     * "a" so late that "b" was due after one long step's end) cannot end the step before "b" is due.
+     */
     @Test
     fun aTaskCanScheduleTheNextOne() {
         val start = elapsed()
@@ -115,8 +119,11 @@ abstract class SchedulerContract {
             scheduler.schedule(ms(20), task("b"))
         }
 
-        elapse(ms(120))
+        elapse(ms(20))
+        val afterFirst = ran()
+        elapse(ms(20))
 
+        assertEquals(listOf("a"), afterFirst)
         assertEquals(listOf("a", "b"), ran())
         assertTrue(synchronized(ran) { ranAt.getValue("b") } - start >= ms(40))
     }
