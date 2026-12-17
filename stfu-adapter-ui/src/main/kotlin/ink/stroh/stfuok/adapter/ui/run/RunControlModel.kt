@@ -14,6 +14,8 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
 import java.time.Duration
 import java.time.ZoneId
 import java.util.concurrent.Executor
@@ -38,6 +40,12 @@ class RunControlModel(
     /** False without a connected channel: nothing can be started (DEC Q211). */
     val signedIn: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** "Der AutoUploader ist gestoppt" or "... läuft ..." (old W1). */
+    val autoUploaderText: StringProperty = SimpleStringProperty("")
+
+    /** The queue's state text (old W1, DEC Q210). */
+    val queueText: StringProperty = SimpleStringProperty("")
+
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
@@ -61,9 +69,22 @@ class RunControlModel(
     private fun show(connected: Boolean, status: RunStatus) {
         signedIn.set(connected)
         state.set(status.state)
+        val watching = status.state in WATCHES
+        autoUploaderText.set(messages.text(if (watching) "run.autoUploader.running" else "run.autoUploader.stopped"))
+        queueText.set(
+            messages.text(
+                when (status.state) {
+                    in UPLOADS -> "run.queue.running"
+                    RunState.FINISHING -> "run.queue.finishing"
+                    else -> "run.queue.stopped"
+                },
+            ),
+        )
     }
 
     private companion object {
+        val WATCHES = setOf(RunState.AUTO_UPLOADER, RunState.WATCHING)
+        val UPLOADS = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
         val READ_AGAIN = setOf(EventType.RUN_STATE_CHANGED, EventType.END_ACTION_PENDING, EventType.ACCOUNT_SIGNED_IN, EventType.ACCOUNT_SIGNED_OUT)
     }
 }

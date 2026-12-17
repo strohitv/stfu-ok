@@ -58,4 +58,30 @@ class RunControlModelTest {
         assertEquals(listOf("subscribe"), runs.calls)
         assertEquals(1, events.closed)
     }
+
+    private fun inState(state: RunState) {
+        runs.status = RunStatus(state)
+        publish(EventType.RUN_STATE_CHANGED)
+    }
+
+    /** Old W1 texts (MainForm.cs:435-510); FINISHING gets a new one (DEC Q210). */
+    @Test
+    fun theStateTextsFollowTheRun() {
+        model.start()
+
+        val texts = RunState.entries.map { state -> inState(state); "$state: ${model.autoUploaderText.get()} | ${model.queueText.get()}" }
+
+        val stopped = "Der AutoUploader ist gestoppt"
+        val watching = "Der AutoUploader läuft und fügt gefundene Videos automatisch hinzu"
+        assertEquals(
+            listOf(
+                "STOPPED: $stopped | Die Warteschlange ist gestoppt",
+                "QUEUE_ONLY: $stopped | Die Warteschlange wird abgearbeitet",
+                "AUTO_UPLOADER: $watching | Die Warteschlange wird abgearbeitet",
+                "FINISHING: $stopped | Die Warteschlange wird nach dem aktuellen Upload beendet",
+                "WATCHING: $watching | Die Warteschlange ist gestoppt",
+            ),
+            texts,
+        )
+    }
 }
