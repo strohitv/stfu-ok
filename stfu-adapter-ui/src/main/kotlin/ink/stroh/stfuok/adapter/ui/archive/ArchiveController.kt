@@ -1,9 +1,11 @@
 package ink.stroh.stfuok.adapter.ui.archive
 
+import javafx.beans.binding.Bindings
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.fxml.FXML
 import javafx.scene.control.Button
 import javafx.scene.control.Label
+import javafx.scene.control.SelectionMode
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 
@@ -32,6 +34,15 @@ class ArchiveController(private val model: ArchiveListModel) {
         pageText.textProperty().bind(model.pageText)
         notSignedIn.visibleProperty().bind(model.signedIn.not())
         notSignedIn.managedProperty().bind(notSignedIn.visibleProperty())
+        table.selectionModel.selectionMode = SelectionMode.MULTIPLE
+        val nothingSelected = Bindings.isEmpty(table.selectionModel.selectedItems)
+        moveBackButton.disableProperty().bind(nothingSelected)
+        deleteButton.disableProperty().bind(nothingSelected)
+        moveBackButton.setOnAction { model.moveBack(selected()) }
+        deleteButton.setOnAction { model.delete(selected()) }
         model.start()
     }
+
+    /** The selected rows in list order. */
+    private fun selected(): List<ArchiveRow> = table.selectionModel.selectedIndices.sorted().map { table.items[it] }
 }

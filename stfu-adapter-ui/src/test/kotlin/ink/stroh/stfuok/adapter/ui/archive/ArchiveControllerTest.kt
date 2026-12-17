@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import javafx.scene.Parent
+import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.TableView
 import java.time.ZoneId
@@ -51,5 +52,28 @@ class ArchiveControllerTest {
             listOf(listOf("Video", "Pfad", "Archiviert am"), listOf("Folge 1", "/videos/1.mp4", "01.03.2026 18:05"), "Seite 1 von 1", false),
             shown,
         )
+    }
+
+    private fun Parent.button(id: String) = lookup("#$id") as Button
+
+    /** Old W1: "In Warteschlange verschieben" and "Aus Archiv löschen" only with a selection, several rows at once. */
+    @Test
+    fun moveBackAndDeleteActOnTheSelectedRows() {
+        connect()
+        (1L..4L).forEach { archive.put(it) }
+
+        val enabled = FxThread.run {
+            val root = views.load("archive")
+            val before = listOf(root.button("moveBackButton"), root.button("deleteButton")).map { !it.isDisable }
+            root.table().selectionModel.selectIndices(0, 1)
+            val selected = listOf(root.button("moveBackButton"), root.button("deleteButton")).map { !it.isDisable }
+            root.button("moveBackButton").fire()
+            root.table().selectionModel.clearAndSelect(2)
+            root.button("deleteButton").fire()
+            before + selected
+        }
+
+        assertEquals(listOf(false, false, true, true), enabled)
+        assertEquals(listOf("moveBack 1", "moveBack 2", "delete 3"), archive.calls.filterNot { it.startsWith("list") })
     }
 }
