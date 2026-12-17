@@ -25,8 +25,8 @@ class SpeedLimitModel(
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
     val enabled: BooleanProperty = SimpleBooleanProperty()
-    val number: IntegerProperty = SimpleIntegerProperty()
-    val unit: ObjectProperty<SpeedUnit> = SimpleObjectProperty()
+    val number: IntegerProperty = SimpleIntegerProperty(DEFAULT.number)
+    val unit: ObjectProperty<SpeedUnit> = SimpleObjectProperty(DEFAULT.unit)
 
     /** Gets the German text of a refusal, on the JavaFX thread. */
     var onError: (String) -> Unit = {}
@@ -45,7 +45,10 @@ class SpeedLimitModel(
     /** On the core executor. */
     private fun read() {
         val read = port.bandwidthLimit(caller)
-        if (read is UseCaseResult.Success) fx.execute { fill(read.value) }
+        when (read) {
+            is UseCaseResult.Success -> fx.execute { fill(read.value) }
+            is UseCaseResult.Failure -> fx.execute { onError(messages.text(read.error.message)) }
+        }
     }
 
     /** A change by the user, on the JavaFX thread: sets the limit at once (DEC Q38, Q152). */
@@ -71,5 +74,10 @@ class SpeedLimitModel(
         } finally {
             filling = false
         }
+    }
+
+    companion object {
+        /** The old app's start: 1 MByte/s, the domain default (DEC Q36, S3). */
+        private val DEFAULT = ShownLimit.of(BandwidthLimit().bytesPerSecond)
     }
 }

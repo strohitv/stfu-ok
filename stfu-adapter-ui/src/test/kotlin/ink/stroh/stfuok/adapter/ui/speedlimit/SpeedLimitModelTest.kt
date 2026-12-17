@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.ui.speedlimit
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.util.concurrent.Executor
@@ -20,6 +21,7 @@ class SpeedLimitModelTest {
     private val port = FakeBandwidthLimitPort { where == "core" }
     private val reported = mutableListOf<String>()
     private val filled = mutableListOf<String>()
+    private val denied = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
 
     private fun model() = SpeedLimitModel(port, messages, marking("core"), marking("fx")).apply {
         onError = { reported += "$where $it" }
@@ -51,6 +53,7 @@ class SpeedLimitModelTest {
 
         assertEquals(listOf("bandwidthLimit", "setBandwidthLimit"), port.calls)
         assertEquals(listOf(BandwidthLimit(enabled = true, bytesPerSecond = 3_000_000)), port.set)
+        assertEquals(listOf(CallerContext.LOCAL_DESKTOP, CallerContext.LOCAL_DESKTOP), port.callers)
     }
 
     /** DEC S3: number and unit work while the checkbox is off, as in the old app; unticking keeps the bytes. */
@@ -77,13 +80,26 @@ class SpeedLimitModelTest {
         port.stored = BandwidthLimit(enabled = false, bytesPerSecond = 2_000_000)
         val model = model()
         model.start()
-        port.setRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED)
+        port.setRefusal = denied
 
         model.number.set(7)
 
         assertEquals(listOf("bandwidthLimit", "setBandwidthLimit", "bandwidthLimit"), port.calls)
-        assertEquals(listOf("fx " + messages.text("error.permissionDenied")), reported)
+        assertEquals(listOf("fx " + messages.text(denied.message)), reported)
         assertEquals(Triple(false, 2, SpeedUnit.MEGA), shown(model))
         assertEquals(emptyList(), port.set)
+    }
+
+    /** A failed read shows the German error; the row keeps the old app's start: off, 1 MByte/s (DEC Q36, S3). */
+    @Test
+    fun aFailedReadShowsTheErrorAndKeepsTheDefaults() {
+        port.readRefusal = denied
+        val model = model()
+
+        model.start()
+
+        assertEquals(listOf("fx " + messages.text(denied.message)), reported)
+        assertEquals(Triple(false, 1, SpeedUnit.MEGA), shown(model))
+        assertEquals(listOf("bandwidthLimit"), port.calls)
     }
 }
