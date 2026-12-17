@@ -77,7 +77,7 @@ class RunControlService(
             is EndCommandCheck.Missing -> return failure(checked.code)
             is EndCommandCheck.Ready -> checked.command
         }
-        val withQueue = command.startQueue
+        val withQueue = command.startQueue || status.state == RunState.QUEUE_ONLY
         change(RunStatus(if (withQueue) RunState.AUTO_UPLOADER else RunState.WATCHING, command.endAction))
         waitFor(command.programs)
         starting = true

@@ -119,6 +119,18 @@ class RunControlServiceTest {
         assertEquals(emptyList(), uploads.requests)
     }
 
+    /** DEC U2: started without the queue while the queue already runs, both run. */
+    @Test
+    fun theAutoUploaderJoinsARunningQueue() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM, startQueue = false)).orFail()
+
+        assertEquals(RunStatus(RunState.AUTO_UPLOADER, EndAction.CLOSE_PROGRAM), status)
+    }
+
     /** analysis/05 1.1: the AutoUploader needs at least one active directory; nothing starts without one. */
     @Test
     fun withoutAnActiveDirectoryTheAutoUploaderDoesNotStart() {
