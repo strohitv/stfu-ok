@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
@@ -9,10 +10,13 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.MoveDirection
 import ink.stroh.stfuok.core.port.inbound.MoveWatchPath
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -261,5 +265,23 @@ class WatchPathServiceTest {
                 service.move(caller, MoveWatchPath(WatchPathId(99), MoveDirection.DOWN)),
             ),
         )
+    }
+
+    /** DEC Q155, Q157: changing directories needs CHANGE_CONFIGURATION; a reading caller is refused and nothing changes. */
+    @Test
+    fun aReadingCallerCannotChangeDirectories() {
+        val added = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        val port = PermissionEnforcement.protect(WatchPathPort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+
+        val results = listOf(
+            port.update(reader, UpdateWatchPath(added.id, "/videos/b", TemplateId(1))),
+            port.move(reader, MoveWatchPath(added.id, MoveDirection.UP)),
+            port.remove(reader, added.id),
+            port.removeAll(reader, accountA),
+        )
+
+        assertEquals(List(4) { UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))) }, results)
+        assertEquals(listOf(added), port.list(reader, accountA).orFail())
     }
 }
