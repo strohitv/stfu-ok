@@ -385,7 +385,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F5, C14, C15 | Read: ADD sections 6, 7, analysis/02 | Gate: test list
   - [x] playlist selection per template, notification settings per template
 
-- [ ] **F8 Archive and ignore views**
+- [!] **F8 Archive and ignore views** (Q198-Q204)
   Depends: F2, C3b | Read: ADD section 3, analysis/02
   - [ ] archive view with delete and move back, not-to-upload list
 
