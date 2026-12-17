@@ -64,6 +64,15 @@ class RunControlController(
         shutdownRow.visibleProperty().bind(model.shutdownPending)
         shutdownRow.managedProperty().bind(shutdownRow.visibleProperty())
         shutdownText.textProperty().bind(model.shutdownText)
+        startAutoUploaderButton.setOnAction { model.startAutoUploader() }
+        advancedButton.setOnAction { startTimes(window()) { model.startAutoUploader(it) } }
+        stopAutoUploaderButton.setOnAction { model.stopAutoUploader() }
+        startQueueButton.setOnAction { model.startQueue() }
+        stopQueueButton.setOnAction { model.stopQueue() }
+        finishItem.setOnAction { model.finishThenStop() }
+        allButton.setOnAction { model.all() }
         model.start()
     }
+
+    private fun window(): Window? = allButton.scene?.window
 }

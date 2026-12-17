@@ -81,4 +81,39 @@ class RunControlControllerTest {
             shown,
         )
     }
+
+    private fun Parent.press(id: String) = (node(id) as ButtonBase).fire()
+
+    private fun running(state: ink.stroh.stfuok.core.domain.RunState) {
+        runs.status = ink.stroh.stfuok.core.domain.RunStatus(state)
+        events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.RUN_STATE_CHANGED, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
+    }
+
+    /** DEC U3-U5: each button calls its command; "Erweitert..." starts with the dialog's choices, none when cancelled. */
+    @Test
+    fun theButtonsRunTheirCommands() {
+        connect()
+
+        FxThread.run {
+            val root = views.load("run-control")
+            listOf("startAutoUploaderButton", "advancedButton", "startQueueButton", "allButton").forEach { root.press(it) }
+            startChoices = null
+            root.press("advancedButton")
+            running(ink.stroh.stfuok.core.domain.RunState.AUTO_UPLOADER)
+            listOf("stopAutoUploaderButton", "stopQueueButton", "allButton").forEach { root.press(it) }
+            (root.node("stopQueueButton") as javafx.scene.control.SplitMenuButton).items.single().fire()
+        }
+
+        assertEquals(
+            listOf(
+                "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startQueue NOTHING []",
+                "startAutoUploader NOTHING [] queue=true ignored=[] options=[]",
+                "stopAutoUploader", "stopQueue", "stop", "finishThenStop",
+            ),
+            runs.calls,
+        )
+        assertEquals(listOf("startTimes", "startTimes"), opened)
+    }
 }
