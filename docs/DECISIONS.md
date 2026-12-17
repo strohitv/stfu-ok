@@ -1191,6 +1191,27 @@
   in a later step.
 - Q174 (a) Reference tabs with German texts from the UI bundle.
 
+## Answers on the template recycle bin (owner: all accepted, deletion option)
+- Q175 (a) Removing moves a template to the recycle bin; F14 offers
+  "Wiederherstellen" and "Endgültig löschen" (really deletes: its paths
+  switch to the empty default template, queue and archive entries lose the
+  reference); nothing is emptied automatically. Templates are not hidden
+  forever.
+- Q176 (a) A path whose template is in the bin keeps the reference; the
+  AutoUploader and the add-videos dialog treat it like the empty default
+  template until it is restored; the paths views show "<name> (im
+  Papierkorb)".
+- Q177 (a) Queued videos of a binned template stay unchanged; after a
+  restart their script session is recreated from it (cleanup still runs).
+- Q178 (a) Lists, the template window and the paths dialog's template
+  choice show only templates not in the bin; template(id) still reads a
+  binned one; update, updateScripts, duplicate and move refuse it with
+  TEMPLATE_NOT_FOUND; "x" moves all of the account's templates to the bin.
+- Q179 (a) Column removed_at (epoch milliseconds, NULL = not in the bin),
+  migrations for both vendors; the position is kept for a restore.
+- Q180 (a) Binned templates are exported with "removedAt".
+
+## Answers after the macOS CI failure (owner, after F3b)
 - R1 The main window opens at 1024 x 720, but never larger than the usable
   area (without menu bar, Dock or taskbar) of the screen it opens on; the
   app limits width and height itself. SwingHostIT expects the requested
