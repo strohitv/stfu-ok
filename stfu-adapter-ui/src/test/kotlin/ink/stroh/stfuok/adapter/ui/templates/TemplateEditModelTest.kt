@@ -1,0 +1,98 @@
+package ink.stroh.stfuok.adapter.ui.templates
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The window "Templates bearbeiten" (DEC Q167-Q178, Q171): the connected channel's templates, one edited at a time.
+ * Port calls run on the core executor, property changes on the JavaFX one; both run at once here and mark where.
+ */
+class TemplateEditModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val accounts = FakeAccountPort { where == "core" }
+    private val templates = FakeTemplatePort { where == "core" }
+    private val catalog = FakeCatalog { where == "core" }
+    private val model = TemplateEditModel(accounts, templates, catalog, messages, marking("core"), marking("fx"))
+    private val channel = AccountId("UC1")
+    private val opened = mutableListOf<String>()
+    private val letsPlay = Template(
+        TemplateId(1), channel, name = "Let's Play", title = "Teil <nummer>", description = "Beschreibung", tags = "lp, spiel",
+        thumbnailPath = "/t.png", categoryId = 22, defaultLanguage = "en", privacy = Privacy.PUBLIC, license = License.CREATIVE_COMMONS,
+        embeddable = false, publicStatsViewable = true, notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true,
+        expertMode = true, preparationScript = "p()", cleanupScript = "c()", extraJars = "/a.jar",
+    )
+
+    init {
+        model.onOpen = { opened += where }
+        accounts.overview = AccountOverview(listOf(AccountState(Account(channel, channelId = "UC1", title = "S"), authorized = true)), null)
+        templates.templates += letsPlay
+        templates.templates += Template(TemplateId(2), channel, name = "Vlog")
+        templates.templates += Template(TemplateId(3), channel, name = "Weg")
+        templates.binned += TemplateId(3)
+    }
+
+    private fun fields() = listOf(
+        model.name.get(), model.title.get(), model.description.get(), model.tags.get(), model.thumbnail.get(),
+        "${model.category.get()} ${model.language.get()} ${model.privacy.get()} ${model.license.get()}",
+        "${model.embeddable.get()} ${model.publicStats.get()} ${model.notifySubscribers.get()} ${model.autoLevels.get()}",
+        "${model.stabilize.get()} ${model.madeForKids.get()} ${model.expertMode.get()}",
+        model.preparationScript.get(), model.cleanupScript.get(), model.extraJars.get(),
+    )
+
+    /** DEC Q171, Q178: the channel's templates in use, the catalog and the fixed choices; nothing selected yet. */
+    @Test
+    fun openingReadsTheTemplatesAndTheChoicesThenShowsTheWindow() {
+        model.open()
+
+        assertEquals(listOf("list UC1"), templates.calls)
+        assertEquals(listOf("fx"), opened)
+        assertEquals(listOf("Let's Play", "Vlog"), model.entries.toList())
+        assertEquals(listOf("Gaming", "Menschen & Blogs"), model.categoryChoices.toList())
+        assertEquals(listOf("Deutsch", "Englisch"), model.languageChoices.toList())
+        assertEquals(listOf("Öffentlich", "Nicht sichtbar", "Privat"), model.privacyChoices)
+        assertEquals(listOf("Standard-Youtube-Lizenz", "Creative-Commons - Namensnennung"), model.licenseChoices)
+        assertEquals(-1 to false, model.selected.get() to model.editable.get())
+    }
+
+    /** DEC Q171: selecting reads the template and fills every field of the window. */
+    @Test
+    fun selectingFillsEveryField() {
+        model.open()
+
+        model.select(0)
+
+        assertEquals("template 1", templates.calls.last())
+        assertEquals(
+            listOf(
+                "Let's Play", "Teil <nummer>", "Beschreibung", "lp, spiel", "/t.png", "1 1 0 1", "false true false true", "true true true",
+                "p()", "c()", "/a.jar",
+            ),
+            fields(),
+        )
+        assertEquals(true to false, model.editable.get() to model.dirty.get())
+    }
+
+    /** DEC Q163: without a connected channel the window does not open. */
+    @Test
+    fun withoutAChannelTheWindowDoesNotOpen() {
+        accounts.overview = AccountOverview(emptyList(), null)
+
+        model.open()
+
+        assertEquals(emptyList(), opened)
+    }
+}

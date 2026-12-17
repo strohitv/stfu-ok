@@ -1,0 +1,166 @@
+package ink.stroh.stfuok.adapter.ui.templates
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.VideoCategory
+import ink.stroh.stfuok.core.domain.VideoLanguage
+import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.core.port.inbound.TemplatePort
+import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.IntegerProperty
+import javafx.beans.property.Property
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import java.util.concurrent.Executor
+
+/**
+ * The window "Templates bearbeiten" (old W6, DEC Q167-Q178, Q171): the connected channel's templates in use, one
+ * edited at a time. Choices are texts and indexes, so the controller needs no core types. Port calls run on [core]
+ * (DEC Q31h), the properties change on [fx] only.
+ */
+class TemplateEditModel(
+    private val accounts: AccountPort,
+    private val templates: TemplatePort,
+    private val catalog: CategoryLanguagePort,
+    private val messages: UiMessages,
+    private val core: Executor,
+    private val fx: Executor,
+    private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+) {
+    /** The names of the templates in use, in their order. */
+    val entries: ObservableList<String> = FXCollections.observableArrayList()
+    val selected: IntegerProperty = SimpleIntegerProperty(-1)
+
+    /** True while a template is selected. */
+    val editable: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** True when a field differs from what was read (DEC Q171: asked before switching or closing). */
+    val dirty: BooleanProperty = SimpleBooleanProperty(false)
+
+    val categoryChoices: ObservableList<String> = FXCollections.observableArrayList()
+    val languageChoices: ObservableList<String> = FXCollections.observableArrayList()
+    val privacyChoices: List<String> = PRIVACIES.map { messages.text("templates.privacy.${it.name}") }
+    val licenseChoices: List<String> = License.entries.map { messages.text("templates.license.${it.name}") }
+
+    val name: StringProperty = SimpleStringProperty("")
+    val title: StringProperty = SimpleStringProperty("")
+    val description: StringProperty = SimpleStringProperty("")
+    val tags: StringProperty = SimpleStringProperty("")
+    val thumbnail: StringProperty = SimpleStringProperty("")
+    val category: IntegerProperty = SimpleIntegerProperty(-1)
+    val language: IntegerProperty = SimpleIntegerProperty(-1)
+    val privacy: IntegerProperty = SimpleIntegerProperty(0)
+    val license: IntegerProperty = SimpleIntegerProperty(0)
+    val embeddable: BooleanProperty = SimpleBooleanProperty(false)
+    val publicStats: BooleanProperty = SimpleBooleanProperty(false)
+    val notifySubscribers: BooleanProperty = SimpleBooleanProperty(false)
+    val autoLevels: BooleanProperty = SimpleBooleanProperty(false)
+    val stabilize: BooleanProperty = SimpleBooleanProperty(false)
+    val madeForKids: BooleanProperty = SimpleBooleanProperty(false)
+    val expertMode: BooleanProperty = SimpleBooleanProperty(false)
+    val preparationScript: StringProperty = SimpleStringProperty("")
+    val cleanupScript: StringProperty = SimpleStringProperty("")
+    val extraJars: StringProperty = SimpleStringProperty("")
+
+    /** Shows the window, once the first read worked; on the JavaFX thread. */
+    var onOpen: () -> Unit = {}
+
+    /** JavaFX thread only. */
+    private var channel: AccountId? = null
+    private var listed: List<TemplateSummary> = emptyList()
+    private var categories: List<VideoCategory> = emptyList()
+    private var languages: List<VideoLanguage> = emptyList()
+    private var current: Template? = null
+    private var filling = false
+
+    init {
+        listOf<Property<*>>(
+            name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
+            autoLevels, stabilize, madeForKids, expertMode, preparationScript, cleanupScript, extraJars,
+        ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
+    }
+
+    fun open() = core.execute {
+        val connected = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.firstOrNull { it.authorized }?.account?.id
+            ?: return@execute
+        val read = readList(connected) ?: return@execute
+        val readCategories = (catalog.categories(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
+        val readLanguages = (catalog.languages(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
+        fx.execute {
+            channel = connected
+            categories = readCategories
+            languages = readLanguages
+            categoryChoices.setAll(readCategories.map { it.title })
+            languageChoices.setAll(readLanguages.map { it.name })
+            showList(read)
+            onOpen()
+        }
+    }
+
+    /** Reads the template at [index] and fills the window with it (DEC Q171). */
+    fun select(index: Int) {
+        val summary = listed.getOrNull(index)
+        selected.set(index)
+        if (summary == null) {
+            current = null
+            editable.set(false)
+            dirty.set(false)
+            return
+        }
+        core.execute {
+            val template = (templates.template(caller, summary.id) as? UseCaseResult.Success)?.value ?: return@execute
+            fx.execute { fill(template) }
+        }
+    }
+
+    private fun fill(template: Template) {
+        filling = true
+        current = template
+        name.set(template.name)
+        title.set(template.title)
+        description.set(template.description)
+        tags.set(template.tags)
+        thumbnail.set(template.thumbnailPath)
+        category.set(categories.indexOfFirst { it.id == "${template.categoryId}" })
+        language.set(languages.indexOfFirst { it.id == template.defaultLanguage })
+        privacy.set(PRIVACIES.indexOf(template.privacy))
+        license.set(template.license.ordinal)
+        embeddable.set(template.embeddable)
+        publicStats.set(template.publicStatsViewable)
+        notifySubscribers.set(template.notifySubscribers)
+        autoLevels.set(template.autoLevels)
+        stabilize.set(template.stabilize)
+        madeForKids.set(template.madeForKids)
+        expertMode.set(template.expertMode)
+        preparationScript.set(template.preparationScript)
+        cleanupScript.set(template.cleanupScript)
+        extraJars.set(template.extraJars)
+        editable.set(true)
+        dirty.set(false)
+        filling = false
+    }
+
+    /** On the core executor. */
+    private fun readList(account: AccountId): List<TemplateSummary>? = (templates.list(caller, account) as? UseCaseResult.Success)?.value
+
+    private fun showList(read: List<TemplateSummary>) {
+        listed = read
+        entries.setAll(read.map { it.name })
+    }
+
+    private companion object {
+        /** The old order of the choice: "Öffentlich", "Nicht sichtbar", "Privat". */
+        val PRIVACIES = listOf(Privacy.PUBLIC, Privacy.UNLISTED, Privacy.PRIVATE)
+    }
+}
