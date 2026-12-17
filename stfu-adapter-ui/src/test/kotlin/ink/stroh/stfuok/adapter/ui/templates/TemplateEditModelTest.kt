@@ -370,4 +370,21 @@ class TemplateEditModelTest {
         assertEquals("update Vlog", templates.calls.first())
         assertEquals(true to listOf(monday), templates.templates[1].shouldPublishAt to templates.templates[1].publishTimes)
     }
+
+    /** DEC Q182: "Veröffentlichungsdatum nächstes Video" is sent after the values, only when it changed. */
+    @Test
+    fun aChangedNextUploadDateIsSentAfterTheValues() {
+        model.open()
+        model.select(0)
+        val filled = model.nextUpload.get()
+        model.nextUpload.set(java.time.LocalDateTime.parse("2026-12-20T18:00"))
+        val dirty = model.dirty.get()
+        templates.calls.clear()
+
+        model.save()
+
+        assertEquals(null to true, filled to dirty)
+        assertEquals(listOf("update Let's Play", "setNextUploadSuggestion 1 2026-12-20T18:00", "list UC1", "template 1"), templates.calls)
+        assertEquals(java.time.LocalDateTime.parse("2026-12-20T18:00"), templates.templates[0].nextUploadSuggestion)
+    }
 }

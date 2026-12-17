@@ -24,14 +24,17 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
+import javafx.beans.property.ObjectProperty
 import javafx.beans.property.Property
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import java.time.DayOfWeek
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
@@ -89,6 +92,9 @@ class TemplateEditModel(
     /** "Veröffentlichungszeiten" (old W6): weekday, time and days to skip of each publish time. */
     val slots: ObservableList<SlotRow> = FXCollections.observableArrayList()
 
+    /** "Veröffentlichungsdatum nächstes Video" (DEC Q182): saved on its own, only when it changed. */
+    val nextUpload: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(null)
+
     /** The old weekday choice: "Täglich", then Monday to Sunday. */
     val weekdayChoices: List<String> = listOf(messages.text("templates.weekday.daily")) +
         DayOfWeek.entries.map { messages.text("templates.weekday.${it.name}") }
@@ -126,7 +132,7 @@ class TemplateEditModel(
         counter(tags, tagsCount, "templates.count.tags")
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
-            autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, preparationScript, cleanupScript, extraJars,
+            autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, nextUpload, preparationScript, cleanupScript, extraJars,
         ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
         privacy.addListener { _, _, index ->
             publishAtEnabled.set(PRIVACIES.getOrNull(index.toInt()) == Privacy.PRIVATE)
@@ -167,7 +173,10 @@ class TemplateEditModel(
         }
     }
 
-    /** "Speichern" (DEC Q167, Q171): the values, then the scripts if they changed; reads the list again and keeps the selection. */
+    /**
+     * "Speichern" (DEC Q167, Q171, Q182): the values, then the scripts and the next upload suggestion if they changed; reads
+     * the list again and keeps the selection.
+     */
     fun save() {
         val stored = current ?: return
         val account = channel ?: return
@@ -175,6 +184,7 @@ class TemplateEditModel(
         val changed = edited(stored)
         val scriptsChanged = listOf(changed.preparationScript, changed.cleanupScript, changed.extraJars) !=
             listOf(stored.preparationScript, stored.cleanupScript, stored.extraJars)
+        val suggestion = nextUpload.get()
         core.execute {
             val result = templates.update(caller, changed).let { updated ->
                 if (updated is UseCaseResult.Success && scriptsChanged) {
@@ -182,6 +192,8 @@ class TemplateEditModel(
                 } else {
                     updated
                 }
+            }.then { saved ->
+                if (suggestion != stored.nextUploadSuggestion) templates.setNextUploadSuggestion(caller, stored.id, suggestion) else UseCaseResult.Success(saved)
             }
             when (result) {
                 is UseCaseResult.Failure -> fx.execute { onError(errorText(result.error)) }
@@ -375,6 +387,7 @@ class TemplateEditModel(
         madeForKids.set(template.madeForKids)
         expertMode.set(template.expertMode)
         shouldPublishAt.set(template.shouldPublishAt)
+        nextUpload.set(template.nextUploadSuggestion)
         publishTimes.clear()
         publishTimes += template.publishTimes
         showSlots()
