@@ -53,7 +53,7 @@ class AutoUploaderService(
     private val settingsRepository: AutoUploaderSettingsRepository,
 ) : AutoUploaderPort {
     private var settings: AutoUploaderSettings = settingsRepository.load()
-    private val scanner = DirectoryScanner(fs, rules, settings)
+    private var scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
     private val selection = TemplateSelection(rules)
     private var watched: List<WatchPath> = emptyList()
@@ -71,18 +71,25 @@ class AutoUploaderService(
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
     private val scanning = mutableSetOf<WatchPathId>()
     private val scanAgain = mutableSetOf<WatchPathId>()
-    private val misses = MissTracker(settings, clock)
+    private val misses = MissTracker({ settings }, clock)
 
     /** Changes when the routine stops, so that a scan running at that moment ends without effect (spec/07 Lifecycle). */
     private var runNumber = 0
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
+        useStoredSettings()
         this.run = run
         watched = watchedIn(run)
         planSchedules()
         watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
+    }
+
+    /** DEC Q149, P4: each run uses the settings stored when it starts. */
+    private fun useStoredSettings() {
+        settings = settingsRepository.load()
+        scanner = DirectoryScanner(fs, rules, settings)
     }
 
     /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */

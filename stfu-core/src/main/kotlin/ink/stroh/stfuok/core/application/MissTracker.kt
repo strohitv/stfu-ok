@@ -11,7 +11,7 @@ import java.time.Instant
  * (spec/07 Diagnostics), and tells when a directory had enough of them within
  * the window to be polled instead (DEC Q16, Q31b).
  */
-internal class MissTracker(private val settings: AutoUploaderSettings, private val clock: Clock) {
+internal class MissTracker(private val settings: () -> AutoUploaderSettings, private val clock: Clock) {
     private val counts = mutableMapOf<WatchPathId, Int>()
     private val recent = mutableMapOf<WatchPathId, MutableList<Instant>>()
 
@@ -26,8 +26,8 @@ internal class MissTracker(private val settings: AutoUploaderSettings, private v
         val now = clock.instant()
         val times = recent.getOrPut(directory) { mutableListOf() }
         times += now
-        times.removeIf { Duration.between(it, now) >= settings.missWindow }
-        return times.size >= settings.missesForPolling
+        times.removeIf { Duration.between(it, now) >= settings().missWindow }
+        return times.size >= settings().missesForPolling
     }
 
     fun counts(): Map<WatchPathId, Int> = counts.toMap()
