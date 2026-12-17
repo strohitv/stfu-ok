@@ -7,7 +7,7 @@ start, every change set at once on the core executor, refusal shows the error an
 SpeedUnit/ShownLimit: decimal units, number 1..99999, largest whole unit else kByte/s up.
 No core change. Test factories that load main/queue views must map SpeedLimitController.
 German texts to review: queue.speedLimit and queue.speedLimit.unit.* (old app's texts).
-Flaky locally: SwingHostIT.theInitialSizeIsLimitedToTheUsableScreenArea failed 2 of ~12
-full verifies on KDE/Wayland (790x598 instead of 800x600); passes alone. Not touched.
+Fix branch fix/main-window-size-race (merged): flaky SwingHostIT size check was Java's
+X11 frame border race (DEC R2); exact size now in InitialSizeTest, IT checks it fits.
 Not done: no manual run of the window. Always run full mvn -o verify before code commits.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
