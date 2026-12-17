@@ -1,0 +1,69 @@
+package ink.stroh.stfuok.adapter.ui.run
+
+import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
+import ink.stroh.stfuok.core.domain.EndAction
+import javafx.fxml.FXML
+import javafx.scene.control.Button
+import javafx.scene.control.CheckBox
+import javafx.scene.control.ComboBox
+import javafx.scene.control.Label
+import javafx.scene.control.MenuItem
+import javafx.scene.control.SplitMenuButton
+import javafx.scene.layout.HBox
+import javafx.stage.Window
+import javafx.util.StringConverter
+import java.util.ResourceBundle
+
+/**
+ * Controller of run-control.fxml (old W1, DEC Q205-Q214, U1-U6), a Spring prototype. [startTimes] opens the
+ * start-times dialog ("Erweitert..."), [processes] the dialog "Prozesse wählen"; refusals go to [showError] (by default
+ * a warning dialog). Follows the events until the view leaves its scene.
+ */
+class RunControlController(
+    private val model: RunControlModel,
+    private val startTimes: (Window?, (StartChoices) -> Unit) -> Unit,
+    private val processes: (Window?, Set<Long>, (Set<Long>) -> Unit) -> Unit,
+    private val showError: ((String) -> Unit)? = null,
+) {
+    @FXML lateinit var resources: ResourceBundle
+    @FXML lateinit var autoUploaderText: Label
+    @FXML lateinit var queueText: Label
+    @FXML lateinit var startAutoUploaderButton: Button
+    @FXML lateinit var advancedButton: Button
+    @FXML lateinit var stopAutoUploaderButton: Button
+    @FXML lateinit var startQueueButton: Button
+    @FXML lateinit var stopQueueButton: SplitMenuButton
+    @FXML lateinit var finishItem: MenuItem
+    @FXML lateinit var allButton: Button
+    @FXML lateinit var endActionBox: ComboBox<EndAction>
+    @FXML lateinit var waitForProgramsBox: CheckBox
+    @FXML lateinit var programsButton: Button
+    @FXML lateinit var shutdownRow: HBox
+    @FXML lateinit var shutdownText: Label
+    @FXML lateinit var cancelShutdownButton: Button
+
+    @FXML
+    fun initialize() {
+        autoUploaderText.textProperty().bind(model.autoUploaderText)
+        queueText.textProperty().bind(model.queueText)
+        allButton.textProperty().bind(model.allText)
+        startAutoUploaderButton.disableProperty().bind(model.canStartAutoUploader.not())
+        advancedButton.disableProperty().bind(model.canStartAutoUploader.not())
+        stopAutoUploaderButton.disableProperty().bind(model.canStopAutoUploader.not())
+        startQueueButton.disableProperty().bind(model.canStartQueue.not())
+        stopQueueButton.disableProperty().bind(model.canStopQueue.not())
+        finishItem.disableProperty().bind(model.canFinish.not())
+        allButton.disableProperty().bind(model.canAll.not())
+        endActionBox.converter = object : StringConverter<EndAction>() {
+            override fun toString(action: EndAction?) = action?.let(model::endActionName).orEmpty()
+            override fun fromString(text: String?) = model.endActions.firstOrNull { model.endActionName(it) == text }
+        }
+        endActionBox.items.setAll(model.endActions)
+        endActionBox.valueProperty().bindBidirectional(model.endAction)
+        waitForProgramsBox.disableProperty().bind(model.canWaitForPrograms.not())
+        shutdownRow.visibleProperty().bind(model.shutdownPending)
+        shutdownRow.managedProperty().bind(shutdownRow.visibleProperty())
+        shutdownText.textProperty().bind(model.shutdownText)
+        model.start()
+    }
+}

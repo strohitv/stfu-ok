@@ -1,0 +1,84 @@
+package ink.stroh.stfuok.adapter.ui.run
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.EndAction
+import ink.stroh.stfuok.core.domain.StartOptions
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import javafx.scene.Node
+import javafx.scene.Parent
+import javafx.scene.control.ButtonBase
+import javafx.scene.control.CheckBox
+import javafx.scene.control.ComboBox
+import javafx.scene.control.Label
+import java.time.ZoneId
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The run controls of the queue tab (old W1, DEC Q205-Q214, U1-U6). */
+class RunControlControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val accounts = FakeAccountPort()
+    private val runs = RecordingRunControl()
+    private val events = FakeEventPort()
+    private val model = RunControlModel(accounts, runs, events, messages, ZoneId.of("Europe/Berlin"), now, now)
+    private val opened = mutableListOf<String>()
+    private var startChoices: StartChoices? = StartChoices(emptySet(), emptyMap(), StartOptions())
+    private var programChoice = setOf(7L)
+    private val shownErrors = mutableListOf<String>()
+    private val views = FxmlViews(messages) {
+        RunControlController(
+            model,
+            startTimes = { _, chosen -> opened += "startTimes"; startChoices?.let(chosen) },
+            processes = { _, current, chosen -> opened += "processes $current"; chosen(programChoice) },
+            showError = { shownErrors += it },
+        )
+    }
+
+    private fun connect() {
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
+    }
+
+    private fun Parent.node(id: String): Node = lookup("#$id")
+    @Suppress("UNCHECKED_CAST")
+    private fun Parent.endActionBox() = node("endActionBox") as ComboBox<EndAction>
+
+    private fun Parent.text(id: String) = (node(id) as? Label)?.text ?: (node(id) as ButtonBase).text
+
+    /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
+    @Test
+    fun whenNothingRunsTheStartsAreEnabled() {
+        connect()
+
+        val shown = FxThread.run {
+            val root = views.load("run-control")
+            val ids = listOf("startAutoUploaderButton", "advancedButton", "stopAutoUploaderButton", "startQueueButton", "stopQueueButton", "allButton")
+            listOf(
+                root.text("autoUploaderText"), root.text("queueText"),
+                ids.joinToString { "${root.text(it)}=${!root.node(it).isDisable}" },
+                root.endActionBox().let { box -> box.items.map { box.converter.toString(it) } },
+                (root.node("waitForProgramsBox") as CheckBox).isDisable, root.node("shutdownRow").isVisible,
+            )
+        }
+
+        assertEquals(
+            listOf(
+                "Der AutoUploader ist gestoppt", "Die Warteschlange ist gestoppt",
+                "AutoUploader starten=true, Erweitert...=true, AutoUploader stoppen=false, Warteschlange starten=true, " +
+                    "Warteschlange stoppen=false, Alles starten=true",
+                listOf("Nichts tun", "Programm schließen", "Herunterfahren"), true, false,
+            ),
+            shown,
+        )
+    }
+}
