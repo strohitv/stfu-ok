@@ -12,4 +12,16 @@ class SpeedUnitTest {
             SpeedUnit.entries.map { it.bytesPerSecond(7) },
         )
     }
+
+    /** DEC S3: the largest unit giving a whole number 1..99999; the default of 1,000,000 shows as 1 MByte/s. */
+    @Test
+    fun aLimitShowsInTheLargestUnitGivingAWholeNumber() {
+        assertEquals(
+            listOf(
+                ShownLimit(1, SpeedUnit.MEGA), ShownLimit(1500, SpeedUnit.KILO), ShownLimit(5, SpeedUnit.TERA),
+                ShownLimit(99_999, SpeedUnit.KILO), ShownLimit(100, SpeedUnit.MEGA),
+            ),
+            listOf(1_000_000L, 1_500_000L, 5_000_000_000_000L, 99_999_000L, 100_000_000L).map(ShownLimit::of),
+        )
+    }
 }
