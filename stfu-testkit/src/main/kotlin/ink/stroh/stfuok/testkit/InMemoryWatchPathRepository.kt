@@ -18,6 +18,12 @@ class InMemoryWatchPathRepository : WatchPathRepository {
 
     override fun findByAccount(accountId: AccountId): List<WatchPath> = paths.filter { it.accountId == accountId }
 
+    override fun update(path: WatchPath): WatchPath? {
+        val index = paths.indexOfFirst { it.id == path.id }.takeIf { it >= 0 } ?: return null
+        paths[index] = path.copy(accountId = paths[index].accountId)
+        return paths[index]
+    }
+
     override fun find(id: WatchPathId): WatchPath? = paths.find { it.id == id }
 
     override fun findAll(): List<WatchPath> = paths.toList()

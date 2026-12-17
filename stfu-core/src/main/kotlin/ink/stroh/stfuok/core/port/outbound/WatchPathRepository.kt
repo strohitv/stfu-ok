@@ -9,6 +9,9 @@ interface WatchPathRepository {
     /** Stores a new entry; the id of [path] is ignored and a new one is assigned. */
     fun add(path: WatchPath): WatchPath
     fun findByAccount(accountId: AccountId): List<WatchPath>
+
+    /** Stores every setting of the entry with the id of [path] (DEC Q155) and returns it, or null for an unknown id. */
+    fun update(path: WatchPath): WatchPath?
     fun find(id: WatchPathId): WatchPath?
 
     /** Every entry of every account, in insertion order (an AutoUploader run covers all accounts, DEC Q47k). */

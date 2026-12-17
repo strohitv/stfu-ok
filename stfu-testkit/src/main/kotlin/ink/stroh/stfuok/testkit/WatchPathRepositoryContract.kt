@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
@@ -69,6 +70,22 @@ abstract class WatchPathRepositoryContract {
         repository.add(path(accountA, "/videos/a"))
 
         assertEquals(listOf("/videos/b", "/videos/a"), repository.findAll().map { it.directory })
+    }
+
+    /** DEC Q155: update stores every setting of an entry; the others stay as they are; an unknown id gives null. */
+    @Test
+    fun updateStoresEverySettingOfTheEntry() {
+        val repository = createRepository()
+        val changed = repository.add(path(accountA, "/videos/a"))
+        val other = repository.add(path(accountA, "/videos/b"))
+        val wanted = changed.copy(
+            directory = "/videos/renamed", filterPatterns = "*.mov", recursive = true, includeHidden = true, inactive = true,
+            searchOrder = SearchOrder.SIZE_LARGEST_FIRST, moveAfterUpload = true, moveTarget = "/videos/done",
+        )
+
+        assertEquals(wanted, repository.update(wanted))
+        assertEquals(listOf(wanted, other), repository.findByAccount(accountA))
+        assertNull(repository.update(wanted.copy(id = WatchPathId(99))))
     }
 
     private fun path(accountId: AccountId, directory: String) =

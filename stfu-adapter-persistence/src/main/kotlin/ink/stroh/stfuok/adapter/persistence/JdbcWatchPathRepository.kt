@@ -39,6 +39,29 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
     override fun findByAccount(accountId: AccountId): List<WatchPath> =
         jdbc.sql("$SELECT WHERE account_id = ? ORDER BY id").param(accountId.value).query { rs, _ -> rs.toWatchPath() }.list()
 
+    override fun update(path: WatchPath): WatchPath? {
+        val rows = jdbc.sql(
+            """
+            UPDATE watch_path SET template_id = :templateId, directory = :directory, filter_patterns = :filterPatterns,
+                search_recursively = :recursive, include_hidden = :includeHidden, inactive = :inactive,
+                search_order = :searchOrder, move_after_upload = :moveAfterUpload, move_target = :moveTarget
+            WHERE id = :id
+            """,
+        )
+            .param("id", path.id.value)
+            .param("templateId", path.templateId.value)
+            .param("directory", path.directory)
+            .param("filterPatterns", path.filterPatterns)
+            .param("recursive", path.recursive)
+            .param("includeHidden", path.includeHidden)
+            .param("inactive", path.inactive)
+            .param("searchOrder", path.searchOrder.name)
+            .param("moveAfterUpload", path.moveAfterUpload)
+            .param("moveTarget", path.moveTarget)
+            .update()
+        return if (rows == 0) null else find(path.id)
+    }
+
     override fun find(id: WatchPathId): WatchPath? =
         jdbc.sql("$SELECT WHERE id = ?").param(id.value).query { rs, _ -> rs.toWatchPath() }.optional().orElse(null)
 
