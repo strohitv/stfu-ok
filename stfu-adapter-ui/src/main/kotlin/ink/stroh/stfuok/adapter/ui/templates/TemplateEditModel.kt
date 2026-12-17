@@ -7,6 +7,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.NotificationEvent
+import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.PublishTime
@@ -369,6 +370,13 @@ class TemplateEditModel(
         expertMode = expertMode.get(),
         shouldPublishAt = shouldPublishAt.get(),
         publishTimes = publishTimes.toList(),
+        addToPlaylist = playlistTarget.add.get(),
+        playlistId = playlistTarget.playlistId(),
+        notifications = NotificationSettings(
+            desktop = NotificationEvent.entries.filterIndexed { index, _ -> notifications.desktopFlags()[index] }.toSet(),
+            mail = NotificationEvent.entries.filterIndexed { index, _ -> notifications.mailFlags()[index] }.toSet(),
+            mailReceiver = notifications.receiver.get(),
+        ),
         preparationScript = preparationScript.get(),
         cleanupScript = cleanupScript.get(),
         extraJars = extraJars.get(),

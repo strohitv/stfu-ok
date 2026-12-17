@@ -457,4 +457,37 @@ class TemplateEditModelTest {
         assertEquals(listOf(true, true, true), dirtyAfter)
         assertEquals(listOf(false, false, "", false), listOf(model.playlistTarget.add.get(), model.notifications.mail[0].get(), model.notifications.receiver.get(), model.dirty.get()))
     }
+
+    /** DEC Q167, Q191: "Speichern" sends the playlist (also a kept unknown one) and the notification settings. */
+    @Test
+    fun savingSendsThePlaylistAndTheNotifications() {
+        playlists.cached[channel] = listOf(ink.stroh.stfuok.core.domain.Playlist("PL1", "Let's Play", null))
+        accounts.overview = accounts.overview.copy(mailLogin = "ich@example.org")
+        templates.templates[1] = templates.templates[1].copy(addToPlaylist = true, playlistId = "PLgone")
+        model.open()
+        model.select(1)
+        model.notifications.desktop[0].set(true)
+        model.notifications.mail[3].set(true)
+        model.notifications.receiver.set("du@example.org")
+
+        model.save()
+        val kept = templates.templates[1]
+        model.playlistTarget.selected.set(1)
+        model.save()
+
+        assertEquals(true to "PLgone", kept.addToPlaylist to kept.playlistId)
+        assertEquals(
+            ink.stroh.stfuok.core.domain.NotificationSettings(
+                desktop = setOf(
+                    ink.stroh.stfuok.core.domain.NotificationEvent.VIDEO_FOUND,
+                    ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FINISHED,
+                    ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FAILED,
+                ),
+                mail = setOf(ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FAILED),
+                mailReceiver = "du@example.org",
+            ),
+            kept.notifications,
+        )
+        assertEquals("PL1", templates.templates[1].playlistId)
+    }
 }
