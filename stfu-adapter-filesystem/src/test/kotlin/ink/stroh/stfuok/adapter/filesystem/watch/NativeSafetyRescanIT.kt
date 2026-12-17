@@ -19,6 +19,7 @@ import ink.stroh.stfuok.core.port.outbound.WatchRegistration
 import ink.stroh.stfuok.testkit.FakeTransactions
 import ink.stroh.stfuok.testkit.InMemoryArchiveRepository
 import ink.stroh.stfuok.testkit.InMemoryQueueRepository
+import ink.stroh.stfuok.testkit.InMemoryAutoUploaderSettingsRepository
 import ink.stroh.stfuok.testkit.InMemoryTemplateRepository
 import ink.stroh.stfuok.testkit.InMemoryWatchPathRepository
 import ink.stroh.stfuok.testkit.ManualScheduler
@@ -66,7 +67,7 @@ class NativeSafetyRescanIT {
         AutoUploaderService(
             NioFileSystem(), queue, archive, InMemoryTemplateRepository(), events, rules, InMemoryWatchPathRepository(),
             ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)),
-            scheduler, clock, source, testVideoQueuing(queue, events),
+            scheduler, clock, source, testVideoQueuing(queue, events), InMemoryAutoUploaderSettingsRepository(),
         )
     }
 

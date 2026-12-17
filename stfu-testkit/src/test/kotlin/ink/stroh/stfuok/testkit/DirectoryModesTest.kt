@@ -36,6 +36,7 @@ class DirectoryModesTest {
     private val service = AutoUploaderService(
         fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
         ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), scheduler, clock, source, testVideoQueuing(queue, events),
+        InMemoryAutoUploaderSettingsRepository(),
     )
 
     @Test

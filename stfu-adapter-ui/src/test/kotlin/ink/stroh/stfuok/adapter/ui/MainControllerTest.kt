@@ -23,6 +23,7 @@ import javafx.scene.control.Labeled
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
+import javafx.scene.control.SeparatorMenuItem
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,13 +47,14 @@ class MainControllerTest {
                 signIn = { kind, _ -> actions += "sign in $kind" },
                 browser = { address, _ -> actions += "browse $address" },
                 exit = { actions += "exit" },
+                settings = { actions += "settings" },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
     }
 
     private fun Menu.describe(): List<String> = items.flatMap { item ->
-        if (item is Menu) listOf(item.text + ":") + item.describe().map { "  $it" } else listOf(item.text + if (item.isDisable) " (aus)" else "")
+        if (item is SeparatorMenuItem) listOf("---") else if (item is Menu) listOf(item.text + ":") + item.describe().map { "  $it" } else listOf(item.text + if (item.isDisable) " (aus)" else "")
     }
 
     /** DEC Q146, O7: the menus and their enabling with a signed-in channel and no mail login. */
@@ -65,7 +67,7 @@ class MainControllerTest {
 
         assertEquals(
             listOf(
-                "Datei" to listOf("Beenden"),
+                "Datei" to listOf("Einstellungen...", "---", "Beenden"),
                 "Verwalten" to listOf(
                     "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen",
                     "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
@@ -75,7 +77,7 @@ class MainControllerTest {
         )
     }
 
-    /** DEC Q146, O4, O7: each entry calls its action; signing out informs; "Beenden" closes the app. */
+    /** DEC Q146, O4, P6: each entry calls its action; signing out informs; "Beenden" closes the app. */
     @Test
     fun theMenuEntriesCallTheirActions() {
         accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
@@ -85,7 +87,7 @@ class MainControllerTest {
             all(bar.menus.flatMap { it.items }).forEach { it.fire() }
         }
 
-        assertEquals(listOf("exit", "sign in CHANNEL", "info Verbindung getrennt!", "sign in MAIL", "info Mailversand abgemeldet"), actions)
+        assertEquals(listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "sign in MAIL", "info Mailversand abgemeldet"), actions)
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
     }
 

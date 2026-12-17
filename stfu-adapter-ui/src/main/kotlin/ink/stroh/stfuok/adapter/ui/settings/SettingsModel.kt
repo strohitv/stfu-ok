@@ -1,0 +1,99 @@
+package ink.stroh.stfuok.adapter.ui.settings
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditSettings
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
+import ink.stroh.stfuok.core.port.inbound.SettingsView
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.IntegerProperty
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
+import java.time.Duration
+import java.util.concurrent.Executor
+
+/** One settings dialog (DEC Q151, P6, P7): the fields in whole seconds and minutes; port calls on the core executor. */
+class SettingsModel(
+    private val settings: SettingsPort,
+    private val messages: UiMessages,
+    private val core: Executor,
+    private val fx: Executor,
+    private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+) {
+    val pollingSeconds: IntegerProperty = SimpleIntegerProperty()
+    val safetyRescanOn: BooleanProperty = SimpleBooleanProperty()
+    val safetyRescanMinutes: IntegerProperty = SimpleIntegerProperty(DEFAULT_RESCAN_MINUTES)
+    val stabilitySeconds: IntegerProperty = SimpleIntegerProperty()
+    val ignoredFiles: StringProperty = SimpleStringProperty("")
+    val madeForKidsDefault: BooleanProperty = SimpleBooleanProperty()
+
+    /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
+    var onOpen: () -> Unit = {}
+
+    /** Gets the German text of a refusal, on the JavaFX thread; the app shows a warning dialog (DEC P7). */
+    var onError: (String) -> Unit = {}
+
+    /** Called on the JavaFX thread when the dialog must close. */
+    var onClose: () -> Unit = {}
+
+    /** Reads the stored settings, then fills the fields and opens. */
+    fun open() = core.execute {
+        when (val read = settings.settings(caller)) {
+            is UseCaseResult.Success -> fx.execute {
+                fill(read.value)
+                onOpen()
+            }
+            is UseCaseResult.Failure -> fx.execute { onError(text(read.error)) }
+        }
+    }
+
+    /** "Speichern", on the JavaFX thread: saves the fields and closes on success. */
+    fun save() {
+        val edit = EditSettings(
+            pollingInterval = Duration.ofSeconds(pollingSeconds.get().toLong()),
+            safetyRescanInterval = if (safetyRescanOn.get()) Duration.ofMinutes(safetyRescanMinutes.get().toLong()) else null,
+            stabilityPeriod = Duration.ofSeconds(stabilitySeconds.get().toLong()),
+            ignoredFiles = ignoredFiles.get(),
+            madeForKidsDefault = madeForKidsDefault.get(),
+        )
+        core.execute {
+            when (val saved = settings.saveSettings(caller, edit)) {
+                is UseCaseResult.Success -> fx.execute { onClose() }
+                is UseCaseResult.Failure -> fx.execute { onError(text(saved.error)) }
+            }
+        }
+    }
+
+    /** DEC P2: INVALID_SETTING names the field by its German label instead of its name. */
+    private fun text(error: UseCaseError): String {
+        if (error.code != ErrorCode.INVALID_SETTING) return messages.text(error.message)
+        val (field, minimum) = error.parameters
+        return messages.text(error.code.messageKey, messages.text("settings.field.$field"), minimum)
+    }
+
+    private fun fill(view: SettingsView) {
+        pollingSeconds.set(view.pollingInterval.toSeconds().toInt())
+        safetyRescanOn.set(view.safetyRescanInterval != null)
+        view.safetyRescanInterval?.let { safetyRescanMinutes.set(minutesRoundedUp(it)) }
+        stabilitySeconds.set(view.stabilityPeriod.toSeconds().toInt())
+        ignoredFiles.set(view.ignoredFiles)
+        madeForKidsDefault.set(view.madeForKidsDefault)
+    }
+
+    private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()
+
+    companion object {
+        private const val DEFAULT_RESCAN_MINUTES = 10
+
+        /** The domain minimums in the units of the dialog (DEC Q30a, Q31b, Q151). */
+        val MIN_POLLING_SECONDS = AutoUploaderSettings.MIN_POLLING_INTERVAL.toSeconds().toInt()
+        val MIN_SAFETY_RESCAN_MINUTES = AutoUploaderSettings.MIN_SAFETY_RESCAN_INTERVAL.toMinutes().toInt()
+        val MIN_STABILITY_SECONDS = AutoUploaderSettings.MIN_STABILITY_PERIOD.toSeconds().toInt()
+    }
+}

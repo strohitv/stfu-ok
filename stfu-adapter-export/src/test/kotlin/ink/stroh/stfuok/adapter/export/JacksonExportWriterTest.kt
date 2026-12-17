@@ -24,6 +24,7 @@ import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.SettingsData
 import ink.stroh.stfuok.core.domain.EndActionSettings
+import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UpdaterSettings
@@ -52,7 +53,7 @@ class JacksonExportWriterTest {
 
     private val target by lazy { directory.resolve("export.json") }
 
-    private val settings = SettingsData(AutoUploaderSettings(), UpdaterSettings(), PlaylistServiceSettings(), EndActionSettings())
+    private val settings = SettingsData(AutoUploaderSettings(), UpdaterSettings(), PlaylistServiceSettings(), EndActionSettings(), TemplateSettings())
 
     private fun written(export: DataExport): String {
         JacksonExportWriter().write(target.toString(), export)
@@ -95,6 +96,9 @@ class JacksonExportWriterTest {
                   "closeAppWhenCommandStarts" : false,
                   "scriptPath" : "",
                   "closeAppWhenScriptStarts" : false
+                },
+                "templates" : {
+                  "madeForKidsDefault" : false
                 }
               }
             }

@@ -54,7 +54,7 @@ class ViewsInPseudoLocaleTest {
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(pseudoMessages, MutableClock()), pseudoMessages, now, now),
                 pseudoMessages,
             )
-            MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {})
+            MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
             else -> type.getDeclaredConstructor().newInstance()
         }
     }
@@ -69,13 +69,14 @@ class ViewsInPseudoLocaleTest {
         .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
         .filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
 
-    private fun menuTexts(item: MenuItem): List<String> = listOf(item.text) + ((item as? Menu)?.items?.flatMap(::menuTexts) ?: emptyList())
+    /** A separator has no text. */
+    private fun menuTexts(item: MenuItem): List<String> = listOfNotNull(item.text) + ((item as? Menu)?.items?.flatMap(::menuTexts) ?: emptyList())
 
     @Test
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "queue", "sign-in"), names)
+        assertEquals(listOf("main", "queue", "settings", "sign-in"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 

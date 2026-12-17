@@ -1,0 +1,142 @@
+package ink.stroh.stfuok.adapter.ui.settings
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.port.inbound.EditSettings
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.SettingsView
+import java.time.Duration
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * One settings dialog (DEC Q151, P6, P7): read on open, save, cancel. Port calls run on the core executor, property
+ * changes and reports on the JavaFX one; both executors run at once and mark where.
+ */
+class SettingsModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val port = FakeSettingsPort { where == "core" }
+    private val reported = mutableListOf<String>()
+
+    private fun model() = SettingsModel(port, messages, marking("core"), marking("fx")).apply {
+        onOpen = { reported += "$where open" }
+        onError = { reported += "$where $it" }
+        onClose = { reported += "$where close" }
+    }
+
+    /** DEC P6: seconds, minutes (rounded up), the rescan switch, the ignore list and the made-for-kids default. */
+    @Test
+    fun openingReadsTheSettingsAndFillsTheFields() {
+        port.stored = SettingsView(Duration.ofSeconds(30), Duration.ofSeconds(150), Duration.ofSeconds(7), "*.part", madeForKidsDefault = true)
+        val model = model()
+
+        model.open()
+
+        assertEquals(listOf("settings"), port.calls)
+        assertEquals(
+            listOf<Any>(30, true, 3, 7, "*.part", true),
+            listOf<Any>(
+                model.pollingSeconds.get(), model.safetyRescanOn.get(), model.safetyRescanMinutes.get(), model.stabilitySeconds.get(),
+                model.ignoredFiles.get(), model.madeForKidsDefault.get(),
+            ),
+        )
+        assertEquals(listOf("fx open"), reported)
+    }
+
+    /** DEC P6: with the rescan off the minutes stay at the default of 10. */
+    @Test
+    fun aSwitchedOffRescanKeepsTenMinutes() {
+        port.stored = port.stored.copy(safetyRescanInterval = null)
+        val model = model()
+
+        model.open()
+
+        assertEquals(false to 10, model.safetyRescanOn.get() to model.safetyRescanMinutes.get())
+    }
+
+    /** DEC P7: "Speichern" hands Durations to the port on the core executor and closes on success. */
+    @Test
+    fun savingConvertsTheFieldsAndClosesOnSuccess() {
+        val model = model()
+        model.open()
+        model.pollingSeconds.set(20)
+        model.safetyRescanMinutes.set(30)
+        model.stabilitySeconds.set(3)
+        model.ignoredFiles.set("*.tmp")
+        model.madeForKidsDefault.set(true)
+
+        model.save()
+
+        assertEquals(listOf("settings", "saveSettings"), port.calls)
+        assertEquals(
+            listOf(EditSettings(Duration.ofSeconds(20), Duration.ofMinutes(30), Duration.ofSeconds(3), "*.tmp", madeForKidsDefault = true)),
+            port.saved,
+        )
+        assertEquals(listOf("fx open", "fx close"), reported)
+    }
+
+    /** DEC Q31b, P6: a switched-off rescan is saved as no interval. */
+    @Test
+    fun aSwitchedOffRescanIsSavedAsNoInterval() {
+        val model = model()
+        model.open()
+        model.safetyRescanOn.set(false)
+
+        model.save()
+
+        assertEquals(listOf(null), port.saved.map { it.safetyRescanInterval })
+    }
+
+    /** DEC P2, P7: INVALID_SETTING names the field by its German label; the dialog stays open. */
+    @Test
+    fun aRefusedSaveShowsTheErrorWithTheFieldLabelAndStaysOpen() {
+        port.saveRefusal = UseCaseError(ErrorCode.INVALID_SETTING, listOf("pollingInterval", "2"))
+        val model = model()
+        model.open()
+
+        model.save()
+
+        assertEquals(listOf("fx open", "fx Das Abfrageintervall muss mindestens 2 s betragen."), reported)
+    }
+
+    @Test
+    fun everyFieldHasItsLabelInTheError() {
+        val texts = listOf("safetyRescanInterval" to "60", "stabilityPeriod" to "1").map { (field, minimum) ->
+            port.saveRefusal = UseCaseError(ErrorCode.INVALID_SETTING, listOf(field, minimum))
+            reported.clear()
+            model().save()
+            reported.single()
+        }
+
+        assertEquals(
+            listOf(
+                "fx Das Intervall der zusätzlichen Durchsuchung muss mindestens 60 s betragen.",
+                "fx Die Wartezeit für fertige Dateien muss mindestens 1 s betragen.",
+            ),
+            texts,
+        )
+    }
+
+    @Test
+    fun anyOtherRefusalShowsItsGermanText() {
+        port.saveRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
+
+        model().save()
+
+        assertEquals(listOf("fx " + messages.text(port.saveRefusal!!.message)), reported)
+    }
+
+    /** DEC P7: a failed read shows the error instead of the dialog. */
+    @Test
+    fun aFailedReadReportsTheErrorAndDoesNotOpen() {
+        port.readRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))
+
+        model().open()
+
+        assertEquals(listOf("fx " + messages.text(port.readRefusal!!.message)), reported)
+    }
+}

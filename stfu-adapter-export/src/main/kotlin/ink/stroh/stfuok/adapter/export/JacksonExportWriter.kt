@@ -190,6 +190,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         set("updater", updater(settings.updater))
         set("playlistService", playlistService(settings.playlistService))
         set("endAction", endAction(settings.endAction))
+        set("templates", mapper.createObjectNode().put("madeForKidsDefault", settings.templates.madeForKidsDefault))
     }
 
     private fun autoUploader(settings: AutoUploaderSettings): ObjectNode = mapper.createObjectNode().apply {

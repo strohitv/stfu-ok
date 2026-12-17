@@ -1085,6 +1085,31 @@
   view's window, from sign-in.fxml.
 - O7 "Datei" has only "Beenden" in F3a; "Einstellungen..." comes with F3b.
 
+## Answers during F3b (test list accepted)
+- P1 Inbound SettingsPort: settings (READ) and saveSettings
+  (CHANGE_CONFIGURATION) with polling interval, safety rescan interval
+  (null = off), stability period, ignored files and the made-for-kids
+  default; missesForPolling and missWindow are kept as stored.
+- P2 INVALID_SETTING (INVALID_INPUT) with the field name and the minimum
+  in whole seconds; nothing is saved; the first failing field (polling,
+  safety rescan, stability) is reported; the UI puts the German field
+  label into {0}.
+- P3 New settings group TemplateSettings(madeForKidsDefault = false) with
+  TemplateSettingsRepository, app_setting key
+  "templates.madeForKidsDefault", in the JSON export like I2; F5 uses it.
+- P4 The AutoUploader reads the stored settings at each run start; a save
+  during a run counts from the next start; "mark all as uploaded" reads
+  the stored ignore list when called; miss counters stay across runs.
+- P5 No event on save.
+- P6 Dialog "Einstellungen" (settings.fxml, WINDOW_MODAL) from "Datei" >
+  "Einstellungen..." above "Beenden"; groups "Ordnerüberwachung" and
+  "Templates"; spinners with the domain minimums and no maximum besides
+  the Int range; the rescan spinner in minutes, rounded up, disabled
+  while the rescan is off.
+- P7 SettingsModel per dialog: read on open, save closes on success or
+  shows the German error and stays open; cancel saves nothing; a failed
+  read shows the error instead of the dialog.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

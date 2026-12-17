@@ -20,6 +20,7 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.DirectoryListener
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -49,9 +50,10 @@ class AutoUploaderService(
     private val clock: Clock,
     private val changes: DirectoryChangeSource,
     private val videos: VideoQueuing,
-    private val settings: AutoUploaderSettings = AutoUploaderSettings(),
+    private val settingsRepository: AutoUploaderSettingsRepository,
 ) : AutoUploaderPort {
-    private val scanner = DirectoryScanner(fs, rules, settings)
+    private var settings: AutoUploaderSettings = settingsRepository.load()
+    private var scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
     private val selection = TemplateSelection(rules)
     private var watched: List<WatchPath> = emptyList()
@@ -69,18 +71,25 @@ class AutoUploaderService(
     private val modes = linkedMapOf<WatchPathId, DirectoryMode>()
     private val scanning = mutableSetOf<WatchPathId>()
     private val scanAgain = mutableSetOf<WatchPathId>()
-    private val misses = MissTracker(settings, clock)
+    private val misses = MissTracker({ settings }, clock)
 
     /** Changes when the routine stops, so that a scan running at that moment ends without effect (spec/07 Lifecycle). */
     private var runNumber = 0
 
     /** Starts watching [run]: stores it and scans its directories (DEC Q30f). */
     fun start(run: AutoUploaderRun): ScanResult {
+        useStoredSettings()
         this.run = run
         watched = watchedIn(run)
         planSchedules()
         watched.forEachIndexed { i, directory -> setMode(directory, monitor(directory, stagger(i, watched.size))) }
         return initialScan(run)
+    }
+
+    /** DEC Q149, P4: each run uses the settings stored when it starts. */
+    private fun useStoredSettings() {
+        settings = settingsRepository.load()
+        scanner = DirectoryScanner(fs, rules, settings)
     }
 
     /** Native watching where possible, else polling; a missing directory is unavailable (spec/07 Fallback). */
@@ -327,7 +336,8 @@ class AutoUploaderService(
     override fun markAllAsUploaded(caller: CallerContext, command: MarkAllAsUploaded): UseCaseResult<List<ArchiveEntryView>> {
         val directory = watchPaths.find(command.watchPathId)
             ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.watchPathId.value)
-        val paths = scanner.scan(directory).map { it.path }
+        // DEC P4: the ignore list stored now, not the one of the running run.
+        val paths = DirectoryScanner(fs, rules, settingsRepository.load()).scan(directory).map { it.path }
         val queued = queue.findVideoFiles(paths, rules.caseSensitive)
         return archiveService.add(caller, AddToArchive(directory.accountId, paths - queued))
     }

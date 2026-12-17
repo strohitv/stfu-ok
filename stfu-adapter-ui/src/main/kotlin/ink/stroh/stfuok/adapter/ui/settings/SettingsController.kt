@@ -1,0 +1,65 @@
+package ink.stroh.stfuok.adapter.ui.settings
+
+import javafx.beans.property.IntegerProperty
+import javafx.beans.property.ObjectProperty
+import javafx.fxml.FXML
+import javafx.scene.control.CheckBox
+import javafx.scene.control.Spinner
+import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory
+import javafx.scene.control.TextField
+
+/**
+ * Controller of the settings dialog (DEC Q151, P6, P7), a Spring prototype without dependencies: the dialog that
+ * opens it hands it the [SettingsModel] through [bind]. The spinners start at the domain minimums.
+ */
+class SettingsController {
+    @FXML lateinit var pollingSeconds: Spinner<Int>
+    @FXML lateinit var safetyRescanOn: CheckBox
+    @FXML lateinit var safetyRescanMinutes: Spinner<Int>
+    @FXML lateinit var stabilitySeconds: Spinner<Int>
+    @FXML lateinit var ignoredFiles: TextField
+    @FXML lateinit var madeForKidsDefault: CheckBox
+
+    private var model: SettingsModel? = null
+
+    /** Bidirectional bindings hold their ends weakly; the object views of the number properties are kept here. */
+    private val objectViews = mutableListOf<ObjectProperty<Int>>()
+
+    fun bind(model: SettingsModel) {
+        this.model = model
+        spinner(pollingSeconds, SettingsModel.MIN_POLLING_SECONDS, model.pollingSeconds)
+        spinner(safetyRescanMinutes, SettingsModel.MIN_SAFETY_RESCAN_MINUTES, model.safetyRescanMinutes)
+        spinner(stabilitySeconds, SettingsModel.MIN_STABILITY_SECONDS, model.stabilitySeconds)
+        safetyRescanOn.selectedProperty().bindBidirectional(model.safetyRescanOn)
+        safetyRescanMinutes.disableProperty().bind(safetyRescanOn.selectedProperty().not())
+        ignoredFiles.textProperty().bindBidirectional(model.ignoredFiles)
+        madeForKidsDefault.selectedProperty().bindBidirectional(model.madeForKidsDefault)
+    }
+
+    private fun spinner(spinner: Spinner<Int>, minimum: Int, value: IntegerProperty) {
+        spinner.valueFactory = IntegerSpinnerValueFactory(minimum, Int.MAX_VALUE, value.get())
+        val objectView = value.asObject()
+        objectViews += objectView
+        spinner.valueFactory.valueProperty().bindBidirectional(objectView)
+    }
+
+    /** "Speichern": takes numbers typed but not yet confirmed, then saves. */
+    @FXML fun save() {
+        listOf(pollingSeconds, safetyRescanMinutes, stabilitySeconds).forEach(::commit)
+        model?.save()
+    }
+
+    /** Text that is no number goes back to the spinner's value. */
+    private fun commit(spinner: Spinner<Int>) {
+        try {
+            spinner.commitValue()
+        } catch (_: NumberFormatException) {
+            spinner.cancelEdit()
+        }
+    }
+
+    /** "Abbrechen": closes without saving. */
+    @FXML fun cancel() {
+        ignoredFiles.scene?.window?.hide()
+    }
+}

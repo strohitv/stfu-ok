@@ -49,7 +49,7 @@ class MainWindowTest {
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,
             )
-            else -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), messages, now, now), { _, _ -> }, { _, _ -> }, {})
+            else -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), messages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
         }.also { controllers += it }
     }
     private val window = MainWindow(messages, views, frame) { closed++ }

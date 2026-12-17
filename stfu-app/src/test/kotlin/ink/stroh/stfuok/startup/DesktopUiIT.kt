@@ -4,6 +4,8 @@ import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
 import ink.stroh.stfuok.adapter.ui.account.Browser
 import ink.stroh.stfuok.adapter.ui.account.SignInController
+import ink.stroh.stfuok.adapter.ui.settings.SettingsController
+import ink.stroh.stfuok.adapter.ui.settings.SettingsDialogs
 import ink.stroh.stfuok.adapter.ui.account.SignInDialogs
 import ink.stroh.stfuok.adapter.ui.account.SystemBrowser
 import org.springframework.beans.factory.ObjectProvider
@@ -70,5 +72,18 @@ class DesktopUiIT {
         assertNotSame(first, controllers(SignInController::class.java))
         assertIs<SystemBrowser>(browser)
         assertNotNull(signInDialogs.ifAvailable)
+    }
+
+    @Autowired
+    lateinit var settingsDialogs: ObjectProvider<SettingsDialogs>
+
+    /** DEC Q151, P6: the settings dialog and its prototype controller come from the context. */
+    @Test
+    fun theSettingsDialogAndItsControllerComeFromTheContext() {
+        val first = controllers(SettingsController::class.java)
+
+        assertIs<SettingsController>(first)
+        assertNotSame(first, controllers(SettingsController::class.java))
+        assertNotNull(settingsDialogs.ifAvailable)
     }
 }

@@ -1,0 +1,31 @@
+package ink.stroh.stfuok.core.port.inbound
+
+import java.time.Duration
+
+/** Inbound port for the settings dialog: AutoUploader settings and the "made for kids" default (DEC Q149-Q151, P1). */
+interface SettingsPort {
+    @RequiresPermission(Permission.READ)
+    fun settings(caller: CallerContext): UseCaseResult<SettingsView>
+
+    /** Stores [settings]; the AutoUploader uses them from its next start (DEC Q149, P4). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun saveSettings(caller: CallerContext, settings: EditSettings): UseCaseResult<SettingsView>
+}
+
+/** The editable settings; [safetyRescanInterval] null means no safety rescan (DEC Q31b). */
+data class SettingsView(
+    val pollingInterval: Duration,
+    val safetyRescanInterval: Duration?,
+    val stabilityPeriod: Duration,
+    val ignoredFiles: String,
+    val madeForKidsDefault: Boolean,
+)
+
+/** The values to store, checked against the minimums (DEC P2); [safetyRescanInterval] null switches it off. */
+data class EditSettings(
+    val pollingInterval: Duration,
+    val safetyRescanInterval: Duration?,
+    val stabilityPeriod: Duration,
+    val ignoredFiles: String,
+    val madeForKidsDefault: Boolean,
+)

@@ -24,6 +24,7 @@ import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
@@ -37,9 +38,11 @@ import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
@@ -128,6 +131,11 @@ class UseCaseConfiguration {
         language: UiLanguage,
     ): CategoryLanguagePort =
         PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, language.tag))
+
+    /** DEC Q149-Q151: the settings dialog; the AutoUploader reads what it saves at its next start. */
+    @Bean
+    fun settingsPort(autoUploaderSettings: AutoUploaderSettingsRepository, templateSettings: TemplateSettingsRepository): SettingsPort =
+        PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =
@@ -224,13 +232,14 @@ class UseCaseConfiguration {
         updaterSettings: UpdaterSettingsRepository,
         playlistServiceSettings: PlaylistServiceSettingsRepository,
         endActionSettings: EndActionSettingsRepository,
+        templateSettings: TemplateSettingsRepository,
         clock: Clock,
         @Value("\${stfu.version}") appVersion: String,
     ): ExportPort = PermissionEnforcement.protect(
         ExportPort::class.java,
         ExportService(
             accounts, templates, watchPaths, queue, archive, autoUploaderSettings, updaterSettings, playlistServiceSettings,
-            endActionSettings, JacksonExportWriter(), clock, appVersion,
+            endActionSettings, templateSettings, JacksonExportWriter(), clock, appVersion,
         ),
     )
 
@@ -255,8 +264,7 @@ class UseCaseConfiguration {
         settings: AutoUploaderSettingsRepository,
     ): AutoUploaderService = AutoUploaderService(
         fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing,
-        // DEC Q77: the stored settings, read at startup; editing them comes with the F views.
-        settings.load(),
+        settings,
     )
 
     /** Primary, because the unprotected AutoUploader service is an AutoUploaderPort too; run control uses that one. */

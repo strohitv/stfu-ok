@@ -19,8 +19,12 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
 import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
 import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
+import ink.stroh.stfuok.adapter.ui.settings.SettingsController
+import ink.stroh.stfuok.adapter.ui.settings.SettingsDialogs
+import ink.stroh.stfuok.adapter.ui.settings.SettingsModel
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
 import ink.stroh.stfuok.startup.RunMode
@@ -66,6 +70,7 @@ class UiConfiguration {
         messages: UiMessages,
         start: DesktopUiStart,
         signInDialogs: SignInDialogs,
+        settingsDialogs: SettingsDialogs,
         browser: Browser,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
@@ -73,6 +78,7 @@ class UiConfiguration {
         signIn = signInDialogs::open,
         browser = browser,
         exit = start::closeRequested,
+        settings = settingsDialogs::open,
     )
 
     /** DEC O5: the system browser, for the sign-in address and the channel link. */
@@ -89,6 +95,20 @@ class UiConfiguration {
         browser: Browser,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): SignInDialogs = SignInDialogs(views, messages, { kind -> SignInModel(kind, accounts, events, messages, core, FxExecutor(), browser) })
+
+    /** DEC Q151, P6, P7: one model per settings dialog, calling the settings port on the core executor. */
+    @Bean
+    fun settingsDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        settings: SettingsPort,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, messages, core, FxExecutor()) })
+
+    /** The settings dialog's controller; the dialog hands it its model. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun settingsController(): SettingsController = SettingsController()
 
     /** The sign-in dialog's controller; the dialog hands it the model of its sign-in. */
     @Bean

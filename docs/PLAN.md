@@ -360,9 +360,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, E3 | Read: spec/06 (rule 12), analysis/02 | Gate: test list
   - [x] menu bar with the account entries, sign-in dialog for the channel and the mail login, sign-out, status bar
 
-- [ ] **F3b Settings view** (DEC Q149-Q151)
+- [x] **F3b Settings view** (DEC Q149-Q151, P1-P7)
   Depends: F3a, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
-  - [ ] settings port, settings dialog for polling, safety rescan, stability, ignore patterns, default "made for kids" for new templates (DEC B3)
+  - [x] settings port, settings dialog for polling, safety rescan, stability, ignore patterns, default "made for kids" for new templates (DEC B3)
 
 - [ ] **F3c Speed limit controls** (DEC Q152)
   Depends: F2, C9 | Read: analysis/02 | Gate: test list
