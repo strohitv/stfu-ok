@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -46,6 +47,23 @@ class SettingsModel(
                 onOpen()
             }
             is UseCaseResult.Failure -> Unit
+        }
+    }
+
+    /** "Speichern", on the JavaFX thread: saves the fields and closes on success. */
+    fun save() {
+        val edit = EditSettings(
+            pollingInterval = Duration.ofSeconds(pollingSeconds.get().toLong()),
+            safetyRescanInterval = if (safetyRescanOn.get()) Duration.ofMinutes(safetyRescanMinutes.get().toLong()) else null,
+            stabilityPeriod = Duration.ofSeconds(stabilitySeconds.get().toLong()),
+            ignoredFiles = ignoredFiles.get(),
+            madeForKidsDefault = madeForKidsDefault.get(),
+        )
+        core.execute {
+            when (settings.saveSettings(caller, edit)) {
+                is UseCaseResult.Success -> fx.execute { onClose() }
+                is UseCaseResult.Failure -> Unit
+            }
         }
     }
 

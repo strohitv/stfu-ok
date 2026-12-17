@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import java.time.Duration
 import java.util.concurrent.Executor
@@ -53,5 +54,38 @@ class SettingsModelTest {
         model.open()
 
         assertEquals(false to 10, model.safetyRescanOn.get() to model.safetyRescanMinutes.get())
+    }
+
+    /** DEC P7: "Speichern" hands Durations to the port on the core executor and closes on success. */
+    @Test
+    fun savingConvertsTheFieldsAndClosesOnSuccess() {
+        val model = model()
+        model.open()
+        model.pollingSeconds.set(20)
+        model.safetyRescanMinutes.set(30)
+        model.stabilitySeconds.set(3)
+        model.ignoredFiles.set("*.tmp")
+        model.madeForKidsDefault.set(true)
+
+        model.save()
+
+        assertEquals(listOf("settings", "saveSettings"), port.calls)
+        assertEquals(
+            listOf(EditSettings(Duration.ofSeconds(20), Duration.ofMinutes(30), Duration.ofSeconds(3), "*.tmp", madeForKidsDefault = true)),
+            port.saved,
+        )
+        assertEquals(listOf("fx open", "fx close"), reported)
+    }
+
+    /** DEC Q31b, P6: a switched-off rescan is saved as no interval. */
+    @Test
+    fun aSwitchedOffRescanIsSavedAsNoInterval() {
+        val model = model()
+        model.open()
+        model.safetyRescanOn.set(false)
+
+        model.save()
+
+        assertEquals(listOf(null), port.saved.map { it.safetyRescanInterval })
     }
 }
