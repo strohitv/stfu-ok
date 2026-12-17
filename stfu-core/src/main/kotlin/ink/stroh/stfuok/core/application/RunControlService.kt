@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ChangeEndAction
 import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -228,6 +229,11 @@ class RunControlService(
         change(RunStatus(RunState.FINISHING))
         stopWatching(watching)
         routine.finishThenStop { change(RunStatus(RunState.STOPPED)) }
+        return UseCaseResult.Success(status)
+    }
+
+    override fun changeEndAction(caller: CallerContext, command: ChangeEndAction): UseCaseResult<RunStatus> {
+        change(status.copy(endAction = command.endAction))
         return UseCaseResult.Success(status)
     }
 

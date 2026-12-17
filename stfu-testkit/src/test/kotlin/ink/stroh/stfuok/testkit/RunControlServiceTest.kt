@@ -21,6 +21,7 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ChangeEndAction
 import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -388,6 +389,19 @@ class RunControlServiceTest {
 
         assertEquals(RunStatus(RunState.QUEUE_ONLY), control.status(caller).orFail())
         assertEquals(emptyList(), endActions.performed)
+    }
+
+    /** DEC Q208, U6: the end action can be chosen after the start, like in the old app; it runs at the end. */
+    @Test
+    fun theEndActionCanBeChangedWhileTheQueueUploads() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+
+        val status = control.changeEndAction(caller, ChangeEndAction(EndAction.CLOSE_PROGRAM)).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(RunStatus(RunState.QUEUE_ONLY, EndAction.CLOSE_PROGRAM), status)
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
     }
 
     /** DEC Q47b: the shutdown waits 60 s, announced with its due time, like the old "shutdown -s -t 60". */

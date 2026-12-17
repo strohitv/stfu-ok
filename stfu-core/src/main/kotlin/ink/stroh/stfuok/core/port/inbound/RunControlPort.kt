@@ -38,6 +38,10 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus>
 
+    /** Changes the end action and the programs while the queue uploads (DEC Q208, U6); still per run, not stored. */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun changeEndAction(caller: CallerContext, command: ChangeEndAction): UseCaseResult<RunStatus>
+
     /** Cancels a shutdown that still waits (DEC Q47b). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus>
@@ -65,6 +69,9 @@ data class StartAutoUploader(
     /** False: only watch, unless the queue already runs (DEC U2). */
     val startQueue: Boolean = true,
 )
+
+/** The end action of the running run and the process ids it waits for (DEC Q208, U6). */
+data class ChangeEndAction(val endAction: EndAction, val programs: Set<Long> = emptySet())
 
 /** [endAction] runs when the run has ended by itself (DEC Q47d: per run, default nothing). */
 data class StartQueue(val endAction: EndAction = EndAction.NOTHING, val programs: Set<Long> = emptySet())
