@@ -64,6 +64,7 @@ class UseCaseResultTest {
                 "QUEUE_ENTRY_AT_START INVALID_INPUT error.queueEntryAtStart",
                 "QUEUE_ENTRY_AT_END INVALID_INPUT error.queueEntryAtEnd",
                 "INVALID_SETTING INVALID_INPUT error.invalidSetting",
+                "WATCH_PATH_INVALID INVALID_INPUT error.watchPathInvalid",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

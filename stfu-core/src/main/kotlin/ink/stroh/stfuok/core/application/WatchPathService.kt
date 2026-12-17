@@ -1,18 +1,25 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathView
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
-class WatchPathService(private val repository: WatchPathRepository, private val events: EventPublisher) : WatchPathPort {
+class WatchPathService(
+    private val repository: WatchPathRepository,
+    private val events: EventPublisher,
+    private val rules: PathRules,
+) : WatchPathPort {
 
     override fun add(caller: CallerContext, command: AddWatchPath): UseCaseResult<WatchPathView> {
+        if (!rules.isAbsolute(command.directory)) return failure(ErrorCode.WATCH_PATH_INVALID)
         val added = repository.add(WatchPath.newWithDefaults(command.accountId, command.directory, command.templateId))
         events.publish(EventType.WATCH_PATH_ADDED, "watchPath:${added.id.value}", added.accountId, mapOf("directory" to added.directory))
         return UseCaseResult.Success(added.toView())

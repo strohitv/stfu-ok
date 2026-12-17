@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
@@ -17,7 +18,7 @@ class WatchPathAcceptanceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val events = EventBus(MutableClock())
     private val accountA = TestAccounts.A.id
-    private val port: WatchPathPort = WatchPathService(InMemoryWatchPathRepository(), events)
+    private val port: WatchPathPort = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.LINUX)
 
     @Test
     fun addedWatchDirectoryIsListedForItsAccount() {
