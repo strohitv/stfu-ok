@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -24,11 +25,7 @@ class WatchPathService(
 ) : WatchPathPort {
 
     override fun add(caller: CallerContext, command: AddWatchPath): UseCaseResult<WatchPathView> {
-        if (!rules.isAbsolute(command.directory)) return failure(ErrorCode.WATCH_PATH_INVALID)
-        if (repository.findByAccount(command.accountId).any { rules.sameName(it.directory, command.directory) }) {
-            return failure(ErrorCode.WATCH_PATH_DUPLICATE, command.directory)
-        }
-        if (!isTemplateOf(command.accountId, command.templateId)) return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
+        refusal(command.accountId, command.directory, command.templateId, except = null)?.let { return it }
         val added = repository.add(WatchPath.newWithDefaults(command.accountId, command.directory, command.templateId))
         announce(EventType.WATCH_PATH_ADDED, added)
         return UseCaseResult.Success(added.toView())
@@ -36,6 +33,7 @@ class WatchPathService(
 
     override fun update(caller: CallerContext, command: UpdateWatchPath): UseCaseResult<WatchPathView> {
         val stored = repository.find(command.id) ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.id.value)
+        refusal(stored.accountId, command.directory, command.templateId, except = stored.id)?.let { return it }
         val changed = stored.copy(
             directory = command.directory,
             templateId = command.templateId,
@@ -52,6 +50,15 @@ class WatchPathService(
 
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>> =
         UseCaseResult.Success(repository.findByAccount(accountId).map { it.toView() })
+
+    /** Why a directory with this template cannot be stored for the account (DEC Q156), or null; [except] is the entry being changed. */
+    private fun refusal(accountId: AccountId, directory: String, templateId: TemplateId, except: WatchPathId?): UseCaseResult.Failure? = when {
+        !rules.isAbsolute(directory) -> failure(ErrorCode.WATCH_PATH_INVALID)
+        repository.findByAccount(accountId).any { it.id != except && rules.sameName(it.directory, directory) } ->
+            failure(ErrorCode.WATCH_PATH_DUPLICATE, directory)
+        !isTemplateOf(accountId, templateId) -> failure(ErrorCode.TEMPLATE_NOT_FOUND, templateId.value)
+        else -> null
+    }
 
     /** The account's own template or the empty default template (DEC Q156, Q164). */
     private fun isTemplateOf(accountId: AccountId, id: TemplateId) =

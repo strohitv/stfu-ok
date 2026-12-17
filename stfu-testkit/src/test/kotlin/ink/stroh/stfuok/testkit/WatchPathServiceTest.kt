@@ -155,4 +155,30 @@ class WatchPathServiceTest {
 
         assertEquals(true to true, hidden.recursive to hidden.includeHidden)
     }
+
+    /** DEC Q156: update checks like add; an entry may keep its own directory, also in another case where case does not count. */
+    @Test
+    fun updateRefusesWhatAddRefusesAndKeepsTheEntry() {
+        val a = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        service.add(caller, AddWatchPath(accountA, "/videos/b", TemplateId(1))).orFail()
+        val windows = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.WINDOWS, templates)
+        val own = windows.add(caller, AddWatchPath(accountA, "C:\\Videos", TemplateId(1))).orFail()
+
+        val results = listOf(
+            service.update(caller, UpdateWatchPath(a.id, "videos", TemplateId(1))),
+            service.update(caller, UpdateWatchPath(a.id, "/videos/b", TemplateId(1))),
+            service.update(caller, UpdateWatchPath(a.id, "/videos/a", TemplateId(2))),
+        )
+
+        assertEquals(
+            listOf(
+                UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_INVALID)),
+                UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_DUPLICATE, listOf("/videos/b"))),
+                UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("2"))),
+            ),
+            results,
+        )
+        assertEquals(a, service.list(caller, accountA).orFail().first())
+        assertEquals("c:\\videos", windows.update(caller, UpdateWatchPath(own.id, "c:\\videos", TemplateId(1))).orFail().directory)
+    }
 }
