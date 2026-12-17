@@ -368,7 +368,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F2, C9 | Read: analysis/02 | Gate: test list
   - [x] speed limit controls in the queue tab, applied at once
 
-- [!] **F4 Paths (AutoUploader) management view** (DEC Q154-Q163, Q164-Q165)
+- [ ] **F4 Paths (AutoUploader) management view** (DEC Q154-Q165)
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
   - [ ] add, edit, remove, enable, order, filters, search options, assign the template, show monitoring mode and last file
 

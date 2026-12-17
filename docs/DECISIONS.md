@@ -1150,6 +1150,15 @@
   (SingleAccountPolicy); without one the tab shows "nicht angemeldet" and
   the menu entry is disabled.
 
+## Answers during F4 preparation (owner)
+- Q164 (a) A path may use the empty default template: a migration makes
+  watch_path.template_id nullable on both vendors (NULL = empty default
+  template; the core keeps TemplateId 0); "+" adds a path with it; the
+  template combo lists "Leeres Standardtemplate" first, then the
+  account's templates.
+- Q165 (a) The last detected file is not exported (run-time state, like
+  the caches and resume data).
+
 ## Answers after the macOS CI failure (owner, after F3b)
 - R1 The main window opens at 1024 x 720, but never larger than the usable
   area (without menu bar, Dock or taskbar) of the screen it opens on; the

@@ -1359,7 +1359,7 @@ no further checks; "↑" "↓" reorder; "-" and "x" remove without asking
   accounts. Recommendation: (a).
 
 ## Open questions from F4 (after the answers)
-- [ ] Q164 (F4) Template of a new path. watch_path.template_id is NOT NULL
+- [x] Q164 (F4) Template of a new path. watch_path.template_id is NOT NULL
   with an enforced foreign key to template (V1__schema.sql, SQLite
   foreign_keys=true), and the empty default template (TemplateId 0) is
   never stored (Template.kt:64). Templates can only be created from F5 on,
@@ -1372,7 +1372,7 @@ no further checks; "↑" "↓" reorder; "-" and "x" remove without asking
   selection already falls back to the empty template (TemplateSelector.kt:19);
   (b) a path needs a stored template; until F5 the dialog shows a hint and
   "+" is disabled. Recommendation: (a).
-- [ ] Q165 (F4) Export of the last detected file (Q159, Q80). Options:
+- [x] Q165 (F4) Export of the last detected file (Q159, Q80). Options:
   (a) not exported: it is run-time state like the caches and resume data;
   the watch path export stays as it is plus nothing; (b) exported with
   each watch path (file and time). Recommendation: (a).
