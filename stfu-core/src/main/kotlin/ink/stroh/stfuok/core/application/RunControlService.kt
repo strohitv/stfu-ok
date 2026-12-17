@@ -96,7 +96,8 @@ class RunControlService(
             is EndCommandCheck.Missing -> return failure(checked.code)
             is EndCommandCheck.Ready -> checked.command
         }
-        change(RunStatus(RunState.QUEUE_ONLY, command.endAction))
+        val watching = status.state == RunState.WATCHING
+        change(RunStatus(if (watching) RunState.AUTO_UPLOADER else RunState.QUEUE_ONLY, command.endAction))
         waitFor(command.programs)
         routine.start()
         checkEnd()
