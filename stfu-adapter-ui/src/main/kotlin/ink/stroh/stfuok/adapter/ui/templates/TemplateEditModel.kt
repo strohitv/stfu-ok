@@ -145,6 +145,7 @@ class TemplateEditModel(
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
             autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, nextUpload, preparationScript, cleanupScript, extraJars,
+            playlistTarget.add, playlistTarget.selected, notifications.receiver, *notifications.desktop.toTypedArray(), *notifications.mail.toTypedArray(),
         ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
         privacy.addListener { _, _, index ->
             publishAtEnabled.set(PRIVACIES.getOrNull(index.toInt()) == Privacy.PRIVATE)

@@ -435,4 +435,26 @@ class TemplateEditModelTest {
         assertEquals(listOf("fx"), opened)
         assertEquals(true, model.playlistTarget.noPlaylists.get())
     }
+
+    /** DEC Q171: an edit in either editor marks the template changed; "Verwerfen" puts the stored values back. */
+    @Test
+    fun editingPlaylistOrNotificationsMarksDirtyAndDiscardRestores() {
+        playlists.cached[channel] = listOf(ink.stroh.stfuok.core.domain.Playlist("PL1", "Let's Play", null))
+        model.open()
+        model.select(1)
+        val dirtyAfter = mutableListOf<Boolean>()
+
+        model.playlistTarget.add.set(true)
+        dirtyAfter += model.dirty.get()
+        model.discard()
+        model.notifications.mail[0].set(true)
+        dirtyAfter += model.dirty.get()
+        model.discard()
+        model.notifications.receiver.set("ich@example.org")
+        dirtyAfter += model.dirty.get()
+        model.discard()
+
+        assertEquals(listOf(true, true, true), dirtyAfter)
+        assertEquals(listOf(false, false, "", false), listOf(model.playlistTarget.add.get(), model.notifications.mail[0].get(), model.notifications.receiver.get(), model.dirty.get()))
+    }
 }
