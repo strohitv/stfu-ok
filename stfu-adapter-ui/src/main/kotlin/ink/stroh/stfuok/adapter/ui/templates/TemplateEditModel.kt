@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.ui.templates
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -80,6 +81,14 @@ class TemplateEditModel(
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
 
+    /** The old counters (W6): "Länge Titel: n / 100 Zeichen", description 5000, tags 500. */
+    val titleCount: StringProperty = SimpleStringProperty("")
+    val descriptionCount: StringProperty = SimpleStringProperty("")
+    val tagsCount: StringProperty = SimpleStringProperty("")
+
+    /** The planned videos (DEC Q170): name and whether every field has a value ("Alles ausgefüllt"). */
+    val planned: ObservableList<PlannedRow> = FXCollections.observableArrayList()
+
     /** Shows a German error text; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
@@ -93,8 +102,12 @@ class TemplateEditModel(
     private var languages: List<VideoLanguage> = emptyList()
     private var current: Template? = null
     private var filling = false
+    private val plannedVideos = mutableListOf<PlannedVideo>()
 
     init {
+        counter(title, titleCount, "templates.count.title")
+        counter(description, descriptionCount, "templates.count.description")
+        counter(tags, tagsCount, "templates.count.tags")
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
             autoLevels, stabilize, madeForKids, expertMode, preparationScript, cleanupScript, extraJars,
@@ -155,6 +168,61 @@ class TemplateEditModel(
                 is UseCaseResult.Success -> readList(account)?.let { read -> fx.execute { showList(read); select(index) } }
             }
         }
+    }
+
+    /** "Videos planen" opens (DEC Q170): every planned video gets exactly the current placeholder fields; unused values go. */
+    fun refreshPlannedFields() {
+        val names = placeholderNames()
+        plannedVideos.replaceAll { video -> video.copy(fields = names.associateWith(video::field)) }
+        showPlanned()
+    }
+
+    /** The fields of the planned video at [index]; a field used only in the description is multi-line (analysis/06 1.4). */
+    fun plannedFields(index: Int): List<PlannedField> {
+        val video = plannedVideos.getOrNull(index) ?: return emptyList()
+        val template = current?.let(::edited) ?: return emptyList()
+        return placeholderNames().map { PlannedField(it, video.field(it), template.isOnlyInDescription(it)) }
+    }
+
+    fun setPlannedField(index: Int, field: String, value: String) {
+        val video = plannedVideos.getOrNull(index) ?: return
+        plannedVideos[index] = video.copy(fields = video.fields + (field to value))
+        plannedChanged()
+    }
+
+    /** "+" of "Videos planen" (W7): a new planned video with empty fields; null adds nothing. */
+    fun addPlanned(chosen: String?) {
+        if (chosen == null || current == null) return
+        plannedVideos += PlannedVideo(chosen, placeholderNames().associateWith { "" })
+        plannedChanged()
+    }
+
+    fun removePlanned(index: Int) {
+        if (index !in plannedVideos.indices) return
+        plannedVideos.removeAt(index)
+        plannedChanged()
+    }
+
+    fun clearPlanned() {
+        plannedVideos.clear()
+        plannedChanged()
+    }
+
+    private fun plannedChanged() {
+        showPlanned()
+        if (!filling) dirty.set(true)
+    }
+
+    private fun showPlanned() {
+        val names = placeholderNames()
+        planned.setAll(plannedVideos.map { video -> PlannedRow(video.name, names.all { video.field(it).isNotBlank() }) })
+    }
+
+    private fun placeholderNames(): List<String> = current?.let(::edited)?.placeholderNames().orEmpty()
+
+    private fun counter(text: StringProperty, count: StringProperty, key: String) {
+        text.addListener { _, _, value -> count.set(messages.text(key, value?.length ?: 0)) }
+        count.set(messages.text(key, 0))
     }
 
     /** "+" (DEC Q167, Q39f): a new template named [chosen] with the German script headers, then selected; null adds nothing. */
@@ -254,6 +322,7 @@ class TemplateEditModel(
         preparationScript = preparationScript.get(),
         cleanupScript = cleanupScript.get(),
         extraJars = extraJars.get(),
+        plannedVideos = plannedVideos.toList(),
     )
 
     /** DEC Q169: INVALID_TEMPLATE names its fields in German; any other error has its own text. */
@@ -286,6 +355,9 @@ class TemplateEditModel(
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
+        plannedVideos.clear()
+        plannedVideos += template.plannedVideos
+        showPlanned()
         editable.set(true)
         dirty.set(false)
         filling = false
@@ -304,3 +376,9 @@ class TemplateEditModel(
         val PRIVACIES = listOf(Privacy.PUBLIC, Privacy.UNLISTED, Privacy.PRIVATE)
     }
 }
+
+/** A planned video in the list of "Videos planen" (DEC Q170). */
+data class PlannedRow(val name: String, val complete: Boolean)
+
+/** A field of a planned video: the placeholder name, its value, and whether it gets a multi-line editor. */
+data class PlannedField(val name: String, val value: String, val multiLine: Boolean)

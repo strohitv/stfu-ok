@@ -6,6 +6,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -196,5 +197,45 @@ class TemplateEditModelTest {
         assertEquals(listOf("Let's Play") to false, afterOne)
         assertEquals(emptyList(), model.entries.toList())
         assertEquals(setOf(TemplateId(1), TemplateId(2), TemplateId(3)), templates.binned)
+    }
+
+    /** Old W6 counters: "Länge Titel: n / 100 Zeichen", description 5000, tags 500. */
+    @Test
+    fun theCountersFollowTheTexts() {
+        model.open()
+        model.select(0)
+
+        model.tags.set("a, b")
+
+        assertEquals(
+            listOf("Länge Titel: 13 / 100 Zeichen", "Länge Beschreibung: 12 / 5000 Zeichen", "Länge Tags: 4 / 500 Zeichen"),
+            listOf(model.titleCount.get(), model.descriptionCount.get(), model.tagsCount.get()),
+        )
+    }
+
+    /** DEC Q170, analysis/06 1.4: planned videos get the placeholder fields; unused values go; "Alles ausgefüllt"; saved along. */
+    @Test
+    fun plannedVideosFollowThePlaceholdersAndAreSaved() {
+        templates.templates[0] = letsPlay.copy(
+            description = "<ort>", plannedVideos = listOf(PlannedVideo("Teil 1", mapOf("nummer" to "1", "alt" to "x")), PlannedVideo("Teil 2", emptyMap())),
+        )
+        model.open()
+        model.select(0)
+
+        model.refreshPlannedFields()
+        val first = model.plannedFields(0)
+        model.setPlannedField(0, "ort", "Höhle")
+        model.addPlanned("Teil 3")
+        model.removePlanned(1)
+        model.save()
+
+        assertEquals(listOf("nummer=1 false", "ort= true"), first.map { "${it.name}=${it.value} ${it.multiLine}" })
+        assertEquals(listOf("Teil 1 true", "Teil 3 false"), model.planned.map { "${it.name} ${it.complete}" })
+        assertEquals(
+            listOf(PlannedVideo("Teil 1", mapOf("nummer" to "1", "ort" to "Höhle")), PlannedVideo("Teil 3", mapOf("nummer" to "", "ort" to ""))),
+            templates.templates[0].plannedVideos,
+        )
+        model.clearPlanned()
+        assertEquals(emptyList(), model.planned.toList())
     }
 }
