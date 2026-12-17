@@ -437,6 +437,12 @@ class HeadlessStartupIT {
         client.addWatchDirectory(TestAccounts.B.id.value, "/videos/second", 2)
 
         assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories(TestAccounts.B.id.value))
+
+        // DEC Q155, Q157: the client also orders and removes directories through the port.
+        client.moveWatchDirectoryUp(TestAccounts.B.id.value, "/videos/second")
+        assertEquals(listOf("/videos/second", "/videos/first"), client.watchDirectories(TestAccounts.B.id.value))
+        client.removeWatchDirectory(TestAccounts.B.id.value, "/videos/second")
+        assertEquals(listOf("/videos/first"), client.watchDirectories(TestAccounts.B.id.value))
     }
 
     @Test
