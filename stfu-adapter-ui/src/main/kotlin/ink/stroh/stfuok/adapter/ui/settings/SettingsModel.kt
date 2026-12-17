@@ -1,0 +1,66 @@
+package ink.stroh.stfuok.adapter.ui.settings
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
+import ink.stroh.stfuok.core.port.inbound.SettingsView
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.IntegerProperty
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
+import java.time.Duration
+import java.util.concurrent.Executor
+
+/** One settings dialog (DEC Q151, P6, P7): the fields in whole seconds and minutes; port calls on the core executor. */
+class SettingsModel(
+    private val settings: SettingsPort,
+    private val messages: UiMessages,
+    private val core: Executor,
+    private val fx: Executor,
+    private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+) {
+    val pollingSeconds: IntegerProperty = SimpleIntegerProperty()
+    val safetyRescanOn: BooleanProperty = SimpleBooleanProperty()
+    val safetyRescanMinutes: IntegerProperty = SimpleIntegerProperty(DEFAULT_RESCAN_MINUTES)
+    val stabilitySeconds: IntegerProperty = SimpleIntegerProperty()
+    val ignoredFiles: StringProperty = SimpleStringProperty("")
+    val madeForKidsDefault: BooleanProperty = SimpleBooleanProperty()
+
+    /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
+    var onOpen: () -> Unit = {}
+
+    /** Gets the German text of a refusal, on the JavaFX thread; the app shows a warning dialog (DEC P7). */
+    var onError: (String) -> Unit = {}
+
+    /** Called on the JavaFX thread when the dialog must close. */
+    var onClose: () -> Unit = {}
+
+    /** Reads the stored settings, then fills the fields and opens. */
+    fun open() = core.execute {
+        when (val read = settings.settings(caller)) {
+            is UseCaseResult.Success -> fx.execute {
+                fill(read.value)
+                onOpen()
+            }
+            is UseCaseResult.Failure -> Unit
+        }
+    }
+
+    private fun fill(view: SettingsView) {
+        pollingSeconds.set(view.pollingInterval.toSeconds().toInt())
+        safetyRescanOn.set(view.safetyRescanInterval != null)
+        view.safetyRescanInterval?.let { safetyRescanMinutes.set(minutesRoundedUp(it)) }
+        stabilitySeconds.set(view.stabilityPeriod.toSeconds().toInt())
+        ignoredFiles.set(view.ignoredFiles)
+        madeForKidsDefault.set(view.madeForKidsDefault)
+    }
+
+    private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()
+
+    private companion object {
+        const val DEFAULT_RESCAN_MINUTES = 10
+    }
+}
