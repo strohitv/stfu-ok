@@ -15,13 +15,14 @@ import javafx.stage.Window
 /**
  * Controller of the main view (DEC Q146, Q148, O1, O7), a Spring prototype: the menu bar with the account entries
  * and the status bar. [signIn] opens the sign-in dialog of a kind over the given window; [exit] closes the app like
- * closing the window; [showInfo] shows title and text, by default in an information dialog.
+ * closing the window; [settings] opens the settings dialog over the given window (DEC P6); [showInfo] shows title and text, by default in an information dialog.
  */
 class MainController(
     private val account: AccountModel,
     private val signIn: (SignInKind, Window?) -> Unit,
     private val browser: Browser,
     private val exit: () -> Unit,
+    private val settings: (Window?) -> Unit,
     private val showInfo: (String, String) -> Unit = { title, text ->
         Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
             this.title = title
@@ -51,6 +52,8 @@ class MainController(
     }
 
     @FXML fun quit() = exit()
+
+    @FXML fun openSettings() = settings(menuBar.scene?.window)
 
     @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
 
