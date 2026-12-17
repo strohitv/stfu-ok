@@ -70,8 +70,11 @@ class FakeTemplatePort(private val inCore: () -> Boolean = { true }) : TemplateP
     }
 
     override fun move(caller: CallerContext, command: MoveTemplate) = changing("move ${command.id.value} ${command.direction}") {
+        // Like the service (DEC Q178): the neighbour among the templates in use.
+        val inUse = templates.filter { it.id !in binned }
+        val position = inUse.indexOfFirst { it.id == command.id } + if (command.direction == MoveDirection.UP) -1 else 1
         val index = templates.indexOfFirst { it.id == command.id }
-        val other = index + if (command.direction == MoveDirection.UP) -1 else 1
+        val other = templates.indexOf(inUse[position])
         templates[index] = templates[other].also { templates[other] = templates[index] }
     }
 

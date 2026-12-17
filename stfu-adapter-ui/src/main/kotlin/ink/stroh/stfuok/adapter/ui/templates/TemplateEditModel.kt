@@ -5,12 +5,16 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.core.port.inbound.CreateTemplate
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveTemplate
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
@@ -151,6 +155,77 @@ class TemplateEditModel(
                 is UseCaseResult.Success -> readList(account)?.let { read -> fx.execute { showList(read); select(index) } }
             }
         }
+    }
+
+    /** "+" (DEC Q167, Q39f): a new template named [chosen] with the German script headers, then selected; null adds nothing. */
+    fun add(chosen: String?) {
+        val account = channel ?: return
+        if (chosen == null) return
+        change {
+            templates.create(caller, CreateTemplate(account, chosen)).then { created ->
+                val headers = UpdateTemplateScripts(
+                    created.id, messages.text("templates.header.preparation"), messages.text("templates.header.cleanup"),
+                    messages.text("templates.header.jars"),
+                )
+                templates.updateScripts(caller, headers).then { UseCaseResult.Success(Selection.Of(created.id)) }
+            }
+        }
+    }
+
+    /** "⁂" (DEC Q167): the copy is selected. */
+    fun duplicate() {
+        val id = currentId() ?: return
+        change { templates.duplicate(caller, id).then { UseCaseResult.Success(Selection.Of(it.id)) } }
+    }
+
+    /** "↑" (DEC Q167): the selection follows the template. */
+    fun moveUp() = moveSelected(MoveDirection.UP)
+
+    /** "↓" (DEC Q167). */
+    fun moveDown() = moveSelected(MoveDirection.DOWN)
+
+    private fun moveSelected(direction: MoveDirection) {
+        val id = currentId() ?: return
+        change { templates.move(caller, MoveTemplate(id, direction)).then { UseCaseResult.Success(Selection.Of(id)) } }
+    }
+
+    /** "-" (DEC Q168): into the recycle bin, without asking (like the old "-"). */
+    fun remove() {
+        val id = currentId() ?: return
+        change { templates.remove(caller, id).then { UseCaseResult.Success(Selection.None) } }
+    }
+
+    /** "x" (DEC Q178): every template in use into the recycle bin; the view asks first. */
+    fun removeAll() {
+        val account = channel ?: return
+        change { templates.removeAll(caller, account).then { UseCaseResult.Success(Selection.None) } }
+    }
+
+    private fun currentId() = current?.id?.takeIf { editable.get() }
+
+    /** What is selected after a change. */
+    private sealed interface Selection {
+        data class Of(val id: TemplateId) : Selection
+        data object None : Selection
+    }
+
+    /** Runs [call] on the core executor; on success reads the list again and selects, else shows the error. */
+    private fun change(call: () -> UseCaseResult<Selection>) {
+        val account = channel ?: return
+        core.execute {
+            when (val result = call()) {
+                is UseCaseResult.Failure -> fx.execute { onError(errorText(result.error)) }
+                is UseCaseResult.Success -> readList(account)?.let { read ->
+                    val index = (result.value as? Selection.Of)?.let { wanted -> read.indexOfFirst { it.id == wanted.id } } ?: -1
+                    fx.execute { showList(read); select(index) }
+                }
+            }
+        }
+    }
+
+    private inline fun <T, R> UseCaseResult<T>.then(next: (T) -> UseCaseResult<R>): UseCaseResult<R> = when (this) {
+        is UseCaseResult.Failure -> this
+        is UseCaseResult.Success -> next(value)
     }
 
     /** "Verwerfen" (DEC Q171): the stored values again. */

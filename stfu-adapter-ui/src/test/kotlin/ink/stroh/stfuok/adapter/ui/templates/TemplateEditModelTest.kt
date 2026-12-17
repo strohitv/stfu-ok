@@ -147,4 +147,54 @@ class TemplateEditModelTest {
 
         assertEquals(listOf("Teil <nummer>", "true", "false"), listOf(model.title.get(), "${model.expertMode.get()}", "${model.dirty.get()}"))
     }
+
+    /** DEC Q167, Q39f: "+" creates a template with the given name and the German script headers, then selects it; no name adds nothing. */
+    @Test
+    fun addingCreatesATemplateWithTheScriptHeadersAndSelectsIt() {
+        model.open()
+        templates.calls.clear()
+
+        model.add(null)
+        model.add("Shorts")
+
+        val created = templates.templates.last()
+        assertEquals(listOf("create Shorts", "updateScripts 4", "list UC1", "template 4"), templates.calls)
+        assertEquals(
+            listOf(messages.text("templates.header.preparation"), messages.text("templates.header.cleanup"), messages.text("templates.header.jars")),
+            listOf(created.preparationScript, created.cleanupScript, created.extraJars),
+        )
+        assertEquals(2 to "Shorts", model.selected.get() to model.name.get())
+    }
+
+    /** DEC Q167: "⁂" duplicates and selects the copy; "↑" "↓" move and the selection follows. */
+    @Test
+    fun duplicatingAndMovingKeepTheRightTemplateSelected() {
+        model.open()
+        model.select(0)
+
+        model.duplicate()
+        val copy = model.selected.get() to model.name.get()
+        model.moveUp()
+
+        assertEquals(2 to "Let's Play (Kopie)", copy)
+        assertEquals(listOf("Let's Play", "Let's Play (Kopie)", "Vlog"), model.entries.toList())
+        assertEquals(1 to "Let's Play (Kopie)", model.selected.get() to model.name.get())
+        model.moveDown()
+        assertEquals(2, model.selected.get())
+    }
+
+    /** DEC Q168, Q178: "-" and "x" (asked by the view) move templates to the recycle bin; nothing stays selected. */
+    @Test
+    fun removingMovesTemplatesToTheRecycleBin() {
+        model.open()
+        model.select(1)
+
+        model.remove()
+        val afterOne = model.entries.toList() to model.editable.get()
+        model.removeAll()
+
+        assertEquals(listOf("Let's Play") to false, afterOne)
+        assertEquals(emptyList(), model.entries.toList())
+        assertEquals(setOf(TemplateId(1), TemplateId(2), TemplateId(3)), templates.binned)
+    }
 }
