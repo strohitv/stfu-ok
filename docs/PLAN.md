@@ -396,7 +396,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] end action selection, wait-for-programs selection, start and stop
 
 - [ ] **F9b End actions "Befehl ausführen" and "Skript ausführen" in the UI** (DEC Q207)
-  Depends: F9, E12b | Read: DEC Q114-Q121, I1-I8, Q207 | Gate: test list
+  Depends: F9, E12b | Read: DEC Q114-Q121, I1-I8, Q207 | Gate: test list (docs/test-lists/F9b.md)
   - [ ] both choices in "Am Ende:" and their settings (command line, script, close-the-app flags) in the settings dialog
 
 - [ ] **F10 Manual upload mode (StandardUploader)**
