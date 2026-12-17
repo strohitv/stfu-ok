@@ -5,6 +5,7 @@ import javafx.embed.swing.JFXPanel
 import javafx.scene.Parent
 import javafx.scene.Scene
 import java.awt.GraphicsEnvironment
+import java.awt.Rectangle
 import java.awt.Window
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
@@ -15,13 +16,15 @@ import javax.swing.WindowConstants
 /**
  * The Swing host (spec/04): a JFrame with one JFXPanel, built on the Swing thread; the JavaFX content is created on
  * the JavaFX Application Thread. A close request is only reported, the app decides (DEC Q134). Size and position are
- * not stored yet. Before the first JFXPanel starts JavaFX, its scale is aligned with Swing's ([FxScale]). The shown
- * window goes to [onShown], which the app wires to the taskbar progress (DEC G2).
+ * not stored yet; the initial size is limited to the screen's [usableArea] (DEC R1). Before the first JFXPanel starts
+ * JavaFX, its scale is aligned with Swing's ([FxScale]). The shown window goes to [onShown], which the app wires to the
+ * taskbar progress (DEC G2).
  */
 class SwingHostFrame(
     private val width: Int = 1024,
     private val height: Int = 720,
     private val onShown: (Window) -> Unit = {},
+    private val usableArea: () -> Rectangle = { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds },
 ) : HostFrame {
     @Volatile
     internal var window: JFrame? = null
@@ -41,7 +44,8 @@ class SwingHostFrame(
             })
             contentPane.add(panel)
             // this@SwingHostFrame: inside apply, plain width and height would be the JFrame's own (still 0) size.
-            setSize(this@SwingHostFrame.width, this@SwingHostFrame.height)
+            val usable = usableArea()
+            setSize(minOf(this@SwingHostFrame.width, usable.width), minOf(this@SwingHostFrame.height, usable.height))
             setLocationRelativeTo(null)
         }
         this.panel = panel

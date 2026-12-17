@@ -52,6 +52,22 @@ class SwingHostIT {
         assertSame(loaded.get(), FxThread.run { frame.panel!!.scene.root })
     }
 
+    /** On a small screen the app itself opens the window inside the usable area, not only the window manager. */
+    @Test
+    fun theInitialSizeIsLimitedToTheUsableScreenArea() {
+        val small = SwingHostFrame(usableArea = { java.awt.Rectangle(0, 0, 800, 600) })
+        val content = CompletableFuture<Parent>()
+        try {
+            small.show("stfu-ok test", { StackPane().also { content.complete(it) } }) { }
+            content.get(10, TimeUnit.SECONDS)
+
+            assertEquals(java.awt.Dimension(800, 600), small.window!!.size)
+        } finally {
+            small.dispose()
+            SwingUtilities.invokeAndWait { }
+        }
+    }
+
     @Test
     fun aCloseRequestIsReportedAndLeavesClosingToTheApp() {
         show()
