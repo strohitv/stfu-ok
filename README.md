@@ -1898,6 +1898,11 @@ starts in about 3.5 s, the main window "Strohis Toolset For Uploads - On
 Kotlin" opens at 1024 x 720, and closing it ends the JVM with exit code 0
 within half a second. Not checked yet on Windows or macOS. On a screen
 whose usable area is smaller, the window opens at that size (DEC R1).
+On X11 (XWayland too) Java guesses the frame border of its first window
+before the window manager reports it; depending on timing the window then
+keeps the guessed content size and comes out a few pixels smaller (790 x
+598 instead of 800 x 600 under KWin). `InitialSizeTest` checks the
+requested size exactly, `SwingHostIT` only that the window fits (DEC R2).
 
 Display scale on Linux: Swing knows only whole scales there (1.0 at
 125 %), while JavaFX reads fractional ones from `Xft.dpi` (1.25). In the
