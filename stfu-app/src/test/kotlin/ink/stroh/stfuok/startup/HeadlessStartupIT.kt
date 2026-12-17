@@ -25,6 +25,8 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.domain.VideoLanguage
+import ink.stroh.stfuok.core.port.inbound.TemplatePort
+import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -113,6 +115,9 @@ class HeadlessStartupIT {
     lateinit var eventPort: EventPort
 
     @Autowired
+    lateinit var templates: ObjectProvider<TemplatePort>
+
+    @Autowired
     lateinit var queues: ObjectProvider<QueuePort>
 
     @Autowired
@@ -183,6 +188,14 @@ class HeadlessStartupIT {
         val added = port.add(caller, AddWatchPath(TestAccounts.A.id, "/videos", TemplateId(1))).orFail()
 
         assertEquals(listOf(added), port.list(caller, TestAccounts.A.id).orFail())
+    }
+
+    /** DEC Q160: the template list of the paths view comes from the context; the seeded template of A has no name. */
+    @Test
+    fun theTemplateListCanBeUsedInTheContext() {
+        val port = assertNotNull(templates.ifAvailable, "no TemplatePort in the application context")
+
+        assertEquals(listOf(TemplateSummary(TemplateId(1), "")), port.list(caller, TestAccounts.A.id).orFail())
     }
 
     @Test

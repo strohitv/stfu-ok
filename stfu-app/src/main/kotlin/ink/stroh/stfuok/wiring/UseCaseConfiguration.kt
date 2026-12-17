@@ -23,6 +23,7 @@ import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
+import ink.stroh.stfuok.core.application.TemplateService
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.PathRules
@@ -37,6 +38,7 @@ import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
+import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
@@ -117,6 +119,11 @@ class UseCaseConfiguration {
         clock: Clock,
         taskbar: TaskbarProgressPort,
     ): TaskbarProgressService = TaskbarProgressService(queue, fs, events, scheduler, clock, taskbar)
+
+    /** DEC Q160: the template list for the paths view; F5 extends the port. */
+    @Bean
+    fun templatePort(templates: TemplateRepository): TemplatePort =
+        PermissionEnforcement.protect(TemplatePort::class.java, TemplateService(templates))
 
     @Bean
     fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =
