@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SearchOrder
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
@@ -118,6 +119,19 @@ abstract class WatchPathRepositoryContract {
 
         assertEquals(listOf(second, first, third), repository.findByAccount(accountA))
         assertEquals(listOf(second, ofB, first, third), repository.findAll())
+    }
+
+    /** DEC Q164: an entry may use the empty default template, which is never stored itself. */
+    @Test
+    fun anEntryMayUseTheEmptyDefaultTemplate() {
+        val repository = createRepository()
+        val added = repository.add(path(accountA, "/videos/a").copy(templateId = Template.EMPTY_ID))
+        val other = repository.add(path(accountA, "/videos/b"))
+
+        repository.update(other.copy(templateId = Template.EMPTY_ID))
+
+        assertEquals(listOf(Template.EMPTY_ID, Template.EMPTY_ID), repository.findByAccount(accountA).map { it.templateId })
+        assertEquals(added, repository.find(added.id))
     }
 
     private fun path(accountId: AccountId, directory: String) =

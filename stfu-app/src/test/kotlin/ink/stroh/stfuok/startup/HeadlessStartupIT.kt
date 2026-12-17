@@ -264,7 +264,7 @@ class HeadlessStartupIT {
         }
 
         assertTrue(url.startsWith("jdbc:sqlite:") && "target/it-db/" in url, "unexpected database $url")
-        assertEquals("7", version)
+        assertEquals("8", version)
     }
 
     /** ADD 10, DEC Q61-Q66, J1: the Updater checks against the version of the build and hands an update over. */

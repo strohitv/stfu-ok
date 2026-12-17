@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.persistence
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SearchOrder
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
@@ -23,7 +24,7 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
             """,
         )
             .param("accountId", path.accountId.value)
-            .param("templateId", path.templateId.value)
+            .param("templateId", path.storedTemplate())
             .param("directory", path.directory)
             .param("filterPatterns", path.filterPatterns)
             .param("recursive", path.recursive)
@@ -49,7 +50,7 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
             """,
         )
             .param("id", path.id.value)
-            .param("templateId", path.templateId.value)
+            .param("templateId", path.storedTemplate())
             .param("directory", path.directory)
             .param("filterPatterns", path.filterPatterns)
             .param("recursive", path.recursive)
@@ -92,7 +93,7 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
         id = WatchPathId(getLong("id")),
         accountId = AccountId(getString("account_id")),
         directory = getString("directory"),
-        templateId = TemplateId(getLong("template_id")),
+        templateId = getObject("template_id")?.let { TemplateId(getLong("template_id")) } ?: Template.EMPTY_ID,
         filterPatterns = getString("filter_patterns"),
         recursive = getBoolean("search_recursively"),
         includeHidden = getBoolean("include_hidden"),
@@ -101,6 +102,9 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
         moveAfterUpload = getBoolean("move_after_upload"),
         moveTarget = getString("move_target"),
     )
+
+    /** The empty default template is never stored; NULL stands for it (DEC Q164). */
+    private fun WatchPath.storedTemplate(): Long? = templateId.takeIf { it != Template.EMPTY_ID }?.value
 
     private companion object {
         const val SELECT = """
