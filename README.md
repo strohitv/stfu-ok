@@ -1906,8 +1906,8 @@ bearbeiten" from "Verwalten" > "Pfade..." (only with a connected channel).
 "Templates bearbeiten" like the old W6 (DEC Q166-Q180): the list with "+"
 "↑" "↓" "-" "x" "⁂", the name, "Speichern" / "Verwerfen", "Expertenmodus
 anzeigen" and the tabs "Allgemein" (with the old length counters),
-"Veröffentlichung" (F6), "Sonstiges", "Videos planen" and, in expert mode,
-"Kotlin-Scripting". "Playlists" and "Benachrichtigungen" follow in F7. Unsaved changes ask before switching template or closing.
+"Veröffentlichung" (F6), "Sonstiges", "Playlists" (F7), "Videos planen",
+"Benachrichtigungen" (F7) and, in expert mode, "Kotlin-Scripting". Unsaved changes ask before switching template or closing.
 
 - Core: `TemplatePort` has `template`, `create` (defaults and the stored
   "made for kids" default), `update` (CHANGE_CONFIGURATION; not scripts,
@@ -1980,6 +1980,42 @@ DEC Q181-Q188, ADD section 2.
 - German texts for review: `templates.tab.publish`, `templates.publish*`,
   `templates.slot.*`, `templates.weekday.*`, `templates.nextUpload`,
   `startTimes.*`.
+
+### Playlists and notifications views (step F7)
+
+DEC Q189-Q197, ADD sections 6 and 7.
+
+- Components (Q196) in `ink.stroh.stfuok.adapter.ui.components`, each an
+  fx:root component with its own view model of plain values, for the
+  templates window now and the add-videos and edit-video dialogs later:
+  `PlaylistTargetEditor` / `PlaylistTargetModel` ("Nach Upload in Playlist
+  einfügen:" and the channel's cached playlists in YouTube's order, the
+  choice only while ticked) and `NotificationSettingsEditor` /
+  `NotificationSettingsModel` (the four old events with
+  "Desktop-Benachrichtigung" and "E-Mail-Benachrichtigung",
+  "E-Mail-Empfänger:").
+- Templates window: tabs "Playlists" and "Benachrichtigungen"; opening also
+  reads the cached playlists (a failed read leaves the choice empty) and
+  whether the global mail login exists (Q97). "Speichern" sends
+  `addToPlaylist`, `playlistId` and the notification settings with `update`.
+- Playlist rules: a stored playlist missing from the cache shows as
+  "Unbekannte Playlist (<id>)" and is kept until another is picked (Q191,
+  deliberate difference: the old app silently switched to the first one); no
+  stored playlist selects nothing (the old app showed the first one); an
+  empty cache shows "Keine Playlists geladen", and ticked without a playlist
+  adds to none (Q192).
+- Mail parts are disabled without the mail login, with the hint to sign in
+  under "Verwalten" > "Mailversand" (Q194, new text); stored mail flags stay.
+  The receiver is not checked (Q195).
+- Dialog "Playlists verwalten" (old W11, Q193) from "Verwalten" >
+  "Playlists..." (only with a connected channel): Titel, Id, Erstelldatum
+  (dd.MM.yyyy HH:mm in the system zone), "Playlists aktualisieren!"; a
+  refusal shows its German text and keeps the list. The old sentence about
+  the LPF thread is left out (Q19). Both dialogs are modal, so the templates
+  window reads the cache when it opens.
+- German texts for review: `playlistTarget.*`, `notificationSettings.*`,
+  `playlists.*`, `templates.tab.playlists`, `templates.tab.notifications`,
+  `menu.manage.playlists`.
 
 ## Run modes
 
