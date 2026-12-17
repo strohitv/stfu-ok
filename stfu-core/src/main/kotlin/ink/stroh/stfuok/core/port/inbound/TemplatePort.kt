@@ -1,13 +1,24 @@
 package ink.stroh.stfuok.core.port.inbound
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 
-/** Inbound port for templates; F4 needs only the list for choosing a template (DEC Q160), F5 extends it. */
+/** Inbound port for templates (DEC Q160, Q167-Q180): no version, the last change wins. */
 interface TemplatePort {
-    /** The account's stored templates in their order; the empty default template is not listed (DEC T4). */
+    /** The account's templates in their order, without those in the recycle bin (DEC T4, Q178). */
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<TemplateSummary>>
+
+    /** Every value of a template, also of one in the recycle bin (DEC Q178). */
+    @RequiresPermission(Permission.READ)
+    fun template(caller: CallerContext, id: TemplateId): UseCaseResult<Template>
+
+    /** A new template with the defaults and the stored "made for kids" default (DEC Q167, B3, P3), at the end. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun create(caller: CallerContext, command: CreateTemplate): UseCaseResult<Template>
 }
 
 data class TemplateSummary(val id: TemplateId, val name: String)
+
+data class CreateTemplate(val accountId: AccountId, val name: String)

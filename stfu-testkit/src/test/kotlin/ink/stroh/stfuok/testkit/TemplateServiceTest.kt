@@ -1,17 +1,32 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.TemplateService
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CreateTemplate
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The minimal template query of F4 (DEC Q160, T4); F5 extends the port. */
+/** The template use cases of F5 (DEC Q160, Q167-Q180). */
 class TemplateServiceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val accountA = TestAccounts.A.id
+    private val clock = MutableClock()
+    private val events = EventBus(clock)
+    private val repository = InMemoryTemplateRepository()
+    private val settings = InMemoryTemplateSettingsRepository()
+    private val service = TemplateService(repository, settings, events, clock)
+    private val received = mutableListOf<Event>().also { list -> events.subscribe(caller) { list += it } }
+
+    private fun announced() = received.map { "${it.type} ${it.entityId} ${it.data["name"]}" }
 
     @Test
     fun listGivesIdAndNameOfTheAccountsTemplatesInOrder() {
@@ -21,10 +36,32 @@ class TemplateServiceTest {
             Template(TemplateId(3), TestAccounts.B.id, name = "Other"),
         )
 
-        val listed = TemplateService(templates).list(caller, accountA).orFail()
+        val listed = TemplateService(templates, settings, events, clock).list(caller, accountA).orFail()
 
         // DEC Q167: the account's order is the stored order (here the order of storing), not the id order.
         assertEquals(listOf(TemplateSummary(TemplateId(2), "Let's Play"), TemplateSummary(TemplateId(1), "Vlog")), listed)
-        assertEquals(emptyList(), TemplateService(InMemoryTemplateRepository()).list(caller, accountA).orFail())
+        assertEquals(emptyList(), service.list(caller, accountA).orFail())
+    }
+
+    /** DEC Q167, B3, P3: a new template has the defaults and the stored "made for kids" default; it is announced. */
+    @Test
+    fun createStoresANewTemplateWithTheDefaults() {
+        settings.save(TemplateSettings(madeForKidsDefault = true))
+
+        val created = service.create(caller, CreateTemplate(accountA, "Let's Play")).orFail()
+
+        assertEquals(Template(created.id, accountA, name = "Let's Play", madeForKids = true), created)
+        assertEquals(created, service.template(caller, created.id).orFail())
+        assertEquals(listOf("TEMPLATE_ADDED template:${created.id.value} Let's Play"), announced())
+    }
+
+    /** DEC Q178: template(id) also reads a template in the recycle bin; an unknown id is not found. */
+    @Test
+    fun templateReadsEveryValueAlsoInTheBinButNotAnUnknownOne() {
+        val stored = repository.add(Template(TemplateId(0), accountA, name = "weg", title = "t"))
+        repository.saveRemovedAt(stored.id, clock.instant())
+
+        assertEquals(stored.copy(removedAt = clock.instant()), service.template(caller, stored.id).orFail())
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("99"))), service.template(caller, TemplateId(99)))
     }
 }
