@@ -179,4 +179,25 @@ class TemplateServiceTest {
             ).map { (it as UseCaseResult.Failure).error.code },
         )
     }
+
+    /** DEC Q168, Q178, Q179: "-" moves one template to the recycle bin with the time, "x" all of the account's; both announce it. */
+    @Test
+    fun removeMovesTemplatesToTheRecycleBin() {
+        val first = repository.add(Template(TemplateId(0), accountA, name = "eins"))
+        val second = repository.add(Template(TemplateId(0), accountA, name = "zwei"))
+        val third = repository.add(Template(TemplateId(0), accountA, name = "drei"))
+        val ofB = repository.add(Template(TemplateId(0), TestAccounts.B.id, name = "b"))
+
+        service.remove(caller, second.id).orFail()
+        val afterOne = service.list(caller, accountA).orFail().map { it.name }
+        assertEquals(2, service.removeAll(caller, accountA).orFail())
+
+        assertEquals(listOf("eins", "drei"), afterOne)
+        assertEquals(listOf(clock.instant(), clock.instant(), clock.instant(), null), listOf(first, second, third, ofB).map { repository.find(it.id)?.removedAt })
+        assertEquals(
+            listOf("TEMPLATE_REMOVED template:${second.id.value} zwei", "TEMPLATE_REMOVED template:${first.id.value} eins", "TEMPLATE_REMOVED template:${third.id.value} drei"),
+            announced(),
+        )
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("${second.id.value}"))), service.remove(caller, second.id))
+    }
 }

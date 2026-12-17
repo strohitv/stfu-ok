@@ -36,6 +36,14 @@ interface TemplatePort {
     /** "↑" / "↓": exchanges places with the account's neighbour that is not in the recycle bin (DEC Q167, Q178). */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun move(caller: CallerContext, command: MoveTemplate): UseCaseResult<Unit>
+
+    /** "-": moves a template to the recycle bin (DEC Q168, Q175); every reference to it stays. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun remove(caller: CallerContext, id: TemplateId): UseCaseResult<Unit>
+
+    /** "x": moves every template of the account in use to the recycle bin (DEC Q178); gives their number. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun removeAll(caller: CallerContext, accountId: AccountId): UseCaseResult<Int>
 }
 
 data class MoveTemplate(val id: TemplateId, val direction: MoveDirection)

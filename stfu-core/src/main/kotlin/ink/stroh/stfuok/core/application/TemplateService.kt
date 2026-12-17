@@ -82,6 +82,24 @@ class TemplateService(
         return UseCaseResult.Success(Unit)
     }
 
+    override fun remove(caller: CallerContext, id: TemplateId): UseCaseResult<Unit> {
+        val removed = active(id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
+        toBin(removed)
+        return UseCaseResult.Success(Unit)
+    }
+
+    override fun removeAll(caller: CallerContext, accountId: AccountId): UseCaseResult<Int> {
+        val inUse = templates.findByAccount(accountId).filter { it.removedAt == null }
+        inUse.forEach(::toBin)
+        return UseCaseResult.Success(inUse.size)
+    }
+
+    /** DEC Q168, Q179: marked with the time; the position stays for a restore. */
+    private fun toBin(template: Template) {
+        templates.saveRemovedAt(template.id, clock.instant())
+        announce(EventType.TEMPLATE_REMOVED, template)
+    }
+
     /** A stored template that is not in the recycle bin (DEC Q178), or null. */
     private fun active(id: TemplateId): Template? = templates.find(id)?.takeIf { it.removedAt == null }
 

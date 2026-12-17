@@ -19,6 +19,9 @@ enum class EventType(val progress: Boolean) {
 
     /** A template's values, scripts or place changed (DEC Q167); entity "template:<id>", data "name". */
     TEMPLATE_CHANGED(false),
+
+    /** A template went to the recycle bin (DEC Q168); entity "template:<id>", data "name". */
+    TEMPLATE_REMOVED(false),
     UPLOAD_PROGRESS(true),
 
     /** A step of a job starts, also again after a wait (DEC Q143); entity "queueEntry:<id>", data "step". */
