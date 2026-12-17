@@ -1326,6 +1326,21 @@
 - Q197 (a) The old German texts plus the new texts of Q191, Q192 and Q194,
   reviewed by the owner in the diff.
 
+## Answers after F8 was blocked (owner, test list accepted with the answers)
+- Q198 (a) F8 is the archive tab "Videos, die nicht hochgeladen werden
+  sollen" in the main window; the test list is accepted.
+- Q199 The title is stored: archiving a successful upload keeps the video's
+  title on the archive entry (core, both databases' migrations, export).
+  The column "Video" shows the title, or the file name when there is none
+  (hand-added files, marked as uploaded). Overrides Q24d.
+- Q200 (a) Only the connected channel's entries; without a channel the
+  "nicht angemeldet" hint and disabled buttons.
+- Q201 (b) A page control in the tab (previous/next and the page shown).
+- Q202 (b) Extra column "Archiviert am" (archivedAt, local time).
+- Q203 Every selected entry is handled; failed entries are skipped and
+  listed in one message box afterwards; no confirmation before.
+- Q204 (a) The old texts, reviewed by the owner in the diff.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

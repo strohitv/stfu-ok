@@ -1636,37 +1636,37 @@ with a selection, multi-select, no confirmation), MainForm.resx
 archiveLabel.Text (explanation); MainForm.cs:88-100 ("Video" is the job's
 title, for a hand-added file the full path), :1097-1117 (file chooser
 "Videos zum ignorieren hinzufügen", all files, multi-select).
-- [ ] Q198 (F8) Scope and gate. The underscore rule and the per-directory
+- [x] Q198 (F8) Scope and gate. The underscore rule and the per-directory
   "ignore path" flag have no view of their own (the flag is in the paths
   dialog, F4), so F8 is the one archive tab. Options: (a) one step, the
   tab "Videos, die nicht hochgeladen werden sollen" in the main window,
   with "Gate: test list"; (b) as (a) without the gate. Recommendation:
   (a).
-- [ ] Q199 (F8) Column "Video". The old app showed the uploaded video's
+- [x] Q199 (F8) Column "Video". The old app showed the uploaded video's
   title, or the full path for a hand-added file; archive entries store no
   title (Q24d said titles would come later, they never did). Options:
   (a) the file name (without directory) in "Video", the full path in
   "Pfad" (deliberate difference, no core change); (b) store the title
   on archiving (core, both databases' migrations, export) in a step of
   its own before F8; (c) only one column "Pfad". Recommendation: (a).
-- [ ] Q200 (F8) Which entries. Options: (a) only the connected channel's
+- [x] Q200 (F8) Which entries. Options: (a) only the connected channel's
   entries, like the paths tab (Q163); without a channel the tab shows
   the "nicht angemeldet" hint and the buttons are disabled (adding needs
   an account, Q24a); (b) all accounts' entries with a channel column.
   Recommendation: (a).
-- [ ] Q201 (F8) Large archives (one page holds at most 500). Options:
+- [x] Q201 (F8) Large archives (one page holds at most 500). Options:
   (a) the tab reads all pages of 500 one after another and shows the whole
   list, as the old app did; (b) a page control (previous/next).
   Recommendation: (a).
-- [ ] Q202 (F8) Extra column "Archiviert am" (archivedAt, local time).
+- [x] Q202 (F8) Extra column "Archiviert am" (archivedAt, local time).
   Options: (a) no, as in the old app; (b) yes. Recommendation: (a).
-- [ ] Q203 (F8) Several selected entries. Delete and move back are one
+- [x] Q203 (F8) Several selected entries. Delete and move back are one
   port call per entry. Options: (a) as in the old app: no confirmation,
   every selected entry in list order; an entry that fails (for example
   already removed) is skipped, the others go on, and one error message
   lists the German texts of the failures; the list is read again
   afterwards and on archive events; (b) stop at the first failure.
   Recommendation: (a).
-- [ ] Q204 (F8) German texts. Options: (a) the old texts above plus the
+- [x] Q204 (F8) German texts. Options: (a) the old texts above plus the
   "nicht angemeldet" hint of the paths tab, reviewed by the owner in the
   diff; (b) new texts. Recommendation: (a).
