@@ -13,7 +13,9 @@ import javafx.scene.control.TableView
 import java.util.ResourceBundle
 
 /**
- * Controller of the tab "Videos, die nicht hochgeladen werden sollen" (old W1, DEC Q198-Q204), a Spring prototype.
+ * Controller of the tab "Videos, die nicht hochgeladen werden sollen" (old W1, DEC Q198-Q204), a Spring prototype:
+ * the archive page, add through [files], move back and delete the selection; failures go to [showError] (by default a
+ * warning dialog). Follows the events until the view leaves its scene.
  */
 class ArchiveController(
     private val model: ArchiveListModel,
@@ -55,6 +57,7 @@ class ArchiveController(
         model.onError = showError ?: ::warn
         addButton.disableProperty().bind(model.signedIn.not())
         addButton.setOnAction { addFiles() }
+        table.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
         model.start()
     }
 

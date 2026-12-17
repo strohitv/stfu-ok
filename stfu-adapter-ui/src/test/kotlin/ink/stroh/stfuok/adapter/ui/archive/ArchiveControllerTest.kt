@@ -25,7 +25,8 @@ class ArchiveControllerTest {
     private val now = Executor { it.run() }
     private val accounts = FakeAccountPort()
     private val archive = FakeArchivePort()
-    private val model = ArchiveListModel(accounts, archive, FakeEventPort(), messages, ArchiveRows(ZoneId.of("Europe/Berlin")), now, now)
+    private val events = FakeEventPort()
+    private val model = ArchiveListModel(accounts, archive, events, messages, ArchiveRows(ZoneId.of("Europe/Berlin")), now, now)
     private val asked = mutableListOf<String>()
     private var chosen = listOf<String>()
     private val files = VideoFiles { _, title, allFiles -> asked += "$title | $allFiles"; chosen }
@@ -143,5 +144,19 @@ class ArchiveControllerTest {
 
         val failure = "/videos/2.mp4: " + messages.text("error.archiveEntryNotFound", "2")
         assertEquals(listOf(messages.text("archive.failed", failure)), shownErrors)
+    }
+
+    /** The tab follows the events only while it is in a scene. */
+    @Test
+    fun leavingTheSceneStopsFollowingTheEvents() {
+        connect()
+
+        val closed = FxThread.run {
+            val scene = javafx.scene.Scene(views.load("archive"))
+            scene.root = javafx.scene.layout.Pane()
+            events.closed
+        }
+
+        assertEquals(1, closed)
     }
 }
