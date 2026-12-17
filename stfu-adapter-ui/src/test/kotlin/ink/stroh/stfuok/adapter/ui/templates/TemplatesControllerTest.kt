@@ -1,0 +1,123 @@
+package ink.stroh.stfuok.adapter.ui.templates
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.PlannedVideo
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import javafx.scene.control.TextArea
+import javafx.scene.control.TextField
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The window "Templates bearbeiten" (DEC Q171, Q173, Q174): its controls follow the [TemplateEditModel]. */
+class TemplatesControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val channel = AccountId("UC1")
+    private val accounts = FakeAccountPort().apply {
+        overview = AccountOverview(listOf(AccountState(Account(channel, channelId = "UC1", title = "S"), authorized = true)), null)
+    }
+    private val templates = FakeTemplatePort().apply {
+        templates += Template(
+            TemplateId(1), channel, name = "Let's Play", title = "Teil <nummer>", description = "<ort>", preparationScript = "p()",
+            extraJars = "/a.jar", plannedVideos = listOf(PlannedVideo("Teil 1", mapOf("nummer" to "1", "ort" to ""))),
+        )
+        templates += Template(TemplateId(2), channel, name = "Vlog")
+    }
+    private val model = TemplateEditModel(accounts, templates, FakeCatalog(), messages, now, now)
+    private val views = FxmlViews(messages) { TemplatesController() }
+    private val chosenFiles = ArrayDeque<String?>()
+    private val answers = ArrayDeque<String?>()
+    private val questions = mutableListOf<String>()
+    private var confirmed = false
+
+    private fun <T> withWindow(block: (TemplatesController) -> T): T = FxThread.run {
+        val (_, controller) = views.loadWithController<TemplatesController>("templates")
+        controller.bind(
+            model,
+            files = { _, _, _ -> chosenFiles.removeFirstOrNull() },
+            ask = { answers.removeFirstOrNull() },
+            confirm = { question -> questions += question; confirmed },
+        )
+        model.open()
+        block(controller)
+    }
+
+    /** DEC Q171: selecting fills the fields; the scripting tab shows only in expert mode; scripts are in the editors. */
+    @Test
+    fun selectingFillsTheFieldsAndExpertModeShowsTheScripting() {
+        val shown = withWindow { c ->
+            c.list.selectionModel.select(0)
+            val before = c.tabs.tabs.map { it.text }
+            c.expertMode.isSelected = true
+            listOf(c.title.text, c.titleCount.text, c.preparationScript.text, c.extraJars.text, "${c.tabs.tabs.size}", before.joinToString())
+        }
+
+        assertEquals(
+            listOf("Teil <nummer>", "Länge Titel: 13 / 100 Zeichen", "p()", "/a.jar", "4", "Allgemein, Sonstiges, Videos planen"),
+            shown,
+        )
+    }
+
+    /** DEC Q171: switching away from unsaved changes asks; "no" keeps the template, "yes" switches. */
+    @Test
+    fun switchingWithUnsavedChangesAsks() {
+        val names = withWindow { c ->
+            c.list.selectionModel.select(0)
+            c.title.text = "anders"
+            c.list.selectionModel.select(1)
+            val kept = model.name.get()
+            confirmed = true
+            c.list.selectionModel.select(1)
+            listOf(kept, model.name.get(), "${c.list.selectionModel.selectedIndex}")
+        }
+
+        assertEquals(listOf("Let's Play", "Vlog", "1"), names)
+        assertEquals(List(2) { "Es gibt ungespeicherte Änderungen. Sollen sie verworfen werden?" }, questions)
+    }
+
+    /** DEC Q167, Q173: "+" asks the name; "x" asks first; "JAR hinzufügen..." appends the chosen file; "..." sets the thumbnail. */
+    @Test
+    fun theButtonsAskAndChooseThroughTheirSeams() {
+        answers += listOf(null, "Shorts")
+        chosenFiles += listOf("/jars/b.jar", "/thumbs/t.png")
+
+        withWindow { c ->
+            c.addTemplate()
+            c.addTemplate()
+            c.list.selectionModel.select(0)
+            c.addJar()
+            c.chooseThumbnail()
+            c.removeAll()
+        }
+
+        assertEquals(listOf("create Shorts"), templates.calls.filter { it.startsWith("create") })
+        assertEquals("/a.jar\n/jars/b.jar" to "/thumbs/t.png", model.extraJars.get() to model.thumbnail.get())
+        assertEquals(listOf("Sollen wirklich alle Templates in den Papierkorb verschoben werden?"), questions)
+        assertEquals(emptyList(), templates.calls.filter { it.startsWith("removeAll") })
+    }
+
+    /** DEC Q170: a planned video shows its fields; a field only in the description is multi-line; edits go to the model. */
+    @Test
+    fun aPlannedVideoShowsItsFieldsForEditing() {
+        val rows = withWindow { c ->
+            c.list.selectionModel.select(0)
+            c.tabs.selectionModel.select(c.plannedTab)
+            c.plannedList.selectionModel.select(0)
+            val editors = c.plannedFields.children.filter { it is TextField || it is TextArea }
+            (editors[1] as TextArea).text = "Höhle"
+            listOf(editors.map { it::class.simpleName }.joinToString(), c.plannedList.items.joinToString())
+        }
+
+        assertEquals(listOf("TextField, TextArea", "Teil 1 (alles ausgefüllt)"), rows)
+    }
+}

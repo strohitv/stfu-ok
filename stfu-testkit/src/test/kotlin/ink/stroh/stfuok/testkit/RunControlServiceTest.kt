@@ -519,6 +519,26 @@ class RunControlServiceTest {
         assertEquals(listOf(DirectoryStartTimes(lp.id, "/lp", true, monday, LocalDateTime.parse("2026-01-05T18:00"))), startTimes)
     }
 
+    /** DEC Q164, Q176: a directory with the empty default template or a binned one is listed without publish times. */
+    @Test
+    fun directoriesWithoutAUsableTemplateAreListedWithoutPublishTimes() {
+        val binned = Template(TemplateId(4), TestAccounts.A.id, name = "Weg", shouldPublishAt = true, publishTimes = monday, removedAt = java.time.Instant.EPOCH)
+        val empty = directory("/empty", TestAccounts.A.id, Template.EMPTY_ID)
+        val inBin = directory("/bin", TestAccounts.A.id, binned.id)
+        val control = RunControlService(
+            autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, InMemoryTemplateRepository(binned),
+            endActionSettings, fs, log,
+        )
+
+        val startTimes = control.startTimes(caller).orFail()
+
+        val nextHour = LocalDateTime.parse("2026-01-01T11:00")
+        assertEquals(
+            listOf(DirectoryStartTimes(empty.id, "/empty", false, emptyList(), nextHour), DirectoryStartTimes(inBin.id, "/bin", false, emptyList(), nextHour)),
+            startTimes,
+        )
+    }
+
     /** analysis/05 3.3: a suggestion in the past or never set prefills the next full hour (clock 10:00). */
     @Test
     fun aPastOrMissingSuggestionPrefillsTheNextFullHour() {

@@ -87,11 +87,28 @@ class FakePathPorts(private val inCore: () -> Boolean = { true }) : WatchPathPor
 class FakeTemplatePort(private val calls: MutableList<String>, private val inCore: () -> Boolean = { true }) : TemplatePort {
     var templates = listOf<TemplateSummary>()
 
+    /** Templates in the recycle bin, read one by one (DEC Q176, Q178). */
+    var binned = listOf<ink.stroh.stfuok.core.domain.Template>()
+
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<TemplateSummary>> {
         check(inCore()) { "templates outside the core executor" }
         calls += "templates ${accountId.value}"
         return UseCaseResult.Success(templates)
     }
+
+    override fun template(caller: CallerContext, id: TemplateId): UseCaseResult<ink.stroh.stfuok.core.domain.Template> {
+        check(inCore()) { "template outside the core executor" }
+        calls += "template ${id.value}"
+        return binned.firstOrNull { it.id == id }?.let { UseCaseResult.Success(it) }
+            ?: UseCaseResult.Failure(UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.TEMPLATE_NOT_FOUND, listOf("${id.value}")))
+    }
+    override fun create(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.CreateTemplate) = error("not used by the paths views")
+    override fun update(caller: CallerContext, template: ink.stroh.stfuok.core.domain.Template) = error("not used by the paths views")
+    override fun updateScripts(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts) = error("not used by the paths views")
+    override fun duplicate(caller: CallerContext, id: TemplateId) = error("not used by the paths views")
+    override fun move(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.MoveTemplate) = error("not used by the paths views")
+    override fun remove(caller: CallerContext, id: TemplateId) = error("not used by the paths views")
+    override fun removeAll(caller: CallerContext, accountId: AccountId) = error("not used by the paths views")
 }
 
 /** A paths tab controller on fakes without a channel, for tests that load views including the tab. */

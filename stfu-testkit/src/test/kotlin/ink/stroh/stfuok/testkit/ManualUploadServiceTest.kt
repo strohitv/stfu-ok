@@ -26,6 +26,7 @@ import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.PreparedVideos
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.WEDNESDAY
@@ -272,6 +273,18 @@ class ManualUploadServiceTest {
         )
         assertEquals(listOf(true, false), scripts.sessions.map { it.closed })
         assertEquals(letsPlay.id, queue.query(QueueFilter(), PageRequest(0, 10)).items.single().templateId)
+    }
+
+    /** DEC Q176, Q178: a template in the recycle bin cannot be applied; the draft stays as it is. */
+    @Test
+    fun aTemplateInTheRecycleBinCannotBeApplied() {
+        val draft = prepare("/videos/a.mp4").drafts.single()
+        templates.saveRemovedAt(shorts.id, java.time.Instant.EPOCH)
+
+        val result = service.applyTemplate(caller, ApplyTemplate(listOf(draft.id), shorts.id))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("${shorts.id.value}"))), result)
+        assertEquals(listOf(false), scripts.sessions.map { it.closed })
     }
 
     /** C17 test list: an unknown template or draft changes nothing. */

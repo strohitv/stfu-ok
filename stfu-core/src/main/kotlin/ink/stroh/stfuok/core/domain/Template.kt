@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.domain
 
+import java.time.Instant
 import java.time.LocalDateTime
 
 /**
@@ -46,6 +47,8 @@ data class Template(
     val extraJars: String = "",
     /** Desktop and mail notifications for its videos (ADD 7, DEC Q49). */
     val notifications: NotificationSettings = NotificationSettings(),
+    /** When the template was moved to the recycle bin (DEC Q168, Q179); null while it is in use. */
+    val removedAt: Instant? = null,
 ) {
     /** analysis/06 1.4: the first entry named like the file, with or without extension, case-insensitive. */
     fun plannedVideoFor(fileName: String, fileNameWithExtension: String): PlannedVideo? =
@@ -54,9 +57,22 @@ data class Template(
     /** Whether its videos get publish times: private, "publish at" on, and at least one time (analysis/06 2.1). */
     val publishes: Boolean get() = privacy == Privacy.PRIVATE && shouldPublishAt && publishTimes.isNotEmpty()
 
+    /** The simple placeholder names of title, description, tags and thumbnail path, in order (analysis/06 1.4). */
+    fun placeholderNames(): List<String> = evaluatedFields().flatMap { (_, text) -> namesIn(text) }.distinct()
+
+    /** Whether [name] appears only in the description: its planned value gets a multi-line editor (analysis/06 1.4). */
+    fun isOnlyInDescription(name: String): Boolean =
+        evaluatedFields().filter { (_, text) -> name in namesIn(text) }.map { it.first } == listOf("description")
+
+    private fun evaluatedFields() = listOf("title" to title, "description" to description, "tags" to tags, "thumbnail" to thumbnailPath)
+
+    private fun namesIn(text: String): List<String> = mutableListOf<String>().also { names ->
+        TemplateText.evaluate(text, { name -> names += name; "" }, { "" })
+    }
+
     /** The old validity check (analysis/06 1.8): the evaluated fields with an unclosed `<` or `<<<`. */
     fun malformedFields(): List<String> =
-        listOf("title" to title, "description" to description, "tags" to tags, "thumbnail" to thumbnailPath)
+        evaluatedFields()
             .filterNot { (_, text) -> TemplateText.isWellFormed(text) }
             .map { (name, _) -> name }
 

@@ -122,8 +122,8 @@ class UseCaseConfiguration {
 
     /** DEC Q160: the template list for the paths view; F5 extends the port. */
     @Bean
-    fun templatePort(templates: TemplateRepository): TemplatePort =
-        PermissionEnforcement.protect(TemplatePort::class.java, TemplateService(templates))
+    fun templatePort(templates: TemplateRepository, settings: TemplateSettingsRepository, events: EventPublisher, clock: Clock): TemplatePort =
+        PermissionEnforcement.protect(TemplatePort::class.java, TemplateService(templates, settings, events, clock))
 
     @Bean
     fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =

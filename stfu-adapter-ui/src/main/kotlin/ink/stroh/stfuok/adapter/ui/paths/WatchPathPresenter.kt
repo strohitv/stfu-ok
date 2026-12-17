@@ -33,6 +33,9 @@ class WatchPathPresenter(private val messages: UiMessages, private val zone: Zon
         lastDetected(path),
     )
 
+    /** How a template in the recycle bin is named (DEC Q176). */
+    fun binnedName(name: String): String = messages.text("paths.template.binned", name)
+
     fun orderText(order: SearchOrder): String = messages.text("paths.order.${order.name}")
 
     fun templateName(id: TemplateId, names: Map<TemplateId, String>): String = names[id] ?: messages.text("paths.template.empty")

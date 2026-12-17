@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.startup
 
+import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
+import ink.stroh.stfuok.adapter.ui.templates.TemplatesDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
@@ -88,6 +90,19 @@ class DesktopUiIT {
         assertNotSame(first, controllers(PathsDialogController::class.java))
         assertNotNull(pathsDialogs)
     }
+
+    /** DEC Q171: the templates window's controller is a prototype; its opener is one bean. */
+    @Test
+    fun theTemplatesWindowComesFromTheContext() {
+        val first = controllers(TemplatesController::class.java)
+
+        assertIs<TemplatesController>(first)
+        assertNotSame(first, controllers(TemplatesController::class.java))
+        assertNotNull(templatesDialogs)
+    }
+
+    @Autowired
+    lateinit var templatesDialogs: TemplatesDialogs
 
     @Autowired
     lateinit var pathsDialogs: PathsDialogs

@@ -66,6 +66,17 @@ class PublishSchedulingTest {
         assertEquals(listOf(null, null, null), publishTimes())
     }
 
+    /** DEC Q176: a publishing template in the recycle bin gives no publish times; the video gets the empty template. */
+    @Test
+    fun aTemplateInTheRecycleBinGivesNoPublishTimes() {
+        val binned = publishing.copy(removedAt = java.time.Instant.EPOCH)
+        videos("/lp/a.mp4")
+
+        service(InMemoryTemplateRepository(binned)).start(AutoUploaderRun(listOf(directory(1, "/lp"))))
+
+        assertEquals(listOf(null), publishTimes())
+    }
+
     /** analysis/06 2.1: "Videos privat hochladen" for a directory: no publish time this run. */
     @Test
     fun uploadingADirectoryPrivateGivesNoPublishTime() {

@@ -88,5 +88,63 @@ abstract class TemplateRepositoryContract {
         assertEquals(full.copy(id = added.id), repository.find(added.id))
         assertEquals(Template(other.id, TestAccounts.B.id), repository.find(other.id))
     }
-}
 
+    /** DEC Q167: the order is stored; swapping changes it, a new template still goes to the end. */
+    @Test
+    fun swappingOrdersChangesTheListAndANewTemplateGoesToTheEnd() {
+        val repository = createRepository()
+        val first = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "eins"))
+        val second = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "zwei"))
+
+        repository.swapOrder(first.id, second.id)
+        val third = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "drei"))
+
+        assertEquals(listOf("zwei", "eins", "drei"), repository.findByAccount(TestAccounts.A.id).map { it.name })
+        assertEquals(third, repository.find(third.id))
+    }
+
+    /** DEC Q167: update stores every value of the template, its lists replaced; the order and the other templates stay. */
+    @Test
+    fun updateStoresEveryValueAndReplacesTheLists() {
+        val repository = createRepository()
+        val stored = repository.add(
+            Template(
+                TemplateId(0), TestAccounts.A.id, name = "alt", publishTimes = listOf(PublishTime(DayOfWeek.MONDAY, LocalTime.NOON, 0)),
+                plannedVideos = listOf(PlannedVideo("alt", mapOf("a" to "b"))),
+                notifications = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND), mailReceiver = "alt@example.org"),
+            ),
+        )
+        val other = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "andere"))
+        val changed = stored.copy(
+            name = "neu", title = "<titel>", description = "d", tags = "t", thumbnailPath = "/t.png", categoryId = 22, defaultLanguage = "en",
+            privacy = Privacy.PUBLIC, license = License.CREATIVE_COMMONS, embeddable = false, publicStatsViewable = true,
+            notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true, shouldPublishAt = true,
+            publishTimes = listOf(PublishTime(DayOfWeek.FRIDAY, LocalTime.of(18, 0), 2)),
+            nextUploadSuggestion = LocalDateTime.parse("2026-12-20T18:00"), addToPlaylist = true, playlistId = "PL9",
+            plannedVideos = listOf(PlannedVideo("Teil 1", linkedMapOf("titel" to "Start")), PlannedVideo("Teil 2", emptyMap())),
+            expertMode = true, preparationScript = "p()", cleanupScript = "c()", extraJars = "/x.jar",
+            notifications = NotificationSettings(mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "neu@example.org"),
+        )
+
+        assertEquals(changed, repository.update(changed))
+        assertEquals(listOf(changed, other), repository.findByAccount(TestAccounts.A.id))
+        assertNull(repository.update(changed.copy(id = TemplateId(99))))
+    }
+
+    /** DEC Q168, Q179: the recycle bin mark is stored with its time (milliseconds) and cleared again; binned templates stay listed. */
+    @Test
+    fun theRecycleBinMarkIsStoredAndCleared() {
+        val repository = createRepository()
+        val binned = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "weg"))
+        val kept = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "da"))
+        val at = java.time.Instant.parse("2026-12-17T10:15:30.123Z")
+
+        repository.saveRemovedAt(binned.id, at)
+        val listed = repository.findByAccount(TestAccounts.A.id)
+        repository.saveRemovedAt(kept.id, at)
+        repository.saveRemovedAt(kept.id, null)
+
+        assertEquals(listOf(binned.copy(removedAt = at), kept), listed)
+        assertEquals(kept, repository.find(kept.id))
+    }
+}

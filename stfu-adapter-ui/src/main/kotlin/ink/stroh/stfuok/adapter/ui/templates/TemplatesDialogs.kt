@@ -1,0 +1,68 @@
+package ink.stroh.stfuok.adapter.ui.templates
+
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import javafx.scene.Scene
+import javafx.scene.control.Alert
+import javafx.scene.control.ButtonType
+import javafx.scene.control.TextInputDialog
+import javafx.stage.FileChooser
+import javafx.stage.Modality
+import javafx.stage.Stage
+import javafx.stage.Window
+import java.io.File
+
+/**
+ * Opens the window "Templates bearbeiten" (DEC Q171): a window-modal Stage over the main view's window, shown once the
+ * templates are read. Closing it with unsaved changes asks first (old behavior). Errors, the name prompt, the
+ * questions and the file chooser are dialogs. JavaFX thread only.
+ */
+class TemplatesDialogs(
+    private val views: FxmlViews,
+    private val messages: UiMessages,
+    private val models: () -> TemplateEditModel,
+    private val files: Files = Files { owner, title, initial ->
+        FileChooser().apply {
+            this.title = title
+            initial?.let(::File)?.parentFile?.takeIf { it.isDirectory }?.let { initialDirectory = it }
+        }.showOpenDialog(owner)?.absolutePath
+    },
+    private val ask: (String) -> String? = { question ->
+        TextInputDialog().apply {
+            title = messages.text("templates.question.title")
+            headerText = null
+            contentText = question
+        }.showAndWait().orElse(null)?.takeIf { it.isNotBlank() }
+    },
+    private val confirm: (String) -> Boolean = { question ->
+        Alert(Alert.AlertType.CONFIRMATION, question).apply {
+            title = messages.text("templates.question.title")
+            headerText = null
+        }.showAndWait().orElse(null) == ButtonType.OK
+    },
+    private val showError: (String) -> Unit = { text ->
+        Alert(Alert.AlertType.WARNING, text, ButtonType.OK).apply {
+            title = messages.text("templates.question.title")
+            headerText = null
+        }.show()
+    },
+    private val stages: () -> Stage = ::Stage,
+) {
+    fun open(owner: Window?) {
+        val model = models()
+        val (root, controller) = views.loadWithController<TemplatesController>("templates")
+        controller.bind(model, files, ask, confirm)
+        val stage = stages().apply {
+            title = messages.text("templates.window.title")
+            scene = Scene(root)
+            owner?.let(::initOwner)
+            initModality(Modality.WINDOW_MODAL)
+        }
+        stage.setOnCloseRequest { event ->
+            if (model.dirty.get() && !confirm(messages.text("templates.question.unsaved"))) event.consume() else stage.hide()
+        }
+        model.onOpen = stage::show
+        model.onError = showError
+        model.open()
+    }
+}

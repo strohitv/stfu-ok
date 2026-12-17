@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.JobState
@@ -219,8 +220,9 @@ class RunControlService(
         val now = LocalDateTime.now(clock)
         val nextFullHour = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
         return UseCaseResult.Success(
-            watchPaths.findAll().filter { !it.inactive }.mapNotNull { directory ->
-                val template = templates.find(directory.templateId) ?: return@mapNotNull null
+            watchPaths.findAll().filter { !it.inactive }.map { directory ->
+                // DEC Q164, Q176: the empty default template, a missing or a binned one schedules nothing.
+                val template = templates.find(directory.templateId)?.takeIf { it.removedAt == null } ?: Template.empty(directory.accountId)
                 val prefilled = template.nextUploadSuggestion?.takeIf { it.isAfter(now) } ?: nextFullHour
                 DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, prefilled)
             },

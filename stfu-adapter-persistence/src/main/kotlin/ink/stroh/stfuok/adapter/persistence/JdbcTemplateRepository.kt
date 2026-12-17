@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import java.sql.ResultSet
 import java.time.DayOfWeek
@@ -30,45 +31,53 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
                 privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, made_for_kids,
                 should_publish_at, next_upload_suggestion, add_to_playlist, playlist_id, send_to_playlist_service,
                 playlist_service_account_id, playlist_service_playlist_id, playlist_service_playlist_title, expert_mode,
-                preparation_script, cleanup_script, extra_jars, mail_receiver)
+                preparation_script, cleanup_script, extra_jars, mail_receiver, position)
             VALUES (:accountId, :name, :title, :description, :tags, :thumbnailPath, :categoryId, :defaultLanguage,
                 :privacy, :license, :embeddable, :publicStatsViewable, :notifySubscribers, :autoLevels, :stabilize, :madeForKids,
                 :shouldPublishAt, :nextUploadSuggestion, :addToPlaylist, :playlistId, :sendToPlaylistService,
                 :playlistServiceAccountId, :playlistServicePlaylistId, :playlistServicePlaylistTitle, :expertMode,
-                :preparationScript, :cleanupScript, :extraJars, :mailReceiver)
+                :preparationScript, :cleanupScript, :extraJars, :mailReceiver, (SELECT COALESCE(MAX(position), 0) + 1 FROM template))
             """,
         )
             .param("accountId", template.accountId.value)
-            .param("name", template.name)
-            .param("title", template.title)
-            .param("description", template.description)
-            .param("tags", template.tags)
-            .param("thumbnailPath", template.thumbnailPath)
-            .param("categoryId", template.categoryId)
-            .param("defaultLanguage", template.defaultLanguage)
-            .param("privacy", template.privacy.name)
-            .param("license", template.license.name)
-            .param("embeddable", template.embeddable)
-            .param("publicStatsViewable", template.publicStatsViewable)
-            .param("notifySubscribers", template.notifySubscribers)
-            .param("autoLevels", template.autoLevels)
-            .param("stabilize", template.stabilize)
-            .param("madeForKids", template.madeForKids)
-            .param("shouldPublishAt", template.shouldPublishAt)
-            .param("nextUploadSuggestion", template.nextUploadSuggestion?.toString())
-            .param("addToPlaylist", template.addToPlaylist)
-            .param("playlistId", template.playlistId)
-            .param("sendToPlaylistService", template.sendToPlaylistService)
-            .param("playlistServiceAccountId", template.playlistServiceAccountId)
-            .param("playlistServicePlaylistId", template.playlistServicePlaylistId)
-            .param("playlistServicePlaylistTitle", template.playlistServicePlaylistTitle)
-            .param("expertMode", template.expertMode)
-            .param("preparationScript", template.preparationScript)
-            .param("cleanupScript", template.cleanupScript)
-            .param("extraJars", template.extraJars)
-            .param("mailReceiver", template.notifications.mailReceiver)
+            .columns(template)
             .update(keys, "id")
         val id = keys.generatedId()
+        insertLists(id, template)
+        template.copy(id = TemplateId(id))
+    }
+
+    override fun update(template: Template): Template? = database.inTransaction {
+        val rows = jdbc.sql(
+            """
+            UPDATE template SET name = :name, title = :title, description = :description, tags = :tags,
+                thumbnail_path = :thumbnailPath, category_id = :categoryId, default_language = :defaultLanguage,
+                privacy = :privacy, license = :license, embeddable = :embeddable, public_stats_viewable = :publicStatsViewable,
+                notify_subscribers = :notifySubscribers, auto_levels = :autoLevels, stabilize = :stabilize,
+                made_for_kids = :madeForKids, should_publish_at = :shouldPublishAt, next_upload_suggestion = :nextUploadSuggestion,
+                add_to_playlist = :addToPlaylist, playlist_id = :playlistId, send_to_playlist_service = :sendToPlaylistService,
+                playlist_service_account_id = :playlistServiceAccountId, playlist_service_playlist_id = :playlistServicePlaylistId,
+                playlist_service_playlist_title = :playlistServicePlaylistTitle, expert_mode = :expertMode,
+                preparation_script = :preparationScript, cleanup_script = :cleanupScript, extra_jars = :extraJars,
+                mail_receiver = :mailReceiver
+            WHERE id = :id
+            """,
+        )
+            .param("id", template.id.value)
+            .columns(template)
+            .update()
+        if (rows == 0) return@inTransaction null
+        val id = template.id.value
+        notifications.delete(id)
+        jdbc.sql("DELETE FROM template_publish_time WHERE template_id = ?").param(id).update()
+        jdbc.sql("DELETE FROM planned_video_field WHERE planned_video_id IN (SELECT id FROM planned_video WHERE template_id = ?)").param(id).update()
+        jdbc.sql("DELETE FROM planned_video WHERE template_id = ?").param(id).update()
+        insertLists(id, template)
+        find(template.id)
+    }
+
+    /** Notifications, publish times and planned videos of the template [id], in their order. */
+    private fun insertLists(id: Long, template: Template) {
         notifications.insert(id, template.notifications)
         template.publishTimes.forEachIndexed { position, time ->
             jdbc.sql("INSERT INTO template_publish_time (template_id, position, day_of_week, time_of_day, skip_days) VALUES (?, ?, ?, ?, ?)")
@@ -76,8 +85,38 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
                 .update()
         }
         template.plannedVideos.forEachIndexed { position, planned -> insertPlannedVideo(id, position, planned) }
-        template.copy(id = TemplateId(id))
     }
+
+    /** The template's own columns, the same for insert and update. */
+    private fun JdbcClient.StatementSpec.columns(template: Template): JdbcClient.StatementSpec = this
+        .param("name", template.name)
+        .param("title", template.title)
+        .param("description", template.description)
+        .param("tags", template.tags)
+        .param("thumbnailPath", template.thumbnailPath)
+        .param("categoryId", template.categoryId)
+        .param("defaultLanguage", template.defaultLanguage)
+        .param("privacy", template.privacy.name)
+        .param("license", template.license.name)
+        .param("embeddable", template.embeddable)
+        .param("publicStatsViewable", template.publicStatsViewable)
+        .param("notifySubscribers", template.notifySubscribers)
+        .param("autoLevels", template.autoLevels)
+        .param("stabilize", template.stabilize)
+        .param("madeForKids", template.madeForKids)
+        .param("shouldPublishAt", template.shouldPublishAt)
+        .param("nextUploadSuggestion", template.nextUploadSuggestion?.toString())
+        .param("addToPlaylist", template.addToPlaylist)
+        .param("playlistId", template.playlistId)
+        .param("sendToPlaylistService", template.sendToPlaylistService)
+        .param("playlistServiceAccountId", template.playlistServiceAccountId)
+        .param("playlistServicePlaylistId", template.playlistServicePlaylistId)
+        .param("playlistServicePlaylistTitle", template.playlistServicePlaylistTitle)
+        .param("expertMode", template.expertMode)
+        .param("preparationScript", template.preparationScript)
+        .param("cleanupScript", template.cleanupScript)
+        .param("extraJars", template.extraJars)
+        .param("mailReceiver", template.notifications.mailReceiver)
 
     private fun insertPlannedVideo(templateId: Long, position: Int, planned: PlannedVideo) {
         val keys = GeneratedKeyHolder()
@@ -97,7 +136,27 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
     }
 
     override fun findByAccount(accountId: AccountId): List<Template> = database.inTransaction {
-        jdbc.sql("SELECT * FROM template WHERE account_id = ? ORDER BY id").param(accountId.value).query { rs, _ -> rs.toTemplate() }.list()
+        jdbc.sql("SELECT * FROM template WHERE account_id = ? ORDER BY position").param(accountId.value).query { rs, _ -> rs.toTemplate() }.list()
+    }
+
+    /** One statement, so both places change together; the positions are read first. */
+    override fun swapOrder(first: TemplateId, second: TemplateId) {
+        val positions = jdbc.sql("SELECT id, position FROM template WHERE id IN (:first, :second)")
+            .param("first", first.value)
+            .param("second", second.value)
+            .query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list().toMap()
+        val a = positions[first.value] ?: return
+        val b = positions[second.value] ?: return
+        jdbc.sql("UPDATE template SET position = CASE WHEN id = :first THEN :b ELSE :a END WHERE id IN (:first, :second)")
+            .param("first", first.value)
+            .param("second", second.value)
+            .param("a", a)
+            .param("b", b)
+            .update()
+    }
+
+    override fun saveRemovedAt(id: TemplateId, at: java.time.Instant?) {
+        jdbc.sql("UPDATE template SET removed_at = :at WHERE id = :id").param("at", at?.toEpochMilli()).param("id", id.value).update()
     }
 
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {
@@ -139,6 +198,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             cleanupScript = getString("cleanup_script"),
             extraJars = getString("extra_jars"),
             notifications = notifications.read(id, getString("mail_receiver")),
+            removedAt = getObject("removed_at")?.let { java.time.Instant.ofEpochMilli(getLong("removed_at")) },
         )
     }
 

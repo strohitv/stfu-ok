@@ -43,4 +43,16 @@ class TemplateSelectorTest {
 
         assertEquals(Template.empty(TestAccounts.A.id), selected)
     }
+
+    /** DEC Q176: a template in the recycle bin is not used; the directory gives the empty template until it is restored. */
+    @Test
+    fun aMatchWhoseTemplateIsInTheRecycleBinGivesTheEmptyTemplate() {
+        val binned = Template(TemplateId(3), TestAccounts.B.id, name = "weg", removedAt = java.time.Instant.EPOCH)
+        val directory = WatchPath.newWithDefaults(TestAccounts.B.id, "/videos", binned.id)
+
+        val selected = TemplateSelector(InMemoryTemplateRepository(binned), PathRules.LINUX)
+            .select("/videos/clip.mp4", listOf(directory), fallbackAccount = TestAccounts.A.id)
+
+        assertEquals(Template.empty(TestAccounts.A.id), selected)
+    }
 }

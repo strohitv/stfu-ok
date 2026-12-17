@@ -94,12 +94,13 @@ class PathEditModel(
             ?: return@execute
         val read = readPaths(connected) ?: return@execute
         val listed = (templates.list(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
+        val binned = binnedTemplatesOf(read, listed, templates, caller)
         val running = (runs.status(caller) as? UseCaseResult.Success)?.value?.state == RunState.AUTO_UPLOADER
         fx.execute {
             runActive.set(running)
             channel = connected
-            templateIds = listOf(Template.EMPTY_ID) + listed.map { it.id }
-            templateChoices.setAll(listOf(messages.text("paths.template.empty")) + listed.map { it.name })
+            templateIds = listOf(Template.EMPTY_ID) + listed.map { it.id } + binned.map { it.id }
+            templateChoices.setAll(listOf(messages.text("paths.template.empty")) + listed.map { it.name } + binned.map { presenter.binnedName(it.name) })
             show(read)
             onOpen()
         }

@@ -61,6 +61,8 @@
         <!-- Thumbnail previews (DEC Q12, Q105): the WebP reader for the JDK's ImageIO; latest release on 2026-12-11. -->
         <!-- Desktop UI (DEC Q132): the newest stable OpenJFX; 27 needs JDK 25 and has the headless platform. -->
         <javafx.version>27.0.1.1</javafx.version>
+        <!-- Script editor (DEC Q12, Q172): BSD-2-Clause like flowless, undofx, wellbehavedfx and reactfx it brings along. -->
+        <richtextfx.version>0.11.7</richtextfx.version>
         <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
     </properties>
 
@@ -125,6 +127,11 @@
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-swing</artifactId>
                 <version>${javafx.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.fxmisc.richtext</groupId>
+                <artifactId>richtextfx</artifactId>
+                <version>${richtextfx.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>

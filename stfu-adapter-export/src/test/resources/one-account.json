@@ -66,7 +66,8 @@
               "UPLOAD_FINISHED"
             ],
             "mailReceiver" : "me@example.org"
-          }
+          },
+          "removedAt" : "2026-01-03T10:00:00Z"
         }
       ],
       "watchPaths" : [

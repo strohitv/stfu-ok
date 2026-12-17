@@ -1,0 +1,21 @@
+/* The Kotlin highlighting of the script editor (DEC QL16, Q172): style classes from KotlinHighlighting. */
+.script-area {
+    -fx-font-family: monospace;
+}
+
+.script-area .keyword {
+    -fx-fill: #7f0055;
+    -fx-font-weight: bold;
+}
+
+.script-area .string {
+    -fx-fill: #2a00ff;
+}
+
+.script-area .comment {
+    -fx-fill: #3f7f5f;
+}
+
+.script-area .number {
+    -fx-fill: #b05a00;
+}

@@ -17,7 +17,8 @@ class TemplateSelector(private val templates: TemplateRepository, rules: PathRul
 
     fun select(file: String, candidates: List<WatchPath>, fallbackAccount: AccountId): Template {
         val directory = closest(file, candidates) ?: return Template.empty(fallbackAccount)
-        return templates.find(directory.templateId) ?: Template.empty(fallbackAccount)
+        // DEC Q176: a template in the recycle bin is not used until it is restored.
+        return templates.find(directory.templateId)?.takeIf { it.removedAt == null } ?: Template.empty(fallbackAccount)
     }
 
     /** The directory nearest to [file] among [candidates] (QL13), or null. */
