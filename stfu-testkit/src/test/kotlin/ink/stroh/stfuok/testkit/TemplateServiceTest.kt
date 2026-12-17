@@ -200,4 +200,24 @@ class TemplateServiceTest {
         )
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("${second.id.value}"))), service.remove(caller, second.id))
     }
+
+    /** DEC Q167: changing templates needs CHANGE_CONFIGURATION; a reading caller is refused and nothing changes. */
+    @Test
+    fun aReadingCallerCannotChangeTemplates() {
+        val stored = repository.add(Template(TemplateId(0), accountA, name = "lp"))
+        val port = ink.stroh.stfuok.core.application.PermissionEnforcement.protect(ink.stroh.stfuok.core.port.inbound.TemplatePort::class.java, service)
+        val reader = CallerContext(ink.stroh.stfuok.core.port.inbound.CallerKind.WEB_CLIENT, setOf(ink.stroh.stfuok.core.port.inbound.Permission.READ))
+
+        val results = listOf(
+            port.create(reader, CreateTemplate(accountA, "neu")),
+            port.update(reader, stored.copy(name = "x")),
+            port.duplicate(reader, stored.id),
+            port.move(reader, MoveTemplate(stored.id, MoveDirection.UP)),
+            port.remove(reader, stored.id),
+            port.removeAll(reader, accountA),
+        )
+
+        assertEquals(List(6) { UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))) }, results)
+        assertEquals(listOf(TemplateSummary(stored.id, "lp")), port.list(reader, accountA).orFail())
+    }
 }
