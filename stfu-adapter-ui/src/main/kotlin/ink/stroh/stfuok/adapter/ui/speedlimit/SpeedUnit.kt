@@ -23,8 +23,12 @@ data class ShownLimit(val number: Int, val unit: SpeedUnit) {
         const val MIN_NUMBER = 1
         const val MAX_NUMBER = 99_999
 
-        /** The largest unit giving a whole number in the range. */
+        /** The largest unit giving a whole number in the range, else kByte/s rounded up within the range. */
         fun of(bytesPerSecond: Long): ShownLimit =
-            SpeedUnit.entries.reversed().firstNotNullOf { unit -> unit.wholeNumber(bytesPerSecond)?.let { ShownLimit(it, unit) } }
+            SpeedUnit.entries.reversed().firstNotNullOfOrNull { unit -> unit.wholeNumber(bytesPerSecond)?.let { ShownLimit(it, unit) } }
+                ?: ShownLimit(roundedUpKilo(bytesPerSecond), SpeedUnit.KILO)
+
+        private fun roundedUpKilo(bytesPerSecond: Long): Int =
+            ((bytesPerSecond + 999) / 1000).coerceIn(MIN_NUMBER.toLong(), MAX_NUMBER.toLong()).toInt()
     }
 }

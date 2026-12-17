@@ -24,4 +24,13 @@ class SpeedUnitTest {
             listOf(1_000_000L, 1_500_000L, 5_000_000_000_000L, 99_999_000L, 100_000_000L).map(ShownLimit::of),
         )
     }
+
+    /** DEC S3, Q41: a limit no unit shows as a whole number 1..99999 shows in kByte/s, rounded up, within 1..99999. */
+    @Test
+    fun anyOtherLimitShowsInKiloBytesRoundedUpWithinTheRange() {
+        assertEquals(
+            listOf(2, 1, 99_999).map { ShownLimit(it, SpeedUnit.KILO) },
+            listOf(1_500L, 1L, 100_000_000_000_001L).map(ShownLimit::of),
+        )
+    }
 }
