@@ -10,6 +10,9 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.speedlimit.FakeBandwidthLimitPort
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitModel
 import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
 import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
 import ink.stroh.stfuok.testkit.MutableClock
@@ -45,6 +48,7 @@ class MainWindowTest {
     private val now = java.util.concurrent.Executor { it.run() }
     private val views = FxmlViews(messages) { type ->
         when (type) {
+            SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
             QueueController::class.java -> QueueController(
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,
@@ -71,7 +75,7 @@ class MainWindowTest {
         val tabs = FxThread.run { (frame.content!!().lookup(".tab-pane") as TabPane).tabs.map { it.text to (it.content.lookup(".list-view") != null) } }
 
         assertEquals(listOf("Warteschlange" to true), tabs)
-        assertEquals(listOf(MainController::class, QueueController::class), controllers.map { it::class })
+        assertEquals(listOf(MainController::class, QueueController::class, SpeedLimitController::class), controllers.map { it::class })
     }
 
     @Test

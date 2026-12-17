@@ -9,6 +9,9 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.speedlimit.FakeBandwidthLimitPort
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitModel
 import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
 import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
 import ink.stroh.stfuok.core.domain.Account
@@ -38,6 +41,7 @@ class MainControllerTest {
     private val actions = mutableListOf<String>()
     private val views = FxmlViews(messages) { type ->
         when (type) {
+            SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
             QueueController::class.java -> QueueController(
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,

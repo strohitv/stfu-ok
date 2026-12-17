@@ -10,7 +10,12 @@ import ink.stroh.stfuok.core.domain.QueueEntryId
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.QueueEntryView
 import ink.stroh.stfuok.testkit.MutableClock
+import ink.stroh.stfuok.adapter.ui.speedlimit.FakeBandwidthLimitPort
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitModel
+import javafx.scene.control.CheckBox
 import javafx.scene.control.ListView
+import javafx.scene.layout.VBox
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +30,12 @@ class QueueControllerTest {
     private val now = Executor { it.run() }
     private val errors = mutableListOf<String>()
     private val model = QueueListModel(queue, FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now)
-    private val views = FxmlViews(messages) { QueueController(model, messages) { errors += it } }
+    private val views = FxmlViews(messages) { type ->
+        when (type) {
+            SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            else -> QueueController(model, messages) { errors += it }
+        }
+    }
 
     @Test
     fun theQueueViewListsTheEntriesInUploadItemCells() {
@@ -37,6 +47,16 @@ class QueueControllerTest {
 
         assertEquals(listOf("A"), titles)
         assertIs<UploadItemCell>(cell)
+    }
+
+    /** DEC Q152, S1: the speed limit row sits under the list. */
+    @Test
+    fun theSpeedLimitRowIsUnderTheList() {
+        val texts = FxThread.run {
+            (views.load("queue") as VBox).children.map { node -> (node.lookup(".check-box") as? CheckBox)?.text ?: node.styleClass.first() }
+        }
+
+        assertEquals(listOf("list-view", "Uploadgeschwindigkeit pro Job limitieren auf:"), texts)
     }
 
     /** DEC Q141: a refused action is shown to the user (a dialog in the app). */
