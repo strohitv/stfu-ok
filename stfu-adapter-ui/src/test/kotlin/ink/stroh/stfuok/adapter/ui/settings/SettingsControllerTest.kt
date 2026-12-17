@@ -1,0 +1,117 @@
+package ink.stroh.stfuok.adapter.ui.settings
+
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.port.inbound.EditSettings
+import javafx.scene.Node
+import javafx.scene.Parent
+import javafx.scene.control.Button
+import javafx.scene.control.Labeled
+import javafx.scene.control.Spinner
+import javafx.scene.control.SpinnerValueFactory
+import javafx.scene.control.TextField
+import javafx.scene.control.TitledPane
+import java.time.Duration
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The settings dialog's view (DEC Q151, P6, P7): its texts, the spinner minimums and what its buttons do. */
+class SettingsControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val port = FakeSettingsPort()
+    private val model = SettingsModel(port, messages, now, now)
+    private val views = FxmlViews(messages) { SettingsController() }
+
+    /** A spinner's editor is no child until a skin is applied, so its text is read directly. */
+    private fun texts(node: Node): List<String> =
+        listOfNotNull((node as? Labeled)?.text, (node as? TextField)?.text, (node as? Spinner<*>)?.editor?.text)
+        .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
+        .plus((node as? Parent)?.childrenUnmodifiable?.flatMap(::texts) ?: emptyList())
+        .filter { it.isNotEmpty() }
+
+    private fun <T> withView(block: (Parent, SettingsController) -> T): T = FxThread.run {
+        model.open()
+        val (root, controller) = views.loadWithController<SettingsController>("settings")
+        controller.bind(model)
+        block(root, controller)
+    }
+
+    private fun button(root: Parent, text: String) = root.lookupAll(".button").map { it as Button }.first { it.text == text }
+
+    @Test
+    fun theDialogShowsItsGroupsLabelsAndTheStoredValues() {
+        val texts = withView { root, _ -> texts(root) }
+
+        assertEquals(
+            listOf(
+                "Ordnerüberwachung",
+                "Abfrageintervall ohne Ordnerüberwachung (Sekunden):", "10",
+                "Ordner regelmäßig zusätzlich durchsuchen",
+                "Intervall (Minuten):", "10",
+                "Wartezeit, bis eine Datei fertig ist (Sekunden):", "5",
+                "Ignorierte Dateien (mit ; getrennt):", "*.part;*.tmp;*.crdownload",
+                "Templates",
+                "Neue Templates sind standardmäßig speziell für Kinder",
+                "Speichern", "Abbrechen",
+            ),
+            texts,
+        )
+    }
+
+    /** DEC Q151, P6: the spinners start at the domain minimums and have no maximum besides the Int range. */
+    @Test
+    fun theSpinnersHaveTheDomainMinimums() {
+        val limits = withView { _, controller ->
+            listOf(controller.pollingSeconds, controller.safetyRescanMinutes, controller.stabilitySeconds).map {
+                val factory = it.valueFactory as SpinnerValueFactory.IntegerSpinnerValueFactory
+                factory.min to factory.max
+            }
+        }
+
+        assertEquals(listOf(2 to Int.MAX_VALUE, 1 to Int.MAX_VALUE, 1 to Int.MAX_VALUE), limits)
+    }
+
+    /** DEC P6: the minutes can only be changed while the rescan is on. */
+    @Test
+    fun theRescanSpinnerIsDisabledWhileTheRescanIsOff() {
+        val disabled = withView { _, controller ->
+            val on = controller.safetyRescanMinutes.isDisabled
+            controller.safetyRescanOn.isSelected = false
+            on to controller.safetyRescanMinutes.isDisabled
+        }
+
+        assertEquals(false to true, disabled)
+    }
+
+    /** DEC P7: "Speichern" saves what the fields show, also a number typed but not yet confirmed. */
+    @Test
+    fun saveStoresTheFieldsIncludingTypedNumbers() {
+        withView { root, controller ->
+            controller.pollingSeconds.editor.text = "45"
+            controller.stabilitySeconds.valueFactory.value = 8
+            controller.ignoredFiles.text = "*.tmp"
+            controller.madeForKidsDefault.isSelected = true
+            button(root, "Speichern").fire()
+        }
+
+        assertEquals(
+            listOf(EditSettings(Duration.ofSeconds(45), Duration.ofMinutes(10), Duration.ofSeconds(8), "*.tmp", madeForKidsDefault = true)),
+            port.saved,
+        )
+    }
+
+    /** DEC P7: "Abbrechen" saves nothing. */
+    @Test
+    fun cancelSavesNothing() {
+        withView { root, controller ->
+            controller.pollingSeconds.valueFactory.value = 30
+            button(root, "Abbrechen").fire()
+        }
+
+        assertEquals(listOf("settings"), port.calls)
+    }
+}

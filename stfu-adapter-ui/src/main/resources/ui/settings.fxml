@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The settings dialog (DEC Q151, P6): directory watching and the "made for kids" default of new templates. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.settings.SettingsController"
+      spacing="8.0" prefWidth="560.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <TitledPane text="%settings.group.watching" collapsible="false">
+        <GridPane hgap="8.0" vgap="8.0">
+            <Label text="%settings.pollingInterval" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <Spinner fx:id="pollingSeconds" editable="true" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <CheckBox fx:id="safetyRescanOn" text="%settings.safetyRescan" GridPane.rowIndex="1" GridPane.columnIndex="0"
+                      GridPane.columnSpan="2"/>
+            <Label text="%settings.safetyRescanInterval" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <Spinner fx:id="safetyRescanMinutes" editable="true" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            <Label text="%settings.stabilityPeriod" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+            <Spinner fx:id="stabilitySeconds" editable="true" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+            <Label text="%settings.ignoredFiles" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+            <TextField fx:id="ignoredFiles" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        </GridPane>
+    </TitledPane>
+    <TitledPane text="%settings.group.templates" collapsible="false">
+        <CheckBox fx:id="madeForKidsDefault" text="%settings.madeForKidsDefault"/>
+    </TitledPane>
+    <HBox alignment="CENTER_RIGHT" spacing="8.0">
+        <Button text="%settings.save" defaultButton="true" onAction="#save"/>
+        <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>
+    </HBox>
+</VBox>

@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -87,7 +88,12 @@ class SettingsModel(
 
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()
 
-    private companion object {
-        const val DEFAULT_RESCAN_MINUTES = 10
+    companion object {
+        private const val DEFAULT_RESCAN_MINUTES = 10
+
+        /** The domain minimums in the units of the dialog (DEC Q30a, Q31b, Q151). */
+        val MIN_POLLING_SECONDS = AutoUploaderSettings.MIN_POLLING_INTERVAL.toSeconds().toInt()
+        val MIN_SAFETY_RESCAN_MINUTES = AutoUploaderSettings.MIN_SAFETY_RESCAN_INTERVAL.toMinutes().toInt()
+        val MIN_STABILITY_SECONDS = AutoUploaderSettings.MIN_STABILITY_PERIOD.toSeconds().toInt()
     }
 }
