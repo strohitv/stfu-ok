@@ -238,4 +238,20 @@ class TemplateEditModelTest {
         model.clearPlanned()
         assertEquals(emptyList(), model.planned.toList())
     }
+
+    /** DEC Q183, TemplateForm.cs:411-433: "Video geplant veröffentlichen" only for "Privat"; another value unticks it. */
+    @Test
+    fun publishingAtATimeNeedsPrivateAndOtherValuesUntickIt() {
+        templates.templates[1] = templates.templates[1].copy(privacy = Privacy.PRIVATE, shouldPublishAt = true)
+        model.open()
+        model.select(1)
+        val filled = listOf(model.shouldPublishAt.get(), model.publishAtEnabled.get(), model.dirty.get())
+
+        model.privacy.set(1)
+
+        assertEquals(listOf(true, true, false), filled)
+        assertEquals(listOf(false, false, true), listOf(model.shouldPublishAt.get(), model.publishAtEnabled.get(), model.dirty.get()))
+        model.privacy.set(2)
+        assertEquals(false to true, model.shouldPublishAt.get() to model.publishAtEnabled.get())
+    }
 }

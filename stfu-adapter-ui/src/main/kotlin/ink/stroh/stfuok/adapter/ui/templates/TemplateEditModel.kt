@@ -77,6 +77,10 @@ class TemplateEditModel(
     val stabilize: BooleanProperty = SimpleBooleanProperty(false)
     val madeForKids: BooleanProperty = SimpleBooleanProperty(false)
     val expertMode: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Video geplant veröffentlichen" (DEC Q183): only for "Privat" ([publishAtEnabled]); another value unticks it. */
+    val shouldPublishAt: BooleanProperty = SimpleBooleanProperty(false)
+    val publishAtEnabled: BooleanProperty = SimpleBooleanProperty(false)
     val preparationScript: StringProperty = SimpleStringProperty("")
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
@@ -110,8 +114,12 @@ class TemplateEditModel(
         counter(tags, tagsCount, "templates.count.tags")
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
-            autoLevels, stabilize, madeForKids, expertMode, preparationScript, cleanupScript, extraJars,
+            autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, preparationScript, cleanupScript, extraJars,
         ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
+        privacy.addListener { _, _, index ->
+            publishAtEnabled.set(PRIVACIES.getOrNull(index.toInt()) == Privacy.PRIVATE)
+            if (!publishAtEnabled.get()) shouldPublishAt.set(false)
+        }
     }
 
     fun open() = core.execute {
@@ -352,6 +360,7 @@ class TemplateEditModel(
         stabilize.set(template.stabilize)
         madeForKids.set(template.madeForKids)
         expertMode.set(template.expertMode)
+        shouldPublishAt.set(template.shouldPublishAt)
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
