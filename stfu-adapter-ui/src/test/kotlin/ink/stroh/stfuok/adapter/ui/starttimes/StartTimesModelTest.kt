@@ -73,4 +73,26 @@ class StartTimesModelTest {
         assertEquals(listOf("/lp"), model.rows.map { it.title })
         assertEquals(listOf("fx", "fx"), opened)
     }
+
+    /**
+     * ChooseSingleStartTimeControl.cs: a path whose template schedules starts with its own start date ticked and
+     * prefilled, its slots listed as "0: Montag 18:00 +0", the first chosen; one that does not schedules has neither.
+     */
+    @Test
+    fun aSchedulingPathOffersItsStartDateAndSlots() {
+        rows(
+            DirectoryStartTimes(WatchPathId(1), "/lp", true, listOf(monday, friday), start, channelA),
+            DirectoryStartTimes(WatchPathId(2), "/vlog", false, emptyList(), start, channelA),
+        )
+
+        model.open()
+
+        val (lp, vlog) = model.rows
+        assertEquals(
+            listOf(true, true, start, listOf("0: Montag 18:00 +0", "1: Freitag 16:30 +2"), 0, false),
+            listOf(lp.showsSchedule, lp.useStartDate.get(), lp.startDate.get(), lp.slotChoices, lp.startSlot.get(), lp.useStartSlot.get()),
+        )
+        assertEquals(listOf(false, false, emptyList<String>()), listOf(vlog.showsSchedule, vlog.useStartDate.get(), vlog.slotChoices))
+        assertEquals(listOf(false, false), listOf(lp.ignore.get(), lp.uploadPrivate.get()))
+    }
 }

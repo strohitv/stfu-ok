@@ -5,9 +5,18 @@ import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.domain.PublishTime
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.IntegerProperty
+import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import java.time.Clock
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 
 /**
@@ -34,11 +43,45 @@ class StartTimesModel(
         val titles = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts.orEmpty().associate { it.account.id to it.account.title }
         val severalAccounts = read.map { it.accountId }.distinct().size > 1
         fx.execute {
-            rows.setAll(read.map { StartTimesRow(if (severalAccounts) "${it.directory} (${titles[it.accountId] ?: it.accountId.value})" else it.directory) })
+            rows.setAll(
+                read.map {
+                    StartTimesRow(
+                        title = if (severalAccounts) "${it.directory} (${titles[it.accountId] ?: it.accountId.value})" else it.directory,
+                        showsSchedule = it.schedules,
+                        slotChoices = it.publishTimes.mapIndexed { index, time -> slotText(index, time) },
+                        prefilledStart = it.prefilledStart,
+                    )
+                },
+            )
             onOpen()
         }
     }
+
+    /** The old combo text "0: Montag 18:00 +0" (German weekday, DEC Q188). */
+    private fun slotText(index: Int, time: PublishTime) =
+        messages.text("startTimes.slot", "$index", messages.text("templates.weekday.${time.dayOfWeek.name}"), time.time.format(TIME), "${time.skipDays}")
+
+    private companion object {
+        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    }
 }
 
-/** One C5 block of the dialog. */
-class StartTimesRow(val title: String)
+/**
+ * One C5 block of the dialog: [showsSchedule] shows the start date and slot (the path's template schedules); a path
+ * that schedules starts with its own start date ticked (ChooseSingleStartTimeControl.cs).
+ */
+class StartTimesRow(val title: String, val showsSchedule: Boolean, val slotChoices: List<String>, prefilledStart: LocalDateTime) {
+    /** "Pfad dieses mal nicht überwachen" */
+    val ignore: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Videos privat hochladen" */
+    val uploadPrivate: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Eigener Startzeitpunkt" and its date */
+    val useStartDate: BooleanProperty = SimpleBooleanProperty(showsSchedule)
+    val startDate: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(prefilledStart)
+
+    /** "Eigener Starttag" and the chosen slot */
+    val useStartSlot: BooleanProperty = SimpleBooleanProperty(false)
+    val startSlot: IntegerProperty = SimpleIntegerProperty(if (slotChoices.isEmpty()) -1 else 0)
+}
