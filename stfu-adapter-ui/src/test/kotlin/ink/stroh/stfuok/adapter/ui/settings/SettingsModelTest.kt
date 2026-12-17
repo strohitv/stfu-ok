@@ -129,4 +129,14 @@ class SettingsModelTest {
 
         assertEquals(listOf("fx " + messages.text(port.saveRefusal!!.message)), reported)
     }
+
+    /** DEC P7: a failed read shows the error instead of the dialog. */
+    @Test
+    fun aFailedReadReportsTheErrorAndDoesNotOpen() {
+        port.readRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))
+
+        model().open()
+
+        assertEquals(listOf("fx " + messages.text(port.readRefusal!!.message)), reported)
+    }
 }

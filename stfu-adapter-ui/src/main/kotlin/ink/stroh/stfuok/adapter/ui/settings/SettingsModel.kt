@@ -48,7 +48,7 @@ class SettingsModel(
                 fill(read.value)
                 onOpen()
             }
-            is UseCaseResult.Failure -> Unit
+            is UseCaseResult.Failure -> fx.execute { onError(text(read.error)) }
         }
     }
 
