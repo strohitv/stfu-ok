@@ -1173,6 +1173,12 @@
   size exactly (R1); SwingHostIT only checks that the window fits inside
   the usable area.
 
+## Owner decision after F4
+- R3 Installed releases get the Google desktop client from the GitHub
+  Actions release workflow (a repository secret built into the package);
+  users never handle a client file. Built in phase G; until then
+  developers pass it as in Q95.
+
 ## Answers during F3c (test list accepted)
 - S1 The speed limit row is its own view speed-limit.fxml (SpeedLimitController,
   SpeedLimitModel), included in queue.fxml under the list; QueueController
