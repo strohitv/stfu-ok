@@ -20,6 +20,9 @@ class WatchPathService(
 
     override fun add(caller: CallerContext, command: AddWatchPath): UseCaseResult<WatchPathView> {
         if (!rules.isAbsolute(command.directory)) return failure(ErrorCode.WATCH_PATH_INVALID)
+        if (repository.findByAccount(command.accountId).any { rules.sameName(it.directory, command.directory) }) {
+            return failure(ErrorCode.WATCH_PATH_DUPLICATE, command.directory)
+        }
         val added = repository.add(WatchPath.newWithDefaults(command.accountId, command.directory, command.templateId))
         events.publish(EventType.WATCH_PATH_ADDED, "watchPath:${added.id.value}", added.accountId, mapOf("directory" to added.directory))
         return UseCaseResult.Success(added.toView())

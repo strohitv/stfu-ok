@@ -78,4 +78,22 @@ class WatchPathServiceTest {
         assertEquals(emptyList(), service.list(caller, accountA).orFail())
         assertEquals(emptyList(), received)
     }
+
+    /** DEC Q156, Q26: a directory the account already watches is refused, case-sensitive on Linux only. */
+    @Test
+    fun addRefusesADirectoryTheAccountAlreadyWatches() {
+        val windows = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.WINDOWS)
+        service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        windows.add(caller, AddWatchPath(accountA, "C:\\Videos", TemplateId(1))).orFail()
+
+        val duplicate = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1)))
+        val otherCase = service.add(caller, AddWatchPath(accountA, "/Videos/A", TemplateId(1)))
+        val otherAccount = service.add(caller, AddWatchPath(accountB, "/videos/a", TemplateId(2)))
+        val windowsCase = windows.add(caller, AddWatchPath(accountA, "c:\\videos", TemplateId(1)))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_DUPLICATE, listOf("/videos/a"))), duplicate)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_DUPLICATE, listOf("c:\\videos"))), windowsCase)
+        assertEquals(listOf("/videos/a", "/Videos/A"), service.list(caller, accountA).orFail().map { it.directory })
+        assertEquals("/videos/a", otherAccount.orFail().directory)
+    }
 }
