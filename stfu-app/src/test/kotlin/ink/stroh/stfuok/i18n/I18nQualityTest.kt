@@ -86,6 +86,6 @@ class I18nQualityTest {
     @Test
     fun theChecksSeeTheBundlesAndViews() {
         assertEquals(setOf("desktop", "mail", "messages", "persistence", "youtube"), modules.flatMap { bundles(it).keys }.toSet())
-        assertEquals(setOf("date-time-field.fxml", "main.fxml", "paths.fxml", "paths-dialog.fxml", "queue.fxml", "settings.fxml", "sign-in.fxml", "speed-limit.fxml", "templates.fxml", "upload-item.fxml", "watch-path-item.fxml"), fxmlFiles.map { it.name }.toSet())
+        assertEquals(setOf("date-time-field.fxml", "main.fxml", "paths.fxml", "paths-dialog.fxml", "queue.fxml", "settings.fxml", "sign-in.fxml", "speed-limit.fxml", "start-time-settings.fxml", "templates.fxml", "upload-item.fxml", "watch-path-item.fxml"), fxmlFiles.map { it.name }.toSet())
     }
 }
