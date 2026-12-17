@@ -84,4 +84,21 @@ class RunControlModelTest {
             texts,
         )
     }
+
+    private fun enabled() = listOf(
+        model.canStartAutoUploader, model.canStopAutoUploader, model.canStartQueue, model.canStopQueue, model.canFinish,
+    ).joinToString("") { if (it.get()) "1" else "0" }
+
+    /** DEC U4: start AutoUploader / Erweitert, stop AutoUploader, start queue, stop queue, finish-then-stop. */
+    @Test
+    fun theButtonsAreEnabledPerStateAndChannel() {
+        model.start()
+        val withoutChannel = RunState.entries.map { inState(it); "$it ${enabled()}" }
+        connect()
+
+        val withChannel = RunState.entries.map { inState(it); "$it ${enabled()}" }
+
+        assertEquals(listOf("STOPPED 00000", "QUEUE_ONLY 00011", "AUTO_UPLOADER 01011", "FINISHING 00010", "WATCHING 01000"), withoutChannel)
+        assertEquals(listOf("STOPPED 10100", "QUEUE_ONLY 10011", "AUTO_UPLOADER 01011", "FINISHING 00010", "WATCHING 01100"), withChannel)
+    }
 }

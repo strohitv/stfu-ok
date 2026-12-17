@@ -46,6 +46,15 @@ class RunControlModel(
     /** The queue's state text (old W1, DEC Q210). */
     val queueText: StringProperty = SimpleStringProperty("")
 
+    /** "AutoUploader starten" and "Erweitert..." (DEC U4). */
+    val canStartAutoUploader: BooleanProperty = SimpleBooleanProperty(false)
+    val canStopAutoUploader: BooleanProperty = SimpleBooleanProperty(false)
+    val canStartQueue: BooleanProperty = SimpleBooleanProperty(false)
+    val canStopQueue: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Nach dem aktuellen Upload beenden" while the queue uploads (DEC Q210). */
+    val canFinish: BooleanProperty = SimpleBooleanProperty(false)
+
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
@@ -70,6 +79,11 @@ class RunControlModel(
         signedIn.set(connected)
         state.set(status.state)
         val watching = status.state in WATCHES
+        canStartAutoUploader.set(connected && status.state in setOf(RunState.STOPPED, RunState.QUEUE_ONLY))
+        canStopAutoUploader.set(watching)
+        canStartQueue.set(connected && status.state in setOf(RunState.STOPPED, RunState.WATCHING))
+        canStopQueue.set(status.state in UPLOADS || status.state == RunState.FINISHING)
+        canFinish.set(status.state in UPLOADS)
         autoUploaderText.set(messages.text(if (watching) "run.autoUploader.running" else "run.autoUploader.stopped"))
         queueText.set(
             messages.text(
