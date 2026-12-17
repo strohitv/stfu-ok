@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-17, step F6 done (tag step-F6); F7 blocked [!] on Q189-Q197
-(docs/QUESTIONS.md on branch step/f7-playlists-notifications-views, not merged).
-Next: owner answers Q189-Q197; record them in DECISIONS.md on the F7 branch, continue.
-F6 core: TemplatePort.setNextUploadSuggestion (Q182); DirectoryStartTimes.accountId.
-F6 UI: tab "Veröffentlichung" (privacy moved there, slots table, next date);
-components/DateTimeField; starttimes/ StartTimesModel, StartTimeSettings (C5),
-start-times.fxml, StartTimesDialogs.open(owner) { StartChoices } wired as a bean.
-F9 adds the start button and passes StartChoices to startAutoUploader (Q185).
-OPEN BUG (not fixed): UseCaseConfiguration.clock() is Clock.systemUTC(), but DEC Q42a
-wants the system zone, so publish times and "next full hour" are computed in UTC.
-Needs a fix/ branch (TDD), checking every Clock use that must stay UTC.
-German texts to review: templates.slot.*, templates.weekday.*, startTimes.*, F5/F4/F3c.
+Last session: 2026-12-17: step F6 (tag step-F6), fix/clock-system-zone (merged:
+the clock bean is now Clock.systemDefaultZone(), DEC Q42a), step F7 (tag step-F7).
+F7 CI: Linux, Windows and PostgreSQL green; macOS never got a runner (cancelled twice,
+capacity); merged with the owner's OK for runner timeouts.
+Next: F8 archive and ignore views.
+F7: components/PlaylistTargetEditor+Model and NotificationSettingsEditor+Model (plain
+values, for W3/W5 later); templates window tabs "Playlists" and "Benachrichtigungen";
+playlists/ PlaylistsModel, playlists.fxml, PlaylistsDialogs (Verwalten > Playlists...).
+TemplateEditModel now takes a PlaylistPort.
+UI tests: components that a view embeds are made by its controller with the view's
+bundle (pseudo-locale check); new FXML files go into the two inventory tests.
+German texts to review: playlistTarget.*, notificationSettings.*, playlists.*, F6 texts.
 Dev client file: ~/.local/share/stfu-ok/client_secret.json via --stfu.google.client-file.
-OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen locally.
+OWNER (E13a): release key, release-notes-de.html.
