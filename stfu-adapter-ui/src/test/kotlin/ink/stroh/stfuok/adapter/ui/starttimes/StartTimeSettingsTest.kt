@@ -38,4 +38,22 @@ class StartTimeSettingsTest {
             shown,
         )
     }
+
+    /** ChooseSingleStartTimeControl.cs: without a schedule only "nicht überwachen" and "privat"; the global row explains itself. */
+    @Test
+    fun withoutAScheduleOnlyTheTwoCheckboxesShow() {
+        val path = StartTimesRow("/vlog", false, emptyList(), start, WatchPathId(2))
+        val global = StartTimesRow("Für alle nicht eingestellten Pfade:", true, emptyList(), start, null, global = true)
+
+        val shown = FxThread.run {
+            val forPath = StartTimeSettings(bundle).also { it.show(path) }
+            val forGlobal = StartTimeSettings(bundle).also { it.show(global) }
+            listOf(
+                listOf(forPath.useStartDate.isVisible, forPath.startDate.isVisible, forPath.useStartSlot.isVisible, forPath.explanation.isVisible),
+                listOf(forGlobal.useStartDate.isVisible, forGlobal.startDate.isVisible, forGlobal.useStartSlot.isVisible, forGlobal.explanation.isVisible),
+            )
+        }
+
+        assertEquals(listOf(listOf(false, false, false, false), listOf(true, true, false, true)), shown)
+    }
 }
