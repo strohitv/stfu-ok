@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
+import ink.stroh.stfuok.core.port.inbound.StartQueue
 import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
@@ -86,6 +87,15 @@ class RunControlModel(
 
     /** "AutoUploader stoppen" (DEC U3). */
     fun stopAutoUploader() = send { runs.stopAutoUploader(caller) }
+
+    /** "Warteschlange starten"; joins a watching AutoUploader (DEC U2). */
+    fun startQueue() = send { runs.startQueue(caller, StartQueue()) }
+
+    /** "Warteschlange stoppen" (DEC U3). */
+    fun stopQueue() = send { runs.stopQueue(caller) }
+
+    /** "Nach dem aktuellen Upload beenden" (DEC Q47e, Q210). */
+    fun finishThenStop() = send { runs.finishThenStop(caller) }
 
     /** Runs [command] on the core executor. */
     private fun send(command: () -> UseCaseResult<RunStatus>) = core.execute { command() }

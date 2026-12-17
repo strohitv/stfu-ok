@@ -127,4 +127,17 @@ class RunControlModelTest {
             runs.calls,
         )
     }
+
+    /** DEC U3, Q210: the queue starts, stops and finishes its job on its own. */
+    @Test
+    fun theQueueStartsAndStopsOnItsOwn() {
+        connect()
+        model.start()
+
+        model.startQueue()
+        model.stopQueue()
+        model.finishThenStop()
+
+        assertEquals(listOf("startQueue NOTHING []", "stopQueue", "finishThenStop"), runs.calls)
+    }
 }
