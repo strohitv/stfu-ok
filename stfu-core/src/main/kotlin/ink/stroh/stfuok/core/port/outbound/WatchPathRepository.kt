@@ -18,8 +18,11 @@ interface WatchPathRepository {
 
     /** Deletes every entry of the account and returns them, in their order. */
     fun removeAll(accountId: AccountId): List<WatchPath>
+
+    /** Exchanges the places of two entries in the stored order (DEC Q157); new entries go to the end. */
+    fun swapOrder(first: WatchPathId, second: WatchPathId)
     fun find(id: WatchPathId): WatchPath?
 
-    /** Every entry of every account, in insertion order (an AutoUploader run covers all accounts, DEC Q47k). */
+    /** Every entry of every account, in the stored order (an AutoUploader run covers all accounts, DEC Q47k). */
     fun findAll(): List<WatchPath>
 }

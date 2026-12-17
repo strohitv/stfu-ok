@@ -28,6 +28,12 @@ class InMemoryWatchPathRepository : WatchPathRepository {
 
     override fun removeAll(accountId: AccountId): List<WatchPath> = findByAccount(accountId).also { paths.removeAll(it) }
 
+    override fun swapOrder(first: WatchPathId, second: WatchPathId) {
+        val a = paths.indexOfFirst { it.id == first }
+        val b = paths.indexOfFirst { it.id == second }
+        if (a >= 0 && b >= 0) paths[a] = paths[b].also { paths[b] = paths[a] }
+    }
+
     override fun find(id: WatchPathId): WatchPath? = paths.find { it.id == id }
 
     override fun findAll(): List<WatchPath> = paths.toList()

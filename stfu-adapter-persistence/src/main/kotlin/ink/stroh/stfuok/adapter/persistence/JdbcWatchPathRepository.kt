@@ -10,16 +10,16 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import java.sql.ResultSet
 
-/** [WatchPathRepository] on the watch_path table; insertion order is id order. */
+/** [WatchPathRepository] on the watch_path table, in the stored order (DEC Q157). */
 class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepository {
     override fun add(path: WatchPath): WatchPath {
         val keys = GeneratedKeyHolder()
         jdbc.sql(
             """
             INSERT INTO watch_path (account_id, template_id, directory, filter_patterns, search_recursively, include_hidden,
-                inactive, search_order, move_after_upload, move_target)
+                inactive, search_order, move_after_upload, move_target, position)
             VALUES (:accountId, :templateId, :directory, :filterPatterns, :recursive, :includeHidden,
-                :inactive, :searchOrder, :moveAfterUpload, :moveTarget)
+                :inactive, :searchOrder, :moveAfterUpload, :moveTarget, (SELECT COALESCE(MAX(position), 0) + 1 FROM watch_path))
             """,
         )
             .param("accountId", path.accountId.value)
@@ -37,7 +37,7 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
     }
 
     override fun findByAccount(accountId: AccountId): List<WatchPath> =
-        jdbc.sql("$SELECT WHERE account_id = ? ORDER BY id").param(accountId.value).query { rs, _ -> rs.toWatchPath() }.list()
+        jdbc.sql("$SELECT WHERE account_id = ? ORDER BY position").param(accountId.value).query { rs, _ -> rs.toWatchPath() }.list()
 
     override fun update(path: WatchPath): WatchPath? {
         val rows = jdbc.sql(
@@ -67,10 +67,26 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
     override fun removeAll(accountId: AccountId): List<WatchPath> =
         findByAccount(accountId).also { jdbc.sql("DELETE FROM watch_path WHERE account_id = ?").param(accountId.value).update() }
 
+    /** One statement, so both places change together; the positions are read first. */
+    override fun swapOrder(first: WatchPathId, second: WatchPathId) {
+        val positions = jdbc.sql("SELECT id, position FROM watch_path WHERE id IN (:first, :second)")
+            .param("first", first.value)
+            .param("second", second.value)
+            .query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list().toMap()
+        val a = positions[first.value] ?: return
+        val b = positions[second.value] ?: return
+        jdbc.sql("UPDATE watch_path SET position = CASE WHEN id = :first THEN :b ELSE :a END WHERE id IN (:first, :second)")
+            .param("first", first.value)
+            .param("second", second.value)
+            .param("a", a)
+            .param("b", b)
+            .update()
+    }
+
     override fun find(id: WatchPathId): WatchPath? =
         jdbc.sql("$SELECT WHERE id = ?").param(id.value).query { rs, _ -> rs.toWatchPath() }.optional().orElse(null)
 
-    override fun findAll(): List<WatchPath> = jdbc.sql("$SELECT ORDER BY id").query { rs, _ -> rs.toWatchPath() }.list()
+    override fun findAll(): List<WatchPath> = jdbc.sql("$SELECT ORDER BY position").query { rs, _ -> rs.toWatchPath() }.list()
 
     private fun ResultSet.toWatchPath() = WatchPath(
         id = WatchPathId(getLong("id")),

@@ -50,7 +50,7 @@ abstract class MigrationContract {
     private fun insertAccount(id: String) =
         jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES (?, ?, FALSE)").params(id, "").update()
 
-    private fun insertTemplate(id: Long, accountId: String) = jdbc.sql(
+    private fun insertTemplate(id: Long, accountId: String, client: JdbcClient = jdbc) = client.sql(
         """
         INSERT INTO template (id, account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
             privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, should_publish_at,
@@ -108,6 +108,31 @@ abstract class MigrationContract {
             Flyway.configure().dataSource(old).locations(location).load().migrate()
 
             val order = jdbc.sql("SELECT id, position FROM upload_job ORDER BY position").query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list()
+            assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
+        }
+    }
+
+    /** DEC Q157: migration 7 keeps the watch path order of an older database, the order of the ids. */
+    @Test
+    fun migrationSevenKeepsTheWatchPathOrderOfAnOlderDatabase() {
+        emptyDatabase().use { old ->
+            Flyway.configure().dataSource(old).locations(location).target("6").load().migrate()
+            val jdbc = JdbcClient.create(old)
+            jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
+            insertTemplate(1, "a", jdbc)
+            listOf(7L, 3L, 5L).forEach { id ->
+                jdbc.sql(
+                    """
+                    INSERT INTO watch_path (id, account_id, template_id, directory, filter_patterns, search_recursively,
+                        include_hidden, inactive, search_order, move_after_upload)
+                    VALUES (?, 'a', 1, ?, '*.mp4', FALSE, FALSE, FALSE, 'NAME_ASCENDING', FALSE)
+                    """,
+                ).params(id, "/videos/$id").update()
+            }
+
+            Flyway.configure().dataSource(old).locations(location).load().migrate()
+
+            val order = jdbc.sql("SELECT id, position FROM watch_path ORDER BY position").query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list()
             assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
         }
     }

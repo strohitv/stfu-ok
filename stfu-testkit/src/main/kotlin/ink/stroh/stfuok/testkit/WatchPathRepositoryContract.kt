@@ -105,6 +105,21 @@ abstract class WatchPathRepositoryContract {
         assertEquals(listOf(ofB), repository.findAll())
     }
 
+    /** DEC Q157: swapping changes the stored order of both lists; a new entry still goes to the end. */
+    @Test
+    fun swappingOrdersChangesTheListsAndANewEntryGoesToTheEnd() {
+        val repository = createRepository()
+        val first = repository.add(path(accountA, "/videos/1"))
+        val ofB = repository.add(path(accountB, "/videos/b"))
+        val second = repository.add(path(accountA, "/videos/2"))
+
+        repository.swapOrder(first.id, second.id)
+        val third = repository.add(path(accountA, "/videos/3"))
+
+        assertEquals(listOf(second, first, third), repository.findByAccount(accountA))
+        assertEquals(listOf(second, ofB, first, third), repository.findAll())
+    }
+
     private fun path(accountId: AccountId, directory: String) =
         WatchPath.newWithDefaults(accountId, directory, TemplateId(1))
 }
