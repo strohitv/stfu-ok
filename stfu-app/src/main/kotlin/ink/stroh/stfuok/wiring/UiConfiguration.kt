@@ -1,5 +1,9 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.templates.TemplatesDialogs
+import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
+import ink.stroh.stfuok.adapter.ui.templates.TemplateEditModel
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
@@ -85,6 +89,7 @@ class UiConfiguration {
         signInDialogs: SignInDialogs,
         settingsDialogs: SettingsDialogs,
         pathsDialogs: PathsDialogs,
+        templatesDialogs: TemplatesDialogs,
         browser: Browser,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
@@ -94,6 +99,7 @@ class UiConfiguration {
         exit = start::closeRequested,
         settings = settingsDialogs::open,
         paths = pathsDialogs::open,
+        templates = templatesDialogs::open,
     )
 
     /** DEC O5: the system browser, for the sign-in address and the channel link. */
@@ -130,6 +136,21 @@ class UiConfiguration {
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun pathsDialogController(): PathsDialogController = PathsDialogController()
+
+    /** DEC Q171: one model per templates window, calling the ports on the core executor. */
+    @Bean
+    fun templatesDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        templates: TemplatePort,
+        catalog: CategoryLanguagePort,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): TemplatesDialogs = TemplatesDialogs(views, messages, { TemplateEditModel(accounts, templates, catalog, messages, core, FxExecutor()) })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun templatesController(): TemplatesController = TemplatesController()
 
     /** DEC Q151, P6, P7: one model per settings dialog, calling the settings port on the core executor. */
     @Bean
