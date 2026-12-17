@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
@@ -20,8 +21,12 @@ class InMemoryWatchPathRepository : WatchPathRepository {
 
     override fun update(path: WatchPath): WatchPath? {
         val index = paths.indexOfFirst { it.id == path.id }.takeIf { it >= 0 } ?: return null
-        paths[index] = path.copy(accountId = paths[index].accountId)
+        paths[index] = path.copy(accountId = paths[index].accountId, lastDetected = paths[index].lastDetected)
         return paths[index]
+    }
+
+    override fun saveLastDetected(id: WatchPathId, detected: DetectedFile) {
+        paths.replaceAll { if (it.id == id) it.copy(lastDetected = detected) else it }
     }
 
     override fun remove(id: WatchPathId): Boolean = paths.removeIf { it.id == id }

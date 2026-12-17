@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -10,6 +11,7 @@ import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.support.GeneratedKeyHolder
 import java.sql.ResultSet
+import java.time.Instant
 
 /** [WatchPathRepository] on the watch_path table, in the stored order (DEC Q157). */
 class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepository {
@@ -63,6 +65,14 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
         return if (rows == 0) null else find(path.id)
     }
 
+    override fun saveLastDetected(id: WatchPathId, detected: DetectedFile) {
+        jdbc.sql("UPDATE watch_path SET last_detected_file = :file, last_detected_at = :at WHERE id = :id")
+            .param("id", id.value)
+            .param("file", detected.path)
+            .param("at", detected.at.toEpochMilli())
+            .update()
+    }
+
     override fun remove(id: WatchPathId): Boolean = jdbc.sql("DELETE FROM watch_path WHERE id = ?").param(id.value).update() > 0
 
     override fun removeAll(accountId: AccountId): List<WatchPath> =
@@ -101,6 +111,7 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
         searchOrder = enumOf<SearchOrder>(getString("search_order")),
         moveAfterUpload = getBoolean("move_after_upload"),
         moveTarget = getString("move_target"),
+        lastDetected = getString("last_detected_file")?.let { DetectedFile(it, Instant.ofEpochMilli(getLong("last_detected_at"))) },
     )
 
     /** The empty default template is never stored; NULL stands for it (DEC Q164). */
@@ -109,7 +120,7 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
     private companion object {
         const val SELECT = """
             SELECT id, account_id, template_id, directory, filter_patterns, search_recursively, include_hidden, inactive,
-                search_order, move_after_upload, move_target
+                search_order, move_after_upload, move_target, last_detected_file, last_detected_at
             FROM watch_path"""
     }
 }

@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.core.port.outbound
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 
@@ -12,6 +13,9 @@ interface WatchPathRepository {
 
     /** Stores every setting of the entry with the id of [path] (DEC Q155) and returns it, or null for an unknown id. */
     fun update(path: WatchPath): WatchPath?
+
+    /** Stores the last detected file of an entry (DEC Q159); an unknown id is ignored. [WatchPath.lastDetected] is only written here. */
+    fun saveLastDetected(id: WatchPathId, detected: DetectedFile)
 
     /** Deletes one entry; false for an unknown id. */
     fun remove(id: WatchPathId): Boolean

@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -8,6 +9,7 @@ import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -132,6 +134,21 @@ abstract class WatchPathRepositoryContract {
 
         assertEquals(listOf(Template.EMPTY_ID, Template.EMPTY_ID), repository.findByAccount(accountA).map { it.templateId })
         assertEquals(added, repository.find(added.id))
+    }
+
+    /** DEC Q159: the last detected file is stored with its time (milliseconds); update keeps it; an unknown id is ignored. */
+    @Test
+    fun theLastDetectedFileIsStoredAndKeptByUpdates() {
+        val repository = createRepository()
+        val added = repository.add(path(accountA, "/videos/a"))
+        val detected = DetectedFile("/videos/a/folge-1.mp4", Instant.parse("2026-12-17T10:15:30.123Z"))
+
+        repository.saveLastDetected(added.id, detected)
+        repository.saveLastDetected(WatchPathId(99), detected)
+        repository.update(added.copy(filterPatterns = "*.mov"))
+
+        assertEquals(added.copy(filterPatterns = "*.mov", lastDetected = detected), repository.find(added.id))
+        assertEquals(listOf(added.id), repository.findAll().map { it.id })
     }
 
     private fun path(accountId: AccountId, directory: String) =
