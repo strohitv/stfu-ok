@@ -7,6 +7,8 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CreateTemplate
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveTemplate
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
@@ -23,7 +25,7 @@ class TemplateService(
     private val clock: Clock,
 ) : TemplatePort {
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<TemplateSummary>> =
-        UseCaseResult.Success(templates.findByAccount(accountId).map { TemplateSummary(it.id, it.name) })
+        UseCaseResult.Success(templates.findByAccount(accountId).filter { it.removedAt == null }.map { TemplateSummary(it.id, it.name) })
 
     override fun template(caller: CallerContext, id: TemplateId): UseCaseResult<Template> =
         templates.find(id)?.let { UseCaseResult.Success(it) } ?: failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
@@ -66,6 +68,18 @@ class TemplateService(
         val copy = templates.add(stored.copy(id = Template.EMPTY_ID, name = "${stored.name} (Kopie)", nextUploadSuggestion = null))
         announce(EventType.TEMPLATE_ADDED, copy)
         return UseCaseResult.Success(copy)
+    }
+
+    override fun move(caller: CallerContext, command: MoveTemplate): UseCaseResult<Unit> {
+        val moved = active(command.id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.id.value)
+        val order = templates.findByAccount(moved.accountId).filter { it.removedAt == null }
+        val up = command.direction == MoveDirection.UP
+        val neighbour = order.getOrNull(order.indexOfFirst { it.id == moved.id } + if (up) -1 else 1)
+            ?: return failure(if (up) ErrorCode.TEMPLATE_AT_START else ErrorCode.TEMPLATE_AT_END)
+        templates.swapOrder(moved.id, neighbour.id)
+        announce(EventType.TEMPLATE_CHANGED, moved)
+        announce(EventType.TEMPLATE_CHANGED, neighbour)
+        return UseCaseResult.Success(Unit)
     }
 
     /** A stored template that is not in the recycle bin (DEC Q178), or null. */

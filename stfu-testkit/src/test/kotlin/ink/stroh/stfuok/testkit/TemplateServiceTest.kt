@@ -9,6 +9,8 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CreateTemplate
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveTemplate
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
@@ -153,5 +155,28 @@ class TemplateServiceTest {
         assertEquals(listOf(stored.id, other.id, copy.id), repository.findByAccount(accountA).map { it.id })
         assertEquals(listOf("TEMPLATE_ADDED template:${copy.id.value} Let's Play (Kopie)"), announced())
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("99"))), service.duplicate(caller, TemplateId(99)))
+    }
+
+    /** DEC Q167, Q178: a template changes places with its active neighbour of the same account; the ends refuse; the bin is skipped. */
+    @Test
+    fun moveSwapsWithTheActiveNeighbourOfTheSameAccount() {
+        val first = repository.add(Template(TemplateId(0), accountA, name = "eins"))
+        val binned = repository.add(Template(TemplateId(0), accountA, name = "weg"))
+        repository.add(Template(TemplateId(0), TestAccounts.B.id, name = "b"))
+        val second = repository.add(Template(TemplateId(0), accountA, name = "zwei"))
+        repository.saveRemovedAt(binned.id, clock.instant())
+
+        service.move(caller, MoveTemplate(second.id, MoveDirection.UP)).orFail()
+
+        assertEquals(listOf("zwei", "eins"), service.list(caller, accountA).orFail().map { it.name })
+        assertEquals(setOf("TEMPLATE_CHANGED template:${first.id.value} eins", "TEMPLATE_CHANGED template:${second.id.value} zwei"), announced().toSet())
+        assertEquals(
+            listOf(ErrorCode.TEMPLATE_AT_START, ErrorCode.TEMPLATE_AT_END, ErrorCode.TEMPLATE_NOT_FOUND),
+            listOf(
+                service.move(caller, MoveTemplate(second.id, MoveDirection.UP)),
+                service.move(caller, MoveTemplate(first.id, MoveDirection.DOWN)),
+                service.move(caller, MoveTemplate(binned.id, MoveDirection.DOWN)),
+            ).map { (it as UseCaseResult.Failure).error.code },
+        )
     }
 }

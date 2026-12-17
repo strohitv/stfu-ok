@@ -32,7 +32,13 @@ interface TemplatePort {
     /** "⁂": a copy of every value and planned video, named "<name> (Kopie)", without the next upload suggestion (DEC Q167). */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun duplicate(caller: CallerContext, id: TemplateId): UseCaseResult<Template>
+
+    /** "↑" / "↓": exchanges places with the account's neighbour that is not in the recycle bin (DEC Q167, Q178). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun move(caller: CallerContext, command: MoveTemplate): UseCaseResult<Unit>
 }
+
+data class MoveTemplate(val id: TemplateId, val direction: MoveDirection)
 
 data class UpdateTemplateScripts(val id: TemplateId, val preparationScript: String, val cleanupScript: String, val extraJars: String)
 

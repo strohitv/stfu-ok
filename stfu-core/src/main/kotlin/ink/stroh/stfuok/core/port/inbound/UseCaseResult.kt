@@ -61,6 +61,8 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     WATCH_PATH_AT_START(ResultCategory.INVALID_INPUT, "error.watchPathAtStart"),
     WATCH_PATH_AT_END(ResultCategory.INVALID_INPUT, "error.watchPathAtEnd"),
     INVALID_TEMPLATE(ResultCategory.INVALID_INPUT, "error.invalidTemplate"),
+    TEMPLATE_AT_START(ResultCategory.INVALID_INPUT, "error.templateAtStart"),
+    TEMPLATE_AT_END(ResultCategory.INVALID_INPUT, "error.templateAtEnd"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

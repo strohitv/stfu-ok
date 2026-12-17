@@ -70,6 +70,8 @@ class UseCaseResultTest {
                 "WATCH_PATH_AT_START INVALID_INPUT error.watchPathAtStart",
                 "WATCH_PATH_AT_END INVALID_INPUT error.watchPathAtEnd",
                 "INVALID_TEMPLATE INVALID_INPUT error.invalidTemplate",
+                "TEMPLATE_AT_START INVALID_INPUT error.templateAtStart",
+                "TEMPLATE_AT_END INVALID_INPUT error.templateAtEnd",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )
