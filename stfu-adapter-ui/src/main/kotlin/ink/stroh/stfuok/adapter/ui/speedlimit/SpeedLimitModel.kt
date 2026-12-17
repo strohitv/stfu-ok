@@ -31,15 +31,34 @@ class SpeedLimitModel(
     /** Gets the German text of a refusal, on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
+    /** True while the row shows a limit read from the port, which must not go back to it. */
+    private var filling = false
+
+    init {
+        enabled.addListener { _, _, _ -> changed() }
+    }
+
     fun start() = core.execute {
         val read = port.bandwidthLimit(caller)
         if (read is UseCaseResult.Success) fx.execute { fill(read.value) }
     }
 
+    /** A change by the user, on the JavaFX thread: sets the limit at once (DEC Q38, Q152). */
+    private fun changed() {
+        if (filling) return
+        val limit = BandwidthLimit(enabled.get(), unit.get().bytesPerSecond(number.get()))
+        core.execute { port.setBandwidthLimit(caller, limit) }
+    }
+
     private fun fill(limit: BandwidthLimit) {
         val shown = ShownLimit.of(limit.bytesPerSecond)
-        enabled.set(limit.enabled)
-        number.set(shown.number)
-        unit.set(shown.unit)
+        filling = true
+        try {
+            enabled.set(limit.enabled)
+            number.set(shown.number)
+            unit.set(shown.unit)
+        } finally {
+            filling = false
+        }
     }
 }

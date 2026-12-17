@@ -37,4 +37,17 @@ class SpeedLimitModelTest {
         assertEquals(Triple(true, 1500, SpeedUnit.KILO), shown(model))
         assertEquals(listOf("fx"), filled)
     }
+
+    /** DEC Q38, Q152: ticking the checkbox sets the limit of number and unit at once, on the core executor. */
+    @Test
+    fun tickingTheCheckboxSetsTheLimitAtOnce() {
+        port.stored = BandwidthLimit(enabled = false, bytesPerSecond = 3_000_000)
+        val model = model()
+        model.start()
+
+        model.enabled.set(true)
+
+        assertEquals(listOf("bandwidthLimit", "setBandwidthLimit"), port.calls)
+        assertEquals(listOf(BandwidthLimit(enabled = true, bytesPerSecond = 3_000_000)), port.set)
+    }
 }
