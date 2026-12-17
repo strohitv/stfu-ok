@@ -1376,3 +1376,85 @@ no further checks; "↑" "↓" reorder; "-" and "x" remove without asking
   (a) not exported: it is run-time state like the caches and resume data;
   the watch path export stays as it is plus nothing; (b) exported with
   each watch path (file and time). Recommendation: (a).
+
+## Open questions from F5 (templates view and script editor)
+Found: the core can only read templates (TemplateRepository add, find,
+findByAccount, saveNextUploadSuggestion; TemplatePort.list from F4). The
+template table has no order column; watch_path.template_id references
+template without ON DELETE (V8), upload_job and archive use ON DELETE SET
+NULL. TemplateText.isWellFormed checks the structure like the old
+ExpressionEvaluator.IsValid (analysis/06 1.8). ScriptPort can only open,
+run and close a session (no compile-only check). RichTextFX 0.11.7 with
+flowless, undofx 2.1.1, wellbehavedfx 0.3.3 and reactfx 2.0-M5 is in the
+local Maven repository (DEC Q12), not yet used by any module.
+- [ ] Q166 (F5) Split. Options: (a) F5a core (template use cases,
+  repository, order migration, events), F5b template window (list, name,
+  general and other fields, planned videos, validation), F5c script editor
+  (RichTextFX), scripts, extra JAR list and the read-only reference tabs;
+  each with "Gate: test list"; (b) one step. Recommendation: (a).
+- [ ] Q167 (F5) Template operations. Options: (a) TemplatePort gets
+  `template(id)` (READ, every field), `create(account, name)` with the
+  defaults and the stored "made for kids" default (B3, P3), `update`
+  (every field except scripts, extra JARs and the next upload suggestion;
+  CHANGE_CONFIGURATION), `updateScripts` (preparation, cleanup, extra JARs;
+  EDIT_SCRIPTS), `duplicate` (all fields and planned videos, name
+  "<name> (Kopie)", no next upload suggestion), `remove`, `move` up/down
+  (stored position like Q157); no version, last write wins; events
+  TEMPLATE_ADDED, TEMPLATE_CHANGED, TEMPLATE_REMOVED; (b) as (a) but one
+  `update` for everything with CHANGE_CONFIGURATION. Recommendation: (a).
+- [ ] Q168 (F5) Removing a template. Old app: paths switch to the default
+  template. Options: (a) in one transaction its watch paths switch to the
+  empty default template (Q164), queue and archive entries lose the
+  reference (ON DELETE SET NULL; queued videos keep their evaluated
+  details; after a restart their cleanup script is gone, Q39e); "x"
+  removes all templates of the account after a question; (b) refuse
+  removing a template that a path uses (new error TEMPLATE_IN_USE).
+  Recommendation: (a).
+- [ ] Q169 (F5) Validation. Options: (a) as the old app: saving checks the
+  structure of title, description, tags and thumbnail path and refuses
+  with INVALID_TEMPLATE naming the fields; code is not compiled; (b) as
+  (a) plus a "Prüfen" button that compiles code blocks and scripts without
+  running them (new ScriptPort operation in the script adapter); (c) as
+  (a) plus "Testen" with a sample file name that evaluates the template
+  like a queued video and shows the results (runs the scripts).
+  Recommendation: (a) now, (b) or (c) as a later step if wanted.
+- [ ] Q170 (F5) Planned videos. Options: (a) as the old app (analysis/06
+  1.4): tab "Videos planen" with the names ("Dateiname", "Alles
+  ausgefüllt"), "+" (name dialog), "-", "x", and the field list ("Feld",
+  "Wert") built from the simple placeholders of title, description, tags
+  and thumbnail path when the tab opens, dropping values of unused fields;
+  a field used only in the description gets a multi-line editor; (b)
+  keep values of unused fields. Recommendation: (a).
+- [ ] Q171 (F5) Window. Options: (a) like the old W6: modal "Templates
+  bearbeiten" from "Verwalten" > "Templates..." (only with a connected
+  channel); left the list with "+" "↑" "↓" "-" "x" "⁂" (duplicate); right
+  "Name", "Speichern", "Verwerfen", "Expertenmodus anzeigen" and tabs
+  "Allgemein" (title, description, tags with the old length counters),
+  "Sonstiges" (category and language from CategoryLanguagePort, license,
+  embedding, statistics, thumbnail path + "...", notify subscribers, auto
+  levels, stabilize, made for kids, privacy), "Videos planen", and in
+  expert mode "Kotlin-Scripting"; "Veröffentlichung" comes with F6,
+  "Playlists" and "Benachrichtigungen" with F7; unsaved changes ask before
+  switching or closing (old behavior); German texts of the old window,
+  "C#" replaced by "Kotlin"; (b) other layout (please give it).
+  Recommendation: (a).
+- [ ] Q172 (F5) Script editor (DEC Q12, QL16; plan: proposed and approved
+  first). Options: (a) RichTextFX 0.11.7 CodeArea (BSD-2-Clause as far as
+  I know; to be checked in F5c together with JavaFX 27 and jlink use)
+  with own regex-based Kotlin highlighting (keywords, strings, comments,
+  numbers) and line numbers; the step stops and asks if a check fails;
+  (b) a plain TextArea without highlighting (deviation from QL16).
+  Recommendation: (a).
+- [ ] Q173 (F5) Extra JAR lists. The template keeps `extraJars` as text;
+  the global list (Q39d) is not stored yet. Options: (a) per template: one
+  path per line, empty lines and lines starting with "//" ignored, plus
+  "JAR hinzufügen..." (file chooser, appends a line); the global list
+  becomes a stored setting edited in the settings dialog; (b) per template
+  as in (a) now, the global list in a later step. Recommendation: (b).
+- [ ] Q174 (F5) Reference tabs ("Systemfunktionen", "Verwendbare
+  Variablen", read-only). Options: (a) German texts from the UI bundle:
+  ReadFile, FindNumber, RemoveLeadingZeros in both spellings (Q85) with
+  their parameters and the default imports, and the constants file,
+  filename, fileext, filenameext, folder, foldername, template with an
+  example; (b) generated from the script API at run time.
+  Recommendation: (a).
