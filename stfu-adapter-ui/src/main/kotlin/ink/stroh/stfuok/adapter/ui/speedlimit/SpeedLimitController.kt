@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.speedlimit
 
+import javafx.beans.property.ObjectProperty
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -23,11 +24,14 @@ class SpeedLimitController(
     @FXML lateinit var number: Spinner<Int>
     @FXML lateinit var unit: ComboBox<SpeedUnit>
 
+    /** Bidirectional bindings hold their ends weakly; the object view of the number property is kept here. */
+    private val numberView: ObjectProperty<Int> = model.number.asObject()
+
     @FXML
     fun initialize() {
         enabled.selectedProperty().bindBidirectional(model.enabled)
         number.valueFactory = IntegerSpinnerValueFactory(ShownLimit.MIN_NUMBER, ShownLimit.MAX_NUMBER, model.number.get())
-        model.number.addListener { _, _, value -> number.valueFactory.value = value.toInt() }
+        number.valueFactory.valueProperty().bindBidirectional(numberView)
         unit.items.setAll(SpeedUnit.entries)
         unit.converter = object : StringConverter<SpeedUnit>() {
             override fun toString(unit: SpeedUnit?) = unit?.let { resources.getString("queue.speedLimit.unit.${it.name}") } ?: ""

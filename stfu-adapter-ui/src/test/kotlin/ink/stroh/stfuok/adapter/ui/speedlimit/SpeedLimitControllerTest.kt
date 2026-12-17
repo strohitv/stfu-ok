@@ -44,4 +44,22 @@ class SpeedLimitControllerTest {
         )
         assertEquals(listOf("bandwidthLimit"), port.calls)
     }
+
+    /** DEC Q152, S3: each control sets the limit at once; number and unit stay usable while the checkbox is off. */
+    @Test
+    fun eachControlSetsTheLimitAtOnce() {
+        val usable = withView { _, controller ->
+            val usable = listOf(controller.number.isDisabled, controller.unit.isDisabled)
+            controller.number.valueFactory.value = 20
+            controller.unit.value = SpeedUnit.KILO
+            controller.enabled.fire()
+            usable
+        }
+
+        assertEquals(listOf(false, false), usable)
+        assertEquals(
+            listOf(BandwidthLimit(false, 20_000_000), BandwidthLimit(false, 20_000), BandwidthLimit(true, 20_000)),
+            port.set,
+        )
+    }
 }
