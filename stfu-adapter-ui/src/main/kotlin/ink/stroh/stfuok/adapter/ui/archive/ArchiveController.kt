@@ -1,0 +1,37 @@
+package ink.stroh.stfuok.adapter.ui.archive
+
+import javafx.beans.property.ReadOnlyStringWrapper
+import javafx.fxml.FXML
+import javafx.scene.control.Button
+import javafx.scene.control.Label
+import javafx.scene.control.TableColumn
+import javafx.scene.control.TableView
+
+/**
+ * Controller of the tab "Videos, die nicht hochgeladen werden sollen" (old W1, DEC Q198-Q204), a Spring prototype.
+ */
+class ArchiveController(private val model: ArchiveListModel) {
+    @FXML lateinit var notSignedIn: Label
+    @FXML lateinit var table: TableView<ArchiveRow>
+    @FXML lateinit var videoColumn: TableColumn<ArchiveRow, String>
+    @FXML lateinit var pathColumn: TableColumn<ArchiveRow, String>
+    @FXML lateinit var archivedColumn: TableColumn<ArchiveRow, String>
+    @FXML lateinit var pageText: Label
+    @FXML lateinit var previousButton: Button
+    @FXML lateinit var nextButton: Button
+    @FXML lateinit var addButton: Button
+    @FXML lateinit var moveBackButton: Button
+    @FXML lateinit var deleteButton: Button
+
+    @FXML
+    fun initialize() {
+        table.items = model.rows
+        videoColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.video) }
+        pathColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.path) }
+        archivedColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.archived) }
+        pageText.textProperty().bind(model.pageText)
+        notSignedIn.visibleProperty().bind(model.signedIn.not())
+        notSignedIn.managedProperty().bind(notSignedIn.visibleProperty())
+        model.start()
+    }
+}

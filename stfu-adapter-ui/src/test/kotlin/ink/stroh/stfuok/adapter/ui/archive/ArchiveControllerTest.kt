@@ -1,0 +1,55 @@
+package ink.stroh.stfuok.adapter.ui.archive
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import javafx.scene.Parent
+import javafx.scene.control.Label
+import javafx.scene.control.TableView
+import java.time.ZoneId
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The tab "Videos, die nicht hochgeladen werden sollen" (old W1, DEC Q198-Q204). */
+class ArchiveControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val accounts = FakeAccountPort()
+    private val archive = FakeArchivePort()
+    private val model = ArchiveListModel(accounts, archive, FakeEventPort(), messages, ArchiveRows(ZoneId.of("Europe/Berlin")), now, now)
+    private val views = FxmlViews(messages) { ArchiveController(model) }
+
+    private fun connect() {
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun Parent.table() = lookup("#table") as TableView<ArchiveRow>
+
+    /** Video, Pfad, Archiviert am; the page text; no hint with a channel. */
+    @Test
+    fun theTabShowsTheEntriesInATable() {
+        connect()
+        archive.put(1, title = "Folge 1")
+
+        val shown = FxThread.run {
+            val root = views.load("archive")
+            val table = root.table()
+            val cells = table.columns.map { it.getCellData(0) }
+            listOf(table.columns.map { it.text }, cells, (root.lookup("#pageText") as Label).text, root.lookup("#notSignedIn").isVisible)
+        }
+
+        assertEquals(
+            listOf(listOf("Video", "Pfad", "Archiviert am"), listOf("Folge 1", "/videos/1.mp4", "01.03.2026 18:05"), "Seite 1 von 1", false),
+            shown,
+        )
+    }
+}

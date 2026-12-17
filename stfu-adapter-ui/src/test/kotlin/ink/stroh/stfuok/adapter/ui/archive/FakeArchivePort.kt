@@ -63,3 +63,11 @@ class FakeArchivePort(private val inCore: () -> Boolean = { true }) : ArchivePor
         calls += call
     }
 }
+
+/** The archive tab's controller on fakes, for tests that load views containing it. */
+fun fakeArchiveController(messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages, now: java.util.concurrent.Executor) = ArchiveController(
+    ArchiveListModel(
+        ink.stroh.stfuok.adapter.ui.account.FakeAccountPort(), FakeArchivePort(), ink.stroh.stfuok.adapter.ui.queue.FakeEventPort(), messages,
+        ArchiveRows(java.time.ZoneOffset.UTC), now, now,
+    ),
+)

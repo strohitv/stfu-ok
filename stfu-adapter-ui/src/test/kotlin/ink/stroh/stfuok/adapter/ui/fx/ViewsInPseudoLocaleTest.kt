@@ -6,6 +6,8 @@ import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings
 import ink.stroh.stfuok.adapter.ui.templates.ScriptArea
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
+import ink.stroh.stfuok.adapter.ui.archive.fakeArchiveController
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
 import ink.stroh.stfuok.adapter.ui.paths.WatchPathItem
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
@@ -70,6 +72,7 @@ class ViewsInPseudoLocaleTest {
             )
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), pseudoMessages, now, now)) {}
             PathsController::class.java -> fakePathsController(pseudoMessages, now)
+            ArchiveController::class.java -> fakeArchiveController(pseudoMessages, now)
             PathsDialogController::class.java -> PathsDialogController()
             TemplatesController::class.java -> TemplatesController()
             MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
@@ -101,7 +104,7 @@ class ViewsInPseudoLocaleTest {
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "paths", "paths-dialog", "playlists", "queue", "settings", "sign-in", "speed-limit", "start-times", "templates"), names)
+        assertEquals(listOf("archive", "main", "paths", "paths-dialog", "playlists", "queue", "settings", "sign-in", "speed-limit", "start-times", "templates"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 
