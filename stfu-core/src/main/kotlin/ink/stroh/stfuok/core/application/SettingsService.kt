@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -12,6 +14,19 @@ class SettingsService(
     private val autoUploader: AutoUploaderSettingsRepository,
     private val templates: TemplateSettingsRepository,
 ) : SettingsPort {
+    override fun saveSettings(caller: CallerContext, settings: EditSettings): UseCaseResult<SettingsView> {
+        autoUploader.save(
+            autoUploader.load().copy(
+                pollingInterval = settings.pollingInterval,
+                safetyRescanInterval = settings.safetyRescanInterval,
+                stabilityPeriod = settings.stabilityPeriod,
+                ignoredFiles = settings.ignoredFiles,
+            ),
+        )
+        templates.save(TemplateSettings(settings.madeForKidsDefault))
+        return settings(caller)
+    }
+
     override fun settings(caller: CallerContext): UseCaseResult<SettingsView> {
         val stored = autoUploader.load()
         return UseCaseResult.Success(

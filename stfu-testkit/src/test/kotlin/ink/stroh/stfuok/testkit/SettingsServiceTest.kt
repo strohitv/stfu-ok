@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Duration
@@ -45,5 +46,29 @@ class SettingsServiceTest {
 
         val expected = SettingsView(Duration.ofSeconds(30), null, Duration.ofSeconds(7), "*.part", madeForKidsDefault = true)
         assertEquals(UseCaseResult.Success(expected), service.settings(caller))
+    }
+
+    @Test
+    fun savingStoresEveryFieldAndKeepsTheHiddenMissValues() {
+        autoUploader.save(AutoUploaderSettings(missesForPolling = 5, missWindow = Duration.ofHours(2)))
+        val edit = EditSettings(Duration.ofSeconds(20), Duration.ofMinutes(30), Duration.ofSeconds(3), "*.tmp", madeForKidsDefault = true)
+
+        val result = service.saveSettings(caller, edit)
+
+        val expected = SettingsView(Duration.ofSeconds(20), Duration.ofMinutes(30), Duration.ofSeconds(3), "*.tmp", madeForKidsDefault = true)
+        assertEquals(UseCaseResult.Success(expected), result)
+        assertEquals(
+            AutoUploaderSettings(Duration.ofSeconds(3), "*.tmp", Duration.ofSeconds(20), Duration.ofMinutes(30), 5, Duration.ofHours(2)),
+            autoUploader.load(),
+        )
+        assertEquals(TemplateSettings(madeForKidsDefault = true), templates.load())
+    }
+
+    @Test
+    fun aSafetyRescanSwitchedOffIsStoredAndReadAsOff() {
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", madeForKidsDefault = false))
+
+        assertEquals(null, autoUploader.load().safetyRescanInterval)
+        assertEquals(null, (service.settings(caller) as UseCaseResult.Success).value.safetyRescanInterval)
     }
 }
