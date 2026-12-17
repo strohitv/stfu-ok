@@ -10,6 +10,9 @@ enum class EventType(val progress: Boolean) {
 
     /** A watched directory's settings changed (DEC Q155); entity "watchPath:<id>", data "directory". */
     WATCH_PATH_CHANGED(false),
+
+    /** A watched directory was removed (DEC Q155); entity "watchPath:<id>", data "directory". */
+    WATCH_PATH_REMOVED(false),
     UPLOAD_PROGRESS(true),
 
     /** A step of a job starts, also again after a wait (DEC Q143); entity "queueEntry:<id>", data "step". */

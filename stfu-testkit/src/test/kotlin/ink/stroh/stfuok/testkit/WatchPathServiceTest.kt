@@ -195,4 +195,22 @@ class WatchPathServiceTest {
         assertEquals(List(3) { UseCaseResult.Failure(UseCaseError(ErrorCode.MOVE_TARGET_MISSING)) }, refused)
         assertEquals(false to "done", kept.moveAfterUpload to kept.moveTarget)
     }
+
+    /** DEC Q155: remove deletes one directory and announces it; an unknown id is not found. */
+    @Test
+    fun removeDeletesADirectoryAndAnnouncesIt() {
+        val a = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        val b = service.add(caller, AddWatchPath(accountA, "/videos/b", TemplateId(1))).orFail()
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+
+        service.remove(caller, a.id).orFail()
+
+        assertEquals(listOf(b), service.list(caller, accountA).orFail())
+        assertEquals(
+            listOf("WATCH_PATH_REMOVED watchPath:${a.id.value} ${accountA.value} /videos/a"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data["directory"]}" },
+        )
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_NOT_FOUND, listOf("${a.id.value}"))), service.remove(caller, a.id))
+    }
 }

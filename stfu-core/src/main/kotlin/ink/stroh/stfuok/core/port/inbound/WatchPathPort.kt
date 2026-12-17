@@ -14,6 +14,10 @@ interface WatchPathPort {
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun update(caller: CallerContext, command: UpdateWatchPath): UseCaseResult<WatchPathView>
 
+    /** Stops watching a directory (DEC Q155); queued videos keep their template and move target (DEC T8). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun remove(caller: CallerContext, id: WatchPathId): UseCaseResult<Unit>
+
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>>
 }
