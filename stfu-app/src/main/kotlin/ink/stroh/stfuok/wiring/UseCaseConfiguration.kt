@@ -40,6 +40,7 @@ import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
@@ -224,13 +225,14 @@ class UseCaseConfiguration {
         updaterSettings: UpdaterSettingsRepository,
         playlistServiceSettings: PlaylistServiceSettingsRepository,
         endActionSettings: EndActionSettingsRepository,
+        templateSettings: TemplateSettingsRepository,
         clock: Clock,
         @Value("\${stfu.version}") appVersion: String,
     ): ExportPort = PermissionEnforcement.protect(
         ExportPort::class.java,
         ExportService(
             accounts, templates, watchPaths, queue, archive, autoUploaderSettings, updaterSettings, playlistServiceSettings,
-            endActionSettings, JacksonExportWriter(), clock, appVersion,
+            endActionSettings, templateSettings, JacksonExportWriter(), clock, appVersion,
         ),
     )
 

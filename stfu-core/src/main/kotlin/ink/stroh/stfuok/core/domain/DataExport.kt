@@ -36,4 +36,6 @@ data class SettingsData(
     val playlistService: PlaylistServiceSettings,
     /** DEC I2: the command line and script configuration of the end actions. */
     val endAction: EndActionSettings,
+    /** DEC P3: the "made for kids" value of new templates. */
+    val templates: TemplateSettings,
 )
