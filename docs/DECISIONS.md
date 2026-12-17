@@ -1116,6 +1116,18 @@
   app limits width and height itself. SwingHostIT expects the requested
   size limited by that area (macOS CI showed 1024 x 677).
 
+## Answers during F3c (test list accepted)
+- S1 The speed limit row is its own view speed-limit.fxml (SpeedLimitController,
+  SpeedLimitModel), included in queue.fxml under the list; QueueController
+  stays as it is (F9 adds the other run controls).
+- S2 No event for limit changes; the view reads the limit once at start.
+- S3 As in the old app (MainForm.cs:739, :1159; Designer.cs:620): a number
+  1..99999, units kByte/s, MByte/s, GByte/s, TByte/s (factor 1000 per unit,
+  decimal), number and unit enabled while the checkbox is off, every change
+  set at once. A limit is shown in the largest unit giving a whole number
+  1..99999, else in kByte/s rounded up within 1..99999.
+- S4 German texts of the old app, reviewed by the owner in the diff.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
