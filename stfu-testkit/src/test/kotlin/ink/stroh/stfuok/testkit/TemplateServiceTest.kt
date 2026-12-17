@@ -98,4 +98,16 @@ class TemplateServiceTest {
         )
         assertEquals("weg", repository.find(binned.id)?.name)
     }
+
+    /** DEC Q169: like the old check, an unclosed placeholder or code block refuses saving and names the fields. */
+    @Test
+    fun updateRefusesMalformedPlaceholdersAndNamesTheFields() {
+        val stored = repository.add(Template(TemplateId(0), accountA, name = "alt"))
+
+        val refused = service.update(caller, stored.copy(title = "Teil <nummer", tags = "a, <<<b", description = "ok <x>"))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_TEMPLATE, listOf("title", "tags"))), refused)
+        assertEquals(stored, repository.find(stored.id))
+        assertEquals(emptyList(), announced())
+    }
 }

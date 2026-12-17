@@ -60,6 +60,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     MOVE_TARGET_MISSING(ResultCategory.INVALID_INPUT, "error.moveTargetMissing"),
     WATCH_PATH_AT_START(ResultCategory.INVALID_INPUT, "error.watchPathAtStart"),
     WATCH_PATH_AT_END(ResultCategory.INVALID_INPUT, "error.watchPathAtEnd"),
+    INVALID_TEMPLATE(ResultCategory.INVALID_INPUT, "error.invalidTemplate"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

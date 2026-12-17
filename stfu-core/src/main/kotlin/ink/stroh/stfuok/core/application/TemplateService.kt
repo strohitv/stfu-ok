@@ -37,6 +37,8 @@ class TemplateService(
 
     override fun update(caller: CallerContext, template: Template): UseCaseResult<Template> {
         val stored = active(template.id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, template.id.value)
+        val malformed = template.malformedFields()
+        if (malformed.isNotEmpty()) return failure(ErrorCode.INVALID_TEMPLATE, *malformed.toTypedArray())
         val changed = template.copy(
             accountId = stored.accountId,
             preparationScript = stored.preparationScript,
