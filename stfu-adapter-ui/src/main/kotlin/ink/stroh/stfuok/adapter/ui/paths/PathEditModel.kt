@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.paths
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
@@ -9,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.MoveDirection
 import ink.stroh.stfuok.core.port.inbound.MoveWatchPath
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -58,6 +60,9 @@ class PathEditModel(
     val canMoveUp: BooleanProperty = SimpleBooleanProperty(false)
     val canMoveDown: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** True while the AutoUploader runs: changes count from its next start (DEC Q158). */
+    val runActive: BooleanProperty = SimpleBooleanProperty(false)
+
     /** True while a directory is selected. */
     val editable: BooleanProperty = SimpleBooleanProperty(false)
     val directory: StringProperty = SimpleStringProperty("")
@@ -69,6 +74,9 @@ class PathEditModel(
     val order: IntegerProperty = SimpleIntegerProperty(0)
     val move: BooleanProperty = SimpleBooleanProperty(false)
     val moveTarget: StringProperty = SimpleStringProperty("")
+
+    /** Shows title and text of an information; on the JavaFX thread. */
+    var onInfo: (String, String) -> Unit = { _, _ -> }
 
     /** Shows a German error text; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
@@ -86,7 +94,9 @@ class PathEditModel(
             ?: return@execute
         val read = readPaths(connected) ?: return@execute
         val listed = (templates.list(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
+        val running = (runs.status(caller) as? UseCaseResult.Success)?.value?.state == RunState.AUTO_UPLOADER
         fx.execute {
+            runActive.set(running)
             channel = connected
             templateIds = listOf(Template.EMPTY_ID) + listed.map { it.id }
             templateChoices.setAll(listOf(messages.text("paths.template.empty")) + listed.map { it.name })
@@ -167,6 +177,17 @@ class PathEditModel(
     fun removeAll() {
         val account = channel ?: return
         change({ watchPaths.removeAll(caller, account) }) { -1 }
+    }
+
+    /** "Alle Videos als hochgeladen markieren" (DEC Q24f, Q29h) for the selected directory, with the old information. */
+    fun markAllAsUploaded() {
+        val path = paths.getOrNull(selected.get()) ?: return
+        core.execute {
+            when (val result = autoUploader.markAllAsUploaded(caller, MarkAllAsUploaded(path.id))) {
+                is UseCaseResult.Failure -> fx.execute { onError(messages.text(result.error.message)) }
+                is UseCaseResult.Success -> fx.execute { onInfo(messages.text("paths.markedAll.title"), messages.text("paths.markedAll.text")) }
+            }
+        }
     }
 
     /** "Abbrechen" (DEC T6): the stored settings of the selected directory again. */

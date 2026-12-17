@@ -193,4 +193,32 @@ class PathEditModelTest {
         assertEquals(listOf("/videos/a") to false, afterOne)
         assertEquals(emptyList(), model.entries.toList())
     }
+
+    /** DEC Q24f, T5: "Alle Videos als hochgeladen markieren" works on the selected directory and shows the old information. */
+    @Test
+    fun markingAllAsUploadedShowsTheOldInformation() {
+        val infos = mutableListOf<String>()
+        model.onInfo = { title, text -> infos += "$where $title|${text.take(40)}" }
+        model.open()
+        model.select(1)
+        ports.calls.clear()
+
+        model.markAllAsUploaded()
+
+        assertEquals(listOf("markAllAsUploaded 2"), ports.calls)
+        assertEquals(listOf("fx Videos erfolgreich als hochgeladen markiert|Die Videos, die durch diesen Pfad gefund"), infos)
+    }
+
+    /** DEC Q158: while the AutoUploader runs, the dialog says that changes count from its next start. */
+    @Test
+    fun whileTheAutoUploaderRunsTheDialogSaysChangesCountLater() {
+        model.open()
+        val stopped = model.runActive.get()
+        runs.state = ink.stroh.stfuok.core.domain.RunState.AUTO_UPLOADER
+
+        model.open()
+
+        assertEquals(false to true, stopped to model.runActive.get())
+        assertEquals("Änderungen gelten ab dem nächsten Start des AutoUploaders.", messages.text("paths.runNotice"))
+    }
 }
