@@ -372,7 +372,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
   - [x] add, edit, remove, enable, order, filters, search options, assign the template, show monitoring mode and last file
 
-- [!] **F5 Templates view and script editor** (Q166-Q174)
+- [!] **F5 Templates view and script editor** (DEC Q166-Q174, open Q175-Q180)
   Depends: F1, E1 | Read: ADD section 1, analysis/02, analysis/06 | Gate: test list
   - [ ] template editor with all fields ("made for kids" yes/no, new templates take the global default, DEC B3), expression validation, planned videos
   - [ ] script editor with syntax highlighting (library proposed and approved first), extra JAR list
@@ -408,6 +408,10 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **F13 Language selection** (DEC Q137, Q153)
   Depends: a second language (not planned yet) | Read: DEC Q137
   - [ ] language selection stored in the settings
+
+- [ ] **F14 Template recycle bin** (owner request 2026-12-17, DEC Q168, Q175-Q180)
+  Depends: F5 | Read: DEC Q168, Q175-Q180 | Gate: test list
+  - [ ] view of the removed templates, restore, and what Q175-Q180 decide for final deletion
 
 ## Phase G: Packaging and wrap-up
 

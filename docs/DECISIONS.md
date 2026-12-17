@@ -1159,7 +1159,38 @@
 - Q165 (a) The last detected file is not exported (run-time state, like
   the caches and resume data).
 
-## Answers after the macOS CI failure (owner, after F3b)
+## Answers after F5 was blocked (owner: no split, recycle bin, everything else accepted)
+- Q166 (b) F5 stays one step, with "Gate: test list".
+- Q167 (a) TemplatePort: template(id) READ; create(account, name) with the
+  defaults and the stored "made for kids" default (B3, P3); update (every
+  field except scripts, extra JARs and the next upload suggestion,
+  CHANGE_CONFIGURATION); updateScripts (preparation, cleanup, extra JARs,
+  EDIT_SCRIPTS); duplicate (all fields and planned videos, name "<name>
+  (Kopie)", no next upload suggestion); remove; move up/down with a stored
+  position like Q157; no version, last write wins; events TEMPLATE_ADDED,
+  TEMPLATE_CHANGED, TEMPLATE_REMOVED.
+- Q168 replaced by the owner: a removed template goes to a recycle bin,
+  like the Windows recycle bin; it is kept with a flag and every reference
+  to it stays. The flag is part of F5; managing the recycle bin (UI) is a
+  later F step (F14). Details: Q175-Q180.
+- Q169 (a) Saving checks the structure of title, description, tags and
+  thumbnail path and refuses with INVALID_TEMPLATE naming the fields; code
+  is not compiled. A compile check or a test run may come later.
+- Q170 (a) Planned videos as in the old app (analysis/06 1.4).
+- Q171 (a) The window like the old W6 ("Templates bearbeiten" from
+  "Verwalten" > "Templates...", only with a connected channel) with the
+  tabs "Allgemein", "Sonstiges", "Videos planen" and, in expert mode,
+  "Kotlin-Scripting"; "Veröffentlichung" with F6, "Playlists" and
+  "Benachrichtigungen" with F7; unsaved changes ask before switching or
+  closing; the old German texts, "C#" replaced by "Kotlin".
+- Q172 (a) RichTextFX 0.11.7 CodeArea with own regex-based Kotlin
+  highlighting and line numbers; license, JavaFX 27 and jlink use are
+  checked in the step, which stops and asks if a check fails.
+- Q173 (b) Extra JARs per template now (one path per line, empty lines and
+  "//" lines ignored, "JAR hinzufügen..." appends a line); the global list
+  in a later step.
+- Q174 (a) Reference tabs with German texts from the UI bundle.
+
 - R1 The main window opens at 1024 x 720, but never larger than the usable
   area (without menu bar, Dock or taskbar) of the screen it opens on; the
   app limits width and height itself. SwingHostIT expects the requested

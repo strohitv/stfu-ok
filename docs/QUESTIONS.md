@@ -1387,12 +1387,12 @@ ExpressionEvaluator.IsValid (analysis/06 1.8). ScriptPort can only open,
 run and close a session (no compile-only check). RichTextFX 0.11.7 with
 flowless, undofx 2.1.1, wellbehavedfx 0.3.3 and reactfx 2.0-M5 is in the
 local Maven repository (DEC Q12), not yet used by any module.
-- [ ] Q166 (F5) Split. Options: (a) F5a core (template use cases,
+- [x] Q166 (F5) Split. Options: (a) F5a core (template use cases,
   repository, order migration, events), F5b template window (list, name,
   general and other fields, planned videos, validation), F5c script editor
   (RichTextFX), scripts, extra JAR list and the read-only reference tabs;
   each with "Gate: test list"; (b) one step. Recommendation: (a).
-- [ ] Q167 (F5) Template operations. Options: (a) TemplatePort gets
+- [x] Q167 (F5) Template operations. Options: (a) TemplatePort gets
   `template(id)` (READ, every field), `create(account, name)` with the
   defaults and the stored "made for kids" default (B3, P3), `update`
   (every field except scripts, extra JARs and the next upload suggestion;
@@ -1402,7 +1402,7 @@ local Maven repository (DEC Q12), not yet used by any module.
   (stored position like Q157); no version, last write wins; events
   TEMPLATE_ADDED, TEMPLATE_CHANGED, TEMPLATE_REMOVED; (b) as (a) but one
   `update` for everything with CHANGE_CONFIGURATION. Recommendation: (a).
-- [ ] Q168 (F5) Removing a template. Old app: paths switch to the default
+- [x] Q168 (F5) Removing a template. Old app: paths switch to the default
   template. Options: (a) in one transaction its watch paths switch to the
   empty default template (Q164), queue and archive entries lose the
   reference (ON DELETE SET NULL; queued videos keep their evaluated
@@ -1410,7 +1410,7 @@ local Maven repository (DEC Q12), not yet used by any module.
   removes all templates of the account after a question; (b) refuse
   removing a template that a path uses (new error TEMPLATE_IN_USE).
   Recommendation: (a).
-- [ ] Q169 (F5) Validation. Options: (a) as the old app: saving checks the
+- [x] Q169 (F5) Validation. Options: (a) as the old app: saving checks the
   structure of title, description, tags and thumbnail path and refuses
   with INVALID_TEMPLATE naming the fields; code is not compiled; (b) as
   (a) plus a "Prüfen" button that compiles code blocks and scripts without
@@ -1418,14 +1418,14 @@ local Maven repository (DEC Q12), not yet used by any module.
   (a) plus "Testen" with a sample file name that evaluates the template
   like a queued video and shows the results (runs the scripts).
   Recommendation: (a) now, (b) or (c) as a later step if wanted.
-- [ ] Q170 (F5) Planned videos. Options: (a) as the old app (analysis/06
+- [x] Q170 (F5) Planned videos. Options: (a) as the old app (analysis/06
   1.4): tab "Videos planen" with the names ("Dateiname", "Alles
   ausgefüllt"), "+" (name dialog), "-", "x", and the field list ("Feld",
   "Wert") built from the simple placeholders of title, description, tags
   and thumbnail path when the tab opens, dropping values of unused fields;
   a field used only in the description gets a multi-line editor; (b)
   keep values of unused fields. Recommendation: (a).
-- [ ] Q171 (F5) Window. Options: (a) like the old W6: modal "Templates
+- [x] Q171 (F5) Window. Options: (a) like the old W6: modal "Templates
   bearbeiten" from "Verwalten" > "Templates..." (only with a connected
   channel); left the list with "+" "↑" "↓" "-" "x" "⁂" (duplicate); right
   "Name", "Speichern", "Verwerfen", "Expertenmodus anzeigen" and tabs
@@ -1438,23 +1438,60 @@ local Maven repository (DEC Q12), not yet used by any module.
   switching or closing (old behavior); German texts of the old window,
   "C#" replaced by "Kotlin"; (b) other layout (please give it).
   Recommendation: (a).
-- [ ] Q172 (F5) Script editor (DEC Q12, QL16; plan: proposed and approved
+- [x] Q172 (F5) Script editor (DEC Q12, QL16; plan: proposed and approved
   first). Options: (a) RichTextFX 0.11.7 CodeArea (BSD-2-Clause as far as
   I know; to be checked in F5c together with JavaFX 27 and jlink use)
   with own regex-based Kotlin highlighting (keywords, strings, comments,
   numbers) and line numbers; the step stops and asks if a check fails;
   (b) a plain TextArea without highlighting (deviation from QL16).
   Recommendation: (a).
-- [ ] Q173 (F5) Extra JAR lists. The template keeps `extraJars` as text;
+- [x] Q173 (F5) Extra JAR lists. The template keeps `extraJars` as text;
   the global list (Q39d) is not stored yet. Options: (a) per template: one
   path per line, empty lines and lines starting with "//" ignored, plus
   "JAR hinzufügen..." (file chooser, appends a line); the global list
   becomes a stored setting edited in the settings dialog; (b) per template
   as in (a) now, the global list in a later step. Recommendation: (b).
-- [ ] Q174 (F5) Reference tabs ("Systemfunktionen", "Verwendbare
+- [x] Q174 (F5) Reference tabs ("Systemfunktionen", "Verwendbare
   Variablen", read-only). Options: (a) German texts from the UI bundle:
   ReadFile, FindNumber, RemoveLeadingZeros in both spellings (Q85) with
   their parameters and the default imports, and the constants file,
   filename, fileext, filenameext, folder, foldername, template with an
   example; (b) generated from the script API at run time.
   Recommendation: (a).
+
+## Open questions from F5 (template recycle bin, owner request Q168)
+- [ ] Q175 (F5, F14) Final deletion. Options: (a) removing only moves to
+  the recycle bin; F14 offers "Wiederherstellen" and "Endgültig löschen"
+  (really deletes: its paths switch to the empty default template, queue
+  and archive entries lose the reference); nothing is emptied
+  automatically; (b) never delete: templates stay hidden forever, the
+  bin can only restore; (c) as (a) plus automatic deletion after a number
+  of days. Recommendation: (a). Reasons: a restore covers mistakes, while
+  a user who deletes on purpose expects the data to be gone (scripts can
+  hold private paths or keys); hidden rows would also stay in every
+  export and every later migration.
+- [ ] Q176 (F5) A path whose template is in the bin keeps the reference.
+  Options: (a) the AutoUploader and the add-videos dialog treat it like the
+  empty default template (no scripts, no publish times) until the template
+  is restored; the paths views show "<name> (im Papierkorb)"; (b) the
+  binned template is still used unchanged. Recommendation: (a), like a
+  file in the Windows recycle bin that programs no longer use.
+- [ ] Q177 (F5) Queued videos of a binned template. Options: (a) unchanged:
+  they keep their details, and after a restart their script session is
+  recreated from the binned template, so the cleanup script still runs
+  (Q39e); (b) as if the template were gone: no cleanup script after a
+  restart. Recommendation: (a).
+- [ ] Q178 (F5) Operations on binned templates. Options: (a) list, the
+  template window and the template choice of the paths dialog show only
+  templates not in the bin; template(id) still reads a binned one (for
+  F14 and names); update, updateScripts, duplicate and move refuse it with
+  TEMPLATE_NOT_FOUND; "x" moves all of the account's templates to the bin;
+  (b) other rules (please give them). Recommendation: (a).
+- [ ] Q179 (F5) Storage. Options: (a) a column removed_at on template
+  (epoch milliseconds, NULL = not in the bin; migration for SQLite and
+  PostgreSQL); the bin is ordered by it; the position is kept, so a
+  restored template returns to its place; (b) a boolean flag without
+  time. Recommendation: (a).
+- [ ] Q180 (F5) Export. Options: (a) binned templates are exported with
+  "removedAt" (the export is a backup of the user's data); (b) they are
+  left out. Recommendation: (a).
