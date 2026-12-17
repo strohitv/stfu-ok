@@ -126,4 +126,32 @@ class StartTimesModelTest {
 
         assertEquals(listOf("--x- eeed", "--xx eeee", "-x-- eddd", "---- eedd", "x--- dddd", "---- eedd", "---- eedd"), states)
     }
+
+    /**
+     * ChooseStartTimesForm.cs: the global row shows a start date (ticked, the next full hour) only when a path schedules,
+     * never a slot; unticking its start date ticks "privat", unticking "privat" ticks the start date again.
+     */
+    @Test
+    fun theGlobalRowHasItsOwnStartAndRules() {
+        rows(DirectoryStartTimes(WatchPathId(2), "/vlog", false, emptyList(), start, channelA))
+        model.open()
+        val withoutSchedule = model.global.showsSchedule
+        rows(
+            DirectoryStartTimes(WatchPathId(1), "/lp", true, listOf(monday), start, channelA),
+            DirectoryStartTimes(WatchPathId(2), "/vlog", false, emptyList(), start, channelA),
+        )
+        model.open()
+        val global = model.global
+        val first = listOf(global.title, global.showsSchedule, global.showsSlot, global.startDate.get(), global.state())
+
+        global.useStartDate.set(false)
+        val unticked = global.state()
+        global.uploadPrivate.set(false)
+
+        assertEquals(false, withoutSchedule)
+        assertEquals(listOf("Für alle nicht eingestellten Pfade:", true, false, LocalDateTime.parse("2026-12-17T11:00"), "--x- eeed"), first)
+        assertEquals("-x-- eddd", unticked)
+        assertEquals("--x- eeed", global.state())
+        assertEquals(true, model.rows.single { it.title == "/lp" }.showsSlot)
+    }
 }

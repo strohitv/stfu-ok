@@ -17,6 +17,7 @@ import javafx.collections.ObservableList
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.Executor
 
 /**
@@ -34,6 +35,10 @@ class StartTimesModel(
 ) {
     /** One row per active path, in the order of the core. */
     val rows: ObservableList<StartTimesRow> = FXCollections.observableArrayList()
+
+    /** "Für alle nicht eingestellten Pfade" (DEC Q186): replaced by each [open]. */
+    var global: StartTimesRow = globalRow(showsSchedule = false)
+        private set
 
     /** Shows the dialog, once the read worked; on the JavaFX thread. */
     var onOpen: () -> Unit = {}
@@ -53,9 +58,19 @@ class StartTimesModel(
                     )
                 },
             )
+            global = globalRow(showsSchedule = read.any { it.schedules })
             onOpen()
         }
     }
+
+    /** ChooseSingleStartTimeControl.cs without a path: its start date is ticked and prefilled with the next full hour. */
+    private fun globalRow(showsSchedule: Boolean) = StartTimesRow(
+        title = messages.text("startTimes.global"),
+        showsSchedule = showsSchedule,
+        slotChoices = emptyList(),
+        prefilledStart = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1),
+        global = true,
+    )
 
     /** The old combo text "0: Montag 18:00 +0" (German weekday, DEC Q188). */
     private fun slotText(index: Int, time: PublishTime) =
@@ -67,10 +82,19 @@ class StartTimesModel(
 }
 
 /**
- * One C5 block of the dialog: [showsSchedule] shows the start date and slot (the path's template schedules); a path
- * that schedules starts with its own start date ticked (ChooseSingleStartTimeControl.cs).
+ * One C5 block of the dialog: [showsSchedule] shows the start date (the path's template schedules, or for the
+ * [global] row any path's); a path that schedules and the global row start with the start date ticked
+ * (ChooseSingleStartTimeControl.cs). Only a path offers a start slot.
  */
-class StartTimesRow(val title: String, val showsSchedule: Boolean, val slotChoices: List<String>, prefilledStart: LocalDateTime) {
+class StartTimesRow(
+    val title: String,
+    val showsSchedule: Boolean,
+    val slotChoices: List<String>,
+    prefilledStart: LocalDateTime,
+    val global: Boolean = false,
+) {
+    val showsSlot: Boolean = showsSchedule && !global
+
     /** "Pfad dieses mal nicht überwachen" */
     val ignore: BooleanProperty = SimpleBooleanProperty(false)
 
@@ -78,7 +102,7 @@ class StartTimesRow(val title: String, val showsSchedule: Boolean, val slotChoic
     val uploadPrivate: BooleanProperty = SimpleBooleanProperty(false)
 
     /** "Eigener Startzeitpunkt" and its date */
-    val useStartDate: BooleanProperty = SimpleBooleanProperty(showsSchedule)
+    val useStartDate: BooleanProperty = SimpleBooleanProperty(showsSchedule || global)
     val startDate: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(prefilledStart)
 
     /** "Eigener Starttag" and the chosen slot */
@@ -88,13 +112,20 @@ class StartTimesRow(val title: String, val showsSchedule: Boolean, val slotChoic
     /** The old ReenableControls. */
     val privateEnabled: BooleanProperty = SimpleBooleanProperty(true)
     val useStartDateEnabled: BooleanProperty = SimpleBooleanProperty(true)
-    val startDateEnabled: BooleanProperty = SimpleBooleanProperty(showsSchedule)
+    val startDateEnabled: BooleanProperty = SimpleBooleanProperty(useStartDate.get())
     val startSlotEnabled: BooleanProperty = SimpleBooleanProperty(false)
 
     init {
         ignore.addListener { _, _, on -> if (on) listOf(uploadPrivate, useStartDate, useStartSlot).forEach { it.set(false) }; reenable() }
-        uploadPrivate.addListener { _, _, on -> if (on) listOf(useStartDate, useStartSlot).forEach { it.set(false) }; reenable() }
-        useStartDate.addListener { _, _, on -> if (!on) useStartSlot.set(false); reenable() }
+        uploadPrivate.addListener { _, _, on ->
+            if (on) listOf(useStartDate, useStartSlot).forEach { it.set(false) } else if (global) useStartDate.set(true)
+            reenable()
+        }
+        useStartDate.addListener { _, _, on ->
+            if (!on) useStartSlot.set(false)
+            if (!on && global) uploadPrivate.set(true)
+            reenable()
+        }
         useStartSlot.addListener { _ -> reenable() }
     }
 
