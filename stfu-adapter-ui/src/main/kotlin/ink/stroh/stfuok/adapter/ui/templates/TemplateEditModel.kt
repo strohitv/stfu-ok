@@ -10,8 +10,11 @@ import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
@@ -73,6 +76,9 @@ class TemplateEditModel(
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
 
+    /** Shows a German error text; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
     /** Shows the window, once the first read worked; on the JavaFX thread. */
     var onOpen: () -> Unit = {}
 
@@ -123,6 +129,65 @@ class TemplateEditModel(
             fx.execute { fill(template) }
         }
     }
+
+    /** "Speichern" (DEC Q167, Q171): the values, then the scripts if they changed; reads the list again and keeps the selection. */
+    fun save() {
+        val stored = current ?: return
+        val account = channel ?: return
+        val index = selected.get()
+        val changed = edited(stored)
+        val scriptsChanged = listOf(changed.preparationScript, changed.cleanupScript, changed.extraJars) !=
+            listOf(stored.preparationScript, stored.cleanupScript, stored.extraJars)
+        core.execute {
+            val result = templates.update(caller, changed).let { updated ->
+                if (updated is UseCaseResult.Success && scriptsChanged) {
+                    templates.updateScripts(caller, UpdateTemplateScripts(stored.id, changed.preparationScript, changed.cleanupScript, changed.extraJars))
+                } else {
+                    updated
+                }
+            }
+            when (result) {
+                is UseCaseResult.Failure -> fx.execute { onError(errorText(result.error)) }
+                is UseCaseResult.Success -> readList(account)?.let { read -> fx.execute { showList(read); select(index) } }
+            }
+        }
+    }
+
+    /** "Verwerfen" (DEC Q171): the stored values again. */
+    fun discard() {
+        current?.let(::fill)
+    }
+
+    /** The stored template with the values of the window. */
+    private fun edited(stored: Template): Template = stored.copy(
+        name = name.get(),
+        title = title.get(),
+        description = description.get(),
+        tags = tags.get(),
+        thumbnailPath = thumbnail.get(),
+        categoryId = categories.getOrNull(category.get())?.id?.toIntOrNull() ?: stored.categoryId,
+        defaultLanguage = languages.getOrNull(language.get())?.id ?: stored.defaultLanguage,
+        privacy = PRIVACIES.getOrElse(privacy.get()) { stored.privacy },
+        license = License.entries.getOrElse(license.get()) { stored.license },
+        embeddable = embeddable.get(),
+        publicStatsViewable = publicStats.get(),
+        notifySubscribers = notifySubscribers.get(),
+        autoLevels = autoLevels.get(),
+        stabilize = stabilize.get(),
+        madeForKids = madeForKids.get(),
+        expertMode = expertMode.get(),
+        preparationScript = preparationScript.get(),
+        cleanupScript = cleanupScript.get(),
+        extraJars = extraJars.get(),
+    )
+
+    /** DEC Q169: INVALID_TEMPLATE names its fields in German; any other error has its own text. */
+    private fun errorText(error: UseCaseError): String =
+        if (error.code == ErrorCode.INVALID_TEMPLATE) {
+            messages.text(error.code.messageKey, error.parameters.joinToString(", ") { messages.text("templates.field.$it") })
+        } else {
+            messages.text(error.message)
+        }
 
     private fun fill(template: Template) {
         filling = true

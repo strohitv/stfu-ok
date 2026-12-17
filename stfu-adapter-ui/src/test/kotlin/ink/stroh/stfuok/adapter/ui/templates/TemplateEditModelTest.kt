@@ -11,6 +11,8 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,5 +96,55 @@ class TemplateEditModelTest {
         model.open()
 
         assertEquals(emptyList(), opened)
+    }
+
+    /** DEC Q167, Q171: "Speichern" sends every value, the scripts only when they changed, and reads the list again. */
+    @Test
+    fun savingSendsTheValuesAndChangedScriptsThenReadsAgain() {
+        model.open()
+        model.select(1)
+        model.name.set("Vlog neu")
+        model.privacy.set(0)
+        model.category.set(1)
+        model.cleanupScript.set("aufräumen()")
+        val dirtyBefore = model.dirty.get()
+        templates.calls.clear()
+
+        model.save()
+
+        assertEquals(listOf("update Vlog neu", "updateScripts 2", "list UC1", "template 2"), templates.calls)
+        val saved = templates.templates[1]
+        assertEquals(listOf("Vlog neu", "PUBLIC", "22", "aufräumen()"), listOf(saved.name, saved.privacy.name, "${saved.categoryId}", saved.cleanupScript))
+        assertEquals(listOf("Let's Play", "Vlog neu"), model.entries.toList())
+        assertEquals(true to false, dirtyBefore to model.dirty.get())
+    }
+
+    /** DEC Q169: a refused save names the fields in German and keeps what was typed. */
+    @Test
+    fun aRefusedSaveNamesTheFieldsAndKeepsTheInput() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        model.open()
+        model.select(0)
+        model.title.set("Teil <nummer")
+        templates.refusal = UseCaseError(ErrorCode.INVALID_TEMPLATE, listOf("title", "thumbnail"))
+
+        model.save()
+
+        assertEquals(listOf("fx Bitte überprüfe folgende Felder: Titel, Thumbnail"), errors)
+        assertEquals("Teil <nummer" to true, model.title.get() to model.dirty.get())
+    }
+
+    /** DEC Q171: "Verwerfen" puts the stored values back. */
+    @Test
+    fun discardingPutsTheStoredValuesBack() {
+        model.open()
+        model.select(0)
+        model.title.set("anders")
+        model.expertMode.set(false)
+
+        model.discard()
+
+        assertEquals(listOf("Teil <nummer>", "true", "false"), listOf(model.title.get(), "${model.expertMode.get()}", "${model.dirty.get()}"))
     }
 }
