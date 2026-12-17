@@ -135,4 +135,16 @@ class ArchiveListModelTest {
         assertFalse(model.signedIn.get())
         assertEquals(emptyList(), model.rows.toList())
     }
+
+    /** "Video hinzufügen" (DEC Q24a, Q24b): the chosen files go into the connected channel's archive. */
+    @Test
+    fun chosenFilesAreAddedForTheChannel() {
+        connect()
+        model.start()
+        archive.calls.clear()
+
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
+
+        assertEquals(listOf("add UC1 [/videos/a.mp4, /videos/b.mp4]"), archive.calls)
+    }
 }

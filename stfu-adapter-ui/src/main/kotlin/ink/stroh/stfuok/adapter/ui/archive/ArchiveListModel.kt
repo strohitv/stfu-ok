@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -95,7 +96,10 @@ class ArchiveListModel(
     }
 
     /** "Video hinzufügen". */
-    fun add(videoFiles: List<String>) {}
+    fun add(videoFiles: List<String>) = core.execute {
+        val channel = connectedChannel() ?: return@execute
+        archive.add(caller, AddToArchive(channel, videoFiles))
+    }
 
     /** "Aus Archiv löschen". */
     fun delete(selected: List<ArchiveRow>) {}
