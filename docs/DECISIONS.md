@@ -1341,6 +1341,35 @@
   listed in one message box afterwards; no confirmation before.
 - Q204 (a) The old texts, reviewed by the owner in the diff.
 
+## Answers after F9 was blocked (owner: all accepted, split start/stop, design left to Opus)
+- Q205-Q214 (a), with one change by the owner: the AutoUploader and the
+  queue get their own start and stop buttons, plus a third button that
+  starts or stops both. Opus designed it (U1-U6), the owner reviews the
+  result.
+- U1 New RunState WATCHING: the AutoUploader watches while the queue is
+  stopped (found videos are queued, nothing uploads, the run cannot end).
+- U2 StartAutoUploader.startQueue (default true, the old behavior): false
+  starts only the watching (WATCHING), or AUTO_UPLOADER when the queue
+  already runs. startQueue in WATCHING gives AUTO_UPLOADER.
+- U3 New RunControlPort.stopAutoUploader: AUTO_UPLOADER -> QUEUE_ONLY (end
+  action kept), WATCHING -> STOPPED, else nothing. New stopQueue:
+  AUTO_UPLOADER -> WATCHING (jobs interrupted, program watches end),
+  QUEUE_ONLY and FINISHING -> STOPPED, else nothing.
+- U4 Group "Automatischer Videoupload": state text, split button
+  "AutoUploader starten" (menu "Zeiten festlegen und AutoUploader
+  starten") enabled in STOPPED and QUEUE_ONLY with a channel, "AutoUploader
+  stoppen" in AUTO_UPLOADER and WATCHING. Queue: state text, "Warteschlange
+  starten" in STOPPED and WATCHING with a channel, split button
+  "Warteschlange stoppen" (menu "Nach dem aktuellen Upload beenden" while
+  the queue uploads) in QUEUE_ONLY, AUTO_UPLOADER and FINISHING.
+- U5 Third button above both groups: "Alles stoppen" in AUTO_UPLOADER and
+  FINISHING (stop), otherwise "Alles starten", which starts what is not
+  running (STOPPED: AutoUploader with queue; WATCHING: the queue;
+  QUEUE_ONLY: the AutoUploader); disabled without a channel unless it
+  stops.
+- U6 changeEndAction (Q208) works while the queue uploads (QUEUE_ONLY,
+  AUTO_UPLOADER); in other states it is refused with COMMAND_NOT_ALLOWED.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

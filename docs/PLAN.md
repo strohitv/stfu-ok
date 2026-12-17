@@ -390,9 +390,14 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] archive entries keep the video title (core, migrations, export)
   - [x] archive tab with paging, add, delete and move back, not-to-upload list
 
-- [!] **F9 Run control views** (Q205-Q214)
-  Depends: F2, C13 | Read: ADD section 8, analysis/02
+- [ ] **F9 Run control views** (DEC Q205-Q214, U1-U6, test list docs/test-lists/F9.md)
+  Depends: F2, C13 | Read: ADD section 8, analysis/02 | Gate: test list
+  - [ ] core: separate start and stop of the AutoUploader and the queue, end action changes during a run
   - [ ] end action selection, wait-for-programs selection, start and stop
+
+- [ ] **F9b End actions "Befehl ausführen" and "Skript ausführen" in the UI** (DEC Q207)
+  Depends: F9, E12b | Read: DEC Q114-Q121, I1-I8, Q207 | Gate: test list
+  - [ ] both choices in "Am Ende:" and their settings (command line, script, close-the-app flags) in the settings dialog
 
 - [ ] **F10 Manual upload mode (StandardUploader)**
   Depends: F2, C17 | Read: ADD section 9, analysis/02
