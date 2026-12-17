@@ -387,4 +387,24 @@ class TemplateEditModelTest {
         assertEquals(listOf("update Let's Play", "setNextUploadSuggestion 1 2026-12-20T18:00", "list UC1", "template 1"), templates.calls)
         assertEquals(java.time.LocalDateTime.parse("2026-12-20T18:00"), templates.templates[0].nextUploadSuggestion)
     }
+
+    /** DEC Q169, Q171: a refused save keeps the publish times and the date; "Verwerfen" puts the stored ones back. */
+    @Test
+    fun aRefusalKeepsThePublishEditsAndDiscardingRestoresThem() {
+        val stored = java.time.LocalDateTime.parse("2026-12-20T18:00")
+        templates.templates[1] = templates.templates[1].copy(publishTimes = listOf(monday), nextUploadSuggestion = stored)
+        model.open()
+        model.select(1)
+        model.addSlot(7, LocalTime.parse("09:05"))
+        model.nextUpload.set(null)
+        templates.refusal = UseCaseError(ErrorCode.INVALID_TEMPLATE, listOf("title"))
+
+        model.save()
+        val kept = slotRows() to model.nextUpload.get()
+        model.discard()
+
+        assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage", "Sonntag | 09:05 Uhr | 0 Tage") to null, kept)
+        assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage") to stored, slotRows() to model.nextUpload.get())
+        assertEquals(false, model.dirty.get())
+    }
 }
