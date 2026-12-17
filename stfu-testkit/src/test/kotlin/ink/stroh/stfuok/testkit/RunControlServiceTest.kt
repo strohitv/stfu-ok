@@ -62,7 +62,7 @@ class RunControlServiceTest {
     private val changes = FakeDirectoryChangeSource()
     private val autoUploader = AutoUploaderService(
         fs, queue, archive, templates, events, PathRules.LINUX, watchPaths, archiveService, scheduler, clock,
-        changes, videos, AutoUploaderSettings(safetyRescanInterval = null),
+        changes, videos, InMemoryAutoUploaderSettingsRepository(AutoUploaderSettings(safetyRescanInterval = null)),
     )
     private val endActions = FakeEndActionPort()
     private val endActionSettings = InMemoryEndActionSettingsRepository()

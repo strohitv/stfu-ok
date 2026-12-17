@@ -255,8 +255,7 @@ class UseCaseConfiguration {
         settings: AutoUploaderSettingsRepository,
     ): AutoUploaderService = AutoUploaderService(
         fs, queue, archive, templates, events, rules, watchPaths, archiveService, scheduler, clock, changes, videoQueuing,
-        // DEC Q77: the stored settings, read at startup; editing them comes with the F views.
-        settings.load(),
+        settings,
     )
 
     /** Primary, because the unprotected AutoUploader service is an AutoUploaderPort too; run control uses that one. */

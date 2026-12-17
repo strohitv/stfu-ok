@@ -20,6 +20,7 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
+import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.DirectoryListener
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
@@ -49,8 +50,9 @@ class AutoUploaderService(
     private val clock: Clock,
     private val changes: DirectoryChangeSource,
     private val videos: VideoQueuing,
-    private val settings: AutoUploaderSettings = AutoUploaderSettings(),
+    private val settingsRepository: AutoUploaderSettingsRepository,
 ) : AutoUploaderPort {
+    private var settings: AutoUploaderSettings = settingsRepository.load()
     private val scanner = DirectoryScanner(fs, rules, settings)
     private val selector = TemplateSelector(templates, rules)
     private val selection = TemplateSelection(rules)

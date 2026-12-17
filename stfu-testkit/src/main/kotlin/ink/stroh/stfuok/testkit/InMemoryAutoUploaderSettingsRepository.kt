@@ -3,8 +3,9 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 
-class InMemoryAutoUploaderSettingsRepository : AutoUploaderSettingsRepository {
-    private var settings = AutoUploaderSettings()
+/** Starts with [settings] as if they were stored. */
+class InMemoryAutoUploaderSettingsRepository(private var settings: AutoUploaderSettings = AutoUploaderSettings()) :
+    AutoUploaderSettingsRepository {
 
     override fun load(): AutoUploaderSettings = settings
 
