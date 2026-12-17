@@ -199,4 +199,27 @@ class RunControlModelTest {
         assertEquals(emptySet<Long>() to false, model.programs to model.waitForPrograms.get())
         assertEquals(false, model.canWaitForPrograms.get())
     }
+
+    /** DEC Q47d: every start takes the chosen end action and programs. */
+    @Test
+    fun everyStartTakesTheEndActionAndThePrograms() {
+        connect()
+        model.start()
+        model.endAction.set(EndAction.SHUT_DOWN)
+        model.waitForPrograms.set(true)
+        model.choosePrograms(setOf(7L))
+
+        model.startAutoUploader()
+        model.startQueue()
+        model.all()
+
+        assertEquals(
+            listOf(
+                "startAutoUploader SHUT_DOWN [7] queue=false ignored=[] options=[]",
+                "startQueue SHUT_DOWN [7]",
+                "startAutoUploader SHUT_DOWN [7] queue=true ignored=[] options=[]",
+            ),
+            runs.calls,
+        )
+    }
 }

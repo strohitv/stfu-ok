@@ -105,16 +105,13 @@ class RunControlModel(
     }
 
     /** "AutoUploader starten": watches without starting the queue (DEC U2). */
-    fun startAutoUploader() = send { runs.startAutoUploader(caller, StartAutoUploader(startQueue = false)) }
+    fun startAutoUploader() = sendWithEnd { end, pids -> runs.startAutoUploader(caller, StartAutoUploader(end, programs = pids, startQueue = false)) }
 
     /** "Erweitert...": the same with the choices of the start-times dialog (DEC Q186, U4). */
-    fun startAutoUploader(choices: StartChoices) = send {
+    fun startAutoUploader(choices: StartChoices) = sendWithEnd { end, pids ->
         runs.startAutoUploader(
             caller,
-            StartAutoUploader(
-                ignoredThisTime = choices.ignoredThisTime, startOptions = choices.startOptions,
-                defaultStartOptions = choices.defaultStartOptions, startQueue = false,
-            ),
+            StartAutoUploader(end, choices.ignoredThisTime, choices.startOptions, choices.defaultStartOptions, pids, startQueue = false),
         )
     }
 
@@ -122,7 +119,7 @@ class RunControlModel(
     fun stopAutoUploader() = send { runs.stopAutoUploader(caller) }
 
     /** "Warteschlange starten"; joins a watching AutoUploader (DEC U2). */
-    fun startQueue() = send { runs.startQueue(caller, StartQueue()) }
+    fun startQueue() = sendWithEnd { end, pids -> runs.startQueue(caller, StartQueue(end, pids)) }
 
     /** "Warteschlange stoppen" (DEC U3). */
     fun stopQueue() = send { runs.stopQueue(caller) }
@@ -134,7 +131,14 @@ class RunControlModel(
     fun all() = when (state.get()) {
         in STOPS_ALL -> send { runs.stop(caller) }
         RunState.WATCHING -> startQueue()
-        else -> send { runs.startAutoUploader(caller, StartAutoUploader()) }
+        else -> sendWithEnd { end, pids -> runs.startAutoUploader(caller, StartAutoUploader(end, programs = pids)) }
+    }
+
+    /** Takes the end action and programs on the JavaFX thread, then runs [command] with them on the core executor. */
+    private fun sendWithEnd(command: (EndAction, Set<Long>) -> UseCaseResult<RunStatus>) {
+        val end = endAction.get()
+        val pids = programs
+        send { command(end, pids) }
     }
 
     /** Runs [command] on the core executor. */
