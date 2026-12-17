@@ -1,14 +1,12 @@
 # Progress
-Last session: 2026-12-17, step F4 done (tag step-F4; DEC Q154-Q165, test list T1-T8).
-Next: F5 templates view and script editor (Gate: test list).
-F4 core: WatchPathPort update/remove/removeAll/move with checks (PathRules.isAbsolute,
-duplicates by case rule, own template or empty default, move target); stored order;
-last detected file saved by AutoUploaderService.enqueue; minimal TemplatePort.list.
-Migrations V7-V9 (both vendors); tests pinning the schema version now expect 9.
-F4 UI: tab paths.fxml (PathListModel, WatchPathItem) and dialog paths-dialog.fxml
-(PathEditModel, PathsDialogController, PathsDialogs, Directories seam), menu "Pfade...".
-Test factories loading main must map PathsController (fakePathsController helper).
-Not done: no explicit test that run directories stay until the next start (Q158);
-tie test skipped (duplicates are refused). F5 must keep the empty template entry.
-German texts to review: paths.* (F4), queue.speedLimit* (F3c). No manual window run.
+Last session: 2026-12-17, F5 blocked on Q166-Q174 (QUESTIONS.md); F4 done before (tag step-F4).
+Next: owner answers Q166-Q174; record them in DECISIONS.md, then F5 (or F5a) with its test list.
+F5 findings: templates are read-only in the core (no create/update/remove/duplicate/order);
+watch_path.template_id has no ON DELETE; ScriptPort has no compile-only check;
+RichTextFX 0.11.7 and its dependencies are in the local Maven repository (Q12).
+No F5 branch exists (the empty one was deleted).
+Owner decision R3: releases get the Google client from the GitHub Actions workflow (G).
+Dev client file: ~/.local/share/stfu-ok/client_secret.json (outside the repo), passed with
+--stfu.google.client-file; sign-in with it not yet tried.
+German texts to review: paths.* (F4), queue.speedLimit* (F3c). No manual window run yet.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
