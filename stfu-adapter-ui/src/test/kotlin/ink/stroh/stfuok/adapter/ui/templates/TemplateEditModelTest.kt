@@ -14,6 +14,9 @@ import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.domain.PublishTime
+import java.time.DayOfWeek
+import java.time.LocalTime
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -253,5 +256,23 @@ class TemplateEditModelTest {
         assertEquals(listOf(false, false, true), listOf(model.shouldPublishAt.get(), model.publishAtEnabled.get(), model.dirty.get()))
         model.privacy.set(2)
         assertEquals(false to true, model.shouldPublishAt.get() to model.publishAtEnabled.get())
+    }
+
+    private val monday = PublishTime(DayOfWeek.MONDAY, LocalTime.parse("18:00"), 0)
+    private val sunday = PublishTime(DayOfWeek.SUNDAY, LocalTime.parse("09:05"), 3)
+
+    private fun slotRows() = model.slots.map { "${it.day} | ${it.time} | ${it.skip}" }
+
+    /** TemplateForm.cs:532-538: the publish times as rows of weekday, time and days to skip. */
+    @Test
+    fun thePublishTimesAreShownAsRows() {
+        templates.templates[1] = templates.templates[1].copy(publishTimes = listOf(monday, sunday))
+        model.open()
+
+        model.select(1)
+
+        assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage", "Sonntag | 09:05 Uhr | 3 Tage"), slotRows())
+        model.select(0)
+        assertEquals(emptyList(), slotRows())
     }
 }

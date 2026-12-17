@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoCategory
@@ -30,6 +31,7 @@ import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 
 /**
@@ -81,6 +83,9 @@ class TemplateEditModel(
     /** "Video geplant veröffentlichen" (DEC Q183): only for "Privat" ([publishAtEnabled]); another value unticks it. */
     val shouldPublishAt: BooleanProperty = SimpleBooleanProperty(false)
     val publishAtEnabled: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Veröffentlichungszeiten" (old W6): weekday, time and days to skip of each publish time. */
+    val slots: ObservableList<SlotRow> = FXCollections.observableArrayList()
     val preparationScript: StringProperty = SimpleStringProperty("")
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
@@ -107,6 +112,7 @@ class TemplateEditModel(
     private var current: Template? = null
     private var filling = false
     private val plannedVideos = mutableListOf<PlannedVideo>()
+    private val publishTimes = mutableListOf<PublishTime>()
 
     init {
         counter(title, titleCount, "templates.count.title")
@@ -361,6 +367,9 @@ class TemplateEditModel(
         madeForKids.set(template.madeForKids)
         expertMode.set(template.expertMode)
         shouldPublishAt.set(template.shouldPublishAt)
+        publishTimes.clear()
+        publishTimes += template.publishTimes
+        showSlots()
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
@@ -370,6 +379,18 @@ class TemplateEditModel(
         editable.set(true)
         dirty.set(false)
         filling = false
+    }
+
+    private fun showSlots() {
+        slots.setAll(
+            publishTimes.map {
+                SlotRow(
+                    messages.text("templates.weekday.${it.dayOfWeek.name}"),
+                    messages.text("templates.slot.time", it.time.format(TIME)),
+                    messages.text("templates.slot.skip", it.skipDays),
+                )
+            },
+        )
     }
 
     /** On the core executor. */
@@ -383,8 +404,12 @@ class TemplateEditModel(
     private companion object {
         /** The old order of the choice: "Öffentlich", "Nicht sichtbar", "Privat". */
         val PRIVACIES = listOf(Privacy.PUBLIC, Privacy.UNLISTED, Privacy.PRIVATE)
+        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
+
+/** A publish time in the list of "Veröffentlichungszeiten": "Montag", "18:00 Uhr", "0 Tage". */
+data class SlotRow(val day: String, val time: String, val skip: String)
 
 /** A planned video in the list of "Videos planen" (DEC Q170). */
 data class PlannedRow(val name: String, val complete: Boolean)
