@@ -145,4 +145,14 @@ class WatchPathServiceTest {
             service.update(caller, UpdateWatchPath(WatchPathId(99), "/videos/x", TemplateId(1))),
         )
     }
+
+    /** DEC T3: recursive first, then hidden; searching hidden directories means descending into them. */
+    @Test
+    fun updateTurnsRecursionOnForHiddenDirectories() {
+        val added = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+
+        val hidden = service.update(caller, UpdateWatchPath(added.id, "/videos/a", TemplateId(1), recursive = false, includeHidden = true)).orFail()
+
+        assertEquals(true to true, hidden.recursive to hidden.includeHidden)
+    }
 }

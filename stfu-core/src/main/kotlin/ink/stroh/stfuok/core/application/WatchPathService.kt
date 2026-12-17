@@ -40,13 +40,11 @@ class WatchPathService(
             directory = command.directory,
             templateId = command.templateId,
             filterPatterns = command.filterPatterns,
-            recursive = command.recursive,
-            includeHidden = command.includeHidden,
             inactive = command.inactive,
             searchOrder = command.searchOrder,
             moveAfterUpload = command.moveAfterUpload,
             moveTarget = command.moveTarget,
-        )
+        ).withRecursive(command.recursive).withIncludeHidden(command.includeHidden) // DEC T3: recursive first
         val updated = repository.update(changed) ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.id.value)
         announce(EventType.WATCH_PATH_CHANGED, updated)
         return UseCaseResult.Success(updated.toView())
