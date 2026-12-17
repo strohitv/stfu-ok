@@ -23,6 +23,10 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun stop(caller: CallerContext): UseCaseResult<RunStatus>
 
+    /** Ends the watching of the AutoUploader; a running queue goes on with its end action (DEC U3). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun stopAutoUploader(caller: CallerContext): UseCaseResult<RunStatus>
+
     /**
      * The running job finishes with its post-upload actions, then everything stops; nothing new starts and no end
      * action runs (DEC Q47e).

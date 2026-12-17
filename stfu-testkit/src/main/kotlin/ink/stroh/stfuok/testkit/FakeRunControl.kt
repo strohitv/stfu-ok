@@ -47,6 +47,8 @@ class FakeRunControl(private val events: EventPublisher) : RunControlPort {
 
     override fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus> = notFaked()
 
+    override fun stopAutoUploader(caller: CallerContext): UseCaseResult<RunStatus> = notFaked()
+
     override fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus> = notFaked()
 
     override fun programs(caller: CallerContext): UseCaseResult<List<ProcessInfo>> = notFaked()

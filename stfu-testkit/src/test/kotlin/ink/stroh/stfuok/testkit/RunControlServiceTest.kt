@@ -168,6 +168,20 @@ class RunControlServiceTest {
         assertEquals(listOf(setOf("/a"), emptySet()), listOf(watchedWhileRunning, changes.watched))
     }
 
+    /** DEC U3: stopping the AutoUploader ends the watching; the queue goes on with its end action. */
+    @Test
+    fun stoppingTheAutoUploaderLeavesTheQueueRunning() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM)).orFail()
+        val running = queue.query(QueueFilter(), PageRequest(0, 10)).items.single()
+
+        val status = control.stopAutoUploader(caller).orFail()
+
+        assertEquals(RunStatus(RunState.QUEUE_ONLY, EndAction.CLOSE_PROGRAM), status)
+        assertEquals(emptySet(), changes.watched)
+        assertEquals(JobState.RUNNING, queue.find(running.id)?.state)
+    }
+
     /** DEC Q47: the UI follows the run through its events. */
     @Test
     fun everyStateChangeIsPublished() {
