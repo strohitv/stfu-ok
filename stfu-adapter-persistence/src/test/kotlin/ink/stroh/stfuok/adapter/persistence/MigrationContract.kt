@@ -136,4 +136,20 @@ abstract class MigrationContract {
             assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
         }
     }
+
+    /** DEC Q167: migration 10 keeps the template order of an older database, the order of the ids. */
+    @Test
+    fun migrationTenKeepsTheTemplateOrderOfAnOlderDatabase() {
+        emptyDatabase().use { old ->
+            Flyway.configure().dataSource(old).locations(location).target("9").load().migrate()
+            val jdbc = JdbcClient.create(old)
+            jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
+            listOf(7L, 3L, 5L).forEach { insertTemplate(it, "a", jdbc) }
+
+            Flyway.configure().dataSource(old).locations(location).load().migrate()
+
+            val order = jdbc.sql("SELECT id, position FROM template ORDER BY position").query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list()
+            assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
+        }
+    }
 }

@@ -88,5 +88,18 @@ abstract class TemplateRepositoryContract {
         assertEquals(full.copy(id = added.id), repository.find(added.id))
         assertEquals(Template(other.id, TestAccounts.B.id), repository.find(other.id))
     }
-}
 
+    /** DEC Q167: the order is stored; swapping changes it, a new template still goes to the end. */
+    @Test
+    fun swappingOrdersChangesTheListAndANewTemplateGoesToTheEnd() {
+        val repository = createRepository()
+        val first = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "eins"))
+        val second = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "zwei"))
+
+        repository.swapOrder(first.id, second.id)
+        val third = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "drei"))
+
+        assertEquals(listOf("zwei", "eins", "drei"), repository.findByAccount(TestAccounts.A.id).map { it.name })
+        assertEquals(third, repository.find(third.id))
+    }
+}

@@ -23,7 +23,8 @@ class TemplateServiceTest {
 
         val listed = TemplateService(templates).list(caller, accountA).orFail()
 
-        assertEquals(listOf(TemplateSummary(TemplateId(1), "Vlog"), TemplateSummary(TemplateId(2), "Let's Play")), listed)
+        // DEC Q167: the account's order is the stored order (here the order of storing), not the id order.
+        assertEquals(listOf(TemplateSummary(TemplateId(2), "Let's Play"), TemplateSummary(TemplateId(1), "Vlog")), listed)
         assertEquals(emptyList(), TemplateService(InMemoryTemplateRepository()).list(caller, accountA).orFail())
     }
 }

@@ -15,6 +15,9 @@ interface TemplateRepository {
     /** The templates of [accountId] only, ordered by id (spec/06 rule 5); the export reads them (DEC Q80). */
     fun findByAccount(accountId: AccountId): List<Template>
 
+    /** Exchanges the places of two templates in the stored order (DEC Q167); new templates go to the end. */
+    fun swapOrder(first: TemplateId, second: TemplateId)
+
     /** Stores the next upload suggestion of the template [id], nothing else of it (DEC Q42d). */
     fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime)
 }

@@ -30,12 +30,12 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
                 privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, made_for_kids,
                 should_publish_at, next_upload_suggestion, add_to_playlist, playlist_id, send_to_playlist_service,
                 playlist_service_account_id, playlist_service_playlist_id, playlist_service_playlist_title, expert_mode,
-                preparation_script, cleanup_script, extra_jars, mail_receiver)
+                preparation_script, cleanup_script, extra_jars, mail_receiver, position)
             VALUES (:accountId, :name, :title, :description, :tags, :thumbnailPath, :categoryId, :defaultLanguage,
                 :privacy, :license, :embeddable, :publicStatsViewable, :notifySubscribers, :autoLevels, :stabilize, :madeForKids,
                 :shouldPublishAt, :nextUploadSuggestion, :addToPlaylist, :playlistId, :sendToPlaylistService,
                 :playlistServiceAccountId, :playlistServicePlaylistId, :playlistServicePlaylistTitle, :expertMode,
-                :preparationScript, :cleanupScript, :extraJars, :mailReceiver)
+                :preparationScript, :cleanupScript, :extraJars, :mailReceiver, (SELECT COALESCE(MAX(position), 0) + 1 FROM template))
             """,
         )
             .param("accountId", template.accountId.value)
@@ -97,7 +97,23 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
     }
 
     override fun findByAccount(accountId: AccountId): List<Template> = database.inTransaction {
-        jdbc.sql("SELECT * FROM template WHERE account_id = ? ORDER BY id").param(accountId.value).query { rs, _ -> rs.toTemplate() }.list()
+        jdbc.sql("SELECT * FROM template WHERE account_id = ? ORDER BY position").param(accountId.value).query { rs, _ -> rs.toTemplate() }.list()
+    }
+
+    /** One statement, so both places change together; the positions are read first. */
+    override fun swapOrder(first: TemplateId, second: TemplateId) {
+        val positions = jdbc.sql("SELECT id, position FROM template WHERE id IN (:first, :second)")
+            .param("first", first.value)
+            .param("second", second.value)
+            .query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list().toMap()
+        val a = positions[first.value] ?: return
+        val b = positions[second.value] ?: return
+        jdbc.sql("UPDATE template SET position = CASE WHEN id = :first THEN :b ELSE :a END WHERE id IN (:first, :second)")
+            .param("first", first.value)
+            .param("second", second.value)
+            .param("a", a)
+            .param("b", b)
+            .update()
     }
 
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {

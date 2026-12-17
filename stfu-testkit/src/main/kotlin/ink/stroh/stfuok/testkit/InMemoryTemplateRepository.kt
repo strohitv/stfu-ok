@@ -18,7 +18,13 @@ class InMemoryTemplateRepository(vararg templates: Template) : TemplateRepositor
 
     override fun find(id: TemplateId): Template? = templates.find { it.id == id }
 
-    override fun findByAccount(accountId: AccountId): List<Template> = templates.filter { it.accountId == accountId }.sortedBy { it.id.value }
+    override fun findByAccount(accountId: AccountId): List<Template> = templates.filter { it.accountId == accountId }
+
+    override fun swapOrder(first: TemplateId, second: TemplateId) {
+        val a = templates.indexOfFirst { it.id == first }
+        val b = templates.indexOfFirst { it.id == second }
+        if (a >= 0 && b >= 0) templates[a] = templates[b].also { templates[b] = templates[a] }
+    }
 
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {
         templates.replaceAll { if (it.id == id) it.copy(nextUploadSuggestion = suggestion) else it }
