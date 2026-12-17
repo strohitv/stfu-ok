@@ -41,7 +41,10 @@ class PlaylistsModel(
     fun open() = core.execute {
         val connected = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.firstOrNull { it.authorized }?.account?.id
             ?: return@execute
-        val read = (playlists.playlists(caller, connected) as? UseCaseResult.Success)?.value ?: return@execute
+        val read = when (val result = playlists.playlists(caller, connected)) {
+            is UseCaseResult.Failure -> return@execute fx.execute { onError(messages.text(result.error.message)) }
+            is UseCaseResult.Success -> result.value
+        }
         fx.execute {
             channel = connected
             show(read)

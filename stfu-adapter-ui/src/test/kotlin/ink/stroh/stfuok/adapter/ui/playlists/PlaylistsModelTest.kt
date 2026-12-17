@@ -67,4 +67,18 @@ class PlaylistsModelTest {
         assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
         assertEquals(listOf("playlists UC1", "refreshPlaylists UC1", "refreshPlaylists UC1"), playlists.calls)
     }
+
+    /** A failed read shows the German error instead of the dialog. */
+    @Test
+    fun aFailedReadShowsTheErrorInsteadOfTheDialog() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        val refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.PERMISSION_DENIED, listOf("READ"))
+        playlists.readRefusal = refusal
+
+        model.open()
+
+        assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
+        assertEquals(emptyList(), opened)
+    }
 }
