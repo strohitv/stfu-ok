@@ -159,4 +159,38 @@ class PathEditModelTest {
         assertEquals(listOf("add /videos/new 0", "list UC1"), ports.calls)
         assertEquals(2 to "/videos/new", model.selected.get() to model.directory.get())
     }
+
+    /** DEC Q157, N5: "↑" and "↓" move the selected directory; the selection follows; the ends cannot move further. */
+    @Test
+    fun movingKeepsTheMovedDirectorySelected() {
+        model.open()
+        model.select(0)
+        val atStart = model.canMoveUp.get() to model.canMoveDown.get()
+        ports.calls.clear()
+
+        model.moveDown()
+
+        assertEquals(false to true, atStart)
+        assertEquals(listOf("move 1 DOWN", "list UC1"), ports.calls)
+        assertEquals(listOf("/videos/b", "/videos/a"), model.entries.toList())
+        assertEquals(Triple(1, true, false), Triple(model.selected.get(), model.canMoveUp.get(), model.canMoveDown.get()))
+        model.moveUp()
+        assertEquals(listOf("/videos/a", "/videos/b"), model.entries.toList())
+    }
+
+    /** DEC Q155, T6: "-" removes the selected directory; "x" (asked by the view) removes all; nothing stays selected. */
+    @Test
+    fun removingDeletesTheSelectedOrEveryDirectory() {
+        model.open()
+        model.select(1)
+        ports.calls.clear()
+
+        model.remove()
+        val afterOne = model.entries.toList() to model.editable.get()
+        model.removeAll()
+
+        assertEquals(listOf("remove 2", "list UC1", "removeAll UC1", "list UC1"), ports.calls)
+        assertEquals(listOf("/videos/a") to false, afterOne)
+        assertEquals(emptyList(), model.entries.toList())
+    }
 }

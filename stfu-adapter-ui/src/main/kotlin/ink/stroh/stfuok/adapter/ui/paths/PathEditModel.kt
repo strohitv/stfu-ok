@@ -9,6 +9,8 @@ import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveWatchPath
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
@@ -52,6 +54,10 @@ class PathEditModel(
     /** The eight search orders of the old dialog (DEC T5). */
     val orderChoices: List<String> = SearchOrder.entries.map(presenter::orderText)
 
+    /** "↑" and "↓" are offered except at the ends (like DEC N5). */
+    val canMoveUp: BooleanProperty = SimpleBooleanProperty(false)
+    val canMoveDown: BooleanProperty = SimpleBooleanProperty(false)
+
     /** True while a directory is selected. */
     val editable: BooleanProperty = SimpleBooleanProperty(false)
     val directory: StringProperty = SimpleStringProperty("")
@@ -94,6 +100,8 @@ class PathEditModel(
         selected.set(index)
         val path = paths.getOrNull(index)
         editable.set(path != null)
+        canMoveUp.set(path != null && index > 0)
+        canMoveDown.set(path != null && index < paths.size - 1)
         if (path == null) return
         directory.set(path.directory)
         filter.set(path.filterPatterns)
@@ -135,6 +143,30 @@ class PathEditModel(
         val account = channel ?: return
         if (chosen == null) return
         change({ watchPaths.add(caller, AddWatchPath(account, chosen, Template.EMPTY_ID)) }) { read -> read.indexOfFirst { it.directory == chosen } }
+    }
+
+    /** "↑" (DEC Q157): the selection follows the directory. */
+    fun moveUp() = moveSelected(MoveDirection.UP, -1)
+
+    /** "↓" (DEC Q157). */
+    fun moveDown() = moveSelected(MoveDirection.DOWN, 1)
+
+    private fun moveSelected(direction: MoveDirection, step: Int) {
+        val index = selected.get()
+        val path = paths.getOrNull(index) ?: return
+        change({ watchPaths.move(caller, MoveWatchPath(path.id, direction)) }) { index + step }
+    }
+
+    /** "-" (DEC T6): removes the selected directory without asking, as the old dialog did. */
+    fun remove() {
+        val path = paths.getOrNull(selected.get()) ?: return
+        change({ watchPaths.remove(caller, path.id) }) { -1 }
+    }
+
+    /** "x" (DEC Q161): removes every directory of the channel; the view asks first. */
+    fun removeAll() {
+        val account = channel ?: return
+        change({ watchPaths.removeAll(caller, account) }) { -1 }
     }
 
     /** "Abbrechen" (DEC T6): the stored settings of the selected directory again. */
