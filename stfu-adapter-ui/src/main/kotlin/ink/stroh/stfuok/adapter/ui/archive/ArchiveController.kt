@@ -49,6 +49,7 @@ class ArchiveController(
         nextButton.disableProperty().bind(model.hasNext.not())
         previousButton.setOnAction { model.previous() }
         nextButton.setOnAction { model.next() }
+        addButton.disableProperty().bind(model.signedIn.not())
         addButton.setOnAction { addFiles() }
         model.start()
     }

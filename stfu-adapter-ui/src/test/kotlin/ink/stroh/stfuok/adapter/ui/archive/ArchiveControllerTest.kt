@@ -114,4 +114,15 @@ class ArchiveControllerTest {
 
         assertEquals(listOf("Seite 1 von 2 false true", "Seite 2 von 2 true false", "Seite 1 von 2 false true"), shown)
     }
+
+    /** DEC Q200: without a channel the hint shows and nothing can be added or paged. */
+    @Test
+    fun withoutAChannelTheHintShowsAndTheButtonsAreDisabled() {
+        val shown = FxThread.run {
+            val root = views.load("archive")
+            listOf(root.lookup("#notSignedIn").isVisible) + listOf("addButton", "previousButton", "nextButton").map { root.button(it).isDisable }
+        }
+
+        assertEquals(listOf(true, true, true, true), shown)
+    }
 }
