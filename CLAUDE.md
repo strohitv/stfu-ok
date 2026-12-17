@@ -88,14 +88,26 @@ in legacy-csharp/ as a read-only reference.
   necessary. No footers, trailers or links.
 - Before each commit check git status and git diff --staged. No secrets,
   database files, logs, build artifacts or legacy-csharp/.
-- At the end of a step merge into main WITHOUT squashing, then tag it
-  step-<id>. Never push, never add remotes, never rewrite history that was
-  already merged. No git reset --hard on work I have seen.
+- At the end of a step (and of a fix/ or other branch) push the branch
+  (git push -u origin <branch>) and wait for its CI run (gh run watch in
+  the background). On a failure read the failing job's log and fix it on
+  the branch following the TDD rules (the red CI run counts as the failing
+  test), then push again. An external glitch (for example a download
+  error from Maven Central) gets one rerun (gh run rerun --failed)
+  instead of a code change. After three failed fix attempts, or when a
+  fix needs a decision of mine (secrets, a new dependency, other
+  behavior), stop and ask.
+- Only when every job of the branch's latest run is green: merge into
+  main WITHOUT squashing, then tag it step-<id> (steps only). Do not push
+  main or tags. Never add remotes, never rewrite pushed or merged history
+  (no amend, rebase or force push). No git reset --hard on work I have
+  seen.
 
 ## Done when (every step)
 - All tests of the step pass (unit, plus integration where relevant), the
   architecture tests pass, no test is disabled, README updated, PLAN.md
-  ticked, branch merged and tagged.
+  ticked, the pushed branch's CI run is green on every job, branch merged
+  and tagged.
 
 ## Gates
 - "Gate: test list": write the detailed test list, show it, wait for my OK.
