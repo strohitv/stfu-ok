@@ -2,6 +2,7 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AutoUploaderRun
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.DirectoryMode
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.FileEntry
@@ -313,6 +314,14 @@ class AutoUploaderService(
         val template = if (private) selected.copy(privacy = Privacy.PRIVATE) else selected
         videos.add(template, path, schedule?.next(), directory)
         schedule?.let { templates.saveNextUploadSuggestion(directory.templateId, it.suggestion()) }
+        detected(directory, path)
+    }
+
+    /** The directory that found the file remembers it (DEC Q159, T2), unless it was removed during the run. */
+    private fun detected(directory: WatchPath, path: String) {
+        if (watchPaths.find(directory.id) == null) return
+        watchPaths.saveLastDetected(directory.id, DetectedFile(path, clock.instant()))
+        events.publish(EventType.WATCH_PATH_CHANGED, "watchPath:${directory.id.value}", directory.accountId, mapOf("directory" to directory.directory))
     }
 
     /**

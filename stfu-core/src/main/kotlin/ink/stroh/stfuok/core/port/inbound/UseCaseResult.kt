@@ -55,6 +55,11 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     QUEUE_ENTRY_AT_START(ResultCategory.INVALID_INPUT, "error.queueEntryAtStart"),
     QUEUE_ENTRY_AT_END(ResultCategory.INVALID_INPUT, "error.queueEntryAtEnd"),
     INVALID_SETTING(ResultCategory.INVALID_INPUT, "error.invalidSetting"),
+    WATCH_PATH_INVALID(ResultCategory.INVALID_INPUT, "error.watchPathInvalid"),
+    WATCH_PATH_DUPLICATE(ResultCategory.INVALID_INPUT, "error.watchPathDuplicate"),
+    MOVE_TARGET_MISSING(ResultCategory.INVALID_INPUT, "error.moveTargetMissing"),
+    WATCH_PATH_AT_START(ResultCategory.INVALID_INPUT, "error.watchPathAtStart"),
+    WATCH_PATH_AT_END(ResultCategory.INVALID_INPUT, "error.watchPathAtEnd"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */

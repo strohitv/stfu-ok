@@ -2,6 +2,8 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveWatchPath
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -32,4 +34,15 @@ class HeadlessTestClient(private val watchPaths: WatchPathPort, events: EventPor
     }
 
     fun watchDirectories(account: String): List<String> = watchPaths.list(caller, AccountId(account)).orFail().map { it.directory }
+
+    fun moveWatchDirectoryUp(account: String, directory: String) {
+        watchPaths.move(caller, MoveWatchPath(idOf(account, directory), MoveDirection.UP)).orFail()
+    }
+
+    fun removeWatchDirectory(account: String, directory: String) {
+        watchPaths.remove(caller, idOf(account, directory)).orFail()
+    }
+
+    private fun idOf(account: String, directory: String) =
+        watchPaths.list(caller, AccountId(account)).orFail().single { it.directory == directory }.id
 }

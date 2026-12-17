@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 
-<!-- The main window's content (DEC Q144, Q146): the menu bar and the tab "Warteschlange"; the other tabs follow in F4 and F8. -->
+<!-- The main window's content (DEC Q144, Q146): the menu bar, the tabs "Warteschlange" and "Zu überwachende Pfade" (DEC Q161); the archive tab follows in F8. -->
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ink.stroh.stfuok.adapter.ui.MainController"
             prefWidth="1024.0" prefHeight="720.0">
@@ -27,6 +27,7 @@
                     <MenuItem fx:id="channelSignInItem" text="%menu.signIn" onAction="#signInChannel"/>
                     <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut" onAction="#signOutChannel"/>
                 </Menu>
+                <MenuItem fx:id="pathsItem" text="%menu.manage.paths" onAction="#openPaths"/>
                 <Menu text="%menu.manage.mail">
                     <MenuItem fx:id="mailSignInItem" text="%menu.signIn" onAction="#signInMail"/>
                     <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>
@@ -39,6 +40,11 @@
             <Tab text="%queue.tab">
                 <content>
                     <fx:include source="queue.fxml"/>
+                </content>
+            </Tab>
+            <Tab text="%paths.tab">
+                <content>
+                    <fx:include source="paths.fxml"/>
                 </content>
             </Tab>
         </TabPane>

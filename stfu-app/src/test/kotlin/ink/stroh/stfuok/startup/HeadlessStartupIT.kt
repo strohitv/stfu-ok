@@ -25,6 +25,8 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.domain.VideoLanguage
+import ink.stroh.stfuok.core.port.inbound.TemplatePort
+import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
@@ -113,6 +115,9 @@ class HeadlessStartupIT {
     lateinit var eventPort: EventPort
 
     @Autowired
+    lateinit var templates: ObjectProvider<TemplatePort>
+
+    @Autowired
     lateinit var queues: ObjectProvider<QueuePort>
 
     @Autowired
@@ -185,6 +190,14 @@ class HeadlessStartupIT {
         assertEquals(listOf(added), port.list(caller, TestAccounts.A.id).orFail())
     }
 
+    /** DEC Q160: the template list of the paths view comes from the context; the seeded template of A has no name. */
+    @Test
+    fun theTemplateListCanBeUsedInTheContext() {
+        val port = assertNotNull(templates.ifAvailable, "no TemplatePort in the application context")
+
+        assertEquals(listOf(TemplateSummary(TemplateId(1), "")), port.list(caller, TestAccounts.A.id).orFail())
+    }
+
     @Test
     fun theQueueCanBeUsedInTheContext() {
         val port = assertNotNull(queues.ifAvailable, "no QueuePort in the application context")
@@ -251,7 +264,7 @@ class HeadlessStartupIT {
         }
 
         assertTrue(url.startsWith("jdbc:sqlite:") && "target/it-db/" in url, "unexpected database $url")
-        assertEquals("6", version)
+        assertEquals("9", version)
     }
 
     /** ADD 10, DEC Q61-Q66, J1: the Updater checks against the version of the build and hands an update over. */
@@ -419,10 +432,17 @@ class HeadlessStartupIT {
     fun headlessTestClientDrivesTheUseCasesWithoutUi() {
         val client = HeadlessTestClient(watchPaths.getObject(), eventPort, caller)
 
-        client.addWatchDirectory(TestAccounts.B.id.value, "/videos/first", 1)
+        // Template 2 is account B's own (seeded); template 1 belongs to A and is refused (DEC Q156).
+        client.addWatchDirectory(TestAccounts.B.id.value, "/videos/first", 2)
         client.addWatchDirectory(TestAccounts.B.id.value, "/videos/second", 2)
 
         assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories(TestAccounts.B.id.value))
+
+        // DEC Q155, Q157: the client also orders and removes directories through the port.
+        client.moveWatchDirectoryUp(TestAccounts.B.id.value, "/videos/second")
+        assertEquals(listOf("/videos/second", "/videos/first"), client.watchDirectories(TestAccounts.B.id.value))
+        client.removeWatchDirectory(TestAccounts.B.id.value, "/videos/second")
+        assertEquals(listOf("/videos/first"), client.watchDirectories(TestAccounts.B.id.value))
     }
 
     @Test

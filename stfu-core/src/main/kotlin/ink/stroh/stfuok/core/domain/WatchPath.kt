@@ -1,5 +1,10 @@
 package ink.stroh.stfuok.core.domain
 
+import java.time.Instant
+
+/** A file the AutoUploader queued from a directory, and when (DEC Q159). */
+data class DetectedFile(val path: String, val at: Instant)
+
 /** A directory watched by the AutoUploader (old app: Path). */
 data class WatchPath(
     val id: WatchPathId,
@@ -14,6 +19,8 @@ data class WatchPath(
     val moveAfterUpload: Boolean,
     /** Target directory of "move after upload" (old app: MoveDirectoryPath). */
     val moveTarget: String?,
+    /** The file the AutoUploader most recently queued from this directory (DEC Q159); run-time state, not exported (Q165). */
+    val lastDetected: DetectedFile? = null,
 ) {
     /** Like the old app: searching hidden directories means descending into them. */
     fun withIncludeHidden(on: Boolean) = copy(includeHidden = on, recursive = recursive || on)

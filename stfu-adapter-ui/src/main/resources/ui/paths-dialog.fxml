@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The dialog "Pfade bearbeiten" (old PathForm, DEC Q161, T6): the list with "+" "↑" "↓" "-" "x" and the edit box of
+     the selected directory. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.paths.PathsDialogController" spacing="8.0" prefWidth="760.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <Label fx:id="runNotice" text="%paths.runNotice" wrapText="true"/>
+    <Label text="%paths.dialog.list"/>
+    <HBox spacing="8.0">
+        <ListView fx:id="list" prefHeight="180.0" HBox.hgrow="ALWAYS"/>
+        <VBox spacing="4.0">
+            <Button fx:id="addButton" text="%paths.dialog.add.symbol" onAction="#addDirectory">
+                <tooltip><Tooltip text="%paths.dialog.add"/></tooltip>
+            </Button>
+            <Button fx:id="upButton" text="%paths.dialog.up.symbol" onAction="#moveUp">
+                <tooltip><Tooltip text="%paths.dialog.up"/></tooltip>
+            </Button>
+            <Button fx:id="downButton" text="%paths.dialog.down.symbol" onAction="#moveDown">
+                <tooltip><Tooltip text="%paths.dialog.down"/></tooltip>
+            </Button>
+            <Button fx:id="removeButton" text="%paths.dialog.remove.symbol" onAction="#remove">
+                <tooltip><Tooltip text="%paths.dialog.remove"/></tooltip>
+            </Button>
+            <Button fx:id="removeAllButton" text="%paths.dialog.removeAll.symbol" onAction="#removeAll">
+                <tooltip><Tooltip text="%paths.dialog.removeAll"/></tooltip>
+            </Button>
+        </VBox>
+    </HBox>
+    <TitledPane text="%paths.dialog.edit" collapsible="false">
+        <GridPane fx:id="editBox" hgap="8.0" vgap="6.0">
+            <Label text="%paths.dialog.directory" GridPane.rowIndex="0"/>
+            <HBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
+                <TextField fx:id="directory" HBox.hgrow="ALWAYS"/>
+                <Button text="%paths.dialog.chooseDirectory" onAction="#chooseDirectory"/>
+            </HBox>
+            <Label text="%paths.dialog.filter" GridPane.rowIndex="1"/>
+            <TextField fx:id="filter" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            <Label text="%paths.dialog.template" GridPane.rowIndex="2"/>
+            <ComboBox fx:id="template" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            <HBox spacing="12.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
+                <CheckBox fx:id="inactive" text="%paths.dialog.inactive"/>
+                <CheckBox fx:id="recursive" text="%paths.dialog.recursive"/>
+                <CheckBox fx:id="hidden" text="%paths.dialog.hidden"/>
+            </HBox>
+            <Label text="%paths.dialog.order" GridPane.rowIndex="4"/>
+            <ComboBox fx:id="order" maxWidth="Infinity" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+            <CheckBox fx:id="move" text="%paths.dialog.move" GridPane.rowIndex="5"/>
+            <HBox spacing="4.0" GridPane.rowIndex="5" GridPane.columnIndex="1">
+                <TextField fx:id="moveTarget" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="chooseTargetButton" text="%paths.dialog.chooseTarget" onAction="#chooseTarget"/>
+            </HBox>
+            <HBox spacing="8.0" GridPane.rowIndex="6" GridPane.columnIndex="1">
+                <Button text="%paths.dialog.markAll" onAction="#markAllAsUploaded"/>
+                <Button text="%paths.dialog.save" onAction="#save" defaultButton="true"/>
+                <Button text="%paths.dialog.cancel" onAction="#cancel"/>
+            </HBox>
+        </GridPane>
+    </TitledPane>
+</VBox>

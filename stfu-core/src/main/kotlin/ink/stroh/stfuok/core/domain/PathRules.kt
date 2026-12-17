@@ -19,6 +19,15 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
         return "$directory$separator$name"
     }
 
+    /** Whether [path] is absolute (DEC T1): with drive letters (Windows) a drive and a separator or a UNC path, else a leading separator. */
+    fun isAbsolute(path: String): Boolean =
+        if (DRIVE_SEPARATOR in separators) {
+            Regex("[A-Za-z]:").matchesAt(path, 0) && path.getOrNull(2) in separators ||
+                path.length > 2 && path[0] in separators && path[1] in separators
+        } else {
+            path.firstOrNull() in separators
+        }
+
     /** Whether [fileName] matches one of the ";"-separated [patterns] (DEC Q27, Q28e). */
     fun matchesFilter(fileName: String, patterns: String): Boolean =
         patterns.split(';').map { it.trim() }.filter { it.isNotEmpty() }.any { globToRegex(it).matches(fileName) }
@@ -31,6 +40,9 @@ data class PathRules(val caseSensitive: Boolean, val separators: Set<Char>) {
         )
 
     companion object {
+        /** Only the Windows rules separate with a backslash, and only they have drive letters. */
+        private const val DRIVE_SEPARATOR = '\\'
+
         val WINDOWS = PathRules(caseSensitive = false, separators = setOf('\\', '/'))
         val MACOS = PathRules(caseSensitive = false, separators = setOf('/'))
         val LINUX = PathRules(caseSensitive = true, separators = setOf('/'))

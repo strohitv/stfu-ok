@@ -1,5 +1,15 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.port.inbound.RunControlPort
+import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
+import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
+import ink.stroh.stfuok.adapter.ui.paths.PathEditModel
+import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.inbound.TemplatePort
+import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
+import ink.stroh.stfuok.adapter.ui.paths.WatchPathPresenter
+import ink.stroh.stfuok.adapter.ui.paths.PathsController
+import ink.stroh.stfuok.adapter.ui.paths.PathListModel
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.ui.MainController
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
@@ -74,6 +84,7 @@ class UiConfiguration {
         start: DesktopUiStart,
         signInDialogs: SignInDialogs,
         settingsDialogs: SettingsDialogs,
+        pathsDialogs: PathsDialogs,
         browser: Browser,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
@@ -82,6 +93,7 @@ class UiConfiguration {
         browser = browser,
         exit = start::closeRequested,
         settings = settingsDialogs::open,
+        paths = pathsDialogs::open,
     )
 
     /** DEC O5: the system browser, for the sign-in address and the channel link. */
@@ -98,6 +110,26 @@ class UiConfiguration {
         browser: Browser,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): SignInDialogs = SignInDialogs(views, messages, { kind -> SignInModel(kind, accounts, events, messages, core, FxExecutor(), browser) })
+
+    /** DEC Q161, T6: one model per paths dialog, calling the ports on the core executor. */
+    @Bean
+    fun pathsDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        watchPaths: WatchPathPort,
+        templates: TemplatePort,
+        autoUploader: AutoUploaderPort,
+        runs: RunControlPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): PathsDialogs = PathsDialogs(views, messages, {
+        PathEditModel(accounts, watchPaths, templates, autoUploader, runs, WatchPathPresenter(messages, clock.zone), messages, core, FxExecutor())
+    })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun pathsDialogController(): PathsDialogController = PathsDialogController()
 
     /** DEC Q151, P6, P7: one model per settings dialog, calling the settings port on the core executor. */
     @Bean
@@ -138,6 +170,22 @@ class UiConfiguration {
         messages: UiMessages,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): SpeedLimitController = SpeedLimitController(SpeedLimitModel(bandwidthLimits, messages, core, FxExecutor()))
+
+    /** The tab "Zu überwachende Pfade" (DEC Q161): ports called on the core executor, times in the clock's zone. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun pathsController(
+        accounts: AccountPort,
+        watchPaths: WatchPathPort,
+        templates: TemplatePort,
+        autoUploader: AutoUploaderPort,
+        events: EventPort,
+        messages: UiMessages,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): PathsController = PathsController(
+        PathListModel(accounts, watchPaths, templates, autoUploader, events, WatchPathPresenter(messages, clock.zone), core, FxExecutor()),
+    )
 
     @Bean
     fun desktopUiStart(

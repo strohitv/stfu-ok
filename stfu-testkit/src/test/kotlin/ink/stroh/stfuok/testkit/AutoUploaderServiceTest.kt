@@ -10,6 +10,8 @@ import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.FileChange
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.ScanResult
@@ -488,6 +490,46 @@ class AutoUploaderServiceTest {
         service.initialScan(AutoUploaderRun(listOf(moving)))
 
         assertEquals(listOf("/done"), queued().map { it.moveTarget })
+    }
+
+    /** DEC Q159, T2: the directory that found a queued file stores it with the time and announces the change; a file not queued stores nothing. */
+    @Test
+    fun aQueuedFileBecomesTheLastDetectedFileOfItsDirectory() {
+        fs.directory("/videos")
+        listOf("a.mp4", "b.mp4").forEach { fs.file("/videos/$it") }
+        fs.directory("/done")
+        fs.file("/done/old.mp4")
+        queue.add(QueueEntry(TestAccounts.A.id, gaming.id, "/done/old.mp4"))
+        val videos = watchPaths.add(directory(0, "/videos", gaming.id))
+        val done = watchPaths.add(directory(0, "/done", gaming.id))
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+
+        service.initialScan(AutoUploaderRun(listOf(videos, done)))
+
+        assertEquals(DetectedFile("/videos/b.mp4", clock.instant()), watchPaths.find(videos.id)?.lastDetected)
+        assertEquals(null, watchPaths.find(done.id)?.lastDetected)
+        assertEquals(
+            List(2) { "WATCH_PATH_CHANGED watchPath:${videos.id.value}" },
+            received.filter { it.type == EventType.WATCH_PATH_CHANGED }.map { "${it.type} ${it.entityId}" },
+        )
+    }
+
+    /** DEC Q158, Q159: a directory removed during the run still queues its files, but nothing is stored or announced for it. */
+    @Test
+    fun aDirectoryRemovedDuringTheRunKeepsNoLastDetectedFile() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val videos = watchPaths.add(directory(0, "/videos", gaming.id))
+        watchPaths.remove(videos.id)
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+
+        service.initialScan(AutoUploaderRun(listOf(videos)))
+
+        assertEquals(listOf("/videos/a.mp4"), queued().map { it.videoFile })
+        assertEquals(emptyList(), received.filter { it.type == EventType.WATCH_PATH_CHANGED })
+        assertEquals(emptyList(), watchPaths.findAll())
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items

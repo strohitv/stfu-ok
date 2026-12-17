@@ -15,7 +15,7 @@ import javafx.stage.Window
 /**
  * Controller of the main view (DEC Q146, Q148, O1, O7), a Spring prototype: the menu bar with the account entries
  * and the status bar. [signIn] opens the sign-in dialog of a kind over the given window; [exit] closes the app like
- * closing the window; [settings] opens the settings dialog over the given window (DEC P6); [showInfo] shows title and text, by default in an information dialog.
+ * closing the window; [settings] opens the settings dialog over the given window (DEC P6); [paths] the paths dialog (DEC Q161); [showInfo] shows title and text, by default in an information dialog.
  */
 class MainController(
     private val account: AccountModel,
@@ -23,6 +23,7 @@ class MainController(
     private val browser: Browser,
     private val exit: () -> Unit,
     private val settings: (Window?) -> Unit,
+    private val paths: (Window?) -> Unit = {},
     private val showInfo: (String, String) -> Unit = { title, text ->
         Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
             this.title = title
@@ -33,6 +34,7 @@ class MainController(
     @FXML lateinit var menuBar: MenuBar
     @FXML lateinit var channelSignInItem: MenuItem
     @FXML lateinit var channelSignOutItem: MenuItem
+    @FXML lateinit var pathsItem: MenuItem
     @FXML lateinit var mailSignInItem: MenuItem
     @FXML lateinit var mailSignOutItem: MenuItem
     @FXML lateinit var channelLink: Hyperlink
@@ -42,6 +44,7 @@ class MainController(
     fun initialize() {
         channelSignInItem.disableProperty().bind(account.channelSignInEnabled.not())
         channelSignOutItem.disableProperty().bind(account.channelSignOutEnabled.not())
+        pathsItem.disableProperty().bind(account.channelSignOutEnabled.not())
         mailSignInItem.disableProperty().bind(account.mailSignInEnabled.not())
         mailSignOutItem.disableProperty().bind(account.mailSignOutEnabled.not())
         channelLink.textProperty().bind(account.channelText)
@@ -54,6 +57,9 @@ class MainController(
     @FXML fun quit() = exit()
 
     @FXML fun openSettings() = settings(menuBar.scene?.window)
+
+    /** "Verwalten" > "Pfade..." (DEC Q161), only with a connected channel. */
+    @FXML fun openPaths() = paths(menuBar.scene?.window)
 
     @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
 

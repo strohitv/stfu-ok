@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.host
 
+import ink.stroh.stfuok.adapter.ui.paths.PathsController
+import ink.stroh.stfuok.adapter.ui.paths.fakePathsController
 import ink.stroh.stfuok.adapter.ui.MainController
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
@@ -49,6 +51,7 @@ class MainWindowTest {
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            PathsController::class.java -> fakePathsController(messages, now)
             QueueController::class.java -> QueueController(
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,
@@ -67,15 +70,15 @@ class MainWindowTest {
         assertEquals(MainController::class, controllers.first()::class)
     }
 
-    /** DEC Q144: the main view is a TabPane whose tab "Warteschlange" holds the queue view. */
+    /** DEC Q144, Q161: the main view is a TabPane with the tabs "Warteschlange" (queue view) and "Zu überwachende Pfade". */
     @Test
     fun theMainViewHasTheQueueTab() {
         window.open()
 
         val tabs = FxThread.run { (frame.content!!().lookup(".tab-pane") as TabPane).tabs.map { it.text to (it.content.lookup(".list-view") != null) } }
 
-        assertEquals(listOf("Warteschlange" to true), tabs)
-        assertEquals(listOf(MainController::class, QueueController::class, SpeedLimitController::class), controllers.map { it::class })
+        assertEquals(listOf("Warteschlange" to true, "Zu überwachende Pfade" to true), tabs)
+        assertEquals(listOf(MainController::class, QueueController::class, SpeedLimitController::class, PathsController::class), controllers.map { it::class })
     }
 
     @Test
