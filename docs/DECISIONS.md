@@ -1185,6 +1185,29 @@
   1..99999, else in kByte/s rounded up within 1..99999.
 - S4 German texts of the old app, reviewed by the owner in the diff.
 
+## Answers during F4 (test list accepted)
+- T1 PathRules.isAbsolute: Windows a drive letter with a separator or a
+  UNC path (two leading separators); macOS and Linux a leading "/".
+  Directories and move targets are stored as given (not trimmed).
+- T2 The last detected file belongs to the directory whose scan or event
+  found it (not the one whose template was selected); time from the clock.
+- T3 Update applies recursive first, then hidden (hidden on turns
+  recursive on), as the WatchPath rules and the old dialog do.
+- T4 TemplatePort.list gives the stored templates only; the UI puts
+  "Leeres Standardtemplate" (TemplateId 0) first.
+- T5 New German texts reviewed by the owner in the diff: "Zuletzt
+  gefunden: <file name> am dd.MM.yyyy um HH:mm" / "Noch kein Video
+  gefunden", the run notice "Änderungen gelten ab dem nächsten Start des
+  AutoUploaders.", the confirmation "Sollen wirklich alle Pfade gelöscht
+  werden?", the error texts; the old dialog's labels, the 8 search orders
+  and its "mark all" info text.
+- T6 The dialog works like the old one: one entry is edited with
+  "Speichern" / "Abbrechen"; "+" adds at once after the directory chooser;
+  "-" removes without asking, "x" asks.
+- T7 The directory chooser is a UI-local seam (JavaFX DirectoryChooser).
+- T8 Removing a path leaves queued videos as they are (they keep their
+  template and move target, Q43).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
