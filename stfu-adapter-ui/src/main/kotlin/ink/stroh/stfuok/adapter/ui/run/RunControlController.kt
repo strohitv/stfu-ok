@@ -79,6 +79,7 @@ class RunControlController(
         programsButton.setOnAction { choosePrograms() }
         cancelShutdownButton.setOnAction { model.cancelShutdown() }
         model.onError = showError ?: ::warn
+        allButton.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
         model.start()
     }
 

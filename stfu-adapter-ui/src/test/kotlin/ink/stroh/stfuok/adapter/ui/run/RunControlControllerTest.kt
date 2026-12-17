@@ -161,4 +161,16 @@ class RunControlControllerTest {
         assertEquals("cancelEndAction", runs.calls.first())
         assertEquals(listOf(messages.text("error.noActiveDirectory")), shownErrors)
     }
+
+    /** The controls follow the events only while they are in a scene. */
+    @Test
+    fun leavingTheSceneStopsFollowingTheEvents() {
+        val closed = FxThread.run {
+            val scene = javafx.scene.Scene(views.load("run-control"))
+            scene.root = javafx.scene.layout.Pane()
+            events.closed
+        }
+
+        assertEquals(1, closed)
+    }
 }
