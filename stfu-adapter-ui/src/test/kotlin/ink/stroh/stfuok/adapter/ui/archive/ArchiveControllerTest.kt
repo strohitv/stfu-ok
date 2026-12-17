@@ -95,4 +95,23 @@ class ArchiveControllerTest {
         assertEquals(List(2) { "Videos zum ignorieren hinzufügen | Alle Dateien" }, asked)
         assertEquals(listOf("add UC1 [/videos/a.mp4, /videos/b.mp4]"), archive.calls.filterNot { it.startsWith("list") })
     }
+
+    /** DEC Q201: "Zurück" and "Weiter" only where a page exists; they show that page. */
+    @Test
+    fun thePagingButtonsShowTheOtherPages() {
+        connect()
+        (1L..60L).forEach { archive.put(it) }
+
+        val shown = FxThread.run {
+            val root = views.load("archive")
+            fun state() = "${(root.lookup("#pageText") as Label).text} ${!root.button("previousButton").isDisable} ${!root.button("nextButton").isDisable}"
+            val first = state()
+            root.button("nextButton").fire()
+            val second = state()
+            root.button("previousButton").fire()
+            listOf(first, second, state())
+        }
+
+        assertEquals(listOf("Seite 1 von 2 false true", "Seite 2 von 2 true false", "Seite 1 von 2 false true"), shown)
+    }
 }

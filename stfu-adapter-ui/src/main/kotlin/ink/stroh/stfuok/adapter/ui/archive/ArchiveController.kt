@@ -45,6 +45,10 @@ class ArchiveController(
         deleteButton.disableProperty().bind(nothingSelected)
         moveBackButton.setOnAction { model.moveBack(selected()) }
         deleteButton.setOnAction { model.delete(selected()) }
+        previousButton.disableProperty().bind(model.hasPrevious.not())
+        nextButton.disableProperty().bind(model.hasNext.not())
+        previousButton.setOnAction { model.previous() }
+        nextButton.setOnAction { model.next() }
         addButton.setOnAction { addFiles() }
         model.start()
     }
