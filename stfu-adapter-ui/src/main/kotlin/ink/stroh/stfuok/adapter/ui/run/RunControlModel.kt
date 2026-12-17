@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.run
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
+import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.AccountPort
@@ -62,7 +63,35 @@ class RunControlModel(
     val allText: StringProperty = SimpleStringProperty("")
     val canAll: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** "Am Ende:" (old W1, DEC Q207: the old three; F9b adds the command and the script). */
+    val endActions: List<EndAction> = listOf(EndAction.NOTHING, EndAction.CLOSE_PROGRAM, EndAction.SHUT_DOWN)
+    val endAction: ObjectProperty<EndAction> = SimpleObjectProperty(EndAction.NOTHING)
+
+    /** "Programmenden abwarten", enabled only with an end action (old W1). */
+    val waitForPrograms: BooleanProperty = SimpleBooleanProperty(false)
+    val canWaitForPrograms: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** The process ids to wait for (DEC Q14); JavaFX thread only. */
+    var programs: Set<Long> = emptySet()
+        private set
+
     private var subscription: Subscription? = null
+
+    init {
+        endAction.addListener { _, _, action ->
+            canWaitForPrograms.set(action != EndAction.NOTHING)
+            if (action == EndAction.NOTHING) waitForPrograms.set(false)
+        }
+        waitForPrograms.addListener { _, _, waiting -> if (!waiting) programs = emptySet() }
+    }
+
+    fun endActionName(action: EndAction): String = messages.text("run.endAction.${action.name}")
+
+    /** The choice of the dialog "Prozesse wählen"; none chosen unticks "Programmenden abwarten" (old W10). */
+    fun choosePrograms(chosen: Set<Long>) {
+        programs = chosen
+        if (chosen.isEmpty()) waitForPrograms.set(false)
+    }
 
     fun start() = core.execute {
         subscription = (events.subscribe(caller, Duration.ZERO) { if (it.type in READ_AGAIN) read() } as? UseCaseResult.Success)?.value

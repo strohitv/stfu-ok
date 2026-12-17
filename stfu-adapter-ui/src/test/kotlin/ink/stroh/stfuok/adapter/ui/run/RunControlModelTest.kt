@@ -7,6 +7,7 @@ import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.domain.StartOptions
@@ -172,5 +173,30 @@ class RunControlModelTest {
             ),
             acted,
         )
+    }
+
+    /** Old W1 (MainForm.cs:816-880, DEC Q207, Q212): three end actions; programs only with one; "Nichts tun" clears. */
+    @Test
+    fun theProgramsGoWithAnEndAction() {
+        val names = model.endActions.map(model::endActionName)
+        val withoutAction = model.canWaitForPrograms.get()
+        model.endAction.set(EndAction.SHUT_DOWN)
+        val withAction = model.canWaitForPrograms.get()
+        model.waitForPrograms.set(true)
+        model.choosePrograms(setOf(7L, 8L))
+        val chosen = model.programs to model.waitForPrograms.get()
+        model.choosePrograms(emptySet())
+        val noneChosen = model.programs to model.waitForPrograms.get()
+        model.waitForPrograms.set(true)
+        model.choosePrograms(setOf(7L))
+
+        model.endAction.set(EndAction.NOTHING)
+
+        assertEquals(listOf("Nichts tun", "Programm schließen", "Herunterfahren"), names)
+        assertEquals(listOf(false, true), listOf(withoutAction, withAction))
+        assertEquals(setOf(7L, 8L) to true, chosen)
+        assertEquals(emptySet<Long>() to false, noneChosen)
+        assertEquals(emptySet<Long>() to false, model.programs to model.waitForPrograms.get())
+        assertEquals(false, model.canWaitForPrograms.get())
     }
 }
