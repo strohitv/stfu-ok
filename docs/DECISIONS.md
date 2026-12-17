@@ -1110,6 +1110,46 @@
   shows the German error and stays open; cancel saves nothing; a failed
   read shows the error instead of the dialog.
 
+## Answers after F4 was blocked (owner: no split, everything else accepted)
+- Q154 (b) F4 stays one step, with "Gate: test list".
+- Q155 (a) WatchPathPort gets update (every WatchPath field, its
+  recursive and hidden rules), remove and removeAll, all
+  CHANGE_CONFIGURATION; WatchPathView gets the move target; no version,
+  last write wins; events WATCH_PATH_CHANGED and WATCH_PATH_REMOVED.
+- Q156 (a) Add and update refuse (INVALID_INPUT, German texts) a blank or
+  relative directory (WATCH_PATH_INVALID), a directory the account already
+  watches under the case rule of Q26 (WATCH_PATH_DUPLICATE), "move after
+  upload" with a blank or relative target (MOVE_TARGET_MISSING) and a
+  template that is not the account's (TEMPLATE_NOT_FOUND); an empty filter
+  is allowed; existence is not checked (Q31d). Deliberate difference to
+  the old silent refusal.
+- Q157 (a) A stored position per entry like N1 (migration for SQLite and
+  PostgreSQL, filled with the id, new entries at the end); move(caller, id,
+  UP | DOWN) with WATCH_PATH_AT_START and WATCH_PATH_AT_END like N6.
+- Q158 (a) Changes count from the next run start (like P4); the view says
+  so while a run is active.
+- Q159 (a) Last detected file: per directory the file most recently queued
+  by the AutoUploader from it, with the time, stored on the watch path
+  (migration), kept across restarts; announced with WATCH_PATH_CHANGED.
+- Q160 (a) A minimal inbound TemplatePort now: list(caller, accountId)
+  (READ) gives id and name in the account's order; F5 extends it.
+- Q161 (a) Main window tab "Zu überwachende Pfade" with a read-only
+  ListView of the fx:root component WatchPathItem (directory, filter,
+  template, Unterverzeichnisse, Versteckte, Inaktiv, Verschieben, mode,
+  last detected file; updated by events) and a modal dialog "Pfade
+  bearbeiten" from "Verwalten" > "Pfade..." (only with a connected
+  channel): list with "+" "↑" "↓" "-" "x", edit box (path + "Pfad wählen",
+  Dateifilter, Template, Inaktiv, Unterverzeichnisse, Versteckte Ordner,
+  Reihenfolge, Nach Upload verschieben + Zielordner wählen), "Alle Videos
+  als hochgeladen markieren" with the old info text, "Speichern" /
+  "Abbrechen"; "x" asks first (deliberate difference).
+- Q162 (a) Mode texts "Native Überwachung", "Regelmäßige Abfrage", "Nicht
+  erreichbar", and "Nicht überwacht" for an inactive directory or while no
+  run is active; reviewed by the owner in the diff.
+- Q163 (a) The views show and edit the paths of the connected channel
+  (SingleAccountPolicy); without one the tab shows "nicht angemeldet" and
+  the menu entry is disabled.
+
 ## Answers after the macOS CI failure (owner, after F3b)
 - R1 The main window opens at 1024 x 720, but never larger than the usable
   area (without menu bar, Dock or taskbar) of the screen it opens on; the
