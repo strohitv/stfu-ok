@@ -105,6 +105,8 @@ class FakeTemplatePort(private val calls: MutableList<String>, private val inCor
     override fun create(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.CreateTemplate) = error("not used by the paths views")
     override fun update(caller: CallerContext, template: ink.stroh.stfuok.core.domain.Template) = error("not used by the paths views")
     override fun updateScripts(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts) = error("not used by the paths views")
+    override fun setNextUploadSuggestion(caller: CallerContext, id: TemplateId, suggestion: java.time.LocalDateTime?) =
+        error("not used by the paths views")
     override fun duplicate(caller: CallerContext, id: TemplateId) = error("not used by the paths views")
     override fun move(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.MoveTemplate) = error("not used by the paths views")
     override fun remove(caller: CallerContext, id: TemplateId) = error("not used by the paths views")

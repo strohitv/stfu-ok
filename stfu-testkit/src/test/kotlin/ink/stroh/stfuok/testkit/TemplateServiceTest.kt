@@ -89,6 +89,21 @@ class TemplateServiceTest {
         assertEquals(listOf("TEMPLATE_CHANGED template:${stored.id.value} neu"), announced())
     }
 
+    /** DEC Q182: "Veröffentlichungsdatum nächstes Video" is set or cleared on its own and announced. */
+    @Test
+    fun setNextUploadSuggestionSetsOrClearsOnlyTheSuggestion() {
+        val stored = repository.add(Template(TemplateId(0), accountA, name = "lp", title = "t"))
+        val suggestion = java.time.LocalDateTime.parse("2026-12-20T18:00")
+
+        val set = service.setNextUploadSuggestion(caller, stored.id, suggestion).orFail()
+        val cleared = service.setNextUploadSuggestion(caller, stored.id, null).orFail()
+
+        assertEquals(stored.copy(nextUploadSuggestion = suggestion), set)
+        assertEquals(stored, cleared)
+        assertEquals(stored, repository.find(stored.id))
+        assertEquals(List(2) { "TEMPLATE_CHANGED template:${stored.id.value} lp" }, announced())
+    }
+
     /** DEC Q178: a template in the recycle bin or an unknown one cannot be changed. */
     @Test
     fun updateRefusesATemplateInTheBinOrAnUnknownOne() {

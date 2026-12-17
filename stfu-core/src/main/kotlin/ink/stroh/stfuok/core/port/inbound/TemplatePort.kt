@@ -3,6 +3,7 @@ package ink.stroh.stfuok.core.port.inbound
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import java.time.LocalDateTime
 
 /** Inbound port for templates (DEC Q160, Q167-Q180): no version, the last change wins. */
 interface TemplatePort {
@@ -24,6 +25,10 @@ interface TemplatePort {
      */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun update(caller: CallerContext, template: Template): UseCaseResult<Template>
+
+    /** "Veröffentlichungsdatum nächstes Video": sets or clears (null) only the next upload suggestion (DEC Q182). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun setNextUploadSuggestion(caller: CallerContext, id: TemplateId, suggestion: LocalDateTime?): UseCaseResult<Template>
 
     /** The preparation and cleanup scripts and the extra JAR list (DEC Q167); scripts run code, so EDIT_SCRIPTS. */
     @RequiresPermission(Permission.EDIT_SCRIPTS)
