@@ -198,6 +198,20 @@ class HeadlessStartupIT {
         assertEquals(listOf(TemplateSummary(TemplateId(1), "")), port.list(caller, TestAccounts.A.id).orFail())
     }
 
+    /** DEC Q167, Q168: templates are created, changed and moved to the recycle bin through the context's database. */
+    @Test
+    fun templatesCanBeChangedAndBinnedInTheContext() {
+        val port = assertNotNull(templates.ifAvailable, "no TemplatePort in the application context")
+        val created = port.create(caller, ink.stroh.stfuok.core.port.inbound.CreateTemplate(TestAccounts.B.id, "Kontext")).orFail()
+
+        val changed = port.update(caller, created.copy(title = "Teil <nummer>")).orFail()
+        port.remove(caller, created.id).orFail()
+
+        assertEquals("Teil <nummer>", changed.title)
+        assertNotNull(port.template(caller, created.id).orFail().removedAt)
+        assertTrue(port.list(caller, TestAccounts.B.id).orFail().none { it.id == created.id })
+    }
+
     @Test
     fun theQueueCanBeUsedInTheContext() {
         val port = assertNotNull(queues.ifAvailable, "no QueuePort in the application context")
