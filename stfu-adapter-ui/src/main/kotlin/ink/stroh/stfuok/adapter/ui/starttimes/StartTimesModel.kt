@@ -68,12 +68,14 @@ class StartTimesModel(
 
     /**
      * What the user chose (ChooseStartTimesForm.cs): ignored paths, and the options of each path that was set (ignored,
-     * private or with its own start date); the others get the global row's values as defaults.
+     * private or with its own start date); the others get the global row's values: ignored with it (DEC Q186), else
+     * its options as defaults.
      */
     fun choices(): StartChoices {
-        val options = rows.filter { !it.ignore.get() && (it.uploadPrivate.get() || it.useStartDate.get()) }
-            .associate { it.watchPathId!! to it.options() }
-        return StartChoices(rows.filter { it.ignore.get() }.mapNotNull { it.watchPathId }.toSet(), options, global.options())
+        val (set, notSet) = rows.partition { it.ignore.get() || it.uploadPrivate.get() || it.useStartDate.get() }
+        val ignored = set.filter { it.ignore.get() } + if (global.ignore.get()) notSet else emptyList()
+        val options = set.filter { !it.ignore.get() }.associate { it.watchPathId!! to it.options() }
+        return StartChoices(ignored.mapNotNull { it.watchPathId }.toSet(), options, global.options())
     }
 
     /** ChooseSingleStartTimeControl.cs without a path: its start date is ticked and prefilled with the next full hour. */

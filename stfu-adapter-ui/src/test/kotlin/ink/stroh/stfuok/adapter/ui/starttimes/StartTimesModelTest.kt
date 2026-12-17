@@ -185,4 +185,24 @@ class StartTimesModelTest {
         )
         assertEquals(StartOptions(startDate = LocalDateTime.parse("2026-12-17T11:00")), choices.defaultStartOptions)
     }
+
+    /** DEC Q186: a global "nicht überwachen" ignores every path left "not set"; a global "privat" becomes the default. */
+    @Test
+    fun theGlobalRowDecidesForThePathsLeftNotSet() {
+        fourPaths()
+        model.rows.drop(1).forEach { it.useStartDate.set(false) }
+        model.rows[1].uploadPrivate.set(true)
+        model.global.ignore.set(true)
+        val ignoring = model.choices()
+        model.global.ignore.set(false)
+        model.global.uploadPrivate.set(true)
+
+        val privately = model.choices()
+
+        assertEquals(setOf(WatchPathId(3), WatchPathId(4)), ignoring.ignoredThisTime)
+        assertEquals(setOf(WatchPathId(1), WatchPathId(2)), ignoring.startOptions.keys)
+        assertEquals(emptySet(), privately.ignoredThisTime)
+        assertEquals(StartOptions(uploadPrivate = true), privately.defaultStartOptions)
+        assertEquals(StartOptions(startDate = start), privately.startOptions[WatchPathId(1)])
+    }
 }
