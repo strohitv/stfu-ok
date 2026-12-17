@@ -209,6 +209,22 @@ class RunControlServiceTest {
         assertEquals(JobState.INTERRUPTED, queue.find(running.id)?.state)
     }
 
+    /** DEC U3: a queue without the AutoUploader, also one finishing its job, stops the run; nothing else changes. */
+    @Test
+    fun stoppingTheQueueAloneStopsTheRun() {
+        val idle = control.stopQueue(caller).orFail()
+        val first = queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+        val queueOnly = control.stopQueue(caller).orFail()
+        control.startQueue(caller, StartQueue()).orFail()
+        control.finishThenStop(caller).orFail()
+
+        val finishing = control.stopQueue(caller).orFail()
+
+        assertEquals(List(3) { RunStatus(RunState.STOPPED) }, listOf(idle, queueOnly, finishing))
+        assertEquals(JobState.INTERRUPTED, queue.find(first.id)?.state)
+    }
+
     /** DEC Q47: the UI follows the run through its events. */
     @Test
     fun everyStateChangeIsPublished() {

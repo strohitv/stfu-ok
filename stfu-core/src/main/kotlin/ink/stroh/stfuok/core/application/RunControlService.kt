@@ -133,10 +133,14 @@ class RunControlService(
     }
 
     override fun stopQueue(caller: CallerContext): UseCaseResult<RunStatus> {
-        if (status.state == RunState.AUTO_UPLOADER) {
-            change(RunStatus(RunState.WATCHING))
-            stopWatching(autoUploaderWatches = false)
-            routine.stop()
+        when (status.state) {
+            RunState.AUTO_UPLOADER -> {
+                change(RunStatus(RunState.WATCHING))
+                stopWatching(autoUploaderWatches = false)
+                routine.stop()
+            }
+            RunState.QUEUE_ONLY, RunState.FINISHING -> stopEverything()
+            else -> {}
         }
         return UseCaseResult.Success(status)
     }
