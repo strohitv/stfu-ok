@@ -79,6 +79,20 @@ class PathEditModelTest {
         assertEquals(listOf("/videos/a", "*.mp4;*.mkv", "0", "false", "false", "false", "0", "false", ""), fields())
     }
 
+    /** DEC Q176: a path keeps its binned template: it is offered as "<name> (im Papierkorb)" and saved unchanged. */
+    @Test
+    fun aBinnedTemplateOfAPathIsOfferedAndKept() {
+        ports.paths[0] = ports.paths[0].copy(templateId = TemplateId(7))
+        templates.binned = listOf(ink.stroh.stfuok.core.domain.Template(TemplateId(7), AccountId("UC1"), name = "Alt", removedAt = java.time.Instant.EPOCH))
+        model.open()
+        model.select(0)
+
+        model.save()
+
+        assertEquals(listOf("Leeres Standardtemplate", "Vlog", "Alt (im Papierkorb)"), model.templateChoices.toList())
+        assertEquals(TemplateId(7), ports.paths[0].templateId)
+    }
+
     /** DEC Q163: without a connected channel the dialog does not open. */
     @Test
     fun withoutAChannelTheDialogDoesNotOpen() {

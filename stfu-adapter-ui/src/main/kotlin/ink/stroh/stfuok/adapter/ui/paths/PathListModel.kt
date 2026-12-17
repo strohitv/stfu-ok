@@ -59,7 +59,9 @@ class PathListModel(
             return
         }
         val paths = (watchPaths.list(caller, channel) as? UseCaseResult.Success)?.value ?: return
-        val names = (templates.list(caller, channel) as? UseCaseResult.Success)?.value.orEmpty().associate { it.id to it.name }
+        val listed = (templates.list(caller, channel) as? UseCaseResult.Success)?.value.orEmpty()
+        val names = listed.associate { it.id to it.name } +
+            binnedTemplatesOf(paths, listed, templates, caller).associate { it.id to presenter.binnedName(it.name) }
         val modes = (autoUploader.directoryModes(caller) as? UseCaseResult.Success)?.value.orEmpty()
         val shown = paths.map { presenter.row(it, names, modes[it.id]) }
         fx.execute { show(true, shown) }

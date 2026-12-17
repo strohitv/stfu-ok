@@ -74,6 +74,18 @@ class PathListModelTest {
         assertEquals(true to true, model.signedIn.get() to shownOnFx)
     }
 
+    /** DEC Q176: a directory whose template is in the recycle bin shows "<name> (im Papierkorb)". */
+    @Test
+    fun aTemplateInTheRecycleBinIsShownAsSuch() {
+        signIn()
+        ports.paths += FakePathPorts.view(WatchPathId(1), "/videos/a", templateId = TemplateId(7))
+        templates.binned = listOf(ink.stroh.stfuok.core.domain.Template(TemplateId(7), channel, name = "Alt", removedAt = Instant.EPOCH))
+
+        model.start()
+
+        assertEquals("Alt (im Papierkorb)", model.rows.single().details.substringAfter("Template: ").substringBefore(" ·"))
+    }
+
     /** DEC Q155, Q159, Q162, Q163: path, mode, run and account events read again; other events do not. */
     @Test
     fun theListIsReadAgainOnPathModeRunAndAccountEvents() {
