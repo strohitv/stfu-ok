@@ -372,10 +372,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
   - [x] add, edit, remove, enable, order, filters, search options, assign the template, show monitoring mode and last file
 
-- [ ] **F5 Templates view and script editor** (DEC Q166-Q180)
+- [x] **F5 Templates view and script editor** (DEC Q166-Q180)
   Depends: F1, E1 | Read: ADD section 1, analysis/02, analysis/06 | Gate: test list
-  - [ ] template editor with all fields ("made for kids" yes/no, new templates take the global default, DEC B3), expression validation, planned videos
-  - [ ] script editor with syntax highlighting (library proposed and approved first), extra JAR list
+  - [x] template editor with all fields ("made for kids" yes/no, new templates take the global default, DEC B3), expression validation, planned videos
+  - [x] script editor with syntax highlighting (library proposed and approved first), extra JAR list
 
 - [ ] **F6 Scheduling views**
   Depends: F5, C11 | Read: ADD section 2, analysis/02
