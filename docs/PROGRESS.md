@@ -1,13 +1,11 @@
 # Progress
-Last session: 2026-12-17: step F6 (tag step-F6), fix/clock-system-zone (merged:
-the clock bean is now Clock.systemDefaultZone(), DEC Q42a), step F7 (tag step-F7).
-F7 CI: Linux, Windows and PostgreSQL green; macOS never got a runner (cancelled twice,
-capacity); merged with the owner's OK for runner timeouts.
-Next: F8 archive and ignore views.
-F7: components/PlaylistTargetEditor+Model and NotificationSettingsEditor+Model (plain
-values, for W3/W5 later); templates window tabs "Playlists" and "Benachrichtigungen";
-playlists/ PlaylistsModel, playlists.fxml, PlaylistsDialogs (Verwalten > Playlists...).
-TemplateEditModel now takes a PlaylistPort.
+Last session: 2026-12-17: step F8 started on branch step/f8-archive-ignore-views and
+blocked [!] with questions Q198-Q204 in docs/QUESTIONS.md (scope and gate, "Video"
+column without a stored title, connected channel only, all pages, no date column,
+multi-select failures, texts). Nothing else changed.
+Next: record the answers in DECISIONS.md, then continue F8 on its branch.
+Earlier: F6, the clock fix and F7 merged (tags step-F6, step-F7, not pushed).
+F7 CI: macOS never got a runner (cancelled twice, capacity); merged with the owner's OK.
 UI tests: components that a view embeds are made by its controller with the view's
 bundle (pseudo-locale check); new FXML files go into the two inventory tests.
 German texts to review: playlistTarget.*, notificationSettings.*, playlists.*, F6 texts.
