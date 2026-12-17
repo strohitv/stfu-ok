@@ -63,7 +63,7 @@ class TemplatesControllerTest {
         }
 
         assertEquals(
-            listOf("Teil <nummer>", "Länge Titel: 13 / 100 Zeichen", "p()", "/a.jar", "4", "Allgemein, Sonstiges, Videos planen"),
+            listOf("Teil <nummer>", "Länge Titel: 13 / 100 Zeichen", "p()", "/a.jar", "5", "Allgemein, Veröffentlichung, Sonstiges, Videos planen"),
             shown,
         )
     }
@@ -119,5 +119,53 @@ class TemplatesControllerTest {
         }
 
         assertEquals(listOf("TextField, TextArea", "Teil 1 (alles ausgefüllt)"), rows)
+    }
+
+    /** DEC Q183: "Sichtbarkeit" is on "Veröffentlichung"; the checkbox needs "Privat", the publish times need the checkbox. */
+    @Test
+    fun thePublishTabEnablesItsPartsStepByStep() {
+        templates.templates[1] = templates.templates[1].copy(privacy = ink.stroh.stfuok.core.domain.Privacy.PUBLIC)
+        val states = withWindow { c ->
+            c.list.selectionModel.select(1)
+            val publicOne = listOf(c.shouldPublishAt.isDisabled, c.publishGroup.isDisabled)
+            c.privacy.selectionModel.select(2)
+            val privateOne = listOf(c.shouldPublishAt.isDisabled, c.publishGroup.isDisabled)
+            c.shouldPublishAt.isSelected = true
+            listOf(publicOne, privateOne, listOf(c.shouldPublishAt.isDisabled, c.publishGroup.isDisabled), c.privacy.parent.parent == c.publishTab.content)
+        }
+
+        assertEquals(listOf(listOf(true, true), listOf(false, true), listOf(false, false), true), states)
+    }
+
+    /** Old W6 "Veröffentlichungszeiten": weekday, time and "Hinzufügen" add rows; the buttons work on the selected rows. */
+    @Test
+    fun thePublishTimesAreEditedThroughTheTableAndItsButtons() {
+        val shown = withWindow { c ->
+            c.list.selectionModel.select(1)
+            c.shouldPublishAt.isSelected = true
+            c.slotWeekday.selectionModel.select(1)
+            c.slotHour.valueFactory.value = 18
+            c.slotMinute.valueFactory.value = 0
+            c.addSlotButton.fire()
+            c.slotWeekday.selectionModel.select(3)
+            c.addSlotButton.fire()
+            c.slotTable.selectionModel.clearAndSelect(1)
+            c.plusWeekButton.fire()
+            c.slotUpButton.fire()
+            val rows = c.slotTable.items.map { "${it.day} ${it.time} ${it.skip}" }
+            val selected = c.slotTable.selectionModel.selectedIndices.toList()
+            c.nextUpload.value = java.time.LocalDateTime.parse("2026-12-20T18:00")
+            listOf(c.slotTable.columns.map { it.text }, rows, selected, model.nextUpload.get())
+        }
+
+        assertEquals(
+            listOf(
+                listOf("Wochentag", "Zeit", "Tage überspringen"),
+                listOf("Mittwoch 18:00 Uhr 7 Tage", "Montag 18:00 Uhr 0 Tage"),
+                listOf(0),
+                java.time.LocalDateTime.parse("2026-12-20T18:00"),
+            ),
+            shown,
+        )
     }
 }

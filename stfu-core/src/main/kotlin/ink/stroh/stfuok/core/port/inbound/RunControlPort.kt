@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.port.inbound
 
+import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.EndAction
 import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.RunStatus
@@ -61,7 +62,7 @@ data class StartQueue(val endAction: EndAction = EndAction.NOTHING, val programs
 /**
  * One directory in the start-times dialog: whether its template schedules (then its slots can be chosen as start
  * slot), and the start date to prefill: the template's suggestion if it lies in the future, else the next full
- * hour (analysis/05 3.3).
+ * hour (analysis/05 3.3). [accountId] lets a view name the channel when several accounts have rows (DEC Q187).
  */
 data class DirectoryStartTimes(
     val watchPathId: WatchPathId,
@@ -69,4 +70,5 @@ data class DirectoryStartTimes(
     val schedules: Boolean,
     val publishTimes: List<PublishTime>,
     val prefilledStart: LocalDateTime,
+    val accountId: AccountId,
 )

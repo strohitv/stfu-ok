@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
 import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
+import ink.stroh.stfuok.core.domain.PublishTime
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.VideoCategory
@@ -23,13 +24,19 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
+import javafx.beans.property.ObjectProperty
 import javafx.beans.property.Property
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.time.DayOfWeek
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 
 /**
@@ -77,6 +84,20 @@ class TemplateEditModel(
     val stabilize: BooleanProperty = SimpleBooleanProperty(false)
     val madeForKids: BooleanProperty = SimpleBooleanProperty(false)
     val expertMode: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Video geplant veröffentlichen" (DEC Q183): only for "Privat" ([publishAtEnabled]); another value unticks it. */
+    val shouldPublishAt: BooleanProperty = SimpleBooleanProperty(false)
+    val publishAtEnabled: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** "Veröffentlichungszeiten" (old W6): weekday, time and days to skip of each publish time. */
+    val slots: ObservableList<SlotRow> = FXCollections.observableArrayList()
+
+    /** "Veröffentlichungsdatum nächstes Video" (DEC Q182): saved on its own, only when it changed. */
+    val nextUpload: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(null)
+
+    /** The old weekday choice: "Täglich", then Monday to Sunday. */
+    val weekdayChoices: List<String> = listOf(messages.text("templates.weekday.daily")) +
+        DayOfWeek.entries.map { messages.text("templates.weekday.${it.name}") }
     val preparationScript: StringProperty = SimpleStringProperty("")
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
@@ -103,6 +124,7 @@ class TemplateEditModel(
     private var current: Template? = null
     private var filling = false
     private val plannedVideos = mutableListOf<PlannedVideo>()
+    private val publishTimes = mutableListOf<PublishTime>()
 
     init {
         counter(title, titleCount, "templates.count.title")
@@ -110,8 +132,12 @@ class TemplateEditModel(
         counter(tags, tagsCount, "templates.count.tags")
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
-            autoLevels, stabilize, madeForKids, expertMode, preparationScript, cleanupScript, extraJars,
+            autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, nextUpload, preparationScript, cleanupScript, extraJars,
         ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
+        privacy.addListener { _, _, index ->
+            publishAtEnabled.set(PRIVACIES.getOrNull(index.toInt()) == Privacy.PRIVATE)
+            if (!publishAtEnabled.get()) shouldPublishAt.set(false)
+        }
     }
 
     fun open() = core.execute {
@@ -147,7 +173,10 @@ class TemplateEditModel(
         }
     }
 
-    /** "Speichern" (DEC Q167, Q171): the values, then the scripts if they changed; reads the list again and keeps the selection. */
+    /**
+     * "Speichern" (DEC Q167, Q171, Q182): the values, then the scripts and the next upload suggestion if they changed; reads
+     * the list again and keeps the selection.
+     */
     fun save() {
         val stored = current ?: return
         val account = channel ?: return
@@ -155,6 +184,7 @@ class TemplateEditModel(
         val changed = edited(stored)
         val scriptsChanged = listOf(changed.preparationScript, changed.cleanupScript, changed.extraJars) !=
             listOf(stored.preparationScript, stored.cleanupScript, stored.extraJars)
+        val suggestion = nextUpload.get()
         core.execute {
             val result = templates.update(caller, changed).let { updated ->
                 if (updated is UseCaseResult.Success && scriptsChanged) {
@@ -162,6 +192,8 @@ class TemplateEditModel(
                 } else {
                     updated
                 }
+            }.then { saved ->
+                if (suggestion != stored.nextUploadSuggestion) templates.setNextUploadSuggestion(caller, stored.id, suggestion) else UseCaseResult.Success(saved)
             }
             when (result) {
                 is UseCaseResult.Failure -> fx.execute { onError(errorText(result.error)) }
@@ -319,6 +351,8 @@ class TemplateEditModel(
         stabilize = stabilize.get(),
         madeForKids = madeForKids.get(),
         expertMode = expertMode.get(),
+        shouldPublishAt = shouldPublishAt.get(),
+        publishTimes = publishTimes.toList(),
         preparationScript = preparationScript.get(),
         cleanupScript = cleanupScript.get(),
         extraJars = extraJars.get(),
@@ -352,6 +386,11 @@ class TemplateEditModel(
         stabilize.set(template.stabilize)
         madeForKids.set(template.madeForKids)
         expertMode.set(template.expertMode)
+        shouldPublishAt.set(template.shouldPublishAt)
+        nextUpload.set(template.nextUploadSuggestion)
+        publishTimes.clear()
+        publishTimes += template.publishTimes
+        showSlots()
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
@@ -361,6 +400,70 @@ class TemplateEditModel(
         editable.set(true)
         dirty.set(false)
         filling = false
+    }
+
+    /** "Hinzufügen": a publish time on the chosen weekday ([weekdayChoices] index), or seven for "Täglich" (index 0). */
+    fun addSlot(weekday: Int, time: LocalTime) {
+        val days = if (weekday == 0) DayOfWeek.entries else listOf(DayOfWeek.of(weekday))
+        publishTimes += days.map { PublishTime(it, time, 0) }
+        slotsChanged()
+    }
+
+    /** "+1" "-1" "+7" "-7": changes the days to skip of the times at [indexes], never below 0. */
+    fun skip(indexes: List<Int>, days: Int) {
+        indexes.filter { it in publishTimes.indices }.forEach { publishTimes[it] = publishTimes[it].let { t -> t.copy(skipDays = maxOf(0, t.skipDays + days)) } }
+        slotsChanged()
+    }
+
+    /**
+     * "↑" "↓" as in the old window: each selected time moves past an unselected neighbour, a selected block at the edge
+     * stays. Gives the new selection.
+     */
+    fun moveSlots(indexes: List<Int>, up: Boolean): List<Int> {
+        val selection = indexes.toMutableSet()
+        val step = if (up) -1 else 1
+        val order = if (up) publishTimes.indices else publishTimes.indices.reversed()
+        var moved = false
+        for (i in order) {
+            val target = i + step
+            if (i in selection && target in publishTimes.indices && target !in selection) {
+                publishTimes[i] = publishTimes[target].also { publishTimes[target] = publishTimes[i] }
+                selection -= i
+                selection += target
+                moved = true
+            }
+        }
+        if (moved) slotsChanged()
+        return selection.sorted()
+    }
+
+    /** "-": removes the times at [indexes]. */
+    fun removeSlots(indexes: List<Int>) {
+        indexes.filter { it in publishTimes.indices }.sortedDescending().forEach { publishTimes.removeAt(it) }
+        slotsChanged()
+    }
+
+    /** "x": removes every time. */
+    fun clearSlots() {
+        publishTimes.clear()
+        slotsChanged()
+    }
+
+    private fun slotsChanged() {
+        showSlots()
+        if (current != null) dirty.set(true)
+    }
+
+    private fun showSlots() {
+        slots.setAll(
+            publishTimes.map {
+                SlotRow(
+                    messages.text("templates.weekday.${it.dayOfWeek.name}"),
+                    messages.text("templates.slot.time", it.time.format(TIME)),
+                    messages.text("templates.slot.skip", it.skipDays),
+                )
+            },
+        )
     }
 
     /** On the core executor. */
@@ -374,8 +477,12 @@ class TemplateEditModel(
     private companion object {
         /** The old order of the choice: "Öffentlich", "Nicht sichtbar", "Privat". */
         val PRIVACIES = listOf(Privacy.PUBLIC, Privacy.UNLISTED, Privacy.PRIVATE)
+        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
+
+/** A publish time in the list of "Veröffentlichungszeiten": "Montag", "18:00 Uhr", "0 Tage". */
+data class SlotRow(val day: String, val time: String, val skip: String)
 
 /** A planned video in the list of "Videos planen" (DEC Q170). */
 data class PlannedRow(val name: String, val complete: Boolean)

@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
+import ink.stroh.stfuok.adapter.ui.components.DateTimeField
+import ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings
 import ink.stroh.stfuok.adapter.ui.templates.ScriptArea
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
@@ -97,7 +99,7 @@ class ViewsInPseudoLocaleTest {
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "paths", "paths-dialog", "queue", "settings", "sign-in", "speed-limit", "templates"), names)
+        assertEquals(listOf("main", "paths", "paths-dialog", "queue", "settings", "sign-in", "speed-limit", "start-times", "templates"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 
@@ -108,9 +110,9 @@ class ViewsInPseudoLocaleTest {
         val before = UiBundle.current
         UiBundle.current = pseudo
         try {
-            val unmarked = FxThread.run { (texts(UploadItem()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
+            val unmarked = FxThread.run { (texts(DateTimeField()) + texts(StartTimeSettings()) + texts(UploadItem()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
 
-            assertEquals(listOf("upload-item", "watch-path-item"), components)
+            assertEquals(listOf("date-time-field", "start-time-settings", "upload-item", "watch-path-item"), components)
             assertEquals(emptyList(), unmarked)
         } finally {
             UiBundle.current = before

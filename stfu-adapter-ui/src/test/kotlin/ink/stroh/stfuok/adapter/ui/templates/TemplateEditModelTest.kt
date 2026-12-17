@@ -14,6 +14,9 @@ import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.domain.PublishTime
+import java.time.DayOfWeek
+import java.time.LocalTime
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -237,5 +240,171 @@ class TemplateEditModelTest {
         )
         model.clearPlanned()
         assertEquals(emptyList(), model.planned.toList())
+    }
+
+    /** DEC Q183, TemplateForm.cs:411-433: "Video geplant veröffentlichen" only for "Privat"; another value unticks it. */
+    @Test
+    fun publishingAtATimeNeedsPrivateAndOtherValuesUntickIt() {
+        templates.templates[1] = templates.templates[1].copy(privacy = Privacy.PRIVATE, shouldPublishAt = true)
+        model.open()
+        model.select(1)
+        val filled = listOf(model.shouldPublishAt.get(), model.publishAtEnabled.get(), model.dirty.get())
+
+        model.privacy.set(1)
+
+        assertEquals(listOf(true, true, false), filled)
+        assertEquals(listOf(false, false, true), listOf(model.shouldPublishAt.get(), model.publishAtEnabled.get(), model.dirty.get()))
+        model.privacy.set(2)
+        assertEquals(false to true, model.shouldPublishAt.get() to model.publishAtEnabled.get())
+    }
+
+    private val monday = PublishTime(DayOfWeek.MONDAY, LocalTime.parse("18:00"), 0)
+    private val sunday = PublishTime(DayOfWeek.SUNDAY, LocalTime.parse("09:05"), 3)
+
+    private fun slotRows() = model.slots.map { "${it.day} | ${it.time} | ${it.skip}" }
+
+    /** TemplateForm.cs:532-538: the publish times as rows of weekday, time and days to skip. */
+    @Test
+    fun thePublishTimesAreShownAsRows() {
+        templates.templates[1] = templates.templates[1].copy(publishTimes = listOf(monday, sunday))
+        model.open()
+
+        model.select(1)
+
+        assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage", "Sonntag | 09:05 Uhr | 3 Tage"), slotRows())
+        model.select(0)
+        assertEquals(emptyList(), slotRows())
+    }
+
+    /** TemplateForm.cs:490-520: "Hinzufügen" appends one publish time, "Täglich" seven from Monday to Sunday. */
+    @Test
+    fun addingAppendsOnePublishTimeOrSevenForDaily() {
+        model.open()
+        model.select(1)
+
+        model.addSlot(7, LocalTime.parse("18:00"))
+        val one = slotRows()
+        val dirty = model.dirty.get()
+        model.addSlot(0, LocalTime.parse("09:30"))
+
+        assertEquals(listOf("Täglich", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"), model.weekdayChoices)
+        assertEquals(listOf("Sonntag | 18:00 Uhr | 0 Tage"), one)
+        assertEquals(true, dirty)
+        assertEquals(
+            listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag").map { "$it | 09:30 Uhr | 0 Tage" },
+            slotRows().drop(1),
+        )
+    }
+
+    /** TemplateForm.cs:770-822: "+1" "+7" add days to skip to the selected times, "-1" "-7" take them away, never below 0. */
+    @Test
+    fun theSkipButtonsChangeTheSelectedTimesButNeverBelowZero() {
+        templates.templates[1] = templates.templates[1].copy(publishTimes = listOf(monday, sunday, monday))
+        model.open()
+        model.select(1)
+
+        model.skip(listOf(0, 1), 7)
+        val week = slotRows().map { it.substringAfterLast("| ") }
+        model.skip(listOf(1), 1)
+        model.skip(listOf(0, 1, 2), -7)
+        val back = slotRows().map { it.substringAfterLast("| ") }
+        model.skip(listOf(0, 1), -1)
+
+        assertEquals(listOf("7 Tage", "10 Tage", "0 Tage"), week)
+        assertEquals(listOf("0 Tage", "4 Tage", "0 Tage"), back)
+        assertEquals(listOf("0 Tage", "3 Tage", "0 Tage"), slotRows().map { it.substringAfterLast("| ") })
+        assertEquals(true, model.dirty.get())
+    }
+
+    /** TemplateForm.cs:830-890: "↑" "↓" move each selected time past an unselected neighbour; the selection moves along. */
+    @Test
+    fun movingShiftsTheSelectedTimesAndKeepsThemSelected() {
+        val times = (1..4).map { PublishTime(DayOfWeek.of(it), LocalTime.parse("18:00"), 0) }
+        templates.templates[1] = templates.templates[1].copy(publishTimes = times)
+        model.open()
+        model.select(1)
+
+        val atTheTop = model.moveSlots(listOf(0), up = true)
+        val dirtyAtTheTop = model.dirty.get()
+        val up = model.moveSlots(listOf(1, 2), up = true)
+        val afterUp = slotRows().map { it.substringBefore(" |") }
+        val down = model.moveSlots(listOf(0, 3), up = false)
+
+        assertEquals(listOf(0) to false, atTheTop to dirtyAtTheTop)
+        assertEquals(listOf(0, 1), up)
+        assertEquals(listOf("Dienstag", "Mittwoch", "Montag", "Donnerstag"), afterUp)
+        assertEquals(listOf(1, 3), down)
+        assertEquals(listOf("Mittwoch", "Dienstag", "Montag", "Donnerstag"), slotRows().map { it.substringBefore(" |") })
+        assertEquals(true, model.dirty.get())
+    }
+
+    /** TemplateForm.cs:737-765: "-" removes the selected times, "x" all of them. */
+    @Test
+    fun removingDropsTheSelectedTimesOrAll() {
+        val times = (1..4).map { PublishTime(DayOfWeek.of(it), LocalTime.parse("18:00"), 0) }
+        templates.templates[1] = templates.templates[1].copy(publishTimes = times)
+        model.open()
+        model.select(1)
+
+        model.removeSlots(listOf(0, 2))
+        val left = slotRows().map { it.substringBefore(" |") }
+        model.clearSlots()
+
+        assertEquals(listOf("Dienstag", "Donnerstag"), left)
+        assertEquals(emptyList(), slotRows())
+        assertEquals(true, model.dirty.get())
+    }
+
+    /** DEC Q167: "Speichern" sends "Video geplant veröffentlichen" and the publish times with the other values. */
+    @Test
+    fun savingSendsThePublishSettings() {
+        model.open()
+        model.select(1)
+        model.privacy.set(2)
+        model.shouldPublishAt.set(true)
+        model.addSlot(1, LocalTime.parse("18:00"))
+        templates.calls.clear()
+
+        model.save()
+
+        assertEquals("update Vlog", templates.calls.first())
+        assertEquals(true to listOf(monday), templates.templates[1].shouldPublishAt to templates.templates[1].publishTimes)
+    }
+
+    /** DEC Q182: "Veröffentlichungsdatum nächstes Video" is sent after the values, only when it changed. */
+    @Test
+    fun aChangedNextUploadDateIsSentAfterTheValues() {
+        model.open()
+        model.select(0)
+        val filled = model.nextUpload.get()
+        model.nextUpload.set(java.time.LocalDateTime.parse("2026-12-20T18:00"))
+        val dirty = model.dirty.get()
+        templates.calls.clear()
+
+        model.save()
+
+        assertEquals(null to true, filled to dirty)
+        assertEquals(listOf("update Let's Play", "setNextUploadSuggestion 1 2026-12-20T18:00", "list UC1", "template 1"), templates.calls)
+        assertEquals(java.time.LocalDateTime.parse("2026-12-20T18:00"), templates.templates[0].nextUploadSuggestion)
+    }
+
+    /** DEC Q169, Q171: a refused save keeps the publish times and the date; "Verwerfen" puts the stored ones back. */
+    @Test
+    fun aRefusalKeepsThePublishEditsAndDiscardingRestoresThem() {
+        val stored = java.time.LocalDateTime.parse("2026-12-20T18:00")
+        templates.templates[1] = templates.templates[1].copy(publishTimes = listOf(monday), nextUploadSuggestion = stored)
+        model.open()
+        model.select(1)
+        model.addSlot(7, LocalTime.parse("09:05"))
+        model.nextUpload.set(null)
+        templates.refusal = UseCaseError(ErrorCode.INVALID_TEMPLATE, listOf("title"))
+
+        model.save()
+        val kept = slotRows() to model.nextUpload.get()
+        model.discard()
+
+        assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage", "Sonntag | 09:05 Uhr | 0 Tage") to null, kept)
+        assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage") to stored, slotRows() to model.nextUpload.get())
+        assertEquals(false, model.dirty.get())
     }
 }

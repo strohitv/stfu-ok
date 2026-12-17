@@ -377,9 +377,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] template editor with all fields ("made for kids" yes/no, new templates take the global default, DEC B3), expression validation, planned videos
   - [x] script editor with syntax highlighting (library proposed and approved first), extra JAR list
 
-- [ ] **F6 Scheduling views**
-  Depends: F5, C11 | Read: ADD section 2, analysis/02
-  - [ ] publish times editor, start-times dialog
+- [x] **F6 Scheduling views** (DEC Q181-Q188)
+  Depends: F5, C11 | Read: ADD section 2, analysis/02 | Gate: test list
+  - [x] publish times editor, start-times dialog
 
 - [ ] **F7 Playlists and notifications views**
   Depends: F5, C14, C15 | Read: ADD sections 6, 7, analysis/02

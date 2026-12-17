@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import ink.stroh.stfuok.adapter.ui.components.DateTimeField?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+
+<!-- One block of the start-times dialog (old C5, DEC Q185-Q188); the Kotlin class
+     ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+         spacing="4.0" style="-fx-border-color: lightgray; -fx-border-radius: 4;">
+    <padding>
+        <Insets top="6.0" right="8.0" bottom="6.0" left="8.0"/>
+    </padding>
+    <Label fx:id="title" style="-fx-font-weight: bold;" wrapText="true"/>
+    <CheckBox fx:id="ignore" text="%startTimes.ignore"/>
+    <CheckBox fx:id="uploadPrivate" text="%startTimes.private"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <CheckBox fx:id="useStartDate" text="%startTimes.ownStart"/>
+        <DateTimeField fx:id="startDate"/>
+    </HBox>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <CheckBox fx:id="useStartSlot" text="%startTimes.ownSlot"/>
+        <ComboBox fx:id="startSlot" prefWidth="220.0"/>
+    </HBox>
+    <Label fx:id="explanation" text="%startTimes.explanation" wrapText="true"/>
+</fx:root>

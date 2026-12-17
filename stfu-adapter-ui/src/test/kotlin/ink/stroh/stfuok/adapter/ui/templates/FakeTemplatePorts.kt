@@ -65,6 +65,11 @@ class FakeTemplatePort(private val inCore: () -> Boolean = { true }) : TemplateP
             .also { templates[templates.indexOfFirst { t -> t.id == command.id }] = it }
     }
 
+    override fun setNextUploadSuggestion(caller: CallerContext, id: TemplateId, suggestion: java.time.LocalDateTime?) =
+        changing("setNextUploadSuggestion ${id.value} $suggestion") {
+            stored(id).copy(nextUploadSuggestion = suggestion).also { templates[templates.indexOfFirst { t -> t.id == id }] = it }
+        }
+
     override fun duplicate(caller: CallerContext, id: TemplateId) = changing("duplicate ${id.value}") {
         stored(id).let { it.copy(id = nextId(), name = "${it.name} (Kopie)") }.also { templates += it }
     }

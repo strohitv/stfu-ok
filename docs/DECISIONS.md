@@ -1274,6 +1274,30 @@
 - T8 Removing a path leaves queued videos as they are (they keep their
   template and move target, Q43).
 
+## Answers after F6 was blocked (owner: no split, everything else accepted)
+- Q181 (b) F6 stays one step, with "Gate: test list".
+- Q182 (a) New TemplatePort operation setNextUploadSuggestion(id, local
+  date-time or null), CHANGE_CONFIGURATION, event TEMPLATE_CHANGED,
+  binned templates refused (Q178); the window sends it with "Speichern"
+  only when the user changed the field.
+- Q183 (a) "Sichtbarkeit" moves with "Video geplant veröffentlichen" to
+  the new tab "Veröffentlichung" (old W6); the checkbox is enabled only
+  for "Privat", other values untick it.
+- Q184 (a) An fx:root component DateTimeField (DatePicker plus hour and
+  minute spinners) for both views; no new dependency.
+- Q185 (a) F6 builds the start-times dialog and its model, returning the
+  choices (ignored paths, start options per path, defaults); F9 adds the
+  split button, opens it and passes the choices with end action and
+  programs to startAutoUploader.
+- Q186 (a) The old global-row rule: a path is "not set" when it is not
+  ignored, not private and has no start date; a global "ignore" becomes
+  ignoredThisTime for each "not set" path, the rest goes into
+  defaultStartOptions.
+- Q187 (a) The dialog shows the active paths of every account; rows carry
+  the channel title when more than one account has rows.
+- Q188 (a) The old German texts (W6 "Veröffentlichung", W9, C5), reviewed
+  by the owner in the diff.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

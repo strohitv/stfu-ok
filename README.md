@@ -1906,9 +1906,8 @@ bearbeiten" from "Verwalten" > "Pfade..." (only with a connected channel).
 "Templates bearbeiten" like the old W6 (DEC Q166-Q180): the list with "+"
 "↑" "↓" "-" "x" "⁂", the name, "Speichern" / "Verwerfen", "Expertenmodus
 anzeigen" and the tabs "Allgemein" (with the old length counters),
-"Sonstiges", "Videos planen" and, in expert mode, "Kotlin-Scripting".
-"Veröffentlichung" follows in F6, "Playlists" and "Benachrichtigungen" in
-F7. Unsaved changes ask before switching template or closing.
+"Veröffentlichung" (F6), "Sonstiges", "Videos planen" and, in expert mode,
+"Kotlin-Scripting". "Playlists" and "Benachrichtigungen" follow in F7. Unsaved changes ask before switching template or closing.
 
 - Core: `TemplatePort` has `template`, `create` (defaults and the stored
   "made for kids" default), `update` (CHANGE_CONFIGURATION; not scripts,
@@ -1940,6 +1939,47 @@ F7. Unsaved changes ask before switching template or closing.
   comment headers in both scripts and the JAR list (Q39f). The JAR list
   is one path per line ("//" lines ignored) with "JAR hinzufügen...".
   The reference tabs are German bundle texts (Q174).
+
+### Scheduling views (step F6)
+
+DEC Q181-Q188, ADD section 2.
+
+- Tab "Veröffentlichung" of the templates window (old W6): "Sichtbarkeit"
+  moved here from "Sonstiges" (Q183); "Video geplant veröffentlichen" only
+  for "Privat" (another value unticks it); the group
+  "Veröffentlichungszeiten" only while it is ticked: a table (Wochentag,
+  "18:00 Uhr", "n Tage", multiple selection) with "↑" "↓" "+1" "-1" "+7"
+  "-7" "-" "x" as in the old window (days never below 0, "↑"/"↓" move each
+  selected time past an unselected neighbour), "Wochentag" ("Täglich" adds
+  Monday to Sunday), "Zeit", "Hinzufügen", and "Veröffentlichungsdatum
+  nächstes Video". "Speichern" sends "publish at" and the times with
+  `update`, then a changed date with the new
+  `TemplatePort.setNextUploadSuggestion` (CHANGE_CONFIGURATION, null clears,
+  TEMPLATE_CHANGED, binned templates refused; Q182).
+- `DateTimeField` (Q184): an fx:root component in
+  `ink.stroh.stfuok.adapter.ui.components`, a `DatePicker` plus hour and
+  minute spinners; empty means no value.
+- Start-times dialog "Veröffentlichungsstartzeiten wählen" (old W9 and C5,
+  Q185-Q187): `StartTimesDialogs.open(owner) { choices -> ... }` reads
+  `RunControlPort.startTimes` (rows now carry the account id) and shows the
+  global block, then one `StartTimeSettings` block per active path of every
+  account (with the channel title when several accounts have rows). The old
+  checkbox rules apply ("nicht überwachen" clears and locks the rest,
+  "privat" clears the start date and slot; on the global block unticking the
+  start date ticks "privat" and back). "Start" gives `StartChoices`
+  (ignored paths, options of each path that was set, the global values as
+  defaults; a global "nicht überwachen" ignores every path left unset,
+  Q186); "Abbrechen" gives nothing. F9 adds the start button that opens it
+  and passes the choices with end action and programs to
+  `startAutoUploader`.
+- Deliberate differences: the start-slot entries name the weekday in German
+  ("0: Montag 18:00 +0"; the old app showed .NET's English names); the date
+  field can be empty, which clears the suggestion; the global block's
+  title reads "eingestellten" (the old text had the typo
+  "eingestellen").
+- German texts for review: `templates.tab.publish`, `templates.publish*`,
+  `templates.slot.*`, `templates.weekday.*`, `templates.nextUpload`,
+  `startTimes.*`.
 
 ## Run modes
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Spinner?>
+
+<!-- A date and a time of day (DEC Q184); the Kotlin class ink.stroh.stfuok.adapter.ui.components.DateTimeField. -->
+<fx:root type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="4.0">
+    <DatePicker fx:id="date" prefWidth="130.0"/>
+    <Spinner fx:id="hour" editable="true" prefWidth="70.0"/>
+    <Spinner fx:id="minute" editable="true" prefWidth="70.0"/>
+</fx:root>

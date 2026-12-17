@@ -2,6 +2,9 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesDialogs
+import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesController
+import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesDialogs
+import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesModel
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
 import ink.stroh.stfuok.adapter.ui.templates.TemplateEditModel
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -151,6 +154,21 @@ class UiConfiguration {
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun templatesController(): TemplatesController = TemplatesController()
+
+    /** DEC Q185: one model per start-times dialog, calling the ports on the core executor; F9's start control opens it. */
+    @Bean
+    fun startTimesDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        runs: RunControlPort,
+        accounts: AccountPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): StartTimesDialogs = StartTimesDialogs(views, messages, { StartTimesModel(runs, accounts, messages, clock, core, FxExecutor()) })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun startTimesController(): StartTimesController = StartTimesController()
 
     /** DEC Q151, P6, P7: one model per settings dialog, calling the settings port on the core executor. */
     @Bean
