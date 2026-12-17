@@ -61,6 +61,18 @@ class ArchiveServiceTest {
         assertEquals(listOf(archived.id), archive.query(null, PageRequest(0, 10)).items.map { it.id })
     }
 
+    /** The archive tab shows the uploaded video's title (DEC Q199); a blank title is stored as none. */
+    @Test
+    fun anArchivedEntryKeepsTheVideoTitle() {
+        val titled = queue.update(queued("/videos/titled.mp4", JobState.SUCCESSFUL).let { it.copy(details = it.details.copy(title = "Mein Video")) })!!
+        val blank = queue.update(queued("/videos/blank.mp4", JobState.SUCCESSFUL).let { it.copy(details = it.details.copy(title = "  ")) })!!
+
+        val titles = listOf(titled, blank).map { service.archiveSuccessful(it.id).orFail().title }
+
+        assertEquals(listOf("Mein Video", null), titles)
+        assertEquals(listOf("Mein Video", null), service.list(caller, ArchiveQuery()).orFail().items.map { it.title })
+    }
+
     /** The old app never archived failed, canceled or removed jobs (SC7). */
     @Test
     fun anEntryThatIsNotSuccessfulIsNotArchived() {
