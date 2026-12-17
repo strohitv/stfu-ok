@@ -295,4 +295,24 @@ class TemplateEditModelTest {
             slotRows().drop(1),
         )
     }
+
+    /** TemplateForm.cs:770-822: "+1" "+7" add days to skip to the selected times, "-1" "-7" take them away, never below 0. */
+    @Test
+    fun theSkipButtonsChangeTheSelectedTimesButNeverBelowZero() {
+        templates.templates[1] = templates.templates[1].copy(publishTimes = listOf(monday, sunday, monday))
+        model.open()
+        model.select(1)
+
+        model.skip(listOf(0, 1), 7)
+        val week = slotRows().map { it.substringAfterLast("| ") }
+        model.skip(listOf(1), 1)
+        model.skip(listOf(0, 1, 2), -7)
+        val back = slotRows().map { it.substringAfterLast("| ") }
+        model.skip(listOf(0, 1), -1)
+
+        assertEquals(listOf("7 Tage", "10 Tage", "0 Tage"), week)
+        assertEquals(listOf("0 Tage", "4 Tage", "0 Tage"), back)
+        assertEquals(listOf("0 Tage", "3 Tage", "0 Tage"), slotRows().map { it.substringAfterLast("| ") })
+        assertEquals(true, model.dirty.get())
+    }
 }

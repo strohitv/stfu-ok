@@ -394,6 +394,12 @@ class TemplateEditModel(
         slotsChanged()
     }
 
+    /** "+1" "-1" "+7" "-7": changes the days to skip of the times at [indexes], never below 0. */
+    fun skip(indexes: List<Int>, days: Int) {
+        indexes.filter { it in publishTimes.indices }.forEach { publishTimes[it] = publishTimes[it].let { t -> t.copy(skipDays = maxOf(0, t.skipDays + days)) } }
+        slotsChanged()
+    }
+
     private fun slotsChanged() {
         showSlots()
         if (current != null) dirty.set(true)
