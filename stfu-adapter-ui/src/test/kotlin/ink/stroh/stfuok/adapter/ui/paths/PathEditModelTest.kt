@@ -146,4 +146,17 @@ class PathEditModelTest {
 
         assertEquals("/videos/b" to true, model.directory.get() to model.recursive.get())
     }
+
+    /** DEC Q164, T6: "+" adds the chosen directory with the empty default template and selects it; no choice adds nothing. */
+    @Test
+    fun addingStoresTheChosenDirectoryAndSelectsIt() {
+        model.open()
+        ports.calls.clear()
+
+        model.add(null)
+        model.add("/videos/new")
+
+        assertEquals(listOf("add /videos/new 0", "list UC1"), ports.calls)
+        assertEquals(2 to "/videos/new", model.selected.get() to model.directory.get())
+    }
 }

@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -115,13 +116,25 @@ class PathEditModel(
             searchOrder = SearchOrder.entries.getOrElse(order.get()) { SearchOrder.NAME_ASCENDING }, moveAfterUpload = move.get(),
             moveTarget = moveTarget.get(),
         )
+        change({ watchPaths.update(caller, command) }) { index }
+    }
+
+    /** Runs [call] on the core executor; on success reads again and selects [selectAfter] of the new list, else shows the error. */
+    private fun change(call: () -> UseCaseResult<*>, selectAfter: (List<WatchPathView>) -> Int) {
         val account = channel ?: return
         core.execute {
-            when (val result = watchPaths.update(caller, command)) {
+            when (val result = call()) {
                 is UseCaseResult.Failure -> fx.execute { onError(messages.text(result.error.message)) }
-                is UseCaseResult.Success -> readPaths(account)?.let { read -> fx.execute { show(read); select(index) } }
+                is UseCaseResult.Success -> readPaths(account)?.let { read -> fx.execute { show(read); select(selectAfter(read)) } }
             }
         }
+    }
+
+    /** "+" (DEC T6, Q164): adds the [chosen] directory with the empty default template and selects it; null adds nothing. */
+    fun add(chosen: String?) {
+        val account = channel ?: return
+        if (chosen == null) return
+        change({ watchPaths.add(caller, AddWatchPath(account, chosen, Template.EMPTY_ID)) }) { read -> read.indexOfFirst { it.directory == chosen } }
     }
 
     /** "Abbrechen" (DEC T6): the stored settings of the selected directory again. */
