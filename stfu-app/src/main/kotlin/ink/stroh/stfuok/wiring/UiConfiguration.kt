@@ -1,6 +1,11 @@
 package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.run.ProcessesController
+import ink.stroh.stfuok.adapter.ui.run.ProcessesDialogs
+import ink.stroh.stfuok.adapter.ui.run.ProcessesModel
+import ink.stroh.stfuok.adapter.ui.run.RunControlController
+import ink.stroh.stfuok.adapter.ui.run.RunControlModel
 import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
 import ink.stroh.stfuok.adapter.ui.archive.ArchiveListModel
 import ink.stroh.stfuok.adapter.ui.archive.ArchiveRows
@@ -250,6 +255,37 @@ class UiConfiguration {
         @Qualifier("coreExecutor") core: ExecutorService,
     ): PathsController = PathsController(
         PathListModel(accounts, watchPaths, templates, autoUploader, events, WatchPathPresenter(messages, clock.zone), core, FxExecutor()),
+    )
+
+    /** DEC Q212: one model per dialog "Prozesse wählen", calling the run control port on the core executor. */
+    @Bean
+    fun processesDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        runs: RunControlPort,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): ProcessesDialogs = ProcessesDialogs(views, messages, { ProcessesModel(runs, core, FxExecutor()) })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun processesController(): ProcessesController = ProcessesController()
+
+    /** The run controls of the queue tab (DEC Q205-Q214, U1-U6): ports on the core executor, times in the clock's zone. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun runControlController(
+        accounts: AccountPort,
+        runs: RunControlPort,
+        events: EventPort,
+        messages: UiMessages,
+        clock: Clock,
+        startTimesDialogs: StartTimesDialogs,
+        processesDialogs: ProcessesDialogs,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): RunControlController = RunControlController(
+        RunControlModel(accounts, runs, events, messages, clock.zone, core, FxExecutor()),
+        startTimes = startTimesDialogs::open,
+        processes = processesDialogs::open,
     )
 
     /** The archive tab (DEC Q198-Q204): ports called on the core executor, dates in the clock's zone. */

@@ -6,6 +6,8 @@ import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
 import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
+import ink.stroh.stfuok.adapter.ui.run.ProcessesController
+import ink.stroh.stfuok.adapter.ui.run.RunControlController
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
 import ink.stroh.stfuok.adapter.ui.account.Browser
@@ -80,6 +82,16 @@ class DesktopUiIT {
 
         assertIs<PathsController>(first)
         assertNotSame(first, controllers(PathsController::class.java))
+    }
+
+    /** DEC Q205, Q212: the run controls' and the process dialog's controllers are prototypes from the context. */
+    @Test
+    fun theRunControlsComeFromTheContext() {
+        val first = controllers(RunControlController::class.java)
+
+        assertIs<RunControlController>(first)
+        assertNotSame(first, controllers(RunControlController::class.java))
+        assertNotSame(controllers(ProcessesController::class.java), controllers(ProcessesController::class.java))
     }
 
     /** DEC Q198: the archive tab's controller is a prototype from the context. */

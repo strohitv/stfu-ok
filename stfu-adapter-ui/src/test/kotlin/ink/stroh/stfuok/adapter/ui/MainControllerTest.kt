@@ -46,6 +46,7 @@ class MainControllerTest {
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
             PathsController::class.java -> fakePathsController(messages, now)
             ArchiveController::class.java -> fakeArchiveController(messages, now)
             QueueController::class.java -> QueueController(
