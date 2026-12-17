@@ -57,6 +57,7 @@ class MainControllerTest {
                 settings = { actions += "settings" },
                 paths = { actions += "paths" },
                 templates = { actions += "templates" },
+                playlists = { actions += "playlists" },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
@@ -79,7 +80,7 @@ class MainControllerTest {
                 "Datei" to listOf("Einstellungen...", "---", "Beenden"),
                 "Verwalten" to listOf(
                     "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Pfade...",
-                    "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
+                    "Playlists...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
                 ),
             ),
             menus,
@@ -97,7 +98,7 @@ class MainControllerTest {
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "sign in MAIL", "info Mailversand abgemeldet"),
+            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet"),
             actions,
         )
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
@@ -118,16 +119,16 @@ class MainControllerTest {
         assertEquals(listOf("browse https://www.youtube.com/channel/UC1"), actions)
     }
 
-    /** DEC Q161, Q163, Q171: "Templates..." and "Pfade..." need a connected channel. */
+    /** DEC Q161, Q163, Q171, Q193: "Templates...", "Pfade..." and "Playlists..." need a connected channel. */
     @Test
     fun thePathsEntryNeedsAConnectedChannel() {
         accounts.overview = accounts.overview.copy(accounts = emptyList())
 
         val entry = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
-            bar.menus[1].items.filter { it.text in setOf("Templates...", "Pfade...") }.map { it.isDisable }
+            bar.menus[1].items.filter { it.text in setOf("Templates...", "Pfade...", "Playlists...") }.map { it.isDisable }
         }
 
-        assertEquals(listOf(true, true), entry)
+        assertEquals(listOf(true, true, true), entry)
     }
 }
