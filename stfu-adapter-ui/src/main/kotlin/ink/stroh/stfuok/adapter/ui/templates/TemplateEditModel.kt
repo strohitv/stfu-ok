@@ -400,6 +400,28 @@ class TemplateEditModel(
         slotsChanged()
     }
 
+    /**
+     * "↑" "↓" as in the old window: each selected time moves past an unselected neighbour, a selected block at the edge
+     * stays. Gives the new selection.
+     */
+    fun moveSlots(indexes: List<Int>, up: Boolean): List<Int> {
+        val selection = indexes.toMutableSet()
+        val step = if (up) -1 else 1
+        val order = if (up) publishTimes.indices else publishTimes.indices.reversed()
+        var moved = false
+        for (i in order) {
+            val target = i + step
+            if (i in selection && target in publishTimes.indices && target !in selection) {
+                publishTimes[i] = publishTimes[target].also { publishTimes[target] = publishTimes[i] }
+                selection -= i
+                selection += target
+                moved = true
+            }
+        }
+        if (moved) slotsChanged()
+        return selection.sorted()
+    }
+
     private fun slotsChanged() {
         showSlots()
         if (current != null) dirty.set(true)

@@ -315,4 +315,26 @@ class TemplateEditModelTest {
         assertEquals(listOf("0 Tage", "3 Tage", "0 Tage"), slotRows().map { it.substringAfterLast("| ") })
         assertEquals(true, model.dirty.get())
     }
+
+    /** TemplateForm.cs:830-890: "↑" "↓" move each selected time past an unselected neighbour; the selection moves along. */
+    @Test
+    fun movingShiftsTheSelectedTimesAndKeepsThemSelected() {
+        val times = (1..4).map { PublishTime(DayOfWeek.of(it), LocalTime.parse("18:00"), 0) }
+        templates.templates[1] = templates.templates[1].copy(publishTimes = times)
+        model.open()
+        model.select(1)
+
+        val atTheTop = model.moveSlots(listOf(0), up = true)
+        val dirtyAtTheTop = model.dirty.get()
+        val up = model.moveSlots(listOf(1, 2), up = true)
+        val afterUp = slotRows().map { it.substringBefore(" |") }
+        val down = model.moveSlots(listOf(0, 3), up = false)
+
+        assertEquals(listOf(0) to false, atTheTop to dirtyAtTheTop)
+        assertEquals(listOf(0, 1), up)
+        assertEquals(listOf("Dienstag", "Mittwoch", "Montag", "Donnerstag"), afterUp)
+        assertEquals(listOf(1, 3), down)
+        assertEquals(listOf("Mittwoch", "Dienstag", "Montag", "Donnerstag"), slotRows().map { it.substringBefore(" |") })
+        assertEquals(true, model.dirty.get())
+    }
 }
