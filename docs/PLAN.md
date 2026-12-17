@@ -392,7 +392,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **F9 Run control views** (DEC Q205-Q214, U1-U6, test list docs/test-lists/F9.md)
   Depends: F2, C13 | Read: ADD section 8, analysis/02 | Gate: test list
-  - [ ] core: separate start and stop of the AutoUploader and the queue, end action changes during a run
+  - [x] core: separate start and stop of the AutoUploader and the queue, end action changes during a run
   - [ ] end action selection, wait-for-programs selection, start and stop
 
 - [ ] **F9b End actions "Befehl ausführen" and "Skript ausführen" in the UI** (DEC Q207)
