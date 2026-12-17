@@ -95,4 +95,35 @@ class StartTimesModelTest {
         assertEquals(listOf(false, false, emptyList<String>()), listOf(vlog.showsSchedule, vlog.useStartDate.get(), vlog.slotChoices))
         assertEquals(listOf(false, false), listOf(lp.ignore.get(), lp.uploadPrivate.get()))
     }
+
+    private fun StartTimesRow.state() = listOf(ignore, uploadPrivate, useStartDate, useStartSlot).joinToString("") { if (it.get()) "x" else "-" } +
+        " " + listOf(privateEnabled, useStartDateEnabled, startDateEnabled, startSlotEnabled).joinToString("") { if (it.get()) "e" else "d" }
+
+    /** ChooseSingleStartTimeControl.cs: "nicht überwachen" clears and locks the rest, "privat" clears the start date and slot. */
+    @Test
+    fun theCheckboxesOfAPathFollowTheOldRules() {
+        rows(DirectoryStartTimes(WatchPathId(1), "/lp", true, listOf(monday), start, channelA))
+        model.open()
+        val row = model.rows.single()
+        val states = mutableListOf(row.state())
+
+        row.useStartSlot.set(true)
+        states += row.state()
+        row.uploadPrivate.set(true)
+        states += row.state()
+        row.uploadPrivate.set(false)
+        states += row.state()
+        row.useStartDate.set(true)
+        row.useStartSlot.set(true)
+        row.ignore.set(true)
+        states += row.state()
+        row.ignore.set(false)
+        states += row.state()
+        row.useStartDate.set(true)
+        row.useStartSlot.set(true)
+        row.useStartDate.set(false)
+        states += row.state()
+
+        assertEquals(listOf("--x- eeed", "--xx eeee", "-x-- eddd", "---- eedd", "x--- dddd", "---- eedd", "---- eedd"), states)
+    }
 }

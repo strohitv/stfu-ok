@@ -84,4 +84,24 @@ class StartTimesRow(val title: String, val showsSchedule: Boolean, val slotChoic
     /** "Eigener Starttag" and the chosen slot */
     val useStartSlot: BooleanProperty = SimpleBooleanProperty(false)
     val startSlot: IntegerProperty = SimpleIntegerProperty(if (slotChoices.isEmpty()) -1 else 0)
+
+    /** The old ReenableControls. */
+    val privateEnabled: BooleanProperty = SimpleBooleanProperty(true)
+    val useStartDateEnabled: BooleanProperty = SimpleBooleanProperty(true)
+    val startDateEnabled: BooleanProperty = SimpleBooleanProperty(showsSchedule)
+    val startSlotEnabled: BooleanProperty = SimpleBooleanProperty(false)
+
+    init {
+        ignore.addListener { _, _, on -> if (on) listOf(uploadPrivate, useStartDate, useStartSlot).forEach { it.set(false) }; reenable() }
+        uploadPrivate.addListener { _, _, on -> if (on) listOf(useStartDate, useStartSlot).forEach { it.set(false) }; reenable() }
+        useStartDate.addListener { _, _, on -> if (!on) useStartSlot.set(false); reenable() }
+        useStartSlot.addListener { _ -> reenable() }
+    }
+
+    private fun reenable() {
+        privateEnabled.set(!ignore.get())
+        useStartDateEnabled.set(!ignore.get() && !uploadPrivate.get())
+        startDateEnabled.set(useStartDate.get())
+        startSlotEnabled.set(useStartSlot.get())
+    }
 }
