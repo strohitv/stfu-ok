@@ -231,7 +231,7 @@ class TemplateServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("${second.id.value}"))), service.remove(caller, second.id))
     }
 
-    /** DEC Q167: changing templates needs CHANGE_CONFIGURATION; a reading caller is refused and nothing changes. */
+    /** DEC Q167, Q182: changing templates needs CHANGE_CONFIGURATION; a reading caller is refused and nothing changes. */
     @Test
     fun aReadingCallerCannotChangeTemplates() {
         val stored = repository.add(Template(TemplateId(0), accountA, name = "lp"))
@@ -241,13 +241,14 @@ class TemplateServiceTest {
         val results = listOf(
             port.create(reader, CreateTemplate(accountA, "neu")),
             port.update(reader, stored.copy(name = "x")),
+            port.setNextUploadSuggestion(reader, stored.id, java.time.LocalDateTime.parse("2026-12-20T18:00")),
             port.duplicate(reader, stored.id),
             port.move(reader, MoveTemplate(stored.id, MoveDirection.UP)),
             port.remove(reader, stored.id),
             port.removeAll(reader, accountA),
         )
 
-        assertEquals(List(6) { UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))) }, results)
+        assertEquals(List(7) { UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))) }, results)
         assertEquals(listOf(TemplateSummary(stored.id, "lp")), port.list(reader, accountA).orFail())
     }
 }
