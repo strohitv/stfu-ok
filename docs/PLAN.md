@@ -390,7 +390,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] archive entries keep the video title (core, migrations, export)
   - [x] archive tab with paging, add, delete and move back, not-to-upload list
 
-- [ ] **F9 Run control views**
+- [!] **F9 Run control views** (Q205-Q214)
   Depends: F2, C13 | Read: ADD section 8, analysis/02
   - [ ] end action selection, wait-for-programs selection, start and stop
 
