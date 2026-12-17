@@ -1,0 +1,76 @@
+package ink.stroh.stfuok.adapter.ui.starttimes
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.paths.FakeRunControlPort
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.PublishTime
+import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The start-times dialog (old W9 and C5, DEC Q185-Q188): one row per active path of every account and the global row.
+ * Port calls run on the core executor, property changes on the JavaFX one; both run at once here and mark where.
+ */
+class StartTimesModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val runs = FakeRunControlPort { where == "core" }
+    private val accounts = FakeAccountPort { where == "core" }
+    private val clock = Clock.fixed(Instant.parse("2026-12-17T09:20:00Z"), ZoneId.of("Europe/Berlin"))
+    private val model = StartTimesModel(runs, accounts, messages, clock, marking("core"), marking("fx"))
+    private val channelA = AccountId("UC1")
+    private val channelB = AccountId("UC2")
+    private val opened = mutableListOf<String>()
+    private val monday = PublishTime(DayOfWeek.MONDAY, LocalTime.parse("18:00"), 0)
+    private val friday = PublishTime(DayOfWeek.FRIDAY, LocalTime.parse("16:30"), 2)
+    private val start = LocalDateTime.parse("2026-12-21T18:00")
+
+    init {
+        model.onOpen = { opened += where }
+        accounts.overview = AccountOverview(
+            listOf(
+                AccountState(Account(channelA, channelId = "UC1", title = "Strohi"), authorized = true),
+                AccountState(Account(channelB, channelId = "UC2", title = "Zweitkanal"), authorized = false),
+            ),
+            null,
+        )
+    }
+
+    private fun rows(vararg rows: DirectoryStartTimes) {
+        runs.startTimeRows = UseCaseResult.Success(rows.toList())
+    }
+
+    /** DEC Q187: a row per active path; the channel title is added only when several accounts have rows. */
+    @Test
+    fun openingMakesARowPerPathNamedByDirectoryAndChannel() {
+        rows(
+            DirectoryStartTimes(WatchPathId(1), "/lp", true, listOf(monday), start, channelA),
+            DirectoryStartTimes(WatchPathId(2), "/vlog", false, emptyList(), start, channelB),
+        )
+
+        model.open()
+        val both = model.rows.map { it.title }
+        rows(DirectoryStartTimes(WatchPathId(1), "/lp", true, listOf(monday), start, channelA))
+        model.open()
+
+        assertEquals(listOf("/lp (Strohi)", "/vlog (Zweitkanal)"), both)
+        assertEquals(listOf("/lp"), model.rows.map { it.title })
+        assertEquals(listOf("fx", "fx"), opened)
+    }
+}

@@ -137,5 +137,8 @@ class FakeRunControlPort(private val inCore: () -> Boolean = { true }) : ink.str
     override fun finishThenStop(caller: CallerContext) = error("unused")
     override fun cancelEndAction(caller: CallerContext) = error("unused")
     override fun programs(caller: CallerContext) = error("unused")
-    override fun startTimes(caller: CallerContext) = error("unused")
+    /** What startTimes gives (DEC Q47g). */
+    var startTimeRows: UseCaseResult<List<ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes>> = UseCaseResult.Success(emptyList())
+
+    override fun startTimes(caller: CallerContext) = startTimeRows.also { check(inCore()) { "startTimes outside the core executor" } }
 }
