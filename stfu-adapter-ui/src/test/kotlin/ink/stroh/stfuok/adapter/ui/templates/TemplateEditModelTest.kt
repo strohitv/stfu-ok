@@ -275,4 +275,24 @@ class TemplateEditModelTest {
         model.select(0)
         assertEquals(emptyList(), slotRows())
     }
+
+    /** TemplateForm.cs:490-520: "Hinzufügen" appends one publish time, "Täglich" seven from Monday to Sunday. */
+    @Test
+    fun addingAppendsOnePublishTimeOrSevenForDaily() {
+        model.open()
+        model.select(1)
+
+        model.addSlot(7, LocalTime.parse("18:00"))
+        val one = slotRows()
+        val dirty = model.dirty.get()
+        model.addSlot(0, LocalTime.parse("09:30"))
+
+        assertEquals(listOf("Täglich", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"), model.weekdayChoices)
+        assertEquals(listOf("Sonntag | 18:00 Uhr | 0 Tage"), one)
+        assertEquals(true, dirty)
+        assertEquals(
+            listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag").map { "$it | 09:30 Uhr | 0 Tage" },
+            slotRows().drop(1),
+        )
+    }
 }

@@ -31,6 +31,8 @@ import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.time.DayOfWeek
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 
@@ -86,6 +88,10 @@ class TemplateEditModel(
 
     /** "Veröffentlichungszeiten" (old W6): weekday, time and days to skip of each publish time. */
     val slots: ObservableList<SlotRow> = FXCollections.observableArrayList()
+
+    /** The old weekday choice: "Täglich", then Monday to Sunday. */
+    val weekdayChoices: List<String> = listOf(messages.text("templates.weekday.daily")) +
+        DayOfWeek.entries.map { messages.text("templates.weekday.${it.name}") }
     val preparationScript: StringProperty = SimpleStringProperty("")
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
@@ -379,6 +385,18 @@ class TemplateEditModel(
         editable.set(true)
         dirty.set(false)
         filling = false
+    }
+
+    /** "Hinzufügen": a publish time on the chosen weekday ([weekdayChoices] index), or seven for "Täglich" (index 0). */
+    fun addSlot(weekday: Int, time: LocalTime) {
+        val days = if (weekday == 0) DayOfWeek.entries else listOf(DayOfWeek.of(weekday))
+        publishTimes += days.map { PublishTime(it, time, 0) }
+        slotsChanged()
+    }
+
+    private fun slotsChanged() {
+        showSlots()
+        if (current != null) dirty.set(true)
     }
 
     private fun showSlots() {
