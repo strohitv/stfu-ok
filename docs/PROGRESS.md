@@ -1,6 +1,6 @@
 # Progress
-Last session: 2026-12-17, step F5 done (tag step-F5; DEC Q166-Q180, recycle bin).
-Next: F6 scheduling views (publish times editor, start-times dialog; tab "Veröffentlichung").
+Last session: 2026-12-17, step F5 done (tag step-F5); CI workflow change pending (see below).
+PENDING: branch ci/push-and-wait (CLAUDE.md rules R4, ci.yml concurrency/timeouts) pushed, run 50056751710; merge it when green (fix if red). Then F6.
 F5 core: TemplatePort template/create/update/updateScripts(EDIT_SCRIPTS)/duplicate/move/
 remove/removeAll; recycle bin = removed_at (V11), order = position (V10); binned templates
 act like the empty default template in selection, schedules, start times, add-videos.
