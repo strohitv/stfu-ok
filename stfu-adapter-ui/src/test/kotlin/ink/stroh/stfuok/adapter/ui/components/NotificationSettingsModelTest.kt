@@ -26,4 +26,19 @@ class NotificationSettingsModelTest {
         assertEquals(listOf(listOf(false, false, true, true), listOf(true, false, false, true), "ich@example.org"), filled)
         assertEquals(listOf(listOf(true, false, true, true), listOf(true, false, false, false), "du@example.org"), listOf(model.desktopFlags(), model.mailFlags(), model.receiver.get()))
     }
+
+    /** DEC Q194, TemplateForm.cs:76-101: without the mail login the mail parts are disabled with a hint; stored mail flags stay. */
+    @Test
+    fun withoutTheMailLoginTheMailPartsAreDisabledButKept() {
+        model.fill(listOf(false, false, true, true), listOf(true, false, false, true), "ich@example.org", mailLogin = false)
+        val without = listOf(model.mailEnabled.get(), model.mailFlags(), model.receiver.get())
+        model.fill(listOf(false, false, true, true), listOf(true, false, false, true), "ich@example.org", mailLogin = true)
+
+        assertEquals(listOf(false, listOf(true, false, false, true), "ich@example.org"), without)
+        assertEquals(true, model.mailEnabled.get())
+        assertEquals(
+            "Wenn du mit dem Uploader Mails verschicken möchtest, melde dich unter Verwalten > Mailversand > Anmelden mit Google an.",
+            model.mailHint,
+        )
+    }
 }

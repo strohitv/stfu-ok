@@ -21,10 +21,15 @@ class NotificationSettingsModel(messages: UiMessages) {
     /** "E-Mail-Empfänger:" */
     val receiver: StringProperty = SimpleStringProperty("")
 
+    /** DEC Q194: the mail parts only with the global mail login (DEC Q97); else [mailHint] shows. */
+    val mailEnabled: BooleanProperty = SimpleBooleanProperty(false)
+    val mailHint: String = messages.text("notificationSettings.mailHint")
+
     fun fill(desktop: List<Boolean>, mail: List<Boolean>, receiver: String, mailLogin: Boolean) {
         this.desktop.zip(desktop).forEach { (property, on) -> property.set(on) }
         this.mail.zip(mail).forEach { (property, on) -> property.set(on) }
         this.receiver.set(receiver)
+        mailEnabled.set(mailLogin)
     }
 
     fun desktopFlags(): List<Boolean> = desktop.map { it.get() }
