@@ -75,6 +75,9 @@ class RunControlModel(
     var programs: Set<Long> = emptySet()
         private set
 
+    /** Shows a German error text; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
     private var subscription: Subscription? = null
 
     init {
@@ -142,7 +145,10 @@ class RunControlModel(
     }
 
     /** Runs [command] on the core executor. */
-    private fun send(command: () -> UseCaseResult<RunStatus>) = core.execute { command() }
+    private fun send(command: () -> UseCaseResult<RunStatus>) = core.execute {
+        val result = command()
+        if (result is UseCaseResult.Failure) fx.execute { onError(messages.text(result.error.message)) }
+    }
 
     /** On the core executor. */
     private fun read() {

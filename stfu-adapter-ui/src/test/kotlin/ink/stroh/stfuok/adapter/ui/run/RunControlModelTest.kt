@@ -222,4 +222,19 @@ class RunControlModelTest {
             runs.calls,
         )
     }
+
+    /** DEC Q211: a refusal shows its German text on the JavaFX thread. */
+    @Test
+    fun aRefusalShowsItsText() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        connect()
+        model.start()
+        val refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.NO_ACTIVE_DIRECTORY)
+        runs.refusal = refusal
+
+        model.startAutoUploader()
+
+        assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
+    }
 }
