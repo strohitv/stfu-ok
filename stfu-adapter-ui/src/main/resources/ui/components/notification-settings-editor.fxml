@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+
+<!-- "Benachrichtigungen verwalten" of the old W6 tab "Benachrichtigungen" (DEC Q194-Q196); the Kotlin class
+     ink.stroh.stfuok.adapter.ui.components.NotificationSettingsEditor adds one row per event. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="6.0">
+    <Label fx:id="title" text="%notificationSettings.title" style="-fx-font-weight: bold;"/>
+    <GridPane fx:id="grid" hgap="12.0" vgap="6.0"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Label text="%notificationSettings.receiver"/>
+        <TextField fx:id="receiver" prefWidth="320.0"/>
+    </HBox>
+    <Label fx:id="mailHint" wrapText="true"/>
+</fx:root>
