@@ -1,13 +1,12 @@
 # Progress
-Last session: 2026-12-17, step F3c done (tag step-F3c; test list accepted, DEC S1-S4).
-Next: F4 paths (AutoUploader) management view (no test-list gate).
-F3c: speed-limit.fxml included in queue.fxml under the list; SpeedLimitController
-(prototype bean, checked @Primary BandwidthLimitPort) + SpeedLimitModel (read once at
-start, every change set at once on the core executor, refusal shows the error and re-reads).
-SpeedUnit/ShownLimit: decimal units, number 1..99999, largest whole unit else kByte/s up.
-No core change. Test factories that load main/queue views must map SpeedLimitController.
-German texts to review: queue.speedLimit and queue.speedLimit.unit.* (old app's texts).
+Last session: 2026-12-17, step F4 blocked (Q154-Q163 in QUESTIONS.md); F3c done before.
+Next: owner answers Q154-Q163; then record them in DECISIONS.md and start F4 (or F4a).
+F4 findings: WatchPathPort has only add and list; no update, remove, order, last detected
+file, or template query for the UI; AutoUploaderPort has markAllAsUploaded and
+directoryModes (event DIRECTORY_MODE_CHANGED). The run reads directories at its start.
+No step branch exists for F4 (the empty one was deleted).
 Fix branch fix/main-window-size-race (merged): flaky SwingHostIT size check was Java's
 X11 frame border race (DEC R2); exact size now in InitialSizeTest, IT checks it fits.
+German texts to review: queue.speedLimit and queue.speedLimit.unit.* (F3c).
 Not done: no manual run of the window. Always run full mvn -o verify before code commits.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
