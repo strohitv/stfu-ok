@@ -1110,6 +1110,12 @@
   shows the German error and stays open; cancel saves nothing; a failed
   read shows the error instead of the dialog.
 
+## Answers after the macOS CI failure (owner, after F3b)
+- R1 The main window opens at 1024 x 720, but never larger than the usable
+  area (without menu bar, Dock or taskbar) of the screen it opens on; the
+  app limits width and height itself. SwingHostIT expects the requested
+  size limited by that area (macOS CI showed 1024 x 677).
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
