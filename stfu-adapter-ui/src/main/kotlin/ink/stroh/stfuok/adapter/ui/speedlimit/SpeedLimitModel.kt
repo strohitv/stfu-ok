@@ -36,6 +36,8 @@ class SpeedLimitModel(
 
     init {
         enabled.addListener { _, _, _ -> changed() }
+        number.addListener { _, _, _ -> changed() }
+        unit.addListener { _, _, _ -> changed() }
     }
 
     fun start() = core.execute {

@@ -50,4 +50,22 @@ class SpeedLimitModelTest {
         assertEquals(listOf("bandwidthLimit", "setBandwidthLimit"), port.calls)
         assertEquals(listOf(BandwidthLimit(enabled = true, bytesPerSecond = 3_000_000)), port.set)
     }
+
+    /** DEC S3: number and unit work while the checkbox is off, as in the old app; unticking keeps the bytes. */
+    @Test
+    fun changingNumberAndUnitSetsTheLimitAlsoWhileOff() {
+        port.stored = BandwidthLimit(enabled = true, bytesPerSecond = 3_000_000)
+        val model = model()
+        model.start()
+
+        model.enabled.set(false)
+        model.number.set(250)
+        model.unit.set(SpeedUnit.KILO)
+
+        assertEquals(List(3) { "setBandwidthLimit" }, port.calls.drop(1))
+        assertEquals(
+            listOf(BandwidthLimit(false, 3_000_000), BandwidthLimit(false, 250_000_000), BandwidthLimit(false, 250_000)),
+            port.set,
+        )
+    }
 }
