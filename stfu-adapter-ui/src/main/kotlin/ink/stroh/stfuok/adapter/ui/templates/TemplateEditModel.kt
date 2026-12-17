@@ -339,6 +339,8 @@ class TemplateEditModel(
         stabilize = stabilize.get(),
         madeForKids = madeForKids.get(),
         expertMode = expertMode.get(),
+        shouldPublishAt = shouldPublishAt.get(),
+        publishTimes = publishTimes.toList(),
         preparationScript = preparationScript.get(),
         cleanupScript = cleanupScript.get(),
         extraJars = extraJars.get(),

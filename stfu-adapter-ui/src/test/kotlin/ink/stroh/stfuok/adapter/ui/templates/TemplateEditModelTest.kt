@@ -354,4 +354,20 @@ class TemplateEditModelTest {
         assertEquals(emptyList(), slotRows())
         assertEquals(true, model.dirty.get())
     }
+
+    /** DEC Q167: "Speichern" sends "Video geplant veröffentlichen" and the publish times with the other values. */
+    @Test
+    fun savingSendsThePublishSettings() {
+        model.open()
+        model.select(1)
+        model.privacy.set(2)
+        model.shouldPublishAt.set(true)
+        model.addSlot(1, LocalTime.parse("18:00"))
+        templates.calls.clear()
+
+        model.save()
+
+        assertEquals("update Vlog", templates.calls.first())
+        assertEquals(true to listOf(monday), templates.templates[1].shouldPublishAt to templates.templates[1].publishTimes)
+    }
 }
