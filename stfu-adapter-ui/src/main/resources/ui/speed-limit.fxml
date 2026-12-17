@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.layout.HBox?>
+
+<!-- The speed limit row under the queue (DEC Q152, S1, S3), as in the old app. -->
+<HBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController"
+      alignment="CENTER_LEFT" spacing="8.0">
+    <CheckBox fx:id="enabled" text="%queue.speedLimit"/>
+    <Spinner fx:id="number" editable="true" prefWidth="100.0"/>
+    <ComboBox fx:id="unit"/>
+</HBox>

@@ -996,7 +996,8 @@ Only scripts and JARs from trusted sources belong in a template.
   A limit below 1 B/s is set as 1 (DEC Q41). The one
   global limit goes as bytes per second (null = none) in `StepRequest` to
   video and thumbnail steps; a change reaches the running upload at once
-  through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s.
+  through `RunningStep.changeBandwidthLimit`. The UI converts kB/s, MB/s
+  (speed limit row, step F3c).
 - `VideoDetails` also carries the insert options `notifySubscribers`,
   `autoLevels`, `stabilize` (they only matter for the insert, so changing
   them reopens no step) and `madeForKids` (DEC B3, a details field), all
@@ -1843,6 +1844,25 @@ Q149-Q151, P1-P7).
   default). "Speichern" saves and closes, or shows the German error and
   stays open (the field's German name in `INVALID_SETTING`); "Abbrechen"
   saves nothing. A failed read shows the error instead of the dialog.
+
+### Speed limit row (step F3c)
+
+Under the queue list the tab "Warteschlange" has the old app's row
+"Uploadgeschwindigkeit pro Job limitieren auf: [n] [kByte/s|MByte/s|
+GByte/s|TByte/s]" (DEC Q152, S1-S4). No core change: it uses
+`BandwidthLimitPort`.
+
+- `speed-limit.fxml` is included in `queue.fxml`; `SpeedLimitController`
+  (Spring prototype) binds checkbox, number (1..99999) and unit to
+  `SpeedLimitModel`. Number and unit stay usable while the checkbox is off.
+- `SpeedLimitModel` reads the limit once when the view loads (no event)
+  and sets it at once on every change, on the core executor; the running
+  upload gets it at once (Q38). The units are decimal (factor 1000). A
+  limit shows in the largest unit giving a whole number 1..99999, else in
+  kByte/s rounded up; the start is off, 1 MByte/s. A refusal shows the
+  German error and the row shows the current limit again.
+- A typed number counts on Enter or when the field loses the focus; text
+  that is no number goes back to the shown value.
 
 ## Run modes
 

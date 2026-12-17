@@ -364,9 +364,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F3a, C6 | Read: spec/07 (UI), analysis/02 | Gate: test list
   - [x] settings port, settings dialog for polling, safety rescan, stability, ignore patterns, default "made for kids" for new templates (DEC B3)
 
-- [ ] **F3c Speed limit controls** (DEC Q152)
+- [x] **F3c Speed limit controls** (DEC Q152, S1-S4)
   Depends: F2, C9 | Read: analysis/02 | Gate: test list
-  - [ ] speed limit controls in the queue tab, applied at once
+  - [x] speed limit controls in the queue tab, applied at once
 
 - [ ] **F4 Paths (AutoUploader) management view**
   Depends: F1, C6 | Read: spec/07 (UI), analysis/02

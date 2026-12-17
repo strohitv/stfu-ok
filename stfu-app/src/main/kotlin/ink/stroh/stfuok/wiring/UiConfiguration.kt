@@ -9,6 +9,7 @@ import ink.stroh.stfuok.adapter.ui.account.SignInDialogs
 import ink.stroh.stfuok.adapter.ui.account.SignInModel
 import ink.stroh.stfuok.adapter.ui.account.SystemBrowser
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.adapter.ui.fx.FxExecutor
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.host.MainWindow
@@ -17,6 +18,8 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitModel
 import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
 import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
 import ink.stroh.stfuok.adapter.ui.settings.SettingsController
@@ -126,6 +129,15 @@ class UiConfiguration {
         @Qualifier("coreExecutor") core: ExecutorService,
     ): QueueController =
         QueueController(QueueListModel(queue, events, UploadItemPresenter(messages, clock), messages, core, FxExecutor()), messages)
+
+    /** The speed limit row under the queue (DEC Q152, S1): the checked port, called on the core executor. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun speedLimitController(
+        bandwidthLimits: BandwidthLimitPort,
+        messages: UiMessages,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): SpeedLimitController = SpeedLimitController(SpeedLimitModel(bandwidthLimits, messages, core, FxExecutor()))
 
     @Bean
     fun desktopUiStart(
