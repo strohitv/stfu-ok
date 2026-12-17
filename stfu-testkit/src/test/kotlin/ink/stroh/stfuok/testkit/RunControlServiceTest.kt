@@ -225,6 +225,21 @@ class RunControlServiceTest {
         assertEquals(JobState.INTERRUPTED, queue.find(first.id)?.state)
     }
 
+    /** DEC U1: while only the AutoUploader watches, nothing uploads, so the run never ends by itself. */
+    @Test
+    fun aWatchingAutoUploaderNeverEndsTheRun() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        queue.update(queued("/videos/done.mp4").copy(state = JobState.SUCCESSFUL))
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM, startQueue = false)).orFail()
+        queue.query(QueueFilter(), PageRequest(0, 10)).items.forEach { queue.update(it.copy(state = JobState.SUCCESSFUL)) }
+        events.publish(EventType.QUEUE_ENTRY_COMPLETED, "queueEntry:1", null, emptyMap())
+
+        assertEquals(RunStatus(RunState.WATCHING, EndAction.CLOSE_PROGRAM), status)
+        assertEquals(RunStatus(RunState.WATCHING, EndAction.CLOSE_PROGRAM), control.status(caller).orFail())
+        assertEquals(emptyList(), endActions.performed)
+    }
+
     /** DEC Q47: the UI follows the run through its events. */
     @Test
     fun everyStateChangeIsPublished() {
