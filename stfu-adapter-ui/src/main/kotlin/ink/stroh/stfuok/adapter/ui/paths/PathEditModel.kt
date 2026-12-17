@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
+import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathView
@@ -62,6 +63,9 @@ class PathEditModel(
     val move: BooleanProperty = SimpleBooleanProperty(false)
     val moveTarget: StringProperty = SimpleStringProperty("")
 
+    /** Shows a German error text; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
     /** Shows the dialog, once the first read worked; on the JavaFX thread. */
     var onOpen: () -> Unit = {}
 
@@ -100,6 +104,28 @@ class PathEditModel(
         move.set(path.moveAfterUpload)
         moveTarget.set(path.moveTarget ?: "")
     }
+
+    /** "Speichern" (DEC T6): sends every setting; on success reads again and keeps the selection, else shows the error. */
+    fun save() {
+        val index = selected.get()
+        val path = paths.getOrNull(index) ?: return
+        val command = UpdateWatchPath(
+            path.id, directory.get(), templateIds.getOrElse(template.get()) { Template.EMPTY_ID }, filter.get(),
+            recursive = recursive.get(), includeHidden = hidden.get(), inactive = inactive.get(),
+            searchOrder = SearchOrder.entries.getOrElse(order.get()) { SearchOrder.NAME_ASCENDING }, moveAfterUpload = move.get(),
+            moveTarget = moveTarget.get(),
+        )
+        val account = channel ?: return
+        core.execute {
+            when (val result = watchPaths.update(caller, command)) {
+                is UseCaseResult.Failure -> fx.execute { onError(messages.text(result.error.message)) }
+                is UseCaseResult.Success -> readPaths(account)?.let { read -> fx.execute { show(read); select(index) } }
+            }
+        }
+    }
+
+    /** "Abbrechen" (DEC T6): the stored settings of the selected directory again. */
+    fun cancel() = select(selected.get())
 
     /** On the core executor. */
     private fun readPaths(account: AccountId): List<WatchPathView>? = (watchPaths.list(caller, account) as? UseCaseResult.Success)?.value

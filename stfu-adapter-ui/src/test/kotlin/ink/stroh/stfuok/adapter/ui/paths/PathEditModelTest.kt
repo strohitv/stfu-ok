@@ -10,7 +10,10 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.time.ZoneOffset
 import java.util.concurrent.Executor
 import kotlin.test.Test
@@ -84,5 +87,63 @@ class PathEditModelTest {
         model.open()
 
         assertEquals(emptyList(), opened)
+    }
+
+    /** DEC Q155, T6: "Speichern" sends every setting of the edit box, reads again and keeps the selection. */
+    @Test
+    fun savingSendsEverySettingAndReadsAgain() {
+        model.open()
+        model.select(1)
+        model.directory.set("/videos/c")
+        model.filter.set("*.mp4")
+        model.template.set(0)
+        model.order.set(2)
+        model.move.set(false)
+        ports.calls.clear()
+
+        model.save()
+
+        assertEquals(
+            listOf(
+                "update " + UpdateWatchPath(
+                    WatchPathId(2), "/videos/c", ink.stroh.stfuok.core.domain.Template.EMPTY_ID, "*.mp4", recursive = true,
+                    includeHidden = true, inactive = true, searchOrder = SearchOrder.CREATION_TIME_OLDEST_FIRST, moveAfterUpload = false,
+                    moveTarget = "/videos/done",
+                ),
+                "list UC1",
+            ),
+            ports.calls,
+        )
+        assertEquals(listOf("/videos/a", "/videos/c"), model.entries.toList())
+        assertEquals(1 to "/videos/c", model.selected.get() to model.directory.get())
+    }
+
+    /** DEC Q156, T6: a refused change shows the German error and keeps what was typed. */
+    @Test
+    fun aRefusedChangeShowsTheErrorAndKeepsTheEditBox() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        model.open()
+        model.select(0)
+        model.directory.set("videos")
+        ports.refusal = UseCaseError(ErrorCode.WATCH_PATH_INVALID)
+
+        model.save()
+
+        assertEquals(listOf("fx Der Ordner muss ein vollständiger Pfad sein."), errors)
+        assertEquals("videos", model.directory.get())
+    }
+
+    /** DEC T6: "Abbrechen" puts the stored settings back into the edit box. */
+    @Test
+    fun cancellingPutsTheStoredSettingsBack() {
+        model.open()
+        model.select(1)
+        model.directory.set("/elsewhere")
+        model.recursive.set(false)
+
+        model.cancel()
+
+        assertEquals("/videos/b" to true, model.directory.get() to model.recursive.get())
     }
 }
