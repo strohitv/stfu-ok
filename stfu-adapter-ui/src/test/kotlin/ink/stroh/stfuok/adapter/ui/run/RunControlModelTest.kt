@@ -254,4 +254,23 @@ class RunControlModelTest {
 
         assertEquals(listOf("changeEndAction SHUT_DOWN []", "changeEndAction SHUT_DOWN [7]", "changeEndAction NOTHING []"), runs.calls)
     }
+
+    /** DEC Q47b, Q209: a waiting shutdown shows its time in the system zone and can be cancelled. */
+    @Test
+    fun aWaitingShutdownCanBeCancelled() {
+        model.start()
+        val before = model.shutdownPending.get()
+        runs.status = RunStatus(RunState.STOPPED, EndAction.SHUT_DOWN, Instant.parse("2026-03-01T17:05:30Z"))
+        publish(EventType.END_ACTION_PENDING)
+        val pending = model.shutdownPending.get() to model.shutdownText.get()
+
+        model.cancelShutdown()
+        runs.status = RunStatus(RunState.STOPPED)
+        publish(EventType.RUN_STATE_CHANGED)
+
+        assertEquals(false, before)
+        assertEquals(true to "Der Computer wird um 18:05:30 heruntergefahren.", pending)
+        assertEquals(listOf("cancelEndAction"), runs.calls)
+        assertEquals(false, model.shutdownPending.get())
+    }
 }

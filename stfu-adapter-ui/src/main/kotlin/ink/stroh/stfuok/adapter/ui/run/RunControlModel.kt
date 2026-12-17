@@ -23,6 +23,7 @@ import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import java.time.Duration
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 
 /**
@@ -35,7 +36,7 @@ class RunControlModel(
     private val runs: RunControlPort,
     private val events: EventPort,
     private val messages: UiMessages,
-    private val zone: ZoneId,
+    zone: ZoneId,
     private val core: Executor,
     private val fx: Executor,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
@@ -76,10 +77,15 @@ class RunControlModel(
     var programs: Set<Long> = emptySet()
         private set
 
+    /** A shutdown waits (DEC Q47b, Q209): its text and "Herunterfahren abbrechen". */
+    val shutdownPending: BooleanProperty = SimpleBooleanProperty(false)
+    val shutdownText: StringProperty = SimpleStringProperty("")
+
     /** Shows a German error text; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
     private var subscription: Subscription? = null
+    private val clockTime = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(zone)
 
     /** True while one user change adjusts the other controls, so it is sent once. */
     private var adjusting = false
@@ -163,6 +169,9 @@ class RunControlModel(
         else -> sendWithEnd { end, pids -> runs.startAutoUploader(caller, StartAutoUploader(end, programs = pids)) }
     }
 
+    /** "Herunterfahren abbrechen" (DEC Q47b). */
+    fun cancelShutdown() = send { runs.cancelEndAction(caller) }
+
     /** Takes the end action and programs on the JavaFX thread, then runs [command] with them on the core executor. */
     private fun sendWithEnd(command: (EndAction, Set<Long>) -> UseCaseResult<RunStatus>) {
         val end = endAction.get()
@@ -192,6 +201,9 @@ class RunControlModel(
         canStartQueue.set(connected && status.state in setOf(RunState.STOPPED, RunState.WATCHING))
         canStopQueue.set(status.state in UPLOADS || status.state == RunState.FINISHING)
         canFinish.set(status.state in UPLOADS)
+        val due = status.endActionDueAt
+        shutdownPending.set(due != null)
+        shutdownText.set(due?.let { messages.text("run.shutdown.pending", clockTime.format(it)) }.orEmpty())
         val stopsAll = status.state in STOPS_ALL
         allText.set(messages.text(if (stopsAll) "run.all.stop" else "run.all.start"))
         canAll.set(stopsAll || connected)
