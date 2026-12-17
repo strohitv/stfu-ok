@@ -224,7 +224,7 @@ class RunControlService(
                 // DEC Q164, Q176: the empty default template, a missing or a binned one schedules nothing.
                 val template = templates.find(directory.templateId)?.takeIf { it.removedAt == null } ?: Template.empty(directory.accountId)
                 val prefilled = template.nextUploadSuggestion?.takeIf { it.isAfter(now) } ?: nextFullHour
-                DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, prefilled)
+                DirectoryStartTimes(directory.id, directory.directory, template.publishes, template.publishTimes, prefilled, directory.accountId)
             },
         )
     }

@@ -516,7 +516,7 @@ class RunControlServiceTest {
 
         val startTimes = control.startTimes(caller).orFail()
 
-        assertEquals(listOf(DirectoryStartTimes(lp.id, "/lp", true, monday, LocalDateTime.parse("2026-01-05T18:00"))), startTimes)
+        assertEquals(listOf(DirectoryStartTimes(lp.id, "/lp", true, monday, LocalDateTime.parse("2026-01-05T18:00"), TestAccounts.A.id)), startTimes)
     }
 
     /** DEC Q164, Q176: a directory with the empty default template or a binned one is listed without publish times. */
@@ -534,25 +534,25 @@ class RunControlServiceTest {
 
         val nextHour = LocalDateTime.parse("2026-01-01T11:00")
         assertEquals(
-            listOf(DirectoryStartTimes(empty.id, "/empty", false, emptyList(), nextHour), DirectoryStartTimes(inBin.id, "/bin", false, emptyList(), nextHour)),
+            listOf(DirectoryStartTimes(empty.id, "/empty", false, emptyList(), nextHour, TestAccounts.A.id), DirectoryStartTimes(inBin.id, "/bin", false, emptyList(), nextHour, TestAccounts.A.id)),
             startTimes,
         )
     }
 
-    /** analysis/05 3.3: a suggestion in the past or never set prefills the next full hour (clock 10:00). */
+    /** analysis/05 3.3: a suggestion in the past or never set prefills the next full hour (clock 10:00); DEC Q187: rows carry their account. */
     @Test
     fun aPastOrMissingSuggestionPrefillsTheNextFullHour() {
         val past = Template(TemplateId(4), TestAccounts.A.id, name = "Old", shouldPublishAt = true, publishTimes = monday, nextUploadSuggestion = LocalDateTime.parse("2025-12-01T18:00"))
         val templates = InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id, name = "A"), past)
         val plain = directory("/plain", TestAccounts.A.id, TemplateId(1))
-        val old = directory("/old", TestAccounts.A.id, past.id)
+        val old = directory("/old", TestAccounts.B.id, past.id)
         val control = RunControlService(autoUploader, routine, watchPaths, events, queue, endActions, scheduler, clock, processes, templates, endActionSettings, fs, log)
 
         val startTimes = control.startTimes(caller).orFail()
 
         val nextHour = LocalDateTime.parse("2026-01-01T11:00")
         assertEquals(
-            listOf(DirectoryStartTimes(plain.id, "/plain", false, emptyList(), nextHour), DirectoryStartTimes(old.id, "/old", true, monday, nextHour)),
+            listOf(DirectoryStartTimes(plain.id, "/plain", false, emptyList(), nextHour, TestAccounts.A.id), DirectoryStartTimes(old.id, "/old", true, monday, nextHour, TestAccounts.B.id)),
             startTimes,
         )
     }
