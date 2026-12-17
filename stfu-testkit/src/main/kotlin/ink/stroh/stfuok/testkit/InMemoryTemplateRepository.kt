@@ -16,6 +16,12 @@ class InMemoryTemplateRepository(vararg templates: Template) : TemplateRepositor
         return stored
     }
 
+    override fun update(template: Template): Template? {
+        val index = templates.indexOfFirst { it.id == template.id }.takeIf { it >= 0 } ?: return null
+        templates[index] = template.copy(accountId = templates[index].accountId)
+        return templates[index]
+    }
+
     override fun find(id: TemplateId): Template? = templates.find { it.id == id }
 
     override fun findByAccount(accountId: AccountId): List<Template> = templates.filter { it.accountId == accountId }

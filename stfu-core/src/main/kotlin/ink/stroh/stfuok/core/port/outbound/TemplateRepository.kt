@@ -12,6 +12,9 @@ interface TemplateRepository {
 
     fun find(id: TemplateId): Template?
 
+    /** Stores every value of the template with the id of [template], its lists replaced (DEC Q167); null for an unknown id. */
+    fun update(template: Template): Template?
+
     /** The templates of [accountId] only, ordered by id (spec/06 rule 5); the export reads them (DEC Q80). */
     fun findByAccount(accountId: AccountId): List<Template>
 
