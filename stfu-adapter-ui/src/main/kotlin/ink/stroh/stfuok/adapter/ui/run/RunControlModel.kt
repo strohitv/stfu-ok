@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.run
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.AccountPort
@@ -8,6 +9,7 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
+import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
@@ -67,6 +69,26 @@ class RunControlModel(
         subscription?.close()
         subscription = null
     }
+
+    /** "AutoUploader starten": watches without starting the queue (DEC U2). */
+    fun startAutoUploader() = send { runs.startAutoUploader(caller, StartAutoUploader(startQueue = false)) }
+
+    /** "Erweitert...": the same with the choices of the start-times dialog (DEC Q186, U4). */
+    fun startAutoUploader(choices: StartChoices) = send {
+        runs.startAutoUploader(
+            caller,
+            StartAutoUploader(
+                ignoredThisTime = choices.ignoredThisTime, startOptions = choices.startOptions,
+                defaultStartOptions = choices.defaultStartOptions, startQueue = false,
+            ),
+        )
+    }
+
+    /** "AutoUploader stoppen" (DEC U3). */
+    fun stopAutoUploader() = send { runs.stopAutoUploader(caller) }
+
+    /** Runs [command] on the core executor. */
+    private fun send(command: () -> UseCaseResult<RunStatus>) = core.execute { command() }
 
     /** On the core executor. */
     private fun read() {

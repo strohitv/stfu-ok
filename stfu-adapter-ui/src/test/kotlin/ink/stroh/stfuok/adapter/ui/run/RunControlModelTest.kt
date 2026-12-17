@@ -4,10 +4,13 @@ import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
+import ink.stroh.stfuok.core.domain.StartOptions
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -100,5 +103,28 @@ class RunControlModelTest {
 
         assertEquals(listOf("STOPPED 00000", "QUEUE_ONLY 00011", "AUTO_UPLOADER 01011", "FINISHING 00010", "WATCHING 01000"), withoutChannel)
         assertEquals(listOf("STOPPED 10100", "QUEUE_ONLY 10011", "AUTO_UPLOADER 01011", "FINISHING 00010", "WATCHING 01100"), withChannel)
+    }
+
+    /** DEC U2, U4, Q186: the AutoUploader alone, or with the start-times dialog's choices; stopping it alone. */
+    @Test
+    fun theAutoUploaderStartsAndStopsOnItsOwn() {
+        connect()
+        model.start()
+        val choices = StartChoices(
+            setOf(WatchPathId(1)), mapOf(WatchPathId(2) to StartOptions(uploadPrivate = true)), StartOptions(),
+        )
+
+        model.startAutoUploader()
+        model.startAutoUploader(choices)
+        model.stopAutoUploader()
+
+        assertEquals(
+            listOf(
+                "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startAutoUploader NOTHING [] queue=false ignored=[1] options=[2]",
+                "stopAutoUploader",
+            ),
+            runs.calls,
+        )
     }
 }
