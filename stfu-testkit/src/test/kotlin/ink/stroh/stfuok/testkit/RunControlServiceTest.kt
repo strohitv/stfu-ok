@@ -413,6 +413,21 @@ class RunControlServiceTest {
         assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
     }
 
+    /** DEC U6: the same checks as at the start; a changed command runs with the settings read at the change. */
+    @Test
+    fun aChangedEndCommandIsCheckedAndRunsAtTheEnd() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+        val missing = control.changeEndAction(caller, ChangeEndAction(EndAction.RUN_COMMAND))
+        endActionSettings.save(EndActionSettings(commandLine = "echo fertig"))
+
+        control.changeEndAction(caller, ChangeEndAction(EndAction.RUN_COMMAND)).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.END_COMMAND_MISSING)), missing)
+        assertEquals(listOf("command echo fertig close=false"), endActions.commands)
+    }
+
     /** DEC Q47b: the shutdown waits 60 s, announced with its due time, like the old "shutdown -s -t 60". */
     @Test
     fun theShutdownWaitsSixtySecondsAnnouncedWithItsDueTime() {
