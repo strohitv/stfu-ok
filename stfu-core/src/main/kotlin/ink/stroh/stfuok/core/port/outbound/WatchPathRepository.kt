@@ -12,6 +12,12 @@ interface WatchPathRepository {
 
     /** Stores every setting of the entry with the id of [path] (DEC Q155) and returns it, or null for an unknown id. */
     fun update(path: WatchPath): WatchPath?
+
+    /** Deletes one entry; false for an unknown id. */
+    fun remove(id: WatchPathId): Boolean
+
+    /** Deletes every entry of the account and returns them, in their order. */
+    fun removeAll(accountId: AccountId): List<WatchPath>
     fun find(id: WatchPathId): WatchPath?
 
     /** Every entry of every account, in insertion order (an AutoUploader run covers all accounts, DEC Q47k). */

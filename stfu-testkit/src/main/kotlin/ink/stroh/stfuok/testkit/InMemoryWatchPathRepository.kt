@@ -24,6 +24,10 @@ class InMemoryWatchPathRepository : WatchPathRepository {
         return paths[index]
     }
 
+    override fun remove(id: WatchPathId): Boolean = paths.removeIf { it.id == id }
+
+    override fun removeAll(accountId: AccountId): List<WatchPath> = findByAccount(accountId).also { paths.removeAll(it) }
+
     override fun find(id: WatchPathId): WatchPath? = paths.find { it.id == id }
 
     override fun findAll(): List<WatchPath> = paths.toList()

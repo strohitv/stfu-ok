@@ -88,6 +88,23 @@ abstract class WatchPathRepositoryContract {
         assertNull(repository.update(wanted.copy(id = WatchPathId(99))))
     }
 
+    /** DEC Q155: remove deletes one entry (false for an unknown id); removeAll the entries of one account only. */
+    @Test
+    fun removeDeletesOneEntryAndRemoveAllTheEntriesOfAnAccount() {
+        val repository = createRepository()
+        val first = repository.add(path(accountA, "/videos/1"))
+        val second = repository.add(path(accountA, "/videos/2"))
+        val third = repository.add(path(accountA, "/videos/3"))
+        val ofB = repository.add(path(accountB, "/videos/b"))
+
+        assertEquals(true, repository.remove(second.id))
+        assertEquals(false, repository.remove(second.id))
+        assertEquals(listOf(first, third), repository.findByAccount(accountA))
+
+        assertEquals(listOf(first, third), repository.removeAll(accountA))
+        assertEquals(listOf(ofB), repository.findAll())
+    }
+
     private fun path(accountId: AccountId, directory: String) =
         WatchPath.newWithDefaults(accountId, directory, TemplateId(1))
 }

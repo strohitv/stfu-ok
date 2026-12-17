@@ -62,6 +62,11 @@ class JdbcWatchPathRepository(private val jdbc: JdbcClient) : WatchPathRepositor
         return if (rows == 0) null else find(path.id)
     }
 
+    override fun remove(id: WatchPathId): Boolean = jdbc.sql("DELETE FROM watch_path WHERE id = ?").param(id.value).update() > 0
+
+    override fun removeAll(accountId: AccountId): List<WatchPath> =
+        findByAccount(accountId).also { jdbc.sql("DELETE FROM watch_path WHERE account_id = ?").param(accountId.value).update() }
+
     override fun find(id: WatchPathId): WatchPath? =
         jdbc.sql("$SELECT WHERE id = ?").param(id.value).query { rs, _ -> rs.toWatchPath() }.optional().orElse(null)
 
