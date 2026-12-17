@@ -32,4 +32,35 @@ class DateTimeFieldTest {
             seen,
         )
     }
+
+    /** Hours 0..23 and minutes 0..59 without wrapping; null empties the date, and a date picked then keeps the time. */
+    @Test
+    fun theSpinnersStayInTheirRangeAndNullClearsTheDate() {
+        val seen = FxThread.run {
+            val field = DateTimeField()
+            field.value = LocalDateTime.parse("2026-12-20T23:59")
+            field.hour.increment()
+            field.minute.increment()
+            val atTheTop = field.value
+            field.value = LocalDateTime.parse("2026-12-20T00:00")
+            field.hour.decrement()
+            field.minute.decrement()
+            val atTheBottom = field.value
+            field.value = LocalDateTime.parse("2026-12-20T18:30")
+            field.value = null
+            val cleared = listOf(field.date.value, field.value)
+            field.date.value = LocalDate.parse("2026-12-24")
+            listOf(atTheTop, atTheBottom, cleared, field.value)
+        }
+
+        assertEquals(
+            listOf(
+                LocalDateTime.parse("2026-12-20T23:59"),
+                LocalDateTime.parse("2026-12-20T00:00"),
+                listOf(null, null),
+                LocalDateTime.parse("2026-12-24T18:30"),
+            ),
+            seen,
+        )
+    }
 }
