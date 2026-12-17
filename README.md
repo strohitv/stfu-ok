@@ -1864,6 +1864,42 @@ GByte/s|TByte/s]" (DEC Q152, S1-S4). No core change: it uses
 - A typed number counts on Enter or when the field loses the focus; text
   that is no number goes back to the shown value.
 
+### Paths view (step F4)
+
+The AutoUploader's directories of the connected channel (DEC Q154-Q165,
+T1-T8): a read-only tab "Zu überwachende Pfade" and the dialog "Pfade
+bearbeiten" from "Verwalten" > "Pfade..." (only with a connected channel).
+
+- Core: `WatchPathPort` adds `update`, `remove`, `removeAll` and `move`
+  (CHANGE_CONFIGURATION, no version) besides `add` and `list`; events
+  WATCH_PATH_ADDED, WATCH_PATH_CHANGED, WATCH_PATH_REMOVED. Add and update
+  refuse a blank or relative directory (WATCH_PATH_INVALID, by
+  `PathRules.isAbsolute`), a directory the account already watches under
+  the OS case rule (WATCH_PATH_DUPLICATE), a template that is not the
+  account's (TEMPLATE_NOT_FOUND) and "move after upload" without an
+  absolute target (MOVE_TARGET_MISSING). The existence of a directory is
+  not checked (an unavailable one is handled at run time).
+- The order is stored (`position`); "↑" / "↓" swap with the neighbour of
+  the same account (WATCH_PATH_AT_START / _AT_END); the list, the run and
+  the template selection follow it.
+- A path may use the empty default template (`template_id` NULL, the core
+  keeps TemplateId 0); "+" adds a directory with it. `TemplatePort.list`
+  gives id and name of the account's templates for the template choice.
+- Last detected file: when the AutoUploader queues a file, the directory
+  whose scan or event found it stores the file and the time and announces
+  WATCH_PATH_CHANGED. It is shown in the tab, kept across restarts and not
+  exported. Changes to the directories count from the next run start; the
+  dialog says so while the AutoUploader runs.
+- Migrations 7 (position), 8 (nullable template; SQLite rebuilds the
+  table) and 9 (last detected file), for SQLite and PostgreSQL.
+- UI: `PathListModel` and `PathsController` (tab, `WatchPathItem`
+  components with mode and last file, read again on path, mode, run and
+  account events); `PathEditModel`, `PathsDialogController` and
+  `PathsDialogs` (dialog; the directory chooser is the seam
+  `Directories`). The German texts of the old dialog are reused; new
+  texts (mode texts, last file, run notice, the question before "x",
+  error texts) are for review.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
