@@ -3,7 +3,9 @@ package ink.stroh.stfuok.adapter.ui.archive
 import javafx.beans.binding.Bindings
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.fxml.FXML
+import javafx.scene.control.Alert
 import javafx.scene.control.Button
+import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
 import javafx.scene.control.SelectionMode
 import javafx.scene.control.TableColumn
@@ -16,6 +18,7 @@ import java.util.ResourceBundle
 class ArchiveController(
     private val model: ArchiveListModel,
     private val files: VideoFiles = FxVideoFiles(),
+    private val showError: ((String) -> Unit)? = null,
 ) {
     @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var notSignedIn: Label
@@ -49,10 +52,17 @@ class ArchiveController(
         nextButton.disableProperty().bind(model.hasNext.not())
         previousButton.setOnAction { model.previous() }
         nextButton.setOnAction { model.next() }
+        model.onError = showError ?: ::warn
         addButton.disableProperty().bind(model.signedIn.not())
         addButton.setOnAction { addFiles() }
         model.start()
     }
+
+    /** By default a warning dialog titled with the tab's name. */
+    private fun warn(text: String) = Alert(Alert.AlertType.WARNING, text, ButtonType.OK).apply {
+        title = resources.getString("archive.tab")
+        headerText = null
+    }.show()
 
     /** "Video hinzufügen": the chosen files go into the archive (old W1). */
     private fun addFiles() {

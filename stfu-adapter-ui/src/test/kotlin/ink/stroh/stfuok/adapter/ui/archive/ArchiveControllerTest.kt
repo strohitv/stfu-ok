@@ -29,7 +29,8 @@ class ArchiveControllerTest {
     private val asked = mutableListOf<String>()
     private var chosen = listOf<String>()
     private val files = VideoFiles { _, title, allFiles -> asked += "$title | $allFiles"; chosen }
-    private val views = FxmlViews(messages) { ArchiveController(model, files) }
+    private val shownErrors = mutableListOf<String>()
+    private val views = FxmlViews(messages) { ArchiveController(model, files) { shownErrors += it } }
 
     private fun connect() {
         accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
@@ -124,5 +125,23 @@ class ArchiveControllerTest {
         }
 
         assertEquals(listOf(true, true, true, true), shown)
+    }
+
+    /** DEC Q203: the failures come in one message box. */
+    @Test
+    fun failuresAreShownInAMessageBox() {
+        connect()
+        (1L..2L).forEach { archive.put(it) }
+        archive.refusals[ink.stroh.stfuok.core.domain.ArchiveEntryId(2)] =
+            ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("2"))
+
+        FxThread.run {
+            val root = views.load("archive")
+            root.table().selectionModel.selectAll()
+            root.button("deleteButton").fire()
+        }
+
+        val failure = "/videos/2.mp4: " + messages.text("error.archiveEntryNotFound", "2")
+        assertEquals(listOf(messages.text("archive.failed", failure)), shownErrors)
     }
 }
