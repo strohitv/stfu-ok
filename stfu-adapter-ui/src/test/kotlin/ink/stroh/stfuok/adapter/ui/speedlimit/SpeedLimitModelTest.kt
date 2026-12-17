@@ -3,6 +3,8 @@ package ink.stroh.stfuok.adapter.ui.speedlimit
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,5 +69,21 @@ class SpeedLimitModelTest {
             listOf(BandwidthLimit(false, 3_000_000), BandwidthLimit(false, 250_000_000), BandwidthLimit(false, 250_000)),
             port.set,
         )
+    }
+
+    /** A refused change shows the German error on the JavaFX thread and the row shows the current limit again. */
+    @Test
+    fun aRefusedChangeShowsTheErrorAndTheCurrentLimit() {
+        port.stored = BandwidthLimit(enabled = false, bytesPerSecond = 2_000_000)
+        val model = model()
+        model.start()
+        port.setRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED)
+
+        model.number.set(7)
+
+        assertEquals(listOf("bandwidthLimit", "setBandwidthLimit", "bandwidthLimit"), port.calls)
+        assertEquals(listOf("fx " + messages.text("error.permissionDenied")), reported)
+        assertEquals(Triple(false, 2, SpeedUnit.MEGA), shown(model))
+        assertEquals(emptyList(), port.set)
     }
 }

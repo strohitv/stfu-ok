@@ -40,7 +40,10 @@ class SpeedLimitModel(
         unit.addListener { _, _, _ -> changed() }
     }
 
-    fun start() = core.execute {
+    fun start() = core.execute { read() }
+
+    /** On the core executor. */
+    private fun read() {
         val read = port.bandwidthLimit(caller)
         if (read is UseCaseResult.Success) fx.execute { fill(read.value) }
     }
@@ -49,7 +52,13 @@ class SpeedLimitModel(
     private fun changed() {
         if (filling) return
         val limit = BandwidthLimit(enabled.get(), unit.get().bytesPerSecond(number.get()))
-        core.execute { port.setBandwidthLimit(caller, limit) }
+        core.execute {
+            val set = port.setBandwidthLimit(caller, limit)
+            if (set is UseCaseResult.Failure) {
+                fx.execute { onError(messages.text(set.error.message)) }
+                read()
+            }
+        }
     }
 
     private fun fill(limit: BandwidthLimit) {
