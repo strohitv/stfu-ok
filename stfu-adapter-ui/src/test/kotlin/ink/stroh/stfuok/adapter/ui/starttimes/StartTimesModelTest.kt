@@ -7,6 +7,7 @@ import ink.stroh.stfuok.adapter.ui.paths.FakeRunControlPort
 import ink.stroh.stfuok.core.domain.Account
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.PublishTime
+import ink.stroh.stfuok.core.domain.StartOptions
 import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
@@ -153,5 +154,35 @@ class StartTimesModelTest {
         assertEquals("-x-- eddd", unticked)
         assertEquals("--x- eeed", global.state())
         assertEquals(true, model.rows.single { it.title == "/lp" }.showsSlot)
+    }
+
+    private fun fourPaths() {
+        rows(*(1..4).map { DirectoryStartTimes(WatchPathId(it.toLong()), "/p$it", true, listOf(monday, friday), start, channelA) }.toTypedArray())
+        model.open()
+    }
+
+    /** Ignored paths, private paths and paths with their own start date and slot; a path left "not set" uses the defaults. */
+    @Test
+    fun theChoicesNameEachPathThatWasSet() {
+        fourPaths()
+        val (ignored, private, own, notSet) = model.rows
+        ignored.ignore.set(true)
+        private.uploadPrivate.set(true)
+        own.startDate.set(LocalDateTime.parse("2027-01-04T18:00"))
+        own.useStartSlot.set(true)
+        own.startSlot.set(1)
+        notSet.useStartDate.set(false)
+
+        val choices = model.choices()
+
+        assertEquals(setOf(WatchPathId(1)), choices.ignoredThisTime)
+        assertEquals(
+            mapOf(
+                WatchPathId(2) to StartOptions(uploadPrivate = true),
+                WatchPathId(3) to StartOptions(startDate = LocalDateTime.parse("2027-01-04T18:00"), startIndex = 1),
+            ),
+            choices.startOptions,
+        )
+        assertEquals(StartOptions(startDate = LocalDateTime.parse("2026-12-17T11:00")), choices.defaultStartOptions)
     }
 }

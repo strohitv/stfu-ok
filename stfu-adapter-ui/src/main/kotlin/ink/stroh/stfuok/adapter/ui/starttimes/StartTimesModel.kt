@@ -6,6 +6,8 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.domain.PublishTime
+import ink.stroh.stfuok.core.domain.StartOptions
+import ink.stroh.stfuok.core.domain.WatchPathId
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
@@ -51,6 +53,7 @@ class StartTimesModel(
             rows.setAll(
                 read.map {
                     StartTimesRow(
+                        watchPathId = it.watchPathId,
                         title = if (severalAccounts) "${it.directory} (${titles[it.accountId] ?: it.accountId.value})" else it.directory,
                         showsSchedule = it.schedules,
                         slotChoices = it.publishTimes.mapIndexed { index, time -> slotText(index, time) },
@@ -63,12 +66,23 @@ class StartTimesModel(
         }
     }
 
+    /**
+     * What the user chose (ChooseStartTimesForm.cs): ignored paths, and the options of each path that was set (ignored,
+     * private or with its own start date); the others get the global row's values as defaults.
+     */
+    fun choices(): StartChoices {
+        val options = rows.filter { !it.ignore.get() && (it.uploadPrivate.get() || it.useStartDate.get()) }
+            .associate { it.watchPathId!! to it.options() }
+        return StartChoices(rows.filter { it.ignore.get() }.mapNotNull { it.watchPathId }.toSet(), options, global.options())
+    }
+
     /** ChooseSingleStartTimeControl.cs without a path: its start date is ticked and prefilled with the next full hour. */
     private fun globalRow(showsSchedule: Boolean) = StartTimesRow(
         title = messages.text("startTimes.global"),
         showsSchedule = showsSchedule,
         slotChoices = emptyList(),
         prefilledStart = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1),
+        watchPathId = null,
         global = true,
     )
 
@@ -91,6 +105,8 @@ class StartTimesRow(
     val showsSchedule: Boolean,
     val slotChoices: List<String>,
     prefilledStart: LocalDateTime,
+    /** null for the global row */
+    val watchPathId: WatchPathId?,
     val global: Boolean = false,
 ) {
     val showsSlot: Boolean = showsSchedule && !global
@@ -129,6 +145,13 @@ class StartTimesRow(
         useStartSlot.addListener { _ -> reenable() }
     }
 
+    /** The start date only while ticked, the slot only while ticked. */
+    fun options() = StartOptions(
+        uploadPrivate = uploadPrivate.get(),
+        startDate = startDate.get().takeIf { useStartDate.get() },
+        startIndex = startSlot.get().takeIf { useStartSlot.get() },
+    )
+
     private fun reenable() {
         privateEnabled.set(!ignore.get())
         useStartDateEnabled.set(!ignore.get() && !uploadPrivate.get())
@@ -136,3 +159,6 @@ class StartTimesRow(
         startSlotEnabled.set(useStartSlot.get())
     }
 }
+
+/** The dialog's result, handed to RunControlPort.startAutoUploader by the start control (DEC Q185, F9). */
+data class StartChoices(val ignoredThisTime: Set<WatchPathId>, val startOptions: Map<WatchPathId, StartOptions>, val defaultStartOptions: StartOptions)
