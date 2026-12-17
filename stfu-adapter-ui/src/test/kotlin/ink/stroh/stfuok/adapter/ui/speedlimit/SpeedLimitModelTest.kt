@@ -1,0 +1,40 @@
+package ink.stroh.stfuok.adapter.ui.speedlimit
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.BandwidthLimit
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The speed limit row under the queue (DEC Q152, S1-S3): read once at start, every change set at once. Port calls run
+ * on the core executor, property changes and reports on the JavaFX one; both executors run at once and mark where.
+ */
+class SpeedLimitModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val port = FakeBandwidthLimitPort { where == "core" }
+    private val reported = mutableListOf<String>()
+    private val filled = mutableListOf<String>()
+
+    private fun model() = SpeedLimitModel(port, messages, marking("core"), marking("fx")).apply {
+        onError = { reported += "$where $it" }
+        enabled.addListener { _, _, _ -> filled += where }
+    }
+
+    private fun shown(model: SpeedLimitModel) = Triple(model.enabled.get(), model.number.get(), model.unit.get())
+
+    @Test
+    fun startReadsTheLimitOnTheCoreAndFillsTheRowOnTheJavaFxThread() {
+        port.stored = BandwidthLimit(enabled = true, bytesPerSecond = 1_500_000)
+        val model = model()
+
+        model.start()
+
+        assertEquals(listOf("bandwidthLimit"), port.calls)
+        assertEquals(Triple(true, 1500, SpeedUnit.KILO), shown(model))
+        assertEquals(listOf("fx"), filled)
+    }
+}
