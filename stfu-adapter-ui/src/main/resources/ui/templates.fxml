@@ -19,7 +19,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- The window "Templates bearbeiten" (old W6, DEC Q171): the list with "+" "↑" "↓" "-" "x" "⁂" and the selected template's
-     tabs; "Veröffentlichung" comes with F6, "Playlists" and "Benachrichtigungen" with F7. -->
+     tabs; "Veröffentlichung" from F6 (DEC Q183), "Playlists" and "Benachrichtigungen" with F7. -->
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ink.stroh.stfuok.adapter.ui.templates.TemplatesController" prefWidth="1000.0" prefHeight="680.0">
     <padding>
@@ -63,6 +63,19 @@
                         <Label fx:id="tagsCount" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
                     </GridPane>
                 </Tab>
+                <Tab fx:id="publishTab" text="%templates.tab.publish">
+                    <VBox spacing="6.0">
+                        <padding><Insets top="8.0"/></padding>
+                        <HBox spacing="8.0">
+                            <Label text="%templates.privacy"/>
+                            <ComboBox fx:id="privacy" prefWidth="200.0"/>
+                        </HBox>
+                        <CheckBox fx:id="shouldPublishAt" text="%templates.publishAt"/>
+                        <VBox fx:id="publishGroup" spacing="4.0" VBox.vgrow="ALWAYS">
+                            <Label text="%templates.publishTimes" style="-fx-font-weight: bold;"/>
+                        </VBox>
+                    </VBox>
+                </Tab>
                 <Tab text="%templates.tab.other">
                     <GridPane hgap="8.0" vgap="6.0">
                         <padding><Insets top="8.0"/></padding>
@@ -70,16 +83,14 @@
                         <ComboBox fx:id="category" maxWidth="Infinity" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
                         <Label text="%templates.language" GridPane.rowIndex="1"/>
                         <ComboBox fx:id="language" maxWidth="Infinity" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-                        <Label text="%templates.privacy" GridPane.rowIndex="2"/>
-                        <ComboBox fx:id="privacy" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
-                        <Label text="%templates.license" GridPane.rowIndex="3"/>
-                        <ComboBox fx:id="license" maxWidth="Infinity" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
-                        <Label text="%templates.thumbnail" GridPane.rowIndex="4"/>
-                        <HBox spacing="4.0" GridPane.rowIndex="4" GridPane.columnIndex="1">
+                        <Label text="%templates.license" GridPane.rowIndex="2"/>
+                        <ComboBox fx:id="license" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                        <Label text="%templates.thumbnail" GridPane.rowIndex="3"/>
+                        <HBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
                             <TextField fx:id="thumbnail" HBox.hgrow="ALWAYS"/>
                             <Button text="%templates.thumbnail.choose" onAction="#chooseThumbnail"/>
                         </HBox>
-                        <VBox spacing="6.0" GridPane.rowIndex="5" GridPane.columnIndex="1">
+                        <VBox spacing="6.0" GridPane.rowIndex="4" GridPane.columnIndex="1">
                             <CheckBox fx:id="embeddable" text="%templates.embeddable"/>
                             <CheckBox fx:id="publicStats" text="%templates.publicStats"/>
                             <CheckBox fx:id="notifySubscribers" text="%templates.notifySubscribers"/>

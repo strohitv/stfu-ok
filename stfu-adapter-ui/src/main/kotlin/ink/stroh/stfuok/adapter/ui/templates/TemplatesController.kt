@@ -58,6 +58,9 @@ class TemplatesController {
     @FXML lateinit var autoLevels: CheckBox
     @FXML lateinit var stabilize: CheckBox
     @FXML lateinit var madeForKids: CheckBox
+    @FXML lateinit var publishTab: Tab
+    @FXML lateinit var shouldPublishAt: CheckBox
+    @FXML lateinit var publishGroup: Node
     @FXML lateinit var plannedTab: Tab
     @FXML lateinit var plannedList: ListView<String>
     @FXML lateinit var plannedFields: VBox
@@ -100,7 +103,10 @@ class TemplatesController {
         listOf(
             embeddable to model.embeddable, publicStats to model.publicStats, notifySubscribers to model.notifySubscribers,
             autoLevels to model.autoLevels, stabilize to model.stabilize, madeForKids to model.madeForKids, expertMode to model.expertMode,
+            shouldPublishAt to model.shouldPublishAt,
         ).forEach { (box, value) -> box.selectedProperty().bindBidirectional(value) }
+        shouldPublishAt.disableProperty().bind(model.publishAtEnabled.not())
+        publishGroup.disableProperty().bind(model.shouldPublishAt.not())
         showScripting(model.expertMode.get())
         model.expertMode.addListener { _, _, on -> showScripting(on) }
         preparationScript.bind(model.preparationScript)
