@@ -9,6 +9,9 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
+import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.Executor
 import kotlin.test.Test
@@ -103,5 +106,33 @@ class ArchiveListModelTest {
         model.start()
 
         assertEquals("Seite 1 von 1 false false null", paging())
+    }
+
+    private fun publish(type: EventType) = marking("core").execute { events.publish(Event(type, "x", null, 1, Instant.EPOCH, emptyMap())) }
+
+    /** Archive and account events read the shown page again; a page that no longer exists falls back to the last one. */
+    @Test
+    fun archiveAndAccountEventsReadThePageAgain() {
+        connect()
+        (1L..60L).forEach { archive.put(it) }
+        model.start()
+        model.next()
+        archive.entries.removeIf { it.id.value > 50 }
+        archive.calls.clear()
+
+        publish(EventType.ARCHIVE_ENTRY_REMOVED)
+        val fellBack = paging()
+        publish(EventType.QUEUE_ENTRY_ADDED)
+        archive.put(61)
+        publish(EventType.ARCHIVE_ENTRY_ADDED)
+        val added = paging()
+        accounts.overview = AccountOverview(emptyList(), null)
+        publish(EventType.ACCOUNT_SIGNED_OUT)
+
+        assertEquals("Seite 1 von 1 false false 1", fellBack)
+        assertEquals("Seite 1 von 2 false true 1", added)
+        assertEquals(listOf("list UC1 50 50", "list UC1 0 50", "list UC1 0 50"), archive.calls)
+        assertFalse(model.signedIn.get())
+        assertEquals(emptyList(), model.rows.toList())
     }
 }

@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
@@ -43,13 +44,14 @@ class ArchiveListModel(
     /** "Seite x von y" (DEC Q201). */
     val pageText: StringProperty = SimpleStringProperty("")
 
-    /** The page shown, from 0; changed on the JavaFX thread only. */
+    /** The page shown, from 0; changed on the JavaFX thread only, read again by events on the core executor. */
+    @Volatile
     private var page = 0
 
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
-        subscription = (events.subscribe(caller, Duration.ZERO) { } as? UseCaseResult.Success)?.value
+        subscription = (events.subscribe(caller, Duration.ZERO) { if (it.type in READ_AGAIN) read(page) } as? UseCaseResult.Success)?.value
         read()
     }
 
@@ -69,12 +71,19 @@ class ArchiveListModel(
     private fun read(wanted: Int = 0) {
         val channel = connectedChannel()
         if (channel == null) {
-            fx.execute { signedIn.set(false) }
+            fx.execute {
+                signedIn.set(false)
+                rows.clear()
+                pageText.set("")
+                hasPrevious.set(false)
+                hasNext.set(false)
+            }
             return
         }
         val read = (archive.list(caller, ArchiveQuery(channel, PageRequest(wanted * PAGE_SIZE, PAGE_SIZE))) as? UseCaseResult.Success)?.value ?: return
         val shown = read.items.map(presenter::row)
         val pages = maxOf(1, (read.total + PAGE_SIZE - 1) / PAGE_SIZE)
+        if (wanted >= pages) return read(pages - 1)
         fx.execute {
             signedIn.set(true)
             page = wanted
@@ -100,5 +109,8 @@ class ArchiveListModel(
 
     private companion object {
         const val PAGE_SIZE = 50
+        val READ_AGAIN = setOf(
+            EventType.ARCHIVE_ENTRY_ADDED, EventType.ARCHIVE_ENTRY_REMOVED, EventType.ACCOUNT_SIGNED_IN, EventType.ACCOUNT_SIGNED_OUT,
+        )
     }
 }
