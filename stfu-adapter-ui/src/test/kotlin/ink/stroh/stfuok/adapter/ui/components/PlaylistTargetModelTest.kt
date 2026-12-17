@@ -26,4 +26,17 @@ class PlaylistTargetModelTest {
         model.selected.set(0)
         assertEquals("PL1", model.playlistId())
     }
+
+    /** DEC Q191: a stored playlist missing from the cache comes first as "Unbekannte Playlist (<id>)" and is kept until another is picked. */
+    @Test
+    fun anUnknownStoredPlaylistIsKeptUntilAnotherIsPicked() {
+        model.fill(add = true, playlistId = "PLgone", playlists = cached)
+        val kept = model.playlistId()
+
+        model.selected.set(2)
+
+        assertEquals(listOf("Unbekannte Playlist (PLgone)", "Let's Play", "Vlogs"), model.choices.toList())
+        assertEquals("PLgone", kept)
+        assertEquals("PL2", model.playlistId())
+    }
 }

@@ -28,9 +28,12 @@ class PlaylistTargetModel(private val messages: UiMessages) {
 
     private var ids: List<String> = emptyList()
 
+    /** DEC Q191: a stored playlist missing from [playlists] comes first as "Unbekannte Playlist (<id>)". */
     fun fill(add: Boolean, playlistId: String?, playlists: List<PlaylistChoice>) {
-        ids = playlists.map { it.id }
-        choices.setAll(playlists.map { it.title })
+        val unknown = playlistId?.takeIf { id -> playlists.none { it.id == id } }
+        val entries = listOfNotNull(unknown?.let { PlaylistChoice(it, messages.text("playlistTarget.unknown", it)) }) + playlists
+        ids = entries.map { it.id }
+        choices.setAll(entries.map { it.title })
         selected.set(ids.indexOf(playlistId))
         this.add.set(add)
     }
