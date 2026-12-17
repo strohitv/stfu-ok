@@ -51,4 +51,23 @@ class ArchiveListModelTest {
         assertFalse(model.hasPrevious.get())
         assertFalse(model.hasNext.get())
     }
+
+    /** DEC Q200, Q201: subscribes first, then reads the first page of 50 of the connected channel only, on the JavaFX thread. */
+    @Test
+    fun withAChannelTheFirstPageOfItsEntriesIsShown() {
+        connect()
+        events.subscribedBefore = { archive.calls += "subscribe" }
+        archive.put(1, title = "Folge 1")
+        archive.put(2, account = "UC2")
+        archive.put(3)
+        val changedIn = mutableListOf<String>()
+        model.rows.addListener(javafx.collections.ListChangeListener { changedIn += where })
+
+        model.start()
+
+        assertEquals(true, model.signedIn.get())
+        assertEquals(listOf("subscribe", "list UC1 0 50"), archive.calls)
+        assertEquals(listOf("Folge 1 | /videos/1.mp4", "3.mp4 | /videos/3.mp4"), model.rows.map { "${it.video} | ${it.path}" })
+        assertEquals(listOf("fx"), changedIn)
+    }
 }

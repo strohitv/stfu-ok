@@ -2,15 +2,19 @@ package ink.stroh.stfuok.adapter.ui.archive
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
+import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.time.Duration
 import java.util.concurrent.Executor
 
 /**
@@ -34,9 +38,26 @@ class ArchiveListModel(
     val hasPrevious: BooleanProperty = SimpleBooleanProperty(false)
     val hasNext: BooleanProperty = SimpleBooleanProperty(false)
 
+    private var subscription: Subscription? = null
+
     fun start() = core.execute {
+        subscription = (events.subscribe(caller, Duration.ZERO) { } as? UseCaseResult.Success)?.value
+        read()
+    }
+
+    /** On the core executor. */
+    private fun read() {
         val channel = connectedChannel()
-        fx.execute { signedIn.set(channel != null) }
+        if (channel == null) {
+            fx.execute { signedIn.set(false) }
+            return
+        }
+        val page = (archive.list(caller, ArchiveQuery(channel, PageRequest(0, PAGE_SIZE))) as? UseCaseResult.Success)?.value ?: return
+        val shown = page.items.map(presenter::row)
+        fx.execute {
+            signedIn.set(true)
+            rows.setAll(shown)
+        }
     }
 
     /** "Video hinzufügen". */
@@ -51,4 +72,8 @@ class ArchiveListModel(
     /** The authorized channel (SingleAccountPolicy, DEC Q163), or null. On the core executor. */
     private fun connectedChannel(): AccountId? =
         (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.firstOrNull { it.authorized }?.account?.id
+
+    private companion object {
+        const val PAGE_SIZE = 50
+    }
 }
