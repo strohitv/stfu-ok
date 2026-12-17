@@ -104,3 +104,19 @@ fun fakePathsController(messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages, n
         ),
     )
 }
+
+/** The run state for the run notice of the paths dialog (DEC Q158); every other operation is not used there. */
+class FakeRunControlPort(private val inCore: () -> Boolean = { true }) : ink.stroh.stfuok.core.port.inbound.RunControlPort {
+    var state = ink.stroh.stfuok.core.domain.RunState.STOPPED
+
+    override fun status(caller: CallerContext) =
+        UseCaseResult.Success(ink.stroh.stfuok.core.domain.RunStatus(state)).also { check(inCore()) { "status outside the core executor" } }
+
+    override fun startAutoUploader(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.StartAutoUploader) = error("unused")
+    override fun startQueue(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.StartQueue) = error("unused")
+    override fun stop(caller: CallerContext) = error("unused")
+    override fun finishThenStop(caller: CallerContext) = error("unused")
+    override fun cancelEndAction(caller: CallerContext) = error("unused")
+    override fun programs(caller: CallerContext) = error("unused")
+    override fun startTimes(caller: CallerContext) = error("unused")
+}

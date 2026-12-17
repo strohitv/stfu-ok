@@ -1,0 +1,88 @@
+package ink.stroh.stfuok.adapter.ui.paths
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.SearchOrder
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import java.time.ZoneOffset
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The dialog "Pfade bearbeiten" (DEC Q161, T6): the connected channel's directories, one edited at a time. Port calls
+ * run on the core executor, property changes on the JavaFX one; both run at once here and mark where.
+ */
+class PathEditModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val accounts = FakeAccountPort { where == "core" }
+    private val ports = FakePathPorts { where == "core" }
+    private val templates = FakeTemplatePort(ports.calls) { where == "core" }
+    private val runs = FakeRunControlPort { where == "core" }
+    private val model = PathEditModel(
+        accounts, ports, templates, ports, runs, WatchPathPresenter(messages, ZoneOffset.UTC), messages, marking("core"), marking("fx"),
+    )
+    private val opened = mutableListOf<String>()
+
+    init {
+        model.onOpen = { opened += where }
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
+        ports.paths += FakePathPorts.view(WatchPathId(1), "/videos/a")
+        ports.paths += FakePathPorts.view(WatchPathId(2), "/videos/b", templateId = TemplateId(5)).copy(
+            filterPatterns = "*.mov", recursive = true, includeHidden = true, inactive = true, searchOrder = SearchOrder.SIZE_LARGEST_FIRST,
+            moveAfterUpload = true, moveTarget = "/videos/done",
+        )
+        templates.templates = listOf(TemplateSummary(TemplateId(5), "Vlog"))
+    }
+
+    private fun fields() = listOf(
+        model.directory.get(), model.filter.get(), "${model.template.get()}", "${model.inactive.get()}", "${model.recursive.get()}",
+        "${model.hidden.get()}", "${model.order.get()}", "${model.move.get()}", model.moveTarget.get(),
+    )
+
+    /** DEC Q161, Q164, T4, T5: opening reads directories, templates (empty first) and orders; nothing is selected yet. */
+    @Test
+    fun openingReadsTheDirectoriesAndTheChoicesThenShowsTheDialog() {
+        model.open()
+
+        assertEquals(listOf("accounts"), accounts.calls)
+        assertEquals(listOf("list UC1", "templates UC1"), ports.calls)
+        assertEquals(listOf("fx"), opened)
+        assertEquals(listOf("/videos/a", "/videos/b"), model.entries.toList())
+        assertEquals(listOf("Leeres Standardtemplate", "Vlog"), model.templateChoices.toList())
+        assertEquals("Dateiname (aufsteigend)", model.orderChoices.first())
+        assertEquals(-1 to false, model.selected.get() to model.editable.get())
+    }
+
+    /** DEC T6: selecting a directory fills the edit box with every setting. */
+    @Test
+    fun selectingADirectoryFillsTheEditBox() {
+        model.open()
+
+        model.select(1)
+
+        assertEquals(listOf("/videos/b", "*.mov", "1", "true", "true", "true", "7", "true", "/videos/done"), fields())
+        assertEquals(true, model.editable.get())
+        model.select(0)
+        assertEquals(listOf("/videos/a", "*.mp4;*.mkv", "0", "false", "false", "false", "0", "false", ""), fields())
+    }
+
+    /** DEC Q163: without a connected channel the dialog does not open. */
+    @Test
+    fun withoutAChannelTheDialogDoesNotOpen() {
+        accounts.overview = AccountOverview(emptyList(), null)
+
+        model.open()
+
+        assertEquals(emptyList(), opened)
+    }
+}
