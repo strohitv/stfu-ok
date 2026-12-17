@@ -28,4 +28,20 @@ class ProcessesModelTest {
         assertEquals(listOf("fx"), opened)
         assertEquals(setOf(8L), model.chosen())
     }
+
+    /** "Aktualisieren" reads again and keeps the ticks of the programs that still run. */
+    @Test
+    fun refreshingKeepsTheTicks() {
+        runs.running += ProcessInfo(8, "obs", "OBS Studio")
+        runs.running += ProcessInfo(9, "vlc", "VLC")
+        model.open(emptySet())
+        model.rows[1].chosen.set(true)
+        runs.running.removeAt(0)
+        runs.running += ProcessInfo(10, "zoom", "Zoom")
+
+        model.refresh()
+
+        assertEquals(listOf("vlc | VLC | true", "zoom | Zoom | false"), rows())
+        assertEquals(listOf("programs", "programs"), runs.calls)
+    }
 }

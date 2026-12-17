@@ -35,6 +35,15 @@ class ProcessesModel(
         }
     }
 
+    /** "Aktualisieren": reads again, keeping the ticks. JavaFX thread only. */
+    fun refresh() {
+        val ticked = chosen()
+        core.execute {
+            val read = (runs.programs(caller) as? UseCaseResult.Success)?.value ?: return@execute
+            fx.execute { show(read, ticked) }
+        }
+    }
+
     /** The ticked process ids. JavaFX thread only. */
     fun chosen(): Set<Long> = rows.filter { it.chosen.get() }.map { it.pid }.toSet()
 
