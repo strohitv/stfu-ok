@@ -27,6 +27,10 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun stopAutoUploader(caller: CallerContext): UseCaseResult<RunStatus>
 
+    /** Stops the upload routine; running and waiting jobs become INTERRUPTED; a watching AutoUploader goes on (DEC U3). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun stopQueue(caller: CallerContext): UseCaseResult<RunStatus>
+
     /**
      * The running job finishes with its post-upload actions, then everything stops; nothing new starts and no end
      * action runs (DEC Q47e).

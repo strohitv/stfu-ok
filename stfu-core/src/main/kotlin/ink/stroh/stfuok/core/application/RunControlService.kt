@@ -132,6 +132,15 @@ class RunControlService(
         return UseCaseResult.Success(status)
     }
 
+    override fun stopQueue(caller: CallerContext): UseCaseResult<RunStatus> {
+        if (status.state == RunState.AUTO_UPLOADER) {
+            change(RunStatus(RunState.WATCHING))
+            stopWatching(autoUploaderWatches = false)
+            routine.stop()
+        }
+        return UseCaseResult.Success(status)
+    }
+
     /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
     private fun stopEverything() {
         val watching = status.state in WATCHES

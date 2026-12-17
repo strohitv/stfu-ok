@@ -195,6 +195,20 @@ class RunControlServiceTest {
         assertEquals(emptySet(), changes.watched)
     }
 
+    /** DEC U3: stopping the queue interrupts the running job; the AutoUploader goes on watching. */
+    @Test
+    fun stoppingTheQueueLeavesTheAutoUploaderWatching() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader()).orFail()
+        val running = queue.query(QueueFilter(), PageRequest(0, 10)).items.single()
+
+        val status = control.stopQueue(caller).orFail()
+
+        assertEquals(RunStatus(RunState.WATCHING), status)
+        assertEquals(setOf("/a"), changes.watched)
+        assertEquals(JobState.INTERRUPTED, queue.find(running.id)?.state)
+    }
+
     /** DEC Q47: the UI follows the run through its events. */
     @Test
     fun everyStateChangeIsPublished() {

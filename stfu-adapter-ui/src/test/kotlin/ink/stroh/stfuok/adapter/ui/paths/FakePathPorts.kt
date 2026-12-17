@@ -136,6 +136,7 @@ class FakeRunControlPort(private val inCore: () -> Boolean = { true }) : ink.str
     override fun stop(caller: CallerContext) = error("unused")
     override fun finishThenStop(caller: CallerContext) = error("unused")
     override fun stopAutoUploader(caller: CallerContext) = error("unused")
+    override fun stopQueue(caller: CallerContext) = error("unused")
     override fun cancelEndAction(caller: CallerContext) = error("unused")
     override fun programs(caller: CallerContext) = error("unused")
     /** What startTimes gives (DEC Q47g). */
