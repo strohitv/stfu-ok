@@ -140,4 +140,37 @@ class RunControlModelTest {
 
         assertEquals(listOf("startQueue NOTHING []", "stopQueue", "finishThenStop"), runs.calls)
     }
+
+    /** DEC U5: the third button stops both while both run, else starts what does not run; starting needs a channel. */
+    @Test
+    fun theThirdButtonStartsOrStopsBoth() {
+        model.start()
+        val withoutChannel = RunState.entries.map { inState(it); "$it ${model.allText.get()} ${model.canAll.get()}" }
+        connect()
+
+        val acted = RunState.entries.map { state ->
+            inState(state)
+            runs.calls.clear()
+            model.all()
+            "$state ${model.allText.get()} ${model.canAll.get()} ${runs.calls}"
+        }
+
+        assertEquals(
+            listOf(
+                "STOPPED Alles starten false", "QUEUE_ONLY Alles starten false", "AUTO_UPLOADER Alles stoppen true",
+                "FINISHING Alles stoppen true", "WATCHING Alles starten false",
+            ),
+            withoutChannel,
+        )
+        assertEquals(
+            listOf(
+                "STOPPED Alles starten true [startAutoUploader NOTHING [] queue=true ignored=[] options=[]]",
+                "QUEUE_ONLY Alles starten true [startAutoUploader NOTHING [] queue=true ignored=[] options=[]]",
+                "AUTO_UPLOADER Alles stoppen true [stop]",
+                "FINISHING Alles stoppen true [stop]",
+                "WATCHING Alles starten true [startQueue NOTHING []]",
+            ),
+            acted,
+        )
+    }
 }

@@ -58,6 +58,10 @@ class RunControlModel(
     /** "Nach dem aktuellen Upload beenden" while the queue uploads (DEC Q210). */
     val canFinish: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** The third button (DEC U5): "Alles starten" or "Alles stoppen". */
+    val allText: StringProperty = SimpleStringProperty("")
+    val canAll: BooleanProperty = SimpleBooleanProperty(false)
+
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
@@ -97,6 +101,13 @@ class RunControlModel(
     /** "Nach dem aktuellen Upload beenden" (DEC Q47e, Q210). */
     fun finishThenStop() = send { runs.finishThenStop(caller) }
 
+    /** The third button (DEC U5): stops both while both run, else starts what does not run. */
+    fun all() = when (state.get()) {
+        in STOPS_ALL -> send { runs.stop(caller) }
+        RunState.WATCHING -> startQueue()
+        else -> send { runs.startAutoUploader(caller, StartAutoUploader()) }
+    }
+
     /** Runs [command] on the core executor. */
     private fun send(command: () -> UseCaseResult<RunStatus>) = core.execute { command() }
 
@@ -116,6 +127,9 @@ class RunControlModel(
         canStartQueue.set(connected && status.state in setOf(RunState.STOPPED, RunState.WATCHING))
         canStopQueue.set(status.state in UPLOADS || status.state == RunState.FINISHING)
         canFinish.set(status.state in UPLOADS)
+        val stopsAll = status.state in STOPS_ALL
+        allText.set(messages.text(if (stopsAll) "run.all.stop" else "run.all.start"))
+        canAll.set(stopsAll || connected)
         autoUploaderText.set(messages.text(if (watching) "run.autoUploader.running" else "run.autoUploader.stopped"))
         queueText.set(
             messages.text(
@@ -131,6 +145,7 @@ class RunControlModel(
     private companion object {
         val WATCHES = setOf(RunState.AUTO_UPLOADER, RunState.WATCHING)
         val UPLOADS = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
+        val STOPS_ALL = setOf(RunState.AUTO_UPLOADER, RunState.FINISHING)
         val READ_AGAIN = setOf(EventType.RUN_STATE_CHANGED, EventType.END_ACTION_PENDING, EventType.ACCOUNT_SIGNED_IN, EventType.ACCOUNT_SIGNED_OUT)
     }
 }
