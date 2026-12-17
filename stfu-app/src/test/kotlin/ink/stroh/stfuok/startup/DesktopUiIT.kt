@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.startup
 
+import ink.stroh.stfuok.adapter.ui.paths.PathsController
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
 import ink.stroh.stfuok.adapter.ui.account.Browser
@@ -65,6 +66,15 @@ class DesktopUiIT {
 
         assertIs<SpeedLimitController>(first)
         assertNotSame(first, controllers(SpeedLimitController::class.java))
+    }
+
+    /** DEC Q161: the paths tab's controller is a prototype from the context. */
+    @Test
+    fun thePathsControllerComesFromTheContext() {
+        val first = controllers(PathsController::class.java)
+
+        assertIs<PathsController>(first)
+        assertNotSame(first, controllers(PathsController::class.java))
     }
 
     @Autowired

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+
+<!-- One watched directory of the paths tab (DEC Q161); the Kotlin class ink.stroh.stfuok.adapter.ui.paths.WatchPathItem. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+         styleClass="watch-path-item" spacing="2.0">
+    <padding>
+        <Insets top="4.0" right="8.0" bottom="4.0" left="8.0"/>
+    </padding>
+    <Label fx:id="directory" style="-fx-font-weight: bold;" wrapText="true"/>
+    <Label fx:id="details" wrapText="true"/>
+    <Label fx:id="flags" wrapText="true"/>
+    <Label fx:id="mode"/>
+    <Label fx:id="lastDetected" wrapText="true"/>
+</fx:root>

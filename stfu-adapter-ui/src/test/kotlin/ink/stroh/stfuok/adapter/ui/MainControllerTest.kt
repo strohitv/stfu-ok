@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui
 
+import ink.stroh.stfuok.adapter.ui.paths.PathsController
+import ink.stroh.stfuok.adapter.ui.paths.fakePathsController
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
@@ -42,6 +44,7 @@ class MainControllerTest {
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            PathsController::class.java -> fakePathsController(messages, now)
             QueueController::class.java -> QueueController(
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,

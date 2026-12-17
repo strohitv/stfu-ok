@@ -93,3 +93,14 @@ class FakeTemplatePort(private val calls: MutableList<String>, private val inCor
         return UseCaseResult.Success(templates)
     }
 }
+
+/** A paths tab controller on fakes without a channel, for tests that load views including the tab. */
+fun fakePathsController(messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages, now: java.util.concurrent.Executor): PathsController {
+    val ports = FakePathPorts()
+    return PathsController(
+        PathListModel(
+            ink.stroh.stfuok.adapter.ui.account.FakeAccountPort(), ports, FakeTemplatePort(ports.calls), ports,
+            ink.stroh.stfuok.adapter.ui.queue.FakeEventPort(), WatchPathPresenter(messages, java.time.ZoneOffset.UTC), now, now,
+        ),
+    )
+}

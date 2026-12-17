@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
+import ink.stroh.stfuok.adapter.ui.paths.WatchPathItem
+import ink.stroh.stfuok.adapter.ui.paths.PathsController
+import ink.stroh.stfuok.adapter.ui.paths.fakePathsController
 import ink.stroh.stfuok.adapter.ui.MainController
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
@@ -59,6 +62,7 @@ class ViewsInPseudoLocaleTest {
                 pseudoMessages,
             )
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), pseudoMessages, now, now)) {}
+            PathsController::class.java -> fakePathsController(pseudoMessages, now)
             MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
             else -> type.getDeclaredConstructor().newInstance()
         }
@@ -87,7 +91,7 @@ class ViewsInPseudoLocaleTest {
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "queue", "settings", "sign-in", "speed-limit"), names)
+        assertEquals(listOf("main", "paths", "queue", "settings", "sign-in", "speed-limit"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 
@@ -98,9 +102,9 @@ class ViewsInPseudoLocaleTest {
         val before = UiBundle.current
         UiBundle.current = pseudo
         try {
-            val unmarked = FxThread.run { texts(UploadItem()).filterNot { it.startsWith("[[") } }
+            val unmarked = FxThread.run { (texts(UploadItem()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
 
-            assertEquals(listOf("upload-item"), components)
+            assertEquals(listOf("upload-item", "watch-path-item"), components)
             assertEquals(emptyList(), unmarked)
         } finally {
             UiBundle.current = before
