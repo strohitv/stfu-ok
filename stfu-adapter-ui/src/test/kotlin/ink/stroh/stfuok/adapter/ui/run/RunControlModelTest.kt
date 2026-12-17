@@ -237,4 +237,21 @@ class RunControlModelTest {
 
         assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
     }
+
+    /** DEC Q208, U6: while the queue uploads, each change of end action or programs is sent once; otherwise none. */
+    @Test
+    fun changesDuringAnUploadAreSent() {
+        connect()
+        model.start()
+        inState(RunState.QUEUE_ONLY)
+
+        model.endAction.set(EndAction.SHUT_DOWN)
+        model.waitForPrograms.set(true)
+        model.choosePrograms(setOf(7L))
+        model.endAction.set(EndAction.NOTHING)
+        inState(RunState.STOPPED)
+        model.endAction.set(EndAction.CLOSE_PROGRAM)
+
+        assertEquals(listOf("changeEndAction SHUT_DOWN []", "changeEndAction SHUT_DOWN [7]", "changeEndAction NOTHING []"), runs.calls)
+    }
 }

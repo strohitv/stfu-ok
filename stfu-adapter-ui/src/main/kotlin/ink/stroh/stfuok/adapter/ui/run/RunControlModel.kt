@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ChangeEndAction
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -80,12 +81,36 @@ class RunControlModel(
 
     private var subscription: Subscription? = null
 
+    /** True while one user change adjusts the other controls, so it is sent once. */
+    private var adjusting = false
+
     init {
         endAction.addListener { _, _, action ->
             canWaitForPrograms.set(action != EndAction.NOTHING)
-            if (action == EndAction.NOTHING) waitForPrograms.set(false)
+            if (action == EndAction.NOTHING) adjust { waitForPrograms.set(false) }
+            sendChange()
         }
-        waitForPrograms.addListener { _, _, waiting -> if (!waiting) programs = emptySet() }
+        waitForPrograms.addListener { _, _, waiting ->
+            if (!waiting && programs.isNotEmpty()) {
+                programs = emptySet()
+                sendChange()
+            }
+        }
+    }
+
+    private fun adjust(change: () -> Unit) {
+        adjusting = true
+        try {
+            change()
+        } finally {
+            adjusting = false
+        }
+    }
+
+    /** While the queue uploads, the run takes the change at once (DEC Q208, U6). */
+    private fun sendChange() {
+        if (adjusting || state.get() !in UPLOADS) return
+        sendWithEnd { end, pids -> runs.changeEndAction(caller, ChangeEndAction(end, pids)) }
     }
 
     fun endActionName(action: EndAction): String = messages.text("run.endAction.${action.name}")
@@ -93,7 +118,8 @@ class RunControlModel(
     /** The choice of the dialog "Prozesse wählen"; none chosen unticks "Programmenden abwarten" (old W10). */
     fun choosePrograms(chosen: Set<Long>) {
         programs = chosen
-        if (chosen.isEmpty()) waitForPrograms.set(false)
+        if (chosen.isEmpty()) adjust { waitForPrograms.set(false) }
+        sendChange()
     }
 
     fun start() = core.execute {
