@@ -9,12 +9,16 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.speedlimit.FakeBandwidthLimitPort
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitModel
 import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
 import ink.stroh.stfuok.adapter.ui.queue.UploadItem
 import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
 import ink.stroh.stfuok.testkit.MutableClock
 import javafx.scene.Node
 import javafx.scene.Parent
+import javafx.scene.control.ComboBox
 import javafx.scene.control.Labeled
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
@@ -54,6 +58,7 @@ class ViewsInPseudoLocaleTest {
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(pseudoMessages, MutableClock()), pseudoMessages, now, now),
                 pseudoMessages,
             )
+            SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), pseudoMessages, now, now)) {}
             MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
             else -> type.getDeclaredConstructor().newInstance()
         }
@@ -64,10 +69,16 @@ class ViewsInPseudoLocaleTest {
         (node as? Labeled)?.text,
         (node as? TextInputControl)?.promptText,
     ).plus((node as? MenuButton)?.items?.map { it.text } ?: emptyList())
+        .plus(comboTexts(node))
         .plus((node as? TabPane)?.tabs?.flatMap { tab -> listOf(tab.text) + (tab.content?.let(::texts) ?: emptyList()) } ?: emptyList())
         .plus((node as? MenuBar)?.menus?.flatMap(::menuTexts) ?: emptyList())
         .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
         .filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
+
+    /** The items of a combo box as it shows them. */
+    @Suppress("UNCHECKED_CAST")
+    private fun comboTexts(node: Node): List<String> =
+        (node as? ComboBox<Any?>)?.let { combo -> combo.items.map { combo.converter.toString(it) } } ?: emptyList()
 
     /** A separator has no text. */
     private fun menuTexts(item: MenuItem): List<String> = listOfNotNull(item.text) + ((item as? Menu)?.items?.flatMap(::menuTexts) ?: emptyList())
@@ -76,7 +87,7 @@ class ViewsInPseudoLocaleTest {
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "queue", "settings", "sign-in"), names)
+        assertEquals(listOf("main", "queue", "settings", "sign-in", "speed-limit"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 

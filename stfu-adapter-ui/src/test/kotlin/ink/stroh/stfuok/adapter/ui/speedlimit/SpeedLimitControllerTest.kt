@@ -1,0 +1,47 @@
+package ink.stroh.stfuok.adapter.ui.speedlimit
+
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.BandwidthLimit
+import javafx.scene.Parent
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The speed limit row's view (DEC Q152, S1-S4): its texts, the number range and what a change does. */
+class SpeedLimitControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val port = FakeBandwidthLimitPort()
+    private val errors = mutableListOf<String>()
+    private val views = FxmlViews(messages) { SpeedLimitController(SpeedLimitModel(port, messages, now, now)) { errors.add(it) } }
+
+    private fun <T> withView(block: (Parent, SpeedLimitController) -> T): T = FxThread.run {
+        val (root, controller) = views.loadWithController<SpeedLimitController>("speed-limit")
+        block(root, controller)
+    }
+
+    /** DEC S3, S4: the old app's checkbox text and units; loading the view reads the limit. */
+    @Test
+    fun theRowShowsTheOldTextsAndTheCurrentLimit() {
+        port.stored = BandwidthLimit(enabled = true, bytesPerSecond = 3_000_000)
+
+        val shown = withView { _, controller ->
+            listOf(
+                controller.enabled.text, controller.enabled.isSelected, controller.number.editor.text,
+                controller.unit.items.map(controller.unit.converter::toString), controller.unit.converter.toString(controller.unit.value),
+            )
+        }
+
+        assertEquals(
+            listOf(
+                "Uploadgeschwindigkeit pro Job limitieren auf:", true, "3",
+                listOf("kByte/s", "MByte/s", "GByte/s", "TByte/s"), "MByte/s",
+            ),
+            shown,
+        )
+        assertEquals(listOf("bandwidthLimit"), port.calls)
+    }
+}
