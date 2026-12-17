@@ -6,7 +6,8 @@ user scripts, AutoUploader with directory monitoring). The old C# source is
 in legacy-csharp/ as a read-only reference.
 
 ## Session protocol
-- One step of docs/PLAN.md per session. Never start a second step.
+- One step of docs/PLAN.md per session. Never start a second step except if
+  clearly asked.
 - Read only the files listed under "Read" in the current step. Never read
   other docs/spec files, and never read docs/archive/.
 - docs/spec says WHAT to build. This file and docs/PLAN.md say HOW and WHEN.
