@@ -8,11 +8,16 @@ import javafx.scene.control.Label
 import javafx.scene.control.SelectionMode
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
+import java.util.ResourceBundle
 
 /**
  * Controller of the tab "Videos, die nicht hochgeladen werden sollen" (old W1, DEC Q198-Q204), a Spring prototype.
  */
-class ArchiveController(private val model: ArchiveListModel) {
+class ArchiveController(
+    private val model: ArchiveListModel,
+    private val files: VideoFiles = FxVideoFiles(),
+) {
+    @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var notSignedIn: Label
     @FXML lateinit var table: TableView<ArchiveRow>
     @FXML lateinit var videoColumn: TableColumn<ArchiveRow, String>
@@ -40,7 +45,14 @@ class ArchiveController(private val model: ArchiveListModel) {
         deleteButton.disableProperty().bind(nothingSelected)
         moveBackButton.setOnAction { model.moveBack(selected()) }
         deleteButton.setOnAction { model.delete(selected()) }
+        addButton.setOnAction { addFiles() }
         model.start()
+    }
+
+    /** "Video hinzufügen": the chosen files go into the archive (old W1). */
+    private fun addFiles() {
+        val chosen = files.choose(table.scene?.window, resources.getString("archive.chooser.title"), resources.getString("archive.chooser.allFiles"))
+        if (chosen.isNotEmpty()) model.add(chosen)
     }
 
     /** The selected rows in list order. */

@@ -26,7 +26,10 @@ class ArchiveControllerTest {
     private val accounts = FakeAccountPort()
     private val archive = FakeArchivePort()
     private val model = ArchiveListModel(accounts, archive, FakeEventPort(), messages, ArchiveRows(ZoneId.of("Europe/Berlin")), now, now)
-    private val views = FxmlViews(messages) { ArchiveController(model) }
+    private val asked = mutableListOf<String>()
+    private var chosen = listOf<String>()
+    private val files = VideoFiles { _, title, allFiles -> asked += "$title | $allFiles"; chosen }
+    private val views = FxmlViews(messages) { ArchiveController(model, files) }
 
     private fun connect() {
         accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
@@ -75,5 +78,21 @@ class ArchiveControllerTest {
 
         assertEquals(listOf(false, false, true, true), enabled)
         assertEquals(listOf("moveBack 1", "moveBack 2", "delete 3"), archive.calls.filterNot { it.startsWith("list") })
+    }
+
+    /** Old W1: "Video hinzufügen" asks for files ("Videos zum ignorieren hinzufügen", all files); cancelling adds nothing. */
+    @Test
+    fun addAsksForFilesAndAddsThem() {
+        connect()
+
+        FxThread.run {
+            val root = views.load("archive")
+            root.button("addButton").fire()
+            chosen = listOf("/videos/a.mp4", "/videos/b.mp4")
+            root.button("addButton").fire()
+        }
+
+        assertEquals(List(2) { "Videos zum ignorieren hinzufügen | Alle Dateien" }, asked)
+        assertEquals(listOf("add UC1 [/videos/a.mp4, /videos/b.mp4]"), archive.calls.filterNot { it.startsWith("list") })
     }
 }
