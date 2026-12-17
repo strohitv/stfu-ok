@@ -239,6 +239,8 @@ class RunControlService(
             is EndCommandCheck.Ready -> checked.command
         }
         change(status.copy(endAction = command.endAction))
+        (programWatches.keys - command.programs).forEach { programWatches.remove(it)?.cancel() }
+        waitFor(command.programs - programWatches.keys)
         return UseCaseResult.Success(status)
     }
 

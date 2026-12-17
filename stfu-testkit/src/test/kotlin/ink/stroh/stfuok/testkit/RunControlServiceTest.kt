@@ -570,6 +570,26 @@ class RunControlServiceTest {
         assertEquals(listOf(emptyList(), emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterTheUpload, afterTheFirstProgram, endActions.performed))
     }
 
+    /** DEC Q208, U6: a change replaces the programs; dropped ones are no longer watched, new ones are. */
+    @Test
+    fun aChangeReplacesTheProgramsToWaitFor() {
+        processes.start(7, "obs")
+        processes.start(8, "zoom")
+        processes.start(9, "vlc")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7, 8))).orFail()
+
+        control.changeEndAction(caller, ChangeEndAction(EndAction.CLOSE_PROGRAM, programs = setOf(8, 9))).orFail()
+        val watched = processes.watched
+        uploadTheRunningJob()
+        processes.end(8)
+        val afterZoom = endActions.performed.toList()
+        processes.end(9)
+
+        assertEquals(setOf(8L, 9L), watched)
+        assertEquals(listOf(emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterZoom, endActions.performed))
+    }
+
     /** analysis/05 3.2 (AllProcessesCompleted): a chosen program that has ended already does not hold the end. */
     @Test
     fun aProgramThatHasEndedAlreadyDoesNotHoldTheEnd() {
