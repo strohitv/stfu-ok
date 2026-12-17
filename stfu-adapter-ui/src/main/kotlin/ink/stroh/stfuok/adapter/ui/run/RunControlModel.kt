@@ -1,0 +1,69 @@
+package ink.stroh.stfuok.adapter.ui.run
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.RunState
+import ink.stroh.stfuok.core.domain.RunStatus
+import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.RunControlPort
+import ink.stroh.stfuok.core.port.inbound.Subscription
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
+import java.time.Duration
+import java.time.ZoneId
+import java.util.concurrent.Executor
+
+/**
+ * The run controls of the queue tab (old W1, DEC Q205-Q214, U1-U6): the AutoUploader and the queue, each started and
+ * stopped on its own, a button for both, the end action and the programs to wait for. Port calls run on [core]
+ * (DEC Q31h), the properties change on [fx] only.
+ */
+class RunControlModel(
+    private val accounts: AccountPort,
+    private val runs: RunControlPort,
+    private val events: EventPort,
+    private val messages: UiMessages,
+    private val zone: ZoneId,
+    private val core: Executor,
+    private val fx: Executor,
+    private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+) {
+    val state: ObjectProperty<RunState> = SimpleObjectProperty(RunState.STOPPED)
+
+    /** False without a connected channel: nothing can be started (DEC Q211). */
+    val signedIn: BooleanProperty = SimpleBooleanProperty(false)
+
+    private var subscription: Subscription? = null
+
+    fun start() = core.execute {
+        subscription = (events.subscribe(caller, Duration.ZERO) { if (it.type in READ_AGAIN) read() } as? UseCaseResult.Success)?.value
+        read()
+    }
+
+    /** Ends following the events, when the view closes. */
+    fun stop() = core.execute {
+        subscription?.close()
+        subscription = null
+    }
+
+    /** On the core executor. */
+    private fun read() {
+        val connected = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.any { it.authorized } == true
+        val status = (runs.status(caller) as? UseCaseResult.Success)?.value ?: return
+        fx.execute { show(connected, status) }
+    }
+
+    private fun show(connected: Boolean, status: RunStatus) {
+        signedIn.set(connected)
+        state.set(status.state)
+    }
+
+    private companion object {
+        val READ_AGAIN = setOf(EventType.RUN_STATE_CHANGED, EventType.END_ACTION_PENDING, EventType.ACCOUNT_SIGNED_IN, EventType.ACCOUNT_SIGNED_OUT)
+    }
+}
