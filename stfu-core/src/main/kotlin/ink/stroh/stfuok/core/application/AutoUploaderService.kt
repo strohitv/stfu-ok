@@ -336,7 +336,8 @@ class AutoUploaderService(
     override fun markAllAsUploaded(caller: CallerContext, command: MarkAllAsUploaded): UseCaseResult<List<ArchiveEntryView>> {
         val directory = watchPaths.find(command.watchPathId)
             ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.watchPathId.value)
-        val paths = scanner.scan(directory).map { it.path }
+        // DEC P4: the ignore list stored now, not the one of the running run.
+        val paths = DirectoryScanner(fs, rules, settingsRepository.load()).scan(directory).map { it.path }
         val queued = queue.findVideoFiles(paths, rules.caseSensitive)
         return archiveService.add(caller, AddToArchive(directory.accountId, paths - queued))
     }

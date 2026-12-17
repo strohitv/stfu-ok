@@ -12,6 +12,8 @@ import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.domain.WatchPathId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.MarkAllAsUploaded
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,8 +29,9 @@ class StoredSettingsAtStartTest {
     private val scheduler = ManualScheduler(clock)
     private val source = FakeDirectoryChangeSource()
     private val settings = InMemoryAutoUploaderSettingsRepository(AutoUploaderSettings(safetyRescanInterval = null))
+    private val watchPaths = InMemoryWatchPathRepository()
     private val service = AutoUploaderService(
-        fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, InMemoryWatchPathRepository(),
+        fs, queue, archive, InMemoryTemplateRepository(), events, PathRules.LINUX, watchPaths,
         ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), scheduler, clock, source,
         testVideoQueuing(queue, events), settings,
     )
@@ -111,6 +114,20 @@ class StoredSettingsAtStartTest {
             listOf(listOf("/share/a.mp4"), listOf("/share/a.mp4"), listOf("/share/a.mp4", "/share/b.mp4")),
             listOf(running, early, queued()),
         )
+    }
+
+    /** DEC P4: "Alle Videos als hochgeladen markieren" reads the ignore list stored when it is called. */
+    @Test
+    fun markingAllAsUploadedUsesTheIgnoreListStoredAtTheCall() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        fs.file("/videos/b.skip.mp4")
+        val directory = watchPaths.add(directory(0, "/videos"))
+        settings.save(settings.load().copy(ignoredFiles = "*.skip.mp4"))
+
+        val archived = service.markAllAsUploaded(CallerContext.LOCAL_DESKTOP, MarkAllAsUploaded(directory.id)).orFail()
+
+        assertEquals(listOf("/videos/a.mp4"), archived.map { it.videoFile })
     }
 
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items.map { it.videoFile }
