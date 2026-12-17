@@ -45,8 +45,14 @@ class StartTimesModel(
     /** Shows the dialog, once the read worked; on the JavaFX thread. */
     var onOpen: () -> Unit = {}
 
+    /** Shows a German error text instead of the dialog; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
     fun open() = core.execute {
-        val read = (runs.startTimes(caller) as? UseCaseResult.Success)?.value ?: return@execute
+        val read = when (val result = runs.startTimes(caller)) {
+            is UseCaseResult.Failure -> return@execute fx.execute { onError(messages.text(result.error.message)) }
+            is UseCaseResult.Success -> result.value
+        }
         val titles = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts.orEmpty().associate { it.account.id to it.account.title }
         val severalAccounts = read.map { it.accountId }.distinct().size > 1
         fx.execute {

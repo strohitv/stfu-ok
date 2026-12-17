@@ -12,6 +12,8 @@ import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
 import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Clock
 import java.time.DayOfWeek
@@ -204,5 +206,19 @@ class StartTimesModelTest {
         assertEquals(emptySet(), privately.ignoredThisTime)
         assertEquals(StartOptions(uploadPrivate = true), privately.defaultStartOptions)
         assertEquals(StartOptions(startDate = start), privately.startOptions[WatchPathId(1)])
+    }
+
+    /** A failed read shows the German error instead of the dialog. */
+    @Test
+    fun aFailedReadShowsTheErrorInsteadOfTheDialog() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        val refusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))
+        runs.startTimeRows = UseCaseResult.Failure(refusal)
+
+        model.open()
+
+        assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
+        assertEquals(emptyList(), opened)
     }
 }
