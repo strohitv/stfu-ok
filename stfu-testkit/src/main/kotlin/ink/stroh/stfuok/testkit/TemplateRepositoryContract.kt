@@ -130,4 +130,21 @@ abstract class TemplateRepositoryContract {
         assertEquals(listOf(changed, other), repository.findByAccount(TestAccounts.A.id))
         assertNull(repository.update(changed.copy(id = TemplateId(99))))
     }
+
+    /** DEC Q168, Q179: the recycle bin mark is stored with its time (milliseconds) and cleared again; binned templates stay listed. */
+    @Test
+    fun theRecycleBinMarkIsStoredAndCleared() {
+        val repository = createRepository()
+        val binned = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "weg"))
+        val kept = repository.add(Template(TemplateId(0), TestAccounts.A.id, name = "da"))
+        val at = java.time.Instant.parse("2026-12-17T10:15:30.123Z")
+
+        repository.saveRemovedAt(binned.id, at)
+        val listed = repository.findByAccount(TestAccounts.A.id)
+        repository.saveRemovedAt(kept.id, at)
+        repository.saveRemovedAt(kept.id, null)
+
+        assertEquals(listOf(binned.copy(removedAt = at), kept), listed)
+        assertEquals(kept, repository.find(kept.id))
+    }
 }

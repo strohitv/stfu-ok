@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.domain
 
+import java.time.Instant
 import java.time.LocalDateTime
 
 /**
@@ -46,6 +47,8 @@ data class Template(
     val extraJars: String = "",
     /** Desktop and mail notifications for its videos (ADD 7, DEC Q49). */
     val notifications: NotificationSettings = NotificationSettings(),
+    /** When the template was moved to the recycle bin (DEC Q168, Q179); null while it is in use. */
+    val removedAt: Instant? = null,
 ) {
     /** analysis/06 1.4: the first entry named like the file, with or without extension, case-insensitive. */
     fun plannedVideoFor(fileName: String, fileNameWithExtension: String): PlannedVideo? =

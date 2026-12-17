@@ -18,8 +18,12 @@ class InMemoryTemplateRepository(vararg templates: Template) : TemplateRepositor
 
     override fun update(template: Template): Template? {
         val index = templates.indexOfFirst { it.id == template.id }.takeIf { it >= 0 } ?: return null
-        templates[index] = template.copy(accountId = templates[index].accountId)
+        templates[index] = template.copy(accountId = templates[index].accountId, removedAt = templates[index].removedAt)
         return templates[index]
+    }
+
+    override fun saveRemovedAt(id: TemplateId, at: java.time.Instant?) {
+        templates.replaceAll { if (it.id == id) it.copy(removedAt = at) else it }
     }
 
     override fun find(id: TemplateId): Template? = templates.find { it.id == id }

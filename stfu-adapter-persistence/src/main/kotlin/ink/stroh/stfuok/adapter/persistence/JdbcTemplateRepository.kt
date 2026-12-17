@@ -155,6 +155,10 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             .update()
     }
 
+    override fun saveRemovedAt(id: TemplateId, at: java.time.Instant?) {
+        jdbc.sql("UPDATE template SET removed_at = :at WHERE id = :id").param("at", at?.toEpochMilli()).param("id", id.value).update()
+    }
+
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {
         jdbc.sql("UPDATE template SET next_upload_suggestion = ? WHERE id = ?").params(suggestion.toString(), id.value).update()
     }
@@ -194,6 +198,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             cleanupScript = getString("cleanup_script"),
             extraJars = getString("extra_jars"),
             notifications = notifications.read(id, getString("mail_receiver")),
+            removedAt = getObject("removed_at")?.let { java.time.Instant.ofEpochMilli(getLong("removed_at")) },
         )
     }
 
