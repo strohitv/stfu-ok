@@ -1,13 +1,14 @@
 # Progress
-Last session: 2026-12-17, step F5 done (tag step-F5); CI rules R4 merged (branch ci/push-and-wait, run green).
-Next: F6 scheduling views. From now on: push the branch, wait for CI, fix, merge when green (CLAUDE.md).
-F5 core: TemplatePort template/create/update/updateScripts(EDIT_SCRIPTS)/duplicate/move/
-remove/removeAll; recycle bin = removed_at (V11), order = position (V10); binned templates
-act like the empty default template in selection, schedules, start times, add-videos.
-F5 UI: templates.fxml (TemplateEditModel, TemplatesController, TemplatesDialogs, Files seam),
-ScriptArea (RichTextFX 0.11.7, KotlinHighlighting, script-editor.css), menu "Templates...".
-Tests pinning the schema version expect 11. Test factories loading main need no new mapping.
-Restore/final deletion of binned templates: step F14. Global JAR list: later step (Q173).
-German texts to review: templates.*, paths.* (F4), queue.speedLimit* (F3c). No manual run.
+Last session: 2026-12-17, step F6 blocked [!] on Q181-Q188 (docs/QUESTIONS.md on
+branch step/f6-scheduling-views, not merged). Last done step: F5 (tag step-F5).
+Next: owner answers Q181-Q188; then record them in DECISIONS.md on the F6 branch,
+update PLAN.md (split F6a/F6b and gates per Q181) and continue there.
+Found for F6: core is ready (TemplatePort.update has shouldPublishAt and publish
+times; RunControlPort.startTimes and startAutoUploader with ignoredThisTime,
+startOptions, defaultStartOptions). Missing: a port operation for the next upload
+suggestion (Q182), a date-time input (Q184), the start control (F9, Q185).
+F5 put "Sichtbarkeit" in "Sonstiges" (Q183).
+CI rule R4: push the branch, wait for CI, fix, merge when green (CLAUDE.md).
+German texts to review: templates.*, paths.* (F4), queue.speedLimit* (F3c).
 Dev client file: ~/.local/share/stfu-ok/client_secret.json via --stfu.google.client-file.
 OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
