@@ -61,6 +61,13 @@ class TemplateService(
         return UseCaseResult.Success(updated)
     }
 
+    override fun duplicate(caller: CallerContext, id: TemplateId): UseCaseResult<Template> {
+        val stored = active(id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
+        val copy = templates.add(stored.copy(id = Template.EMPTY_ID, name = "${stored.name} (Kopie)", nextUploadSuggestion = null))
+        announce(EventType.TEMPLATE_ADDED, copy)
+        return UseCaseResult.Success(copy)
+    }
+
     /** A stored template that is not in the recycle bin (DEC Q178), or null. */
     private fun active(id: TemplateId): Template? = templates.find(id)?.takeIf { it.removedAt == null }
 

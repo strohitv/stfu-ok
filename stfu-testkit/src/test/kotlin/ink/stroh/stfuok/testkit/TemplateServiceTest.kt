@@ -134,4 +134,24 @@ class TemplateServiceTest {
         assertEquals(updated, repository.find(stored.id))
         assertEquals(listOf("TEMPLATE_CHANGED template:${stored.id.value} lp"), announced())
     }
+
+    /** DEC Q167: "⁂" copies every value and the planned videos as "<name> (Kopie)" at the end, without the next upload suggestion. */
+    @Test
+    fun duplicateCopiesEveryValueWithoutTheSuggestion() {
+        val stored = repository.add(
+            Template(
+                TemplateId(0), accountA, name = "Let's Play", title = "<titel>", preparationScript = "p()",
+                plannedVideos = listOf(ink.stroh.stfuok.core.domain.PlannedVideo("Teil 1", mapOf("titel" to "Start"))),
+                nextUploadSuggestion = java.time.LocalDateTime.parse("2026-12-20T18:00"),
+            ),
+        )
+        val other = repository.add(Template(TemplateId(0), accountA, name = "andere"))
+
+        val copy = service.duplicate(caller, stored.id).orFail()
+
+        assertEquals(stored.copy(id = copy.id, name = "Let's Play (Kopie)", nextUploadSuggestion = null), copy)
+        assertEquals(listOf(stored.id, other.id, copy.id), repository.findByAccount(accountA).map { it.id })
+        assertEquals(listOf("TEMPLATE_ADDED template:${copy.id.value} Let's Play (Kopie)"), announced())
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("99"))), service.duplicate(caller, TemplateId(99)))
+    }
 }

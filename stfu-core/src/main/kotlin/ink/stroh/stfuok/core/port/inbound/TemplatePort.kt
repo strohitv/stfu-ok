@@ -28,6 +28,10 @@ interface TemplatePort {
     /** The preparation and cleanup scripts and the extra JAR list (DEC Q167); scripts run code, so EDIT_SCRIPTS. */
     @RequiresPermission(Permission.EDIT_SCRIPTS)
     fun updateScripts(caller: CallerContext, command: UpdateTemplateScripts): UseCaseResult<Template>
+
+    /** "⁂": a copy of every value and planned video, named "<name> (Kopie)", without the next upload suggestion (DEC Q167). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun duplicate(caller: CallerContext, id: TemplateId): UseCaseResult<Template>
 }
 
 data class UpdateTemplateScripts(val id: TemplateId, val preparationScript: String, val cleanupScript: String, val extraJars: String)
