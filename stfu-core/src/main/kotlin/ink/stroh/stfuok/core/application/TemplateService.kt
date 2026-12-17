@@ -35,6 +35,24 @@ class TemplateService(
         return UseCaseResult.Success(created)
     }
 
+    override fun update(caller: CallerContext, template: Template): UseCaseResult<Template> {
+        val stored = active(template.id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, template.id.value)
+        val changed = template.copy(
+            accountId = stored.accountId,
+            preparationScript = stored.preparationScript,
+            cleanupScript = stored.cleanupScript,
+            extraJars = stored.extraJars,
+            nextUploadSuggestion = stored.nextUploadSuggestion,
+            removedAt = stored.removedAt,
+        )
+        val updated = templates.update(changed) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, template.id.value)
+        announce(EventType.TEMPLATE_CHANGED, updated)
+        return UseCaseResult.Success(updated)
+    }
+
+    /** A stored template that is not in the recycle bin (DEC Q178), or null. */
+    private fun active(id: TemplateId): Template? = templates.find(id)?.takeIf { it.removedAt == null }
+
     private fun announce(type: EventType, template: Template) =
         events.publish(type, "template:${template.id.value}", template.accountId, mapOf("name" to template.name))
 }

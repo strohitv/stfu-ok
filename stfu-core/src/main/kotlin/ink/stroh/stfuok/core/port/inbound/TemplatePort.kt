@@ -17,6 +17,13 @@ interface TemplatePort {
     /** A new template with the defaults and the stored "made for kids" default (DEC Q167, B3, P3), at the end. */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun create(caller: CallerContext, command: CreateTemplate): UseCaseResult<Template>
+
+    /**
+     * Changes every value of a template except its scripts, extra JARs and next upload suggestion (DEC Q167), which
+     * keep their stored values like its account and recycle bin mark; a template in the bin is not found (DEC Q178).
+     */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun update(caller: CallerContext, template: Template): UseCaseResult<Template>
 }
 
 data class TemplateSummary(val id: TemplateId, val name: String)

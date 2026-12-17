@@ -64,4 +64,38 @@ class TemplateServiceTest {
         assertEquals(stored.copy(removedAt = clock.instant()), service.template(caller, stored.id).orFail())
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("99"))), service.template(caller, TemplateId(99)))
     }
+
+    /** DEC Q167: update changes every value except scripts, extra JARs, the next upload suggestion, the account and the bin mark. */
+    @Test
+    fun updateChangesEveryValueButTheScriptsAndTheSuggestion() {
+        val stored = repository.add(
+            Template(
+                TemplateId(0), accountA, name = "alt", preparationScript = "p()", cleanupScript = "c()", extraJars = "/a.jar",
+                nextUploadSuggestion = java.time.LocalDateTime.parse("2026-12-20T18:00"),
+            ),
+        )
+        val wanted = stored.copy(
+            accountId = TestAccounts.B.id, name = "neu", title = "Titel <nummer>", madeForKids = true, expertMode = true,
+            preparationScript = "anders()", cleanupScript = "", extraJars = "", nextUploadSuggestion = null, removedAt = clock.instant(),
+        )
+
+        val updated = service.update(caller, wanted).orFail()
+
+        assertEquals(stored.copy(name = "neu", title = "Titel <nummer>", madeForKids = true, expertMode = true), updated)
+        assertEquals(updated, repository.find(stored.id))
+        assertEquals(listOf("TEMPLATE_CHANGED template:${stored.id.value} neu"), announced())
+    }
+
+    /** DEC Q178: a template in the recycle bin or an unknown one cannot be changed. */
+    @Test
+    fun updateRefusesATemplateInTheBinOrAnUnknownOne() {
+        val binned = repository.add(Template(TemplateId(0), accountA, name = "weg"))
+        repository.saveRemovedAt(binned.id, clock.instant())
+
+        assertEquals(
+            listOf(listOf("${binned.id.value}"), listOf("99")).map { UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, it)) },
+            listOf(service.update(caller, binned.copy(name = "x")), service.update(caller, Template(TemplateId(99), accountA))),
+        )
+        assertEquals("weg", repository.find(binned.id)?.name)
+    }
 }

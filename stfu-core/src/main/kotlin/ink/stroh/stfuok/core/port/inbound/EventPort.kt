@@ -16,6 +16,9 @@ enum class EventType(val progress: Boolean) {
 
     /** A template was created or duplicated (DEC Q167); entity "template:<id>", data "name". */
     TEMPLATE_ADDED(false),
+
+    /** A template's values, scripts or place changed (DEC Q167); entity "template:<id>", data "name". */
+    TEMPLATE_CHANGED(false),
     UPLOAD_PROGRESS(true),
 
     /** A step of a job starts, also again after a wait (DEC Q143); entity "queueEntry:<id>", data "step". */
