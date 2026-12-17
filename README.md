@@ -1900,6 +1900,47 @@ bearbeiten" from "Verwalten" > "Pfade..." (only with a connected channel).
   texts (mode texts, last file, run notice, the question before "x",
   error texts) are for review.
 
+### Templates window and script editor (step F5)
+
+"Verwalten" > "Templates..." (only with a connected channel) opens
+"Templates bearbeiten" like the old W6 (DEC Q166-Q180): the list with "+"
+"↑" "↓" "-" "x" "⁂", the name, "Speichern" / "Verwerfen", "Expertenmodus
+anzeigen" and the tabs "Allgemein" (with the old length counters),
+"Sonstiges", "Videos planen" and, in expert mode, "Kotlin-Scripting".
+"Veröffentlichung" follows in F6, "Playlists" and "Benachrichtigungen" in
+F7. Unsaved changes ask before switching template or closing.
+
+- Core: `TemplatePort` has `template`, `create` (defaults and the stored
+  "made for kids" default), `update` (CHANGE_CONFIGURATION; not scripts,
+  JARs or the next upload suggestion), `updateScripts` (EDIT_SCRIPTS),
+  `duplicate` ("<name> (Kopie)"), `move`, `remove`, `removeAll`; events
+  TEMPLATE_ADDED, TEMPLATE_CHANGED, TEMPLATE_REMOVED. Saving refuses
+  unclosed placeholders like the old app (INVALID_TEMPLATE with the
+  fields); code is not compiled.
+- Recycle bin (owner request, Q168, Q175-Q180): removing only marks a
+  template with `removed_at`; every reference stays. Lists and choices
+  leave binned templates out; selection, publish times, start times and
+  the add-videos dialog treat them like the empty default template; queued
+  videos keep their scripts; the paths views show "<name> (im
+  Papierkorb)"; the export writes `removedAt`. Restoring and final
+  deletion come with F14.
+- Storage: migrations 10 (template order) and 11 (`removed_at`) for SQLite
+  and PostgreSQL; `TemplateRepository` got `update`, `swapOrder` and
+  `saveRemovedAt`.
+- Planned videos (Q170): the fields are the simple placeholders of title,
+  description, tags and thumbnail path; opening the tab drops values of
+  unused fields; a field only in the description is multi-line.
+- Script editor (DEC Q12, QL16, Q172): `ScriptArea`, a RichTextFX 0.11.7
+  `CodeArea` with line numbers and `KotlinHighlighting` (regex: comments,
+  strings, keywords, numbers; `script-editor.css`). Checked in F5:
+  RichTextFX, flowless, undofx, wellbehavedfx and reactfx are BSD
+  2-Clause; they run on the class path with JavaFX 27 (the UI tests run
+  them headless); the jlink image holds only JDK modules, so their
+  (partly missing) module names do not matter. New templates get German
+  comment headers in both scripts and the JAR list (Q39f). The JAR list
+  is one path per line ("//" lines ignored) with "JAR hinzufügen...".
+  The reference tabs are German bundle texts (Q174).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
