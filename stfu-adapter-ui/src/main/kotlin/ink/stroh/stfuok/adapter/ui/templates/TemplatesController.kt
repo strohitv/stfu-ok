@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.templates
 
+import ink.stroh.stfuok.adapter.ui.components.DateTimeField
 import javafx.beans.property.IntegerProperty
+import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.collections.FXCollections
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
@@ -11,13 +13,19 @@ import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
 import javafx.scene.control.ListView
+import javafx.scene.control.SelectionMode
+import javafx.scene.control.Spinner
+import javafx.scene.control.SpinnerValueFactory
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
+import javafx.scene.control.TableColumn
+import javafx.scene.control.TableView
 import javafx.scene.control.TextArea
 import javafx.scene.control.TextField
 import javafx.scene.control.TextInputControl
 import javafx.scene.layout.VBox
 import javafx.stage.Window
+import java.time.LocalTime
 import java.util.ResourceBundle
 
 /** Chooses a file (thumbnail, JAR; like DEC T7): a UI-local seam. Null when the user cancelled. JavaFX thread only. */
@@ -61,6 +69,21 @@ class TemplatesController {
     @FXML lateinit var publishTab: Tab
     @FXML lateinit var shouldPublishAt: CheckBox
     @FXML lateinit var publishGroup: Node
+    @FXML lateinit var slotTable: TableView<SlotRow>
+    @FXML lateinit var slotDayColumn: TableColumn<SlotRow, String>
+    @FXML lateinit var slotTimeColumn: TableColumn<SlotRow, String>
+    @FXML lateinit var slotSkipColumn: TableColumn<SlotRow, String>
+    @FXML lateinit var slotUpButton: Button
+    @FXML lateinit var slotDownButton: Button
+    @FXML lateinit var plusDayButton: Button
+    @FXML lateinit var minusDayButton: Button
+    @FXML lateinit var plusWeekButton: Button
+    @FXML lateinit var minusWeekButton: Button
+    @FXML lateinit var slotWeekday: ComboBox<String>
+    @FXML lateinit var slotHour: Spinner<Int>
+    @FXML lateinit var slotMinute: Spinner<Int>
+    @FXML lateinit var addSlotButton: Button
+    @FXML lateinit var nextUpload: DateTimeField
     @FXML lateinit var plannedTab: Tab
     @FXML lateinit var plannedList: ListView<String>
     @FXML lateinit var plannedFields: VBox
@@ -107,6 +130,7 @@ class TemplatesController {
         ).forEach { (box, value) -> box.selectedProperty().bindBidirectional(value) }
         shouldPublishAt.disableProperty().bind(model.publishAtEnabled.not())
         publishGroup.disableProperty().bind(model.shouldPublishAt.not())
+        bindSlots()
         showScripting(model.expertMode.get())
         model.expertMode.addListener { _, _, on -> showScripting(on) }
         preparationScript.bind(model.preparationScript)
@@ -114,6 +138,45 @@ class TemplatesController {
         extraJars.bind(model.extraJars)
         bindPlanned()
     }
+
+    /** Old W6 "Veröffentlichungszeiten": a table with multiple selection, the weekday and time to add, the next date. */
+    private fun bindSlots() {
+        slotTable.items = model.slots
+        slotTable.selectionModel.selectionMode = SelectionMode.MULTIPLE
+        slotDayColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.day) }
+        slotTimeColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.time) }
+        slotSkipColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.skip) }
+        slotWeekday.items.setAll(model.weekdayChoices)
+        slotWeekday.selectionModel.select(0)
+        slotHour.valueFactory = SpinnerValueFactory.IntegerSpinnerValueFactory(0, 23, 0)
+        slotMinute.valueFactory = SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0)
+        nextUpload.valueProperty.bindBidirectional(model.nextUpload)
+    }
+
+    /** Runs [change] on the selected rows and selects the rows it gives back. */
+    private fun onSelectedSlots(change: (List<Int>) -> List<Int>) {
+        val chosen = change(slotTable.selectionModel.selectedIndices.toList())
+        slotTable.selectionModel.clearSelection()
+        chosen.forEach { slotTable.selectionModel.select(it) }
+    }
+
+    @FXML fun addSlot() = model.addSlot(slotWeekday.selectionModel.selectedIndex.coerceAtLeast(0), LocalTime.of(slotHour.value, slotMinute.value))
+
+    @FXML fun slotUp() = onSelectedSlots { model.moveSlots(it, up = true) }
+
+    @FXML fun slotDown() = onSelectedSlots { model.moveSlots(it, up = false) }
+
+    @FXML fun plusDay() = onSelectedSlots { it.also { model.skip(it, 1) } }
+
+    @FXML fun minusDay() = onSelectedSlots { it.also { model.skip(it, -1) } }
+
+    @FXML fun plusWeek() = onSelectedSlots { it.also { model.skip(it, 7) } }
+
+    @FXML fun minusWeek() = onSelectedSlots { it.also { model.skip(it, -7) } }
+
+    @FXML fun removeSlots() = onSelectedSlots { model.removeSlots(it); emptyList() }
+
+    @FXML fun clearSlots() = model.clearSlots()
 
     /** DEC Q171: leaving unsaved changes asks first; "no" keeps the template selected. */
     private fun switchTo(old: Int, index: Int) {

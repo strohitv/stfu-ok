@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import ink.stroh.stfuok.adapter.ui.components.DateTimeField?>
 <?import ink.stroh.stfuok.adapter.ui.templates.ScriptArea?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -8,8 +9,11 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
@@ -73,6 +77,37 @@
                         <CheckBox fx:id="shouldPublishAt" text="%templates.publishAt"/>
                         <VBox fx:id="publishGroup" spacing="4.0" VBox.vgrow="ALWAYS">
                             <Label text="%templates.publishTimes" style="-fx-font-weight: bold;"/>
+                            <HBox spacing="4.0" VBox.vgrow="ALWAYS">
+                                <TableView fx:id="slotTable" HBox.hgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="slotDayColumn" text="%templates.slot.dayColumn" prefWidth="160.0"/>
+                                        <TableColumn fx:id="slotTimeColumn" text="%templates.slot.timeColumn" prefWidth="120.0"/>
+                                        <TableColumn fx:id="slotSkipColumn" text="%templates.slot.skipColumn" prefWidth="160.0"/>
+                                    </columns>
+                                </TableView>
+                                <VBox spacing="4.0">
+                                    <Button fx:id="slotUpButton" text="%templates.up.symbol" onAction="#slotUp"/>
+                                    <Button fx:id="slotDownButton" text="%templates.down.symbol" onAction="#slotDown"/>
+                                    <Button fx:id="plusDayButton" text="%templates.slot.plusDay" onAction="#plusDay"/>
+                                    <Button fx:id="minusDayButton" text="%templates.slot.minusDay" onAction="#minusDay"/>
+                                    <Button fx:id="plusWeekButton" text="%templates.slot.plusWeek" onAction="#plusWeek"/>
+                                    <Button fx:id="minusWeekButton" text="%templates.slot.minusWeek" onAction="#minusWeek"/>
+                                    <Button text="%templates.remove.symbol" onAction="#removeSlots"/>
+                                    <Button text="%templates.removeAll.symbol" onAction="#clearSlots"/>
+                                </VBox>
+                            </HBox>
+                            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                <Label text="%templates.slot.weekday"/>
+                                <ComboBox fx:id="slotWeekday" prefWidth="140.0"/>
+                                <Label text="%templates.slot.time.label"/>
+                                <Spinner fx:id="slotHour" editable="true" prefWidth="70.0"/>
+                                <Spinner fx:id="slotMinute" editable="true" prefWidth="70.0"/>
+                                <Button fx:id="addSlotButton" text="%templates.slot.add" onAction="#addSlot"/>
+                            </HBox>
+                            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                <Label text="%templates.nextUpload"/>
+                                <DateTimeField fx:id="nextUpload"/>
+                            </HBox>
                         </VBox>
                     </VBox>
                 </Tab>
