@@ -12,6 +12,7 @@ import org.springframework.beans.factory.ObjectProvider
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
 import ink.stroh.stfuok.wiring.SpringControllers
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -55,6 +56,15 @@ class DesktopUiIT {
         assertIs<QueueController>(first)
         assertNotSame(first, controllers(QueueController::class.java))
         assertSame(messages.bundle, UiBundle.current)
+    }
+
+    /** DEC Q152, S1: the speed limit row's controller is a prototype from the context. */
+    @Test
+    fun theSpeedLimitControllerComesFromTheContext() {
+        val first = controllers(SpeedLimitController::class.java)
+
+        assertIs<SpeedLimitController>(first)
+        assertNotSame(first, controllers(SpeedLimitController::class.java))
     }
 
     @Autowired
