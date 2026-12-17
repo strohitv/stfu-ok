@@ -1,8 +1,12 @@
 package ink.stroh.stfuok.adapter.ui.templates
 
+import ink.stroh.stfuok.adapter.ui.components.NotificationSettingsModel
+import ink.stroh.stfuok.adapter.ui.components.PlaylistChoice
+import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetModel
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.PlannedVideo
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.PublishTime
@@ -17,6 +21,7 @@ import ink.stroh.stfuok.core.port.inbound.CreateTemplate
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.MoveDirection
 import ink.stroh.stfuok.core.port.inbound.MoveTemplate
+import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
@@ -48,6 +53,7 @@ class TemplateEditModel(
     private val accounts: AccountPort,
     private val templates: TemplatePort,
     private val catalog: CategoryLanguagePort,
+    private val playlists: PlaylistPort,
     private val messages: UiMessages,
     private val core: Executor,
     private val fx: Executor,
@@ -110,6 +116,10 @@ class TemplateEditModel(
     /** The planned videos (DEC Q170): name and whether every field has a value ("Alles ausgefüllt"). */
     val planned: ObservableList<PlannedRow> = FXCollections.observableArrayList()
 
+    /** Tab "Playlists" (DEC Q190-Q192) and tab "Benachrichtigungen" (DEC Q194). */
+    val playlistTarget = PlaylistTargetModel(messages)
+    val notifications = NotificationSettingsModel(messages)
+
     /** Shows a German error text; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
@@ -121,6 +131,8 @@ class TemplateEditModel(
     private var listed: List<TemplateSummary> = emptyList()
     private var categories: List<VideoCategory> = emptyList()
     private var languages: List<VideoLanguage> = emptyList()
+    private var cachedPlaylists: List<PlaylistChoice> = emptyList()
+    private var mailLogin = false
     private var current: Template? = null
     private var filling = false
     private val plannedVideos = mutableListOf<PlannedVideo>()
@@ -141,15 +153,18 @@ class TemplateEditModel(
     }
 
     fun open() = core.execute {
-        val connected = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.firstOrNull { it.authorized }?.account?.id
-            ?: return@execute
+        val overview = (accounts.accounts(caller) as? UseCaseResult.Success)?.value ?: return@execute
+        val connected = overview.accounts.firstOrNull { it.authorized }?.account?.id ?: return@execute
         val read = readList(connected) ?: return@execute
         val readCategories = (catalog.categories(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
         val readLanguages = (catalog.languages(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
+        val readPlaylists = (playlists.playlists(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
         fx.execute {
             channel = connected
             categories = readCategories
             languages = readLanguages
+            cachedPlaylists = readPlaylists.map { PlaylistChoice(it.id, it.title) }
+            mailLogin = overview.mailLogin != null
             categoryChoices.setAll(readCategories.map { it.title })
             languageChoices.setAll(readLanguages.map { it.name })
             showList(read)
@@ -394,6 +409,13 @@ class TemplateEditModel(
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
+        playlistTarget.fill(template.addToPlaylist, template.playlistId, cachedPlaylists)
+        notifications.fill(
+            NotificationEvent.entries.map { it in template.notifications.desktop },
+            NotificationEvent.entries.map { it in template.notifications.mail },
+            template.notifications.mailReceiver,
+            mailLogin,
+        )
         plannedVideos.clear()
         plannedVideos += template.plannedVideos
         showPlanned()

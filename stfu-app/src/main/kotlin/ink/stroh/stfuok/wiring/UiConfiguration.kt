@@ -7,6 +7,7 @@ import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesDialogs
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesModel
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
 import ink.stroh.stfuok.adapter.ui.templates.TemplateEditModel
+import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
@@ -148,8 +149,9 @@ class UiConfiguration {
         accounts: AccountPort,
         templates: TemplatePort,
         catalog: CategoryLanguagePort,
+        playlists: PlaylistPort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): TemplatesDialogs = TemplatesDialogs(views, messages, { TemplateEditModel(accounts, templates, catalog, messages, core, FxExecutor()) })
+    ): TemplatesDialogs = TemplatesDialogs(views, messages, { TemplateEditModel(accounts, templates, catalog, playlists, messages, core, FxExecutor()) })
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)

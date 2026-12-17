@@ -33,7 +33,7 @@ class TemplatesControllerTest {
         )
         templates += Template(TemplateId(2), channel, name = "Vlog")
     }
-    private val model = TemplateEditModel(accounts, templates, FakeCatalog(), messages, now, now)
+    private val model = TemplateEditModel(accounts, templates, FakeCatalog(), ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort(), messages, now, now)
     private val views = FxmlViews(messages) { TemplatesController() }
     private val chosenFiles = ArrayDeque<String?>()
     private val answers = ArrayDeque<String?>()
