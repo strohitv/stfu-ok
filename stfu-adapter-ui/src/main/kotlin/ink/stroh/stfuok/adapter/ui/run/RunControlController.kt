@@ -3,7 +3,9 @@ package ink.stroh.stfuok.adapter.ui.run
 import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
 import ink.stroh.stfuok.core.domain.EndAction
 import javafx.fxml.FXML
+import javafx.scene.control.Alert
 import javafx.scene.control.Button
+import javafx.scene.control.ButtonType
 import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
@@ -75,8 +77,16 @@ class RunControlController(
         programsButton.disableProperty().bind(model.waitForPrograms.not())
         waitForProgramsBox.setOnAction { if (waitForProgramsBox.isSelected) choosePrograms() }
         programsButton.setOnAction { choosePrograms() }
+        cancelShutdownButton.setOnAction { model.cancelShutdown() }
+        model.onError = showError ?: ::warn
         model.start()
     }
+
+    /** By default a warning dialog titled like the queue group. */
+    private fun warn(text: String) = Alert(Alert.AlertType.WARNING, text, ButtonType.OK).apply {
+        title = resources.getString("run.queue.title")
+        headerText = null
+    }.show()
 
     /** "Prozesse wählen" with the programs chosen so far (old W10). */
     private fun choosePrograms() = processes(window(), model.programs) { model.choosePrograms(it) }

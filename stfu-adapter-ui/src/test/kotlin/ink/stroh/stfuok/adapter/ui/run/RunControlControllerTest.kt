@@ -138,4 +138,27 @@ class RunControlControllerTest {
         assertEquals(listOf(true, true, false, setOf(7L), false, true, emptySet<Long>()), states)
         assertEquals(listOf("processes []", "processes [7]"), opened)
     }
+
+    /** DEC Q209, Q211: the shutdown row shows while a shutdown waits and cancels it; refusals reach the message box. */
+    @Test
+    fun aWaitingShutdownAndRefusalsAreShown() {
+        connect()
+
+        val shown = FxThread.run {
+            val root = views.load("run-control")
+            runs.status = ink.stroh.stfuok.core.domain.RunStatus(
+                ink.stroh.stfuok.core.domain.RunState.STOPPED, EndAction.SHUT_DOWN, java.time.Instant.parse("2026-03-01T17:05:30Z"),
+            )
+            events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.END_ACTION_PENDING, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
+            val row = root.node("shutdownRow").isVisible to root.text("shutdownText")
+            root.press("cancelShutdownButton")
+            runs.refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.NO_ACTIVE_DIRECTORY)
+            root.press("startAutoUploaderButton")
+            row
+        }
+
+        assertEquals(true to "Der Computer wird um 18:05:30 heruntergefahren.", shown)
+        assertEquals("cancelEndAction", runs.calls.first())
+        assertEquals(listOf(messages.text("error.noActiveDirectory")), shownErrors)
+    }
 }
