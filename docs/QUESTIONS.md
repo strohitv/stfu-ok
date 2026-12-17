@@ -1278,3 +1278,82 @@ made there.
   line out of F3 into a new step "F13 Language selection" that waits for
   a second language; F3 completes without it; (b) build the selection now
   with German only. Recommendation: (a).
+
+## Open questions from F4 (paths view)
+Found: WatchPathPort has only `add` (defaults of the old app) and `list`;
+WatchPathView lacks the move target; there is no update, remove, reorder,
+"last detected file" or template list for the UI; AutoUploaderPort has
+`markAllAsUploaded` and `directoryModes` (plus DIRECTORY_MODE_CHANGED).
+Old app (PathForm.cs): "+" opens a directory chooser and adds the path with
+defaults; an existing path or a duplicate is refused silently (:157, only
+logged); "Speichern" writes the edit box into the selected entry (:204),
+no further checks; "↑" "↓" reorder; "-" and "x" remove without asking
+(:182, :301); the dialog is open during a run, saved on close
+(MainForm.cs:909); the menu entry needs an account (MainForm.cs:607).
+- [ ] Q154 (F4) Split. Options: (a) F4a core (port operations, order,
+  last detected file, events, migrations, both vendors) and F4b views,
+  each with "Gate: test list"; (b) one step with a test-list gate.
+  Recommendation: (a).
+- [ ] Q155 (F4) Port operations. Options: (a) WatchPathPort gets
+  `update(caller, UpdateWatchPath)` with every field of WatchPath
+  (directory, template, filter, recursive, hidden, inactive, search order,
+  move after upload, move target; the WatchPath rules for recursive and
+  hidden apply), `remove(caller, id)`, `removeAll(caller, accountId)`, all
+  CHANGE_CONFIGURATION; WatchPathView gets the move target; no version
+  (like archive entries, Q24e), last write wins; events WATCH_PATH_CHANGED
+  and WATCH_PATH_REMOVED; (b) as (a) with a version and CONFLICT like the
+  queue. Recommendation: (a).
+- [ ] Q156 (F4) Checks on add and update. Options: (a) refused with new
+  INVALID_INPUT codes and German texts: blank or relative directory
+  (WATCH_PATH_INVALID), a directory already watched by the account under
+  the case rule of Q26 (WATCH_PATH_DUPLICATE), "move after upload" with a
+  blank or relative target (MOVE_TARGET_MISSING), a template that is not
+  the account's (TEMPLATE_NOT_FOUND or existing code); an empty filter
+  stays allowed (finds nothing); existence is not checked (an unavailable
+  directory is handled at run time, Q31d) - deliberate difference to the
+  old silent refusal; (b) like the old app: only duplicates and missing
+  directories on add, silently. Recommendation: (a).
+- [ ] Q157 (F4) Order. Ties of the closest-path rule take the directory
+  listed first (TemplateSelection.kt:10), and the old app had "↑" "↓".
+  Options: (a) a stored position per entry like N1 (migration for SQLite
+  and PostgreSQL, filled with the id, new entries at the end) and
+  `move(caller, id, UP | DOWN)` with WATCH_PATH_AT_START / _AT_END like
+  N6; (b) no reordering (deliberate difference), insertion order stays.
+  Recommendation: (a).
+- [ ] Q158 (F4) Changes during a running AutoUploader. The run reads the
+  directories at its start (RunControlService.kt:73). Options: (a) changes
+  count from the next run start, like the settings (P4); the view says so
+  while a run is active; (b) the running routine applies them at once
+  (stop or start watching, rescan). Recommendation: (a).
+- [ ] Q159 (F4) "Last detected file" (spec/07 UI; the old app had none).
+  Options: (a) per directory the file most recently queued by the
+  AutoUploader from it, with the time, stored on the watch path
+  (migration), shown also after a restart; event WATCH_PATH_CHANGED;
+  (b) as (a) but in memory only, empty after a restart; (c) the last file
+  seen by the directory's scan or events, queued or not (also duplicates
+  and ignored ones), in memory. Recommendation: (a).
+- [ ] Q160 (F4) Template choice. There is no inbound template query yet
+  (TemplatePort comes with F5). Options: (a) a minimal inbound
+  TemplatePort now with `list(caller, accountId)` (READ) giving id and
+  name in the account's order; F5 extends it; (b) WatchPathPort offers
+  the account's template choices. Recommendation: (a).
+- [ ] Q161 (F4) Layout. Options: (a) as in the old app: a main window tab
+  "Zu überwachende Pfade" with a read-only ListView of a WatchPathItem
+  component (fx:root: directory, filter, template, Unterverzeichnisse,
+  Versteckte, Inaktiv, Verschieben, plus mode and last detected file,
+  updated by events), and a modal dialog "Pfade bearbeiten" from
+  "Verwalten" > "Pfade..." (enabled only with a connected channel) with
+  the list, "+" "↑" "↓" "-" "x", the edit box (path + "Pfad wählen",
+  Dateifilter, Template, Inaktiv, Unterverzeichnisse, Versteckte Ordner,
+  Reihenfolge, Nach Upload verschieben + Zielordner wählen), "Alle Videos
+  als hochgeladen markieren" (old info text), "Speichern" / "Abbrechen";
+  "x" asks first (deliberate difference); (b) one tab that lists and
+  edits, no dialog. Recommendation: (a).
+- [ ] Q162 (F4) Mode texts. Options: (a) "Native Überwachung",
+  "Regelmäßige Abfrage", "Nicht erreichbar", and "Nicht überwacht" for an
+  inactive directory or while no run is active; German texts reviewed by
+  you in the diff; (b) other texts (please give them). Recommendation: (a).
+- [ ] Q163 (F4) Account. Options: (a) the views show and edit the paths
+  of the connected channel (SingleAccountPolicy); without one the tab
+  shows "nicht angemeldet" and the menu entry is disabled; (b) all stored
+  accounts. Recommendation: (a).
