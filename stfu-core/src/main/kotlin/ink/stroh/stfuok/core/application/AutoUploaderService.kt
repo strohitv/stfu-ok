@@ -333,7 +333,8 @@ class AutoUploaderService(
         schedules.clear()
         val nextFullHour = LocalDateTime.now(clock).truncatedTo(ChronoUnit.HOURS).plusHours(1)
         for (directory in watched) {
-            val template = templates.find(directory.templateId) ?: continue
+            // DEC Q176: a template in the recycle bin gives no publish times.
+            val template = templates.find(directory.templateId)?.takeIf { it.removedAt == null } ?: continue
             val options = run.startOptionsOf(directory.id)
             if (!template.publishes || options.uploadPrivate) continue
             val start = options.startDate ?: template.nextUploadSuggestion ?: nextFullHour
