@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.playlists
 
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.Playlist
 import ink.stroh.stfuok.core.port.inbound.AccountPort
@@ -19,6 +20,7 @@ import java.util.concurrent.Executor
 class PlaylistsModel(
     private val accounts: AccountPort,
     private val playlists: PlaylistPort,
+    private val messages: UiMessages,
     zone: ZoneId,
     private val core: Executor,
     private val fx: Executor,
@@ -29,6 +31,9 @@ class PlaylistsModel(
 
     /** Shows the dialog, once the read worked; on the JavaFX thread. */
     var onOpen: () -> Unit = {}
+
+    /** Shows a German error text; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
 
     private val created = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(zone)
     private var channel: AccountId? = null
@@ -41,6 +46,17 @@ class PlaylistsModel(
             channel = connected
             show(read)
             onOpen()
+        }
+    }
+
+    /** "Playlists aktualisieren!": loads them from YouTube; a refusal keeps the shown list (DEC Q50). */
+    fun refresh() {
+        val account = channel ?: return
+        core.execute {
+            when (val result = playlists.refreshPlaylists(caller, account)) {
+                is UseCaseResult.Failure -> fx.execute { onError(messages.text(result.error.message)) }
+                is UseCaseResult.Success -> fx.execute { show(result.value) }
+            }
         }
     }
 

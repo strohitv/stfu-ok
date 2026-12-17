@@ -24,7 +24,7 @@ class PlaylistsModelTest {
     private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
     private val accounts = FakeAccountPort { where == "core" }
     private val playlists = FakePlaylistPort { where == "core" }
-    private val model = PlaylistsModel(accounts, playlists, ZoneId.of("Europe/Berlin"), marking("core"), marking("fx"))
+    private val model = PlaylistsModel(accounts, playlists, messages, ZoneId.of("Europe/Berlin"), marking("core"), marking("fx"))
     private val channel = AccountId("UC1")
     private val opened = mutableListOf<String>()
 
@@ -45,5 +45,26 @@ class PlaylistsModelTest {
         assertEquals(listOf("Let's Play | PL1 | 01.03.2026 18:05", "Vlogs | PL2 | "), rows())
         assertEquals(listOf("playlists UC1"), playlists.calls)
         assertEquals(listOf("fx"), opened)
+    }
+
+    /** DEC Q50, Q193: "Playlists aktualisieren!" shows the new list; a refusal shows its German text and keeps the old one. */
+    @Test
+    fun refreshingShowsTheNewListOrTheErrorAndKeepsTheOld() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        playlists.cached[channel] = listOf(Playlist("PL1", "Let's Play", null))
+        model.open()
+        playlists.fromYouTube = listOf(Playlist("PL1", "Let's Play", null), Playlist("PL3", "Neu", null))
+
+        model.refresh()
+        val refreshed = rows()
+        val refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.YOUTUBE_QUOTA_EXCEEDED, listOf("quota exceeded"))
+        playlists.refusal = refusal
+        model.refresh()
+
+        assertEquals(listOf("Let's Play | PL1 | ", "Neu | PL3 | "), refreshed)
+        assertEquals(refreshed, rows())
+        assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
+        assertEquals(listOf("playlists UC1", "refreshPlaylists UC1", "refreshPlaylists UC1"), playlists.calls)
     }
 }
