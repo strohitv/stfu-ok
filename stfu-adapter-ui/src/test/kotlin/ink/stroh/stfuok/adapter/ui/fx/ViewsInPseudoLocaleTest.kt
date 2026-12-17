@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
+import ink.stroh.stfuok.adapter.ui.templates.ScriptArea
+import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
 import ink.stroh.stfuok.adapter.ui.paths.WatchPathItem
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
@@ -65,13 +67,15 @@ class ViewsInPseudoLocaleTest {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), pseudoMessages, now, now)) {}
             PathsController::class.java -> fakePathsController(pseudoMessages, now)
             PathsDialogController::class.java -> PathsDialogController()
+            TemplatesController::class.java -> TemplatesController()
             MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), pseudoMessages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
             else -> type.getDeclaredConstructor().newInstance()
         }
     }
     private val names = Path.of("src/main/resources/ui").listDirectoryEntries("*.fxml").map { it.nameWithoutExtension }.sorted()
 
-    private fun texts(node: Node): List<String> = listOfNotNull(
+    /** A script editor shows the user's script and its line numbers, no UI texts (DEC Q172). */
+    private fun texts(node: Node): List<String> = if (node is ScriptArea) emptyList() else listOfNotNull(
         (node as? Labeled)?.text,
         (node as? TextInputControl)?.promptText,
     ).plus((node as? MenuButton)?.items?.map { it.text } ?: emptyList())
@@ -93,7 +97,7 @@ class ViewsInPseudoLocaleTest {
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("main", "paths", "paths-dialog", "queue", "settings", "sign-in", "speed-limit"), names)
+        assertEquals(listOf("main", "paths", "paths-dialog", "queue", "settings", "sign-in", "speed-limit", "templates"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 

@@ -1,0 +1,209 @@
+package ink.stroh.stfuok.adapter.ui.templates
+
+import javafx.beans.property.IntegerProperty
+import javafx.collections.FXCollections
+import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
+import javafx.fxml.FXML
+import javafx.scene.Node
+import javafx.scene.control.Button
+import javafx.scene.control.CheckBox
+import javafx.scene.control.ComboBox
+import javafx.scene.control.Label
+import javafx.scene.control.ListView
+import javafx.scene.control.Tab
+import javafx.scene.control.TabPane
+import javafx.scene.control.TextArea
+import javafx.scene.control.TextField
+import javafx.scene.control.TextInputControl
+import javafx.scene.layout.VBox
+import javafx.stage.Window
+import java.util.ResourceBundle
+
+/** Chooses a file (thumbnail, JAR; like DEC T7): a UI-local seam. Null when the user cancelled. JavaFX thread only. */
+fun interface Files {
+    fun choose(owner: Window?, title: String, initial: String?): String?
+}
+
+/**
+ * Controller of the window "Templates bearbeiten" (DEC Q167-Q178, Q171), a Spring prototype without dependencies: the
+ * window that opens it hands it the [TemplateEditModel], the file chooser, a name prompt and the question through [bind].
+ * Unsaved changes are asked about before switching to another template (old behavior).
+ */
+class TemplatesController {
+    @FXML lateinit var resources: ResourceBundle
+    @FXML lateinit var list: ListView<String>
+    @FXML lateinit var upButton: Button
+    @FXML lateinit var downButton: Button
+    @FXML lateinit var removeButton: Button
+    @FXML lateinit var duplicateButton: Button
+    @FXML lateinit var editBox: Node
+    @FXML lateinit var name: TextField
+    @FXML lateinit var expertMode: CheckBox
+    @FXML lateinit var tabs: TabPane
+    @FXML lateinit var title: TextField
+    @FXML lateinit var titleCount: Label
+    @FXML lateinit var description: TextArea
+    @FXML lateinit var descriptionCount: Label
+    @FXML lateinit var tags: TextField
+    @FXML lateinit var tagsCount: Label
+    @FXML lateinit var category: ComboBox<String>
+    @FXML lateinit var language: ComboBox<String>
+    @FXML lateinit var privacy: ComboBox<String>
+    @FXML lateinit var license: ComboBox<String>
+    @FXML lateinit var thumbnail: TextField
+    @FXML lateinit var embeddable: CheckBox
+    @FXML lateinit var publicStats: CheckBox
+    @FXML lateinit var notifySubscribers: CheckBox
+    @FXML lateinit var autoLevels: CheckBox
+    @FXML lateinit var stabilize: CheckBox
+    @FXML lateinit var madeForKids: CheckBox
+    @FXML lateinit var plannedTab: Tab
+    @FXML lateinit var plannedList: ListView<String>
+    @FXML lateinit var plannedFields: VBox
+    @FXML lateinit var scriptingTab: Tab
+    @FXML lateinit var extraJars: ScriptArea
+    @FXML lateinit var preparationScript: ScriptArea
+    @FXML lateinit var cleanupScript: ScriptArea
+
+    private lateinit var model: TemplateEditModel
+    private lateinit var files: Files
+    private lateinit var ask: (String) -> String?
+    private lateinit var confirm: (String) -> Boolean
+    private val plannedTexts: ObservableList<String> = FXCollections.observableArrayList()
+    private var reverting = false
+    private var shownPlanned = -1
+
+    fun bind(model: TemplateEditModel, files: Files, ask: (String) -> String?, confirm: (String) -> Boolean) {
+        this.model = model
+        this.files = files
+        this.ask = ask
+        this.confirm = confirm
+        list.items = model.entries
+        list.selectionModel.selectedIndexProperty().addListener { _, old, index -> switchTo(old.toInt(), index.toInt()) }
+        model.selected.addListener { _, _, index -> if (list.selectionModel.selectedIndex != index.toInt()) sync { list.selectionModel.clearAndSelect(index.toInt()) } }
+        listOf(upButton, downButton, removeButton, duplicateButton).forEach { it.disableProperty().bind(model.editable.not()) }
+        editBox.disableProperty().bind(model.editable.not())
+        listOf(name to model.name, title to model.title, description to model.description, tags to model.tags, thumbnail to model.thumbnail)
+            .forEach { (field, text) -> field.textProperty().bindBidirectional(text) }
+        titleCount.textProperty().bind(model.titleCount)
+        descriptionCount.textProperty().bind(model.descriptionCount)
+        tagsCount.textProperty().bind(model.tagsCount)
+        category.items = model.categoryChoices
+        follow(category, model.category)
+        language.items = model.languageChoices
+        follow(language, model.language)
+        privacy.items.setAll(model.privacyChoices)
+        follow(privacy, model.privacy)
+        license.items.setAll(model.licenseChoices)
+        follow(license, model.license)
+        listOf(
+            embeddable to model.embeddable, publicStats to model.publicStats, notifySubscribers to model.notifySubscribers,
+            autoLevels to model.autoLevels, stabilize to model.stabilize, madeForKids to model.madeForKids, expertMode to model.expertMode,
+        ).forEach { (box, value) -> box.selectedProperty().bindBidirectional(value) }
+        showScripting(model.expertMode.get())
+        model.expertMode.addListener { _, _, on -> showScripting(on) }
+        preparationScript.bind(model.preparationScript)
+        cleanupScript.bind(model.cleanupScript)
+        extraJars.bind(model.extraJars)
+        bindPlanned()
+    }
+
+    /** DEC Q171: leaving unsaved changes asks first; "no" keeps the template selected. */
+    private fun switchTo(old: Int, index: Int) {
+        if (reverting || index == model.selected.get()) return
+        if (model.dirty.get() && !confirm(resources.getString("templates.question.unsaved"))) {
+            sync { list.selectionModel.clearAndSelect(old) }
+            return
+        }
+        model.select(index)
+    }
+
+    private fun sync(block: () -> Unit) {
+        reverting = true
+        try {
+            block()
+        } finally {
+            reverting = false
+        }
+    }
+
+    /** The scripting tab only in expert mode (old W6). */
+    private fun showScripting(on: Boolean) {
+        if (on && scriptingTab !in tabs.tabs) tabs.tabs += scriptingTab
+        if (!on) tabs.tabs -= scriptingTab
+    }
+
+    /** A combo box shows the choice at the model's index and writes the chosen index back. */
+    private fun follow(combo: ComboBox<String>, index: IntegerProperty) {
+        combo.selectionModel.select(index.get())
+        index.addListener { _, _, value -> if (combo.selectionModel.selectedIndex != value.toInt()) combo.selectionModel.select(value.toInt()) }
+        combo.selectionModel.selectedIndexProperty().addListener { _, _, value -> if (value.toInt() >= 0) index.set(value.toInt()) }
+    }
+
+    /** DEC Q170: the planned videos with "alles ausgefüllt", and the fields of the selected one. */
+    private fun bindPlanned() {
+        plannedList.items = plannedTexts
+        model.planned.addListener(ListChangeListener { showPlannedRows() })
+        showPlannedRows()
+        plannedList.selectionModel.selectedIndexProperty().addListener { _, _, index -> showPlannedFields(index.toInt()) }
+        tabs.selectionModel.selectedItemProperty().addListener { _, _, tab -> if (tab == plannedTab) model.refreshPlannedFields() }
+    }
+
+    private fun showPlannedRows() {
+        val selected = plannedList.selectionModel.selectedIndex
+        plannedTexts.setAll(
+            model.planned.map { resources.getString(if (it.complete) "templates.planned.rowComplete" else "templates.planned.row").replace("{0}", it.name) },
+        )
+        if (selected in plannedTexts.indices) plannedList.selectionModel.select(selected) else showPlannedFields(-1)
+    }
+
+    private fun showPlannedFields(index: Int) {
+        if (index == shownPlanned && index >= 0) return
+        shownPlanned = index
+        plannedFields.children.clear()
+        model.plannedFields(index).forEach { field ->
+            val editor: TextInputControl = if (field.multiLine) TextArea(field.value).apply { prefRowCount = 4 } else TextField(field.value)
+            editor.textProperty().addListener { _, _, value -> model.setPlannedField(index, field.name, value) }
+            plannedFields.children += listOf(Label(field.name), editor)
+        }
+    }
+
+    private val window get() = list.scene?.window
+
+    @FXML fun addTemplate() = model.add(ask(resources.getString("templates.question.newName")))
+
+    @FXML fun duplicate() = model.duplicate()
+
+    @FXML fun moveUp() = model.moveUp()
+
+    @FXML fun moveDown() = model.moveDown()
+
+    @FXML fun remove() = model.remove()
+
+    /** "x" asks first (DEC Q178). */
+    @FXML fun removeAll() {
+        if (confirm(resources.getString("templates.question.removeAll"))) model.removeAll()
+    }
+
+    @FXML fun save() = model.save()
+
+    @FXML fun discard() = model.discard()
+
+    @FXML fun chooseThumbnail() {
+        files.choose(window, resources.getString("templates.choose.thumbnail"), model.thumbnail.get())?.let(model.thumbnail::set)
+    }
+
+    /** "JAR hinzufügen..." (DEC Q173): appends the chosen file as a new line. */
+    @FXML fun addJar() {
+        val chosen = files.choose(window, resources.getString("templates.choose.jar"), null) ?: return
+        val text = model.extraJars.get()
+        model.extraJars.set(if (text.isEmpty() || text.endsWith("\n")) text + chosen else "$text\n$chosen")
+    }
+
+    @FXML fun addPlanned() = model.addPlanned(ask(resources.getString("templates.question.plannedName")))
+
+    @FXML fun removePlanned() = model.removePlanned(plannedList.selectionModel.selectedIndex)
+
+    @FXML fun clearPlanned() = model.clearPlanned()
+}
