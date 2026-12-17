@@ -116,4 +116,26 @@ class RunControlControllerTest {
         )
         assertEquals(listOf("startTimes", "startTimes"), opened)
     }
+
+    /** Old W1/W10 (DEC Q212): ticking opens "Prozesse wählen"; "..." only while ticked; none chosen unticks. */
+    @Test
+    fun ticking_WaitForPrograms_OpensTheDialog() {
+        connect()
+
+        val states = FxThread.run {
+            val root = views.load("run-control")
+            val box = root.node("waitForProgramsBox") as CheckBox
+            val dots = root.node("programsButton")
+            val before = dots.isDisable
+            root.endActionBox().value = EndAction.SHUT_DOWN
+            box.fire()
+            val ticked = listOf(box.isSelected, dots.isDisable, model.programs)
+            programChoice = emptySet()
+            root.press("programsButton")
+            listOf(before) + ticked + listOf(box.isSelected, dots.isDisable, model.programs)
+        }
+
+        assertEquals(listOf(true, true, false, setOf(7L), false, true, emptySet<Long>()), states)
+        assertEquals(listOf("processes []", "processes [7]"), opened)
+    }
 }

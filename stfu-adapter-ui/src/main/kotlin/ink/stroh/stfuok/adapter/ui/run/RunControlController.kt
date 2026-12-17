@@ -71,8 +71,15 @@ class RunControlController(
         stopQueueButton.setOnAction { model.stopQueue() }
         finishItem.setOnAction { model.finishThenStop() }
         allButton.setOnAction { model.all() }
+        waitForProgramsBox.selectedProperty().bindBidirectional(model.waitForPrograms)
+        programsButton.disableProperty().bind(model.waitForPrograms.not())
+        waitForProgramsBox.setOnAction { if (waitForProgramsBox.isSelected) choosePrograms() }
+        programsButton.setOnAction { choosePrograms() }
         model.start()
     }
+
+    /** "Prozesse wählen" with the programs chosen so far (old W10). */
+    private fun choosePrograms() = processes(window(), model.programs) { model.choosePrograms(it) }
 
     private fun window(): Window? = allButton.scene?.window
 }
