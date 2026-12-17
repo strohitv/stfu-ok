@@ -3,7 +3,8 @@
 ## Decided before the project started
 - The C# source is copied to legacy-csharp/ (git-ignored, read-only,
   credentials redacted).
-- The repository is created by the owner. Opus never pushes.
+- The repository is created by the owner. Opus never pushes. (Replaced by
+  R4: Opus pushes its branches.)
 - Resuming uploads and taskbar progress are part of version 1.
 - Safety rescan during native directory monitoring is part of version 1.
 - Remote script editing is not designed now.
@@ -1230,6 +1231,13 @@
   Actions release workflow (a repository secret built into the package);
   users never handle a client file. Built in phase G; until then
   developers pass it as in Q95.
+
+## Owner decision on CI (2026-12-17)
+- R4 Every branch (step, fix or other) is pushed when its work is done;
+  Opus waits for its CI run, fixes failures on the branch (one rerun for
+  external glitches, at most three fix attempts, then asks) and merges
+  into main without squashing only when every job is green. Main and tags
+  are not pushed (the owner pushes them). Replaces "Opus never pushes".
 
 ## Answers during F3c (test list accepted)
 - S1 The speed limit row is its own view speed-limit.fxml (SpeedLimitController,
