@@ -22,4 +22,19 @@ class PathRulesTest {
     fun macOsGetsTheMacOsRules() {
         assertEquals(PathRules.MACOS, PathRules.forOsName("Mac OS X"))
     }
+
+    /** DEC T1, Q156: Windows needs a drive with a separator or a UNC path; macOS and Linux a leading "/". */
+    @Test
+    fun onlyAbsolutePathsCountAsAbsolute() {
+        val paths = listOf("C:\\videos", "d:/videos", "\\\\server\\share", "/videos", "C:videos", "videos", "", "  ")
+
+        assertEquals(
+            listOf(
+                listOf(true, true, true, false, false, false, false, false),
+                listOf(false, false, false, true, false, false, false, false),
+                listOf(false, false, false, true, false, false, false, false),
+            ),
+            listOf(PathRules.WINDOWS, PathRules.MACOS, PathRules.LINUX).map { rules -> paths.map(rules::isAbsolute) },
+        )
+    }
 }
