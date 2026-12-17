@@ -1,0 +1,176 @@
+package ink.stroh.stfuok.adapter.ui.run
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.EndAction
+import ink.stroh.stfuok.core.domain.StartOptions
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import javafx.scene.Node
+import javafx.scene.Parent
+import javafx.scene.control.ButtonBase
+import javafx.scene.control.CheckBox
+import javafx.scene.control.ComboBox
+import javafx.scene.control.Label
+import java.time.ZoneId
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The run controls of the queue tab (old W1, DEC Q205-Q214, U1-U6). */
+class RunControlControllerTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val accounts = FakeAccountPort()
+    private val runs = RecordingRunControl()
+    private val events = FakeEventPort()
+    private val model = RunControlModel(accounts, runs, events, messages, ZoneId.of("Europe/Berlin"), now, now)
+    private val opened = mutableListOf<String>()
+    private var startChoices: StartChoices? = StartChoices(emptySet(), emptyMap(), StartOptions())
+    private var programChoice = setOf(7L)
+    private val shownErrors = mutableListOf<String>()
+    private val views = FxmlViews(messages) {
+        RunControlController(
+            model,
+            startTimes = { _, chosen -> opened += "startTimes"; startChoices?.let(chosen) },
+            processes = { _, current, chosen -> opened += "processes $current"; chosen(programChoice) },
+            showError = { shownErrors += it },
+        )
+    }
+
+    private fun connect() {
+        accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
+    }
+
+    private fun Parent.node(id: String): Node = lookup("#$id")
+    @Suppress("UNCHECKED_CAST")
+    private fun Parent.endActionBox() = node("endActionBox") as ComboBox<EndAction>
+
+    private fun Parent.text(id: String) = (node(id) as? Label)?.text ?: (node(id) as ButtonBase).text
+
+    /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
+    @Test
+    fun whenNothingRunsTheStartsAreEnabled() {
+        connect()
+
+        val shown = FxThread.run {
+            val root = views.load("run-control")
+            val ids = listOf("startAutoUploaderButton", "advancedButton", "stopAutoUploaderButton", "startQueueButton", "stopQueueButton", "allButton")
+            listOf(
+                root.text("autoUploaderText"), root.text("queueText"),
+                ids.joinToString { "${root.text(it)}=${!root.node(it).isDisable}" },
+                root.endActionBox().let { box -> box.items.map { box.converter.toString(it) } },
+                (root.node("waitForProgramsBox") as CheckBox).isDisable, root.node("shutdownRow").isVisible,
+            )
+        }
+
+        assertEquals(
+            listOf(
+                "Der AutoUploader ist gestoppt", "Die Warteschlange ist gestoppt",
+                "AutoUploader starten=true, Erweitert...=true, AutoUploader stoppen=false, Warteschlange starten=true, " +
+                    "Warteschlange stoppen=false, Alles starten=true",
+                listOf("Nichts tun", "Programm schließen", "Herunterfahren"), true, false,
+            ),
+            shown,
+        )
+    }
+
+    private fun Parent.press(id: String) = (node(id) as ButtonBase).fire()
+
+    private fun running(state: ink.stroh.stfuok.core.domain.RunState) {
+        runs.status = ink.stroh.stfuok.core.domain.RunStatus(state)
+        events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.RUN_STATE_CHANGED, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
+    }
+
+    /** DEC U3-U5: each button calls its command; "Erweitert..." starts with the dialog's choices, none when cancelled. */
+    @Test
+    fun theButtonsRunTheirCommands() {
+        connect()
+
+        FxThread.run {
+            val root = views.load("run-control")
+            listOf("startAutoUploaderButton", "advancedButton", "startQueueButton", "allButton").forEach { root.press(it) }
+            startChoices = null
+            root.press("advancedButton")
+            running(ink.stroh.stfuok.core.domain.RunState.AUTO_UPLOADER)
+            listOf("stopAutoUploaderButton", "stopQueueButton", "allButton").forEach { root.press(it) }
+            (root.node("stopQueueButton") as javafx.scene.control.SplitMenuButton).items.single().fire()
+        }
+
+        assertEquals(
+            listOf(
+                "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startQueue NOTHING []",
+                "startAutoUploader NOTHING [] queue=true ignored=[] options=[]",
+                "stopAutoUploader", "stopQueue", "stop", "finishThenStop",
+            ),
+            runs.calls,
+        )
+        assertEquals(listOf("startTimes", "startTimes"), opened)
+    }
+
+    /** Old W1/W10 (DEC Q212): ticking opens "Prozesse wählen"; "..." only while ticked; none chosen unticks. */
+    @Test
+    fun ticking_WaitForPrograms_OpensTheDialog() {
+        connect()
+
+        val states = FxThread.run {
+            val root = views.load("run-control")
+            val box = root.node("waitForProgramsBox") as CheckBox
+            val dots = root.node("programsButton")
+            val before = dots.isDisable
+            root.endActionBox().value = EndAction.SHUT_DOWN
+            box.fire()
+            val ticked = listOf(box.isSelected, dots.isDisable, model.programs)
+            programChoice = emptySet()
+            root.press("programsButton")
+            listOf(before) + ticked + listOf(box.isSelected, dots.isDisable, model.programs)
+        }
+
+        assertEquals(listOf(true, true, false, setOf(7L), false, true, emptySet<Long>()), states)
+        assertEquals(listOf("processes []", "processes [7]"), opened)
+    }
+
+    /** DEC Q209, Q211: the shutdown row shows while a shutdown waits and cancels it; refusals reach the message box. */
+    @Test
+    fun aWaitingShutdownAndRefusalsAreShown() {
+        connect()
+
+        val shown = FxThread.run {
+            val root = views.load("run-control")
+            runs.status = ink.stroh.stfuok.core.domain.RunStatus(
+                ink.stroh.stfuok.core.domain.RunState.STOPPED, EndAction.SHUT_DOWN, java.time.Instant.parse("2026-03-01T17:05:30Z"),
+            )
+            events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.END_ACTION_PENDING, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
+            val row = root.node("shutdownRow").isVisible to root.text("shutdownText")
+            root.press("cancelShutdownButton")
+            runs.refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.NO_ACTIVE_DIRECTORY)
+            root.press("startAutoUploaderButton")
+            row
+        }
+
+        assertEquals(true to "Der Computer wird um 18:05:30 heruntergefahren.", shown)
+        assertEquals("cancelEndAction", runs.calls.first())
+        assertEquals(listOf(messages.text("error.noActiveDirectory")), shownErrors)
+    }
+
+    /** The controls follow the events only while they are in a scene. */
+    @Test
+    fun leavingTheSceneStopsFollowingTheEvents() {
+        val closed = FxThread.run {
+            val scene = javafx.scene.Scene(views.load("run-control"))
+            scene.root = javafx.scene.layout.Pane()
+            events.closed
+        }
+
+        assertEquals(1, closed)
+    }
+}

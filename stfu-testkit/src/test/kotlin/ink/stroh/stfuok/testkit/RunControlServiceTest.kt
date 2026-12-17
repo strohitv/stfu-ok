@@ -21,6 +21,7 @@ import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ChangeEndAction
 import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
@@ -107,6 +108,42 @@ class RunControlServiceTest {
         assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
     }
 
+    /** DEC U1, U2: started without the queue, the AutoUploader only watches; found videos are queued, none uploads. */
+    @Test
+    fun theAutoUploaderCanWatchWithoutTheQueue() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(startQueue = false)).orFail()
+
+        assertEquals(RunStatus(RunState.WATCHING), status)
+        assertEquals(listOf("/a/v.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(emptyList(), uploads.requests)
+    }
+
+    /** DEC U2: started without the queue while the queue already runs, both run. */
+    @Test
+    fun theAutoUploaderJoinsARunningQueue() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM)).orFail()
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM, startQueue = false)).orFail()
+
+        assertEquals(RunStatus(RunState.AUTO_UPLOADER, EndAction.CLOSE_PROGRAM), status)
+    }
+
+    /** DEC U2: starting the queue while the AutoUploader only watches makes both run. */
+    @Test
+    fun theQueueJoinsAWatchingAutoUploader() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader(startQueue = false)).orFail()
+
+        val status = control.startQueue(caller, StartQueue()).orFail()
+
+        assertEquals(RunStatus(RunState.AUTO_UPLOADER), status)
+        assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
+    }
+
     /** analysis/05 1.1: the AutoUploader needs at least one active directory; nothing starts without one. */
     @Test
     fun withoutAnActiveDirectoryTheAutoUploaderDoesNotStart() {
@@ -130,6 +167,78 @@ class RunControlServiceTest {
         control.stop(caller).orFail()
 
         assertEquals(listOf(setOf("/a"), emptySet()), listOf(watchedWhileRunning, changes.watched))
+    }
+
+    /** DEC U3: stopping the AutoUploader ends the watching; the queue goes on with its end action. */
+    @Test
+    fun stoppingTheAutoUploaderLeavesTheQueueRunning() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM)).orFail()
+        val running = queue.query(QueueFilter(), PageRequest(0, 10)).items.single()
+
+        val status = control.stopAutoUploader(caller).orFail()
+
+        assertEquals(RunStatus(RunState.QUEUE_ONLY, EndAction.CLOSE_PROGRAM), status)
+        assertEquals(emptySet(), changes.watched)
+        assertEquals(JobState.RUNNING, queue.find(running.id)?.state)
+    }
+
+    /** DEC U3: a watching-only AutoUploader stops the run; with nothing to stop nothing changes. */
+    @Test
+    fun stoppingAWatchingAutoUploaderStopsTheRun() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        val idle = control.stopAutoUploader(caller).orFail()
+        control.startAutoUploader(caller, StartAutoUploader(startQueue = false)).orFail()
+
+        val status = control.stopAutoUploader(caller).orFail()
+
+        assertEquals(listOf(RunStatus(RunState.STOPPED), RunStatus(RunState.STOPPED)), listOf(idle, status))
+        assertEquals(emptySet(), changes.watched)
+    }
+
+    /** DEC U3: stopping the queue interrupts the running job; the AutoUploader goes on watching. */
+    @Test
+    fun stoppingTheQueueLeavesTheAutoUploaderWatching() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        control.startAutoUploader(caller, StartAutoUploader()).orFail()
+        val running = queue.query(QueueFilter(), PageRequest(0, 10)).items.single()
+
+        val status = control.stopQueue(caller).orFail()
+
+        assertEquals(RunStatus(RunState.WATCHING), status)
+        assertEquals(setOf("/a"), changes.watched)
+        assertEquals(JobState.INTERRUPTED, queue.find(running.id)?.state)
+    }
+
+    /** DEC U3: a queue without the AutoUploader, also one finishing its job, stops the run; nothing else changes. */
+    @Test
+    fun stoppingTheQueueAloneStopsTheRun() {
+        val idle = control.stopQueue(caller).orFail()
+        val first = queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+        val queueOnly = control.stopQueue(caller).orFail()
+        control.startQueue(caller, StartQueue()).orFail()
+        control.finishThenStop(caller).orFail()
+
+        val finishing = control.stopQueue(caller).orFail()
+
+        assertEquals(List(3) { RunStatus(RunState.STOPPED) }, listOf(idle, queueOnly, finishing))
+        assertEquals(JobState.INTERRUPTED, queue.find(first.id)?.state)
+    }
+
+    /** DEC U1: while only the AutoUploader watches, nothing uploads, so the run never ends by itself. */
+    @Test
+    fun aWatchingAutoUploaderNeverEndsTheRun() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+        queue.update(queued("/videos/done.mp4").copy(state = JobState.SUCCESSFUL))
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(EndAction.CLOSE_PROGRAM, startQueue = false)).orFail()
+        queue.query(QueueFilter(), PageRequest(0, 10)).items.forEach { queue.update(it.copy(state = JobState.SUCCESSFUL)) }
+        events.publish(EventType.QUEUE_ENTRY_COMPLETED, "queueEntry:1", null, emptyMap())
+
+        assertEquals(RunStatus(RunState.WATCHING, EndAction.CLOSE_PROGRAM), status)
+        assertEquals(RunStatus(RunState.WATCHING, EndAction.CLOSE_PROGRAM), control.status(caller).orFail())
+        assertEquals(emptyList(), endActions.performed)
     }
 
     /** DEC Q47: the UI follows the run through its events. */
@@ -282,6 +391,43 @@ class RunControlServiceTest {
         assertEquals(emptyList(), endActions.performed)
     }
 
+    /** DEC Q208, U6: the end action can be chosen after the start, like in the old app; it runs at the end. */
+    @Test
+    fun theEndActionCanBeChangedWhileTheQueueUploads() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+
+        val status = control.changeEndAction(caller, ChangeEndAction(EndAction.CLOSE_PROGRAM)).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(RunStatus(RunState.QUEUE_ONLY, EndAction.CLOSE_PROGRAM), status)
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
+    /** DEC U6: only while the queue uploads; stopped, watching or finishing it is refused. */
+    @Test
+    fun theEndActionCannotBeChangedWhileTheQueueDoesNotUpload() {
+        val result = control.changeEndAction(caller, ChangeEndAction(EndAction.SHUT_DOWN))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("CHANGE_END_ACTION", "STOPPED"))), result)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
+    /** DEC U6: the same checks as at the start; a changed command runs with the settings read at the change. */
+    @Test
+    fun aChangedEndCommandIsCheckedAndRunsAtTheEnd() {
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue()).orFail()
+        val missing = control.changeEndAction(caller, ChangeEndAction(EndAction.RUN_COMMAND))
+        endActionSettings.save(EndActionSettings(commandLine = "echo fertig"))
+
+        control.changeEndAction(caller, ChangeEndAction(EndAction.RUN_COMMAND)).orFail()
+        uploadTheRunningJob()
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.END_COMMAND_MISSING)), missing)
+        assertEquals(listOf("command echo fertig close=false"), endActions.commands)
+    }
+
     /** DEC Q47b: the shutdown waits 60 s, announced with its due time, like the old "shutdown -s -t 60". */
     @Test
     fun theShutdownWaitsSixtySecondsAnnouncedWithItsDueTime() {
@@ -422,6 +568,39 @@ class RunControlServiceTest {
         processes.end(8)
 
         assertEquals(listOf(emptyList(), emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterTheUpload, afterTheFirstProgram, endActions.performed))
+    }
+
+    /** DEC Q208, U6: a change replaces the programs; dropped ones are no longer watched, new ones are. */
+    @Test
+    fun aChangeReplacesTheProgramsToWaitFor() {
+        processes.start(7, "obs")
+        processes.start(8, "zoom")
+        processes.start(9, "vlc")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7, 8))).orFail()
+
+        control.changeEndAction(caller, ChangeEndAction(EndAction.CLOSE_PROGRAM, programs = setOf(8, 9))).orFail()
+        val watched = processes.watched
+        uploadTheRunningJob()
+        processes.end(8)
+        val afterZoom = endActions.performed.toList()
+        processes.end(9)
+
+        assertEquals(setOf(8L, 9L), watched)
+        assertEquals(listOf(emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterZoom, endActions.performed))
+    }
+
+    /** DEC U6: a change checks the end again: dropping the last program the run waits for ends it. */
+    @Test
+    fun droppingTheLastProgramEndsAFinishedRun() {
+        processes.start(7, "obs")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7))).orFail()
+        uploadTheRunningJob()
+
+        control.changeEndAction(caller, ChangeEndAction(EndAction.CLOSE_PROGRAM)).orFail()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
     }
 
     /** analysis/05 3.2 (AllProcessesCompleted): a chosen program that has ended already does not hold the end. */

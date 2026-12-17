@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ChangeEndAction
 import ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
@@ -77,12 +78,13 @@ class RunControlService(
             is EndCommandCheck.Missing -> return failure(checked.code)
             is EndCommandCheck.Ready -> checked.command
         }
-        change(RunStatus(RunState.AUTO_UPLOADER, command.endAction))
+        val withQueue = command.startQueue || status.state == RunState.QUEUE_ONLY
+        change(RunStatus(if (withQueue) RunState.AUTO_UPLOADER else RunState.WATCHING, command.endAction))
         waitFor(command.programs)
         starting = true
         try {
             autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
-            routine.start()
+            if (withQueue) routine.start()
         } finally {
             starting = false
         }
@@ -95,7 +97,8 @@ class RunControlService(
             is EndCommandCheck.Missing -> return failure(checked.code)
             is EndCommandCheck.Ready -> checked.command
         }
-        change(RunStatus(RunState.QUEUE_ONLY, command.endAction))
+        val watching = status.state == RunState.WATCHING
+        change(RunStatus(if (watching) RunState.AUTO_UPLOADER else RunState.QUEUE_ONLY, command.endAction))
         waitFor(command.programs)
         routine.start()
         checkEnd()
@@ -118,9 +121,34 @@ class RunControlService(
         }
     }
 
+    override fun stopAutoUploader(caller: CallerContext): UseCaseResult<RunStatus> {
+        when (status.state) {
+            RunState.AUTO_UPLOADER -> {
+                change(status.copy(state = RunState.QUEUE_ONLY))
+                autoUploader.stop()
+            }
+            RunState.WATCHING -> stopEverything()
+            else -> {}
+        }
+        return UseCaseResult.Success(status)
+    }
+
+    override fun stopQueue(caller: CallerContext): UseCaseResult<RunStatus> {
+        when (status.state) {
+            RunState.AUTO_UPLOADER -> {
+                change(RunStatus(RunState.WATCHING))
+                stopWatching(autoUploaderWatches = false)
+                routine.stop()
+            }
+            RunState.QUEUE_ONLY, RunState.FINISHING -> stopEverything()
+            else -> {}
+        }
+        return UseCaseResult.Success(status)
+    }
+
     /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
     private fun stopEverything() {
-        val watching = status.state == RunState.AUTO_UPLOADER
+        val watching = status.state in WATCHES
         change(RunStatus(RunState.STOPPED))
         stopWatching(watching)
         routine.stop()
@@ -204,6 +232,19 @@ class RunControlService(
         return UseCaseResult.Success(status)
     }
 
+    override fun changeEndAction(caller: CallerContext, command: ChangeEndAction): UseCaseResult<RunStatus> {
+        if (status.state !in RUNNING) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "CHANGE_END_ACTION", status.state)
+        endCommand = when (val checked = endCommandFor(command.endAction)) {
+            is EndCommandCheck.Missing -> return failure(checked.code)
+            is EndCommandCheck.Ready -> checked.command
+        }
+        change(status.copy(endAction = command.endAction))
+        (programWatches.keys - command.programs).forEach { programWatches.remove(it)?.cancel() }
+        waitFor(command.programs - programWatches.keys)
+        checkEnd()
+        return UseCaseResult.Success(status)
+    }
+
     override fun cancelEndAction(caller: CallerContext): UseCaseResult<RunStatus> {
         pendingShutdown?.let {
             it.cancel()
@@ -234,6 +275,7 @@ class RunControlService(
     private companion object {
         val SHUTDOWN_DELAY: Duration = Duration.ofSeconds(60)
         val RUNNING = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
+        val WATCHES = setOf(RunState.AUTO_UPLOADER, RunState.WATCHING)
         val QUEUE_CHANGES = setOf(EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED, EventType.QUEUE_ENTRY_REMOVED)
 
         val WAITING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)

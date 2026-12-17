@@ -3,10 +3,11 @@
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- The upload queue (analysis/02 C1, DEC Q144) with the speed limit row under it (DEC Q152, S1); the other run
-     controls of the tab follow in F9. -->
+<!-- The upload queue (analysis/02 C1, DEC Q144): the run controls above it (DEC Q205, U4-U6), the speed limit row
+     under it (DEC Q152, S1). -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.queue.QueueController" spacing="8.0">
+    <fx:include source="run-control.fxml"/>
     <ListView fx:id="list" VBox.vgrow="ALWAYS"/>
     <fx:include source="speed-limit.fxml"/>
 </VBox>

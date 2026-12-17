@@ -33,6 +33,7 @@ class QueueControllerTest {
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
             else -> QueueController(model, messages) { errors += it }
         }
     }
@@ -49,14 +50,14 @@ class QueueControllerTest {
         assertIs<UploadItemCell>(cell)
     }
 
-    /** DEC Q152, S1: the speed limit row sits under the list. */
+    /** DEC Q152, S1, Q205: the run controls sit above the list, the speed limit row under it. */
     @Test
-    fun theSpeedLimitRowIsUnderTheList() {
+    fun theRunControlsAreAboveAndTheSpeedLimitRowUnderTheList() {
         val texts = FxThread.run {
             (views.load("queue") as VBox).children.map { node -> (node.lookup(".check-box") as? CheckBox)?.text ?: node.styleClass.first() }
         }
 
-        assertEquals(listOf("list-view", "Uploadgeschwindigkeit pro Job limitieren auf:"), texts)
+        assertEquals(listOf("Programmenden abwarten", "list-view", "Uploadgeschwindigkeit pro Job limitieren auf:"), texts)
     }
 
     /** DEC Q141: a refused action is shown to the user (a dialog in the app). */

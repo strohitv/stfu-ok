@@ -53,6 +53,7 @@ class MainWindowTest {
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
             PathsController::class.java -> fakePathsController(messages, now)
             ArchiveController::class.java -> fakeArchiveController(messages, now)
             QueueController::class.java -> QueueController(
@@ -84,7 +85,7 @@ class MainWindowTest {
         val tabs = FxThread.run { (frame.content!!().lookup(".tab-pane") as TabPane).tabs.map { it.text to ((it.content.lookup(".list-view") ?: it.content.lookup(".table-view")) != null) } }
 
         assertEquals(listOf("Warteschlange" to true, "Zu überwachende Pfade" to true, "Videos, die nicht hochgeladen werden sollen" to true), tabs)
-        assertEquals(listOf(MainController::class, QueueController::class, SpeedLimitController::class, PathsController::class, ArchiveController::class), controllers.map { it::class })
+        assertEquals(listOf(MainController::class, QueueController::class, ink.stroh.stfuok.adapter.ui.run.RunControlController::class, SpeedLimitController::class, PathsController::class, ArchiveController::class), controllers.map { it::class })
     }
 
     @Test

@@ -95,7 +95,7 @@ class PathEditModel(
         val read = readPaths(connected) ?: return@execute
         val listed = (templates.list(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
         val binned = binnedTemplatesOf(read, listed, templates, caller)
-        val running = (runs.status(caller) as? UseCaseResult.Success)?.value?.state == RunState.AUTO_UPLOADER
+        val running = (runs.status(caller) as? UseCaseResult.Success)?.value?.state in setOf(RunState.AUTO_UPLOADER, RunState.WATCHING)
         fx.execute {
             runActive.set(running)
             channel = connected

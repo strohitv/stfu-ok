@@ -135,7 +135,10 @@ class FakeRunControlPort(private val inCore: () -> Boolean = { true }) : ink.str
     override fun startQueue(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.StartQueue) = error("unused")
     override fun stop(caller: CallerContext) = error("unused")
     override fun finishThenStop(caller: CallerContext) = error("unused")
+    override fun stopAutoUploader(caller: CallerContext) = error("unused")
+    override fun stopQueue(caller: CallerContext) = error("unused")
     override fun cancelEndAction(caller: CallerContext) = error("unused")
+    override fun changeEndAction(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.ChangeEndAction) = error("unused")
     override fun programs(caller: CallerContext) = error("unused")
     /** What startTimes gives (DEC Q47g). */
     var startTimeRows: UseCaseResult<List<ink.stroh.stfuok.core.port.inbound.DirectoryStartTimes>> = UseCaseResult.Success(emptyList())

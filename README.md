@@ -2043,6 +2043,41 @@ DEC Q198-Q204, ADD section 3, test list docs/test-lists/F8.md.
 - The ignore rules (underscore prefix, per-directory "ignore path") have no
   view of their own; the flag is in the paths dialog (Q198).
 
+### Run controls (step F9)
+
+DEC Q205-Q214, U1-U6, ADD section 8, test list docs/test-lists/F9.md.
+
+- Core: the AutoUploader and the queue start and stop on their own. New
+  `RunState.WATCHING` (the AutoUploader watches, the queue is stopped, found
+  videos are queued, nothing uploads, the run never ends by itself).
+  `StartAutoUploader.startQueue` (default true, the old behavior; false only
+  watches, or joins a running queue), `startQueue` in WATCHING joins the
+  watching AutoUploader. New `stopAutoUploader` (AUTO_UPLOADER -> QUEUE_ONLY,
+  WATCHING -> STOPPED) and `stopQueue` (AUTO_UPLOADER -> WATCHING, QUEUE_ONLY
+  and FINISHING -> STOPPED). New `changeEndAction` (end action and programs
+  while the queue uploads, checked like at the start, end checked again;
+  otherwise COMMAND_NOT_ALLOWED), so "Herunterfahren" can be chosen after the
+  start as in the old app. The paths dialog counts WATCHING as running.
+- View `run-control.fxml` above the queue list (`ink.stroh.stfuok.adapter.ui.run`:
+  `RunControlModel`, `RunControlController`): group "Automatischer
+  Videoupload" (state text, "AutoUploader starten", "Erweitert..." opening
+  the start-times dialog of F6, "AutoUploader stoppen"), group
+  "Warteschlange" (state text, "Warteschlange starten", split button
+  "Warteschlange stoppen" with "Nach dem aktuellen Upload beenden"), and
+  "Alles starten" / "Alles stoppen" for both (owner: deliberate difference to
+  the old merged buttons). Starts need a connected channel; refusals show
+  their German text in a warning dialog.
+- "Am Ende:" with "Nichts tun", "Programm schließen", "Herunterfahren"
+  (command and script follow in F9b, Q207); "Programmenden abwarten" only
+  with an end action, ticking it or "..." opens the dialog "Prozesse wählen"
+  (`ProcessesModel`, `ProcessesDialogs`, `processes.fxml`: tick, Name,
+  Beschreibung, "Aktualisieren", "Bestätigen", "Abbrechen"); cancelling or
+  choosing none unticks it; "Nichts tun" clears the programs. Each start
+  takes the end action and programs; changes while the queue uploads are
+  sent at once.
+- A waiting shutdown shows "Der Computer wird um HH:mm:ss heruntergefahren."
+  with "Herunterfahren abbrechen" (Q209).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

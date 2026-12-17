@@ -235,4 +235,14 @@ class PathEditModelTest {
         assertEquals(false to true, stopped to model.runActive.get())
         assertEquals("Änderungen gelten ab dem nächsten Start des AutoUploaders.", messages.text("paths.runNotice"))
     }
+
+    /** DEC U1: watching without the queue is a running AutoUploader too. */
+    @Test
+    fun aWatchingAutoUploaderCountsAsRunning() {
+        runs.state = ink.stroh.stfuok.core.domain.RunState.WATCHING
+
+        model.open()
+
+        assertEquals(true, model.runActive.get())
+    }
 }

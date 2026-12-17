@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+
+<!-- The dialog "Prozesse wählen" (old W10, DEC Q212): the running programs with a tick, Name and Beschreibung. -->
+<BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ink.stroh.stfuok.adapter.ui.run.ProcessesController" prefWidth="640.0" prefHeight="480.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <top>
+        <Label text="%processes.available">
+            <BorderPane.margin><Insets bottom="8.0"/></BorderPane.margin>
+        </Label>
+    </top>
+    <center>
+        <TableView fx:id="table" editable="true">
+            <columns>
+                <TableColumn fx:id="chosenColumn" prefWidth="40.0" editable="true"/>
+                <TableColumn fx:id="nameColumn" text="%processes.column.name" prefWidth="200.0"/>
+                <TableColumn fx:id="descriptionColumn" text="%processes.column.description" prefWidth="360.0"/>
+            </columns>
+        </TableView>
+    </center>
+    <bottom>
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
+            <padding><Insets top="8.0"/></padding>
+            <Button fx:id="refreshButton" text="%processes.refresh"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="confirmButton" text="%processes.confirm" defaultButton="true"/>
+            <Button fx:id="cancelButton" text="%processes.cancel" cancelButton="true"/>
+        </HBox>
+    </bottom>
+</BorderPane>

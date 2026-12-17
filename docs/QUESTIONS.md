@@ -1670,3 +1670,80 @@ title, for a hand-added file the full path), :1097-1117 (file chooser
 - [x] Q204 (F8) German texts. Options: (a) the old texts above plus the
   "nicht angemeldet" hint of the paths tab, reviewed by the owner in the
   diff; (b) new texts. Recommendation: (a).
+
+## Open questions from F9 (run control views)
+Context: RunControlPort has startAutoUploader(StartAutoUploader: end
+action, programs, start-times choices), startQueue(end action,
+programs), stop, finishThenStop (Q47e), cancelEndAction (Q47b),
+programs (pid, name, description, sorted by name), startTimes, status
+(RunState STOPPED, QUEUE_ONLY, AUTO_UPLOADER, FINISHING; end action;
+endActionDueAt); events RUN_STATE_CHANGED, END_ACTION_PENDING. The end
+action and programs are taken only at the start (Q47d). Refusals:
+NO_ACTIVE_DIRECTORY, END_COMMAND_MISSING, END_SCRIPT_MISSING. The
+command line and script of RUN_COMMAND/RUN_SCRIPT (E12b, I2) have no
+editor yet. Legacy: MainForm.cs:304-357 (both start buttons; "Abbrechen!"
+cancels the AutoUploader and all uploads), :462-515 (button and state
+texts per state, start-times menu entry disabled while running),
+:816-886 (end action combo; "Programmenden abwarten" enabled only with
+an end action, cleared with "Nichts tun"; empty choice unticks it),
+:994-1028 (end action after a run that was not cancelled; shutdown via
+"shutdown -s -t 60"), :1030-1062 (queue "Start!"/"Abbrechen!", message
+box without account); ProcessForm (W10 "Prozesse wählen").
+- [x] Q205 (F9) Layout. Options: (a) the old W1 layout in the queue tab:
+  group "Automatischer Videoupload" (state text, split button "Sofort
+  starten!"/"Abbrechen!" with "Zeiten festlegen und Autouploader
+  starten") above the queue; under it the speed limit row, "Am Ende:",
+  "Programmenden abwarten" + "[...]", the queue state text and
+  "Start!"/"Abbrechen!"; a new view run-control.fxml with its own model,
+  included like speed-limit.fxml; (b) other. Recommendation: (a).
+- [x] Q206 (F9) Buttons per state. Options: (a) AutoUploader button
+  "Sofort starten!" (menu entry enabled) in STOPPED and QUEUE_ONLY,
+  "Abbrechen!" (menu disabled) in AUTO_UPLOADER and FINISHING; queue
+  button "Start!" only in STOPPED, else "Abbrechen!"; both "Abbrechen!"
+  call stop (old CancelAll); starting the AutoUploader while only the
+  queue runs is allowed, as in the old app. State texts: the old ones.
+  (b) other. Recommendation: (a).
+- [x] Q207 (F9) End actions in "Am Ende:". RUN_COMMAND and RUN_SCRIPT
+  (E12b) cannot be configured in the UI yet. Options: (a) the old three
+  ("Nichts tun", "Programm schließen", "Herunterfahren") now; a new step
+  F9b adds "Befehl ausführen" / "Skript ausführen" together with their
+  settings (command line, script, close-the-app flags) in the settings
+  dialog; (b) all five now plus the settings editor in F9.
+  Recommendation: (a).
+- [x] Q208 (F9) Changing "Am Ende" or the programs during a run. The old
+  app read them only when the run ended, so the user could choose
+  "Herunterfahren" after starting; the core takes them only at the start.
+  Options: (a) core addition RunControlPort.changeEndAction(caller,
+  endAction, programs) while a run is running (CONTROL_QUEUE,
+  RUN_STATE_CHANGED, same checks as at the start; refused with
+  COMMAND_NOT_ALLOWED when stopped); the UI sends every change during a
+  run; still per run, not stored (Q47d); (b) the controls are disabled
+  while a run is running (deliberate difference). Recommendation: (a).
+- [x] Q209 (F9) A waiting shutdown (60 s, END_ACTION_PENDING). Options:
+  (a) under the queue state text: "Der Computer wird um HH:mm:ss
+  heruntergefahren." with a button "Herunterfahren abbrechen"
+  (cancelEndAction), hidden otherwise; (b) a modal dialog with the same.
+  Recommendation: (a).
+- [x] Q210 (F9) "Finish then stop" (Q47e, not in the old app). Options:
+  (a) the queue button becomes a split button while a run is running,
+  menu entry "Nach dem aktuellen Upload beenden"; the queue state text
+  in FINISHING is "Die Warteschlange wird nach dem aktuellen Upload
+  beendet"; (b) no UI for it now. Recommendation: (a).
+- [x] Q211 (F9) Start checks. Options: (a) both start controls disabled
+  without a connected channel (old: enabled only with an account); a
+  refusal (no active directory, missing end command or script) shows
+  its German text in a warning dialog; (b) old message boxes "Kein
+  Account verbunden!" instead of disabling. Recommendation: (a).
+- [x] Q212 (F9) Dialog "Prozesse wählen" (old W10). Options: (a) as in
+  the old app: modal, "Verfügbare Prozesse:", table with a tick, Name,
+  Beschreibung (core order), "Aktualisieren", "Bestätigen", "Abbrechen";
+  ticking "Programmenden abwarten" opens it, "[...]" opens it again with
+  the chosen processes that still run ticked; "Abbrechen" or an empty
+  choice unticks the checkbox; "Nichts tun" clears the choice; (b)
+  other. Recommendation: (a).
+- [x] Q213 (F9) German texts. Options: (a) the old texts plus the new
+  ones of Q209 and Q210, reviewed by the owner in the diff; (b) new
+  texts. Recommendation: (a).
+- [x] Q214 (F9) Split. Options: (a) one step with the test list in
+  docs/test-lists/F9.md; (b) F9a buttons and states, F9c end action,
+  programs and shutdown. Recommendation: (a).

@@ -23,12 +23,24 @@ interface RunControlPort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun stop(caller: CallerContext): UseCaseResult<RunStatus>
 
+    /** Ends the watching of the AutoUploader; a running queue goes on with its end action (DEC U3). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun stopAutoUploader(caller: CallerContext): UseCaseResult<RunStatus>
+
+    /** Stops the upload routine; running and waiting jobs become INTERRUPTED; a watching AutoUploader goes on (DEC U3). */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun stopQueue(caller: CallerContext): UseCaseResult<RunStatus>
+
     /**
      * The running job finishes with its post-upload actions, then everything stops; nothing new starts and no end
      * action runs (DEC Q47e).
      */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun finishThenStop(caller: CallerContext): UseCaseResult<RunStatus>
+
+    /** Changes the end action and the programs while the queue uploads (DEC Q208, U6); still per run, not stored. */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun changeEndAction(caller: CallerContext, command: ChangeEndAction): UseCaseResult<RunStatus>
 
     /** Cancels a shutdown that still waits (DEC Q47b). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
@@ -54,7 +66,12 @@ data class StartAutoUploader(
     val defaultStartOptions: StartOptions = StartOptions(),
     /** Process ids that must have ended before the end action runs (analysis/05 3.2, DEC Q14). */
     val programs: Set<Long> = emptySet(),
+    /** False: only watch, unless the queue already runs (DEC U2). */
+    val startQueue: Boolean = true,
 )
+
+/** The end action of the running run and the process ids it waits for (DEC Q208, U6). */
+data class ChangeEndAction(val endAction: EndAction, val programs: Set<Long> = emptySet())
 
 /** [endAction] runs when the run has ended by itself (DEC Q47d: per run, default nothing). */
 data class StartQueue(val endAction: EndAction = EndAction.NOTHING, val programs: Set<Long> = emptySet())
