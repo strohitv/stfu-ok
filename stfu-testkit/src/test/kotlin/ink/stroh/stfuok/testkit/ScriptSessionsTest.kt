@@ -46,6 +46,16 @@ class ScriptSessionsTest {
         assertTrue(session.closed)
     }
 
+    /** DEC Q177: a queued video of a template in the recycle bin still gets its session back, so its cleanup runs. */
+    @Test
+    fun aTemplateInTheRecycleBinStillRecreatesTheSessionOfItsQueuedVideo() {
+        val binned = ScriptSessions(evaluator, InMemoryTemplateRepository(template.copy(removedAt = java.time.Instant.EPOCH)), events)
+
+        binned.cleanup(entry)
+
+        assertEquals(listOf("prepare", "title", "clean"), scripts.sessions.single().ran)
+    }
+
     /** DEC Q39e: an entry that leaves the queue takes its session along. */
     @Test
     fun theSessionOfAnEntryThatLeavesTheQueueIsClosed() {
