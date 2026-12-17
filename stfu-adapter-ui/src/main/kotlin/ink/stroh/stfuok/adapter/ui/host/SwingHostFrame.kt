@@ -4,6 +4,7 @@ import javafx.application.Platform
 import javafx.embed.swing.JFXPanel
 import javafx.scene.Parent
 import javafx.scene.Scene
+import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Window
@@ -44,8 +45,7 @@ class SwingHostFrame(
             })
             contentPane.add(panel)
             // this@SwingHostFrame: inside apply, plain width and height would be the JFrame's own (still 0) size.
-            val usable = usableArea()
-            setSize(minOf(this@SwingHostFrame.width, usable.width), minOf(this@SwingHostFrame.height, usable.height))
+            size = initialSize(Dimension(this@SwingHostFrame.width, this@SwingHostFrame.height), usableArea())
             setLocationRelativeTo(null)
         }
         this.panel = panel
@@ -60,3 +60,7 @@ class SwingHostFrame(
         window = null
     }
 }
+
+/** The size the main window asks for: the [configured] size, never larger than the [usable] area (DEC R1). */
+internal fun initialSize(configured: Dimension, usable: Rectangle): Dimension =
+    Dimension(minOf(configured.width, usable.width), minOf(configured.height, usable.height))
