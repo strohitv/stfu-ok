@@ -1,14 +1,15 @@
 # Progress
-Last session: 2026-12-17, step F6 blocked [!] on Q181-Q188 (docs/QUESTIONS.md on
-branch step/f6-scheduling-views, not merged). Last done step: F5 (tag step-F5).
-Next: owner answers Q181-Q188; then record them in DECISIONS.md on the F6 branch,
-update PLAN.md (split F6a/F6b and gates per Q181) and continue there.
-Found for F6: core is ready (TemplatePort.update has shouldPublishAt and publish
-times; RunControlPort.startTimes and startAutoUploader with ignoredThisTime,
-startOptions, defaultStartOptions). Missing: a port operation for the next upload
-suggestion (Q182), a date-time input (Q184), the start control (F9, Q185).
-F5 put "Sichtbarkeit" in "Sonstiges" (Q183).
-CI rule R4: push the branch, wait for CI, fix, merge when green (CLAUDE.md).
-German texts to review: templates.*, paths.* (F4), queue.speedLimit* (F3c).
+Last session: 2026-12-17, step F6 done (tag step-F6, CI run 50108792574 green on the
+2nd attempt: the 1st failed on a runner glitch, disk full and inotify limit).
+Next: F7 playlists and notifications views.
+F6 core: TemplatePort.setNextUploadSuggestion (Q182); DirectoryStartTimes.accountId.
+F6 UI: tab "Veröffentlichung" (privacy moved there, slots table, next date);
+components/DateTimeField; starttimes/ StartTimesModel, StartTimeSettings (C5),
+start-times.fxml, StartTimesDialogs.open(owner) { StartChoices } wired as a bean.
+F9 adds the start button and passes StartChoices to startAutoUploader (Q185).
+OPEN BUG (not fixed): UseCaseConfiguration.clock() is Clock.systemUTC(), but DEC Q42a
+wants the system zone, so publish times and "next full hour" are computed in UTC.
+Needs a fix/ branch (TDD), checking every Clock use that must stay UTC.
+German texts to review: templates.slot.*, templates.weekday.*, startTimes.*, F5/F4/F3c.
 Dev client file: ~/.local/share/stfu-ok/client_secret.json via --stfu.google.client-file.
-OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen.
+OWNER (E13a): release key, release-notes-de.html. CI on Win/macOS unseen locally.
