@@ -24,6 +24,7 @@ class FakeArchivePort(private val inCore: () -> Boolean = { true }) : ArchivePor
     val entries = mutableListOf<ArchiveEntryView>()
     val calls = mutableListOf<String>()
     val refusals = mutableMapOf<ArchiveEntryId, UseCaseError>()
+    var addRefusal: UseCaseError? = null
 
     fun put(id: Long, account: String = "UC1", title: String? = null) {
         entries += ArchiveEntryView(ArchiveEntryId(id), AccountId(account), "/videos/$id.mp4", null, Instant.parse("2026-03-01T17:05:00Z"), title)
@@ -37,7 +38,7 @@ class FakeArchivePort(private val inCore: () -> Boolean = { true }) : ArchivePor
 
     override fun add(caller: CallerContext, command: AddToArchive): UseCaseResult<List<ArchiveEntryView>> {
         called("add ${command.accountId.value} ${command.videoFiles}")
-        return UseCaseResult.Success(emptyList())
+        return addRefusal?.let { UseCaseResult.Failure(it) } ?: UseCaseResult.Success(emptyList())
     }
 
     override fun moveBack(caller: CallerContext, command: MoveBackToQueue): UseCaseResult<QueueEntryView> {

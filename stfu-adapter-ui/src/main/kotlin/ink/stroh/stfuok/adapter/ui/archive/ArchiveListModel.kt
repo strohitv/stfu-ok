@@ -45,6 +45,9 @@ class ArchiveListModel(
     /** "Seite x von y" (DEC Q201). */
     val pageText: StringProperty = SimpleStringProperty("")
 
+    /** Shows a German error text; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
     /** The page shown, from 0; changed on the JavaFX thread only, read again by events on the core executor. */
     @Volatile
     private var page = 0
@@ -98,7 +101,8 @@ class ArchiveListModel(
     /** "Video hinzufügen". */
     fun add(videoFiles: List<String>) = core.execute {
         val channel = connectedChannel() ?: return@execute
-        archive.add(caller, AddToArchive(channel, videoFiles))
+        val result = archive.add(caller, AddToArchive(channel, videoFiles))
+        if (result is UseCaseResult.Failure) fx.execute { onError(messages.text(result.error.message)) }
     }
 
     /** "Aus Archiv löschen". */

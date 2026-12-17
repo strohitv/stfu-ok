@@ -9,8 +9,10 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.port.inbound.AccountOverview
 import ink.stroh.stfuok.core.port.inbound.AccountState
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.Executor
@@ -146,5 +148,20 @@ class ArchiveListModelTest {
         model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
 
         assertEquals(listOf("add UC1 [/videos/a.mp4, /videos/b.mp4]"), archive.calls)
+    }
+
+    /** A refused add shows its German text on the JavaFX thread. */
+    @Test
+    fun aRefusedAddShowsTheError() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        connect()
+        model.start()
+        val refusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CONTROL_QUEUE"))
+        archive.addRefusal = refusal
+
+        model.add(listOf("/videos/a.mp4"))
+
+        assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
     }
 }
