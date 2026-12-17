@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+
+<!-- The dialog "Playlists verwalten" (old W11, DEC Q193): explanation, the list (Titel, Id, Erstelldatum) and
+     "Playlists aktualisieren!". -->
+<BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ink.stroh.stfuok.adapter.ui.playlists.PlaylistsController" prefWidth="760.0" prefHeight="480.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <top>
+        <Label fx:id="explanation" text="%playlists.explanation" wrapText="true">
+            <BorderPane.margin><Insets bottom="8.0"/></BorderPane.margin>
+        </Label>
+    </top>
+    <center>
+        <TableView fx:id="table">
+            <columns>
+                <TableColumn fx:id="titleColumn" text="%playlists.column.title" prefWidth="320.0"/>
+                <TableColumn fx:id="idColumn" text="%playlists.column.id" prefWidth="260.0"/>
+                <TableColumn fx:id="createdColumn" text="%playlists.column.created" prefWidth="140.0"/>
+            </columns>
+        </TableView>
+    </center>
+    <bottom>
+        <HBox alignment="CENTER_RIGHT">
+            <padding><Insets top="8.0"/></padding>
+            <Button fx:id="refreshButton" text="%playlists.refresh"/>
+        </HBox>
+    </bottom>
+</BorderPane>
