@@ -183,4 +183,24 @@ class ArchiveListModelTest {
         val failure = "/videos/2.mp4: " + messages.text("error.archiveEntryNotFound", "2")
         assertEquals(listOf("fx " + messages.text("archive.failed", failure)), errors)
     }
+
+    /** "In Warteschlange verschieben" (DEC Q22h, Q40, Q203): the same rule as deleting. */
+    @Test
+    fun movingBackHandlesEverySelectedEntryAndListsTheFailuresOnce() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        connect()
+        (1L..3L).forEach { archive.put(it) }
+        model.start()
+        archive.refusals[ArchiveEntryId(1)] = UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("1"))
+        archive.refusals[ArchiveEntryId(3)] = UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("3"))
+        archive.calls.clear()
+
+        model.moveBack(listOf(row(1), row(2), row(3)))
+
+        assertEquals(listOf("moveBack 1", "moveBack 2", "moveBack 3"), archive.calls)
+        assertEquals(listOf(1L, 3L), archive.entries.map { it.id.value })
+        val failures = listOf(1, 3).joinToString("\n") { "/videos/$it.mp4: " + messages.text("error.archiveEntryNotFound", "$it") }
+        assertEquals(listOf("fx " + messages.text("archive.failed", failures)), errors)
+    }
 }

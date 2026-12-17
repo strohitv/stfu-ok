@@ -11,6 +11,7 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MoveBackToQueue
 import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
@@ -125,7 +126,7 @@ class ArchiveListModel(
     fun delete(selected: List<ArchiveRow>) = forEach(selected) { archive.delete(caller, DeleteArchiveEntry(it.id)) }
 
     /** "In Warteschlange verschieben". */
-    fun moveBack(selected: List<ArchiveRow>) {}
+    fun moveBack(selected: List<ArchiveRow>) = forEach(selected) { archive.moveBack(caller, MoveBackToQueue(it.id)) }
 
     /** The authorized channel (SingleAccountPolicy, DEC Q163), or null. On the core executor. */
     private fun connectedChannel(): AccountId? =
