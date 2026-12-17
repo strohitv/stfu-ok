@@ -1876,7 +1876,8 @@ java --enable-native-access=ALL-UNNAMED -jar stfu-app/target/stfu-app-0.0.1-SNAP
 Seen on this Linux machine (KDE Plasma, Wayland, 125 %): the context
 starts in about 3.5 s, the main window "Strohis Toolset For Uploads - On
 Kotlin" opens at 1024 x 720, and closing it ends the JVM with exit code 0
-within half a second. Not checked yet on Windows or macOS.
+within half a second. Not checked yet on Windows or macOS. On a screen
+whose usable area is smaller, the window opens at that size (DEC R1).
 
 Display scale on Linux: Swing knows only whole scales there (1.0 at
 125 %), while JavaFX reads fractional ones from `Xft.dpi` (1.25). In the
