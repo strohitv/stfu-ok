@@ -3,6 +3,8 @@ package ink.stroh.stfuok.adapter.ui.settings
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.EditSettings
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import java.time.Duration
 import java.util.concurrent.Executor
@@ -87,5 +89,44 @@ class SettingsModelTest {
         model.save()
 
         assertEquals(listOf(null), port.saved.map { it.safetyRescanInterval })
+    }
+
+    /** DEC P2, P7: INVALID_SETTING names the field by its German label; the dialog stays open. */
+    @Test
+    fun aRefusedSaveShowsTheErrorWithTheFieldLabelAndStaysOpen() {
+        port.saveRefusal = UseCaseError(ErrorCode.INVALID_SETTING, listOf("pollingInterval", "2"))
+        val model = model()
+        model.open()
+
+        model.save()
+
+        assertEquals(listOf("fx open", "fx Das Abfrageintervall muss mindestens 2 s betragen."), reported)
+    }
+
+    @Test
+    fun everyFieldHasItsLabelInTheError() {
+        val texts = listOf("safetyRescanInterval" to "60", "stabilityPeriod" to "1").map { (field, minimum) ->
+            port.saveRefusal = UseCaseError(ErrorCode.INVALID_SETTING, listOf(field, minimum))
+            reported.clear()
+            model().save()
+            reported.single()
+        }
+
+        assertEquals(
+            listOf(
+                "fx Das Intervall der zusätzlichen Durchsuchung muss mindestens 60 s betragen.",
+                "fx Die Wartezeit für fertige Dateien muss mindestens 1 s betragen.",
+            ),
+            texts,
+        )
+    }
+
+    @Test
+    fun anyOtherRefusalShowsItsGermanText() {
+        port.saveRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
+
+        model().save()
+
+        assertEquals(listOf("fx " + messages.text(port.saveRefusal!!.message)), reported)
     }
 }

@@ -3,8 +3,10 @@ package ink.stroh.stfuok.adapter.ui.settings
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.SettingsView
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
@@ -60,11 +62,18 @@ class SettingsModel(
             madeForKidsDefault = madeForKidsDefault.get(),
         )
         core.execute {
-            when (settings.saveSettings(caller, edit)) {
+            when (val saved = settings.saveSettings(caller, edit)) {
                 is UseCaseResult.Success -> fx.execute { onClose() }
-                is UseCaseResult.Failure -> Unit
+                is UseCaseResult.Failure -> fx.execute { onError(text(saved.error)) }
             }
         }
+    }
+
+    /** DEC P2: INVALID_SETTING names the field by its German label instead of its name. */
+    private fun text(error: UseCaseError): String {
+        if (error.code != ErrorCode.INVALID_SETTING) return messages.text(error.message)
+        val (field, minimum) = error.parameters
+        return messages.text(error.code.messageKey, messages.text("settings.field.$field"), minimum)
     }
 
     private fun fill(view: SettingsView) {
