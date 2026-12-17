@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathView
@@ -29,8 +30,26 @@ class WatchPathService(
         }
         if (!isTemplateOf(command.accountId, command.templateId)) return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
         val added = repository.add(WatchPath.newWithDefaults(command.accountId, command.directory, command.templateId))
-        events.publish(EventType.WATCH_PATH_ADDED, "watchPath:${added.id.value}", added.accountId, mapOf("directory" to added.directory))
+        announce(EventType.WATCH_PATH_ADDED, added)
         return UseCaseResult.Success(added.toView())
+    }
+
+    override fun update(caller: CallerContext, command: UpdateWatchPath): UseCaseResult<WatchPathView> {
+        val stored = repository.find(command.id) ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.id.value)
+        val changed = stored.copy(
+            directory = command.directory,
+            templateId = command.templateId,
+            filterPatterns = command.filterPatterns,
+            recursive = command.recursive,
+            includeHidden = command.includeHidden,
+            inactive = command.inactive,
+            searchOrder = command.searchOrder,
+            moveAfterUpload = command.moveAfterUpload,
+            moveTarget = command.moveTarget,
+        )
+        val updated = repository.update(changed) ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.id.value)
+        announce(EventType.WATCH_PATH_CHANGED, updated)
+        return UseCaseResult.Success(updated.toView())
     }
 
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>> =
@@ -40,7 +59,10 @@ class WatchPathService(
     private fun isTemplateOf(accountId: AccountId, id: TemplateId) =
         id == Template.EMPTY_ID || templates.find(id)?.accountId == accountId
 
+    private fun announce(type: EventType, path: WatchPath) =
+        events.publish(type, "watchPath:${path.id.value}", path.accountId, mapOf("directory" to path.directory))
+
     private fun WatchPath.toView() = WatchPathView(
-        id, accountId, directory, templateId, filterPatterns, recursive, includeHidden, inactive, searchOrder, moveAfterUpload,
+        id, accountId, directory, templateId, filterPatterns, recursive, includeHidden, inactive, searchOrder, moveAfterUpload, moveTarget,
     )
 }

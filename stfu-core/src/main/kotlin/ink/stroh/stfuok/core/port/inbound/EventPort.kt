@@ -7,6 +7,9 @@ import java.time.Instant
 /** Types of events; progress events can be throttled per subscriber (spec/10 rule 9). Stable: never rename. */
 enum class EventType(val progress: Boolean) {
     WATCH_PATH_ADDED(false),
+
+    /** A watched directory's settings changed (DEC Q155); entity "watchPath:<id>", data "directory". */
+    WATCH_PATH_CHANGED(false),
     UPLOAD_PROGRESS(true),
 
     /** A step of a job starts, also again after a wait (DEC Q143); entity "queueEntry:<id>", data "step". */

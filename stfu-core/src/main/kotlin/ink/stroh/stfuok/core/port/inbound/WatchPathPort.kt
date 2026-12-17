@@ -10,6 +10,10 @@ interface WatchPathPort {
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun add(caller: CallerContext, command: AddWatchPath): UseCaseResult<WatchPathView>
 
+    /** Changes every setting of a directory (DEC Q155); no version, the last change wins. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun update(caller: CallerContext, command: UpdateWatchPath): UseCaseResult<WatchPathView>
+
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>>
 }
@@ -18,6 +22,19 @@ data class AddWatchPath(
     val accountId: AccountId,
     val directory: String,
     val templateId: TemplateId,
+)
+
+data class UpdateWatchPath(
+    val id: WatchPathId,
+    val directory: String,
+    val templateId: TemplateId,
+    val filterPatterns: String = "*.mp4;*.mkv",
+    val recursive: Boolean = false,
+    val includeHidden: Boolean = false,
+    val inactive: Boolean = false,
+    val searchOrder: SearchOrder = SearchOrder.NAME_ASCENDING,
+    val moveAfterUpload: Boolean = false,
+    val moveTarget: String? = null,
 )
 
 data class WatchPathView(
@@ -31,4 +48,5 @@ data class WatchPathView(
     val inactive: Boolean,
     val searchOrder: SearchOrder,
     val moveAfterUpload: Boolean,
+    val moveTarget: String? = null,
 )

@@ -3,14 +3,18 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.domain.WatchPathId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.inbound.WatchPathView
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -109,5 +113,36 @@ class WatchPathServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("9"))), unknown)
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("2"))), foreign)
         assertEquals(listOf(empty.orFail()), service.list(caller, accountA).orFail())
+    }
+
+    /** DEC Q155: update changes every setting, keeps the account, returns the view with the move target, announces it. */
+    @Test
+    fun updateChangesEverySettingAndAnnouncesIt() {
+        val added = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+
+        val updated = service.update(
+            caller,
+            UpdateWatchPath(
+                added.id, "/videos/renamed", Template.EMPTY_ID, "*.mov", recursive = true, includeHidden = true, inactive = true,
+                searchOrder = SearchOrder.SIZE_LARGEST_FIRST, moveAfterUpload = true, moveTarget = "/videos/done",
+            ),
+        ).orFail()
+
+        val expected = WatchPathView(
+            added.id, accountA, "/videos/renamed", Template.EMPTY_ID, "*.mov", recursive = true, includeHidden = true,
+            inactive = true, searchOrder = SearchOrder.SIZE_LARGEST_FIRST, moveAfterUpload = true, moveTarget = "/videos/done",
+        )
+        assertEquals(expected, updated)
+        assertEquals(listOf(expected), service.list(caller, accountA).orFail())
+        assertEquals(
+            listOf("WATCH_PATH_CHANGED watchPath:${added.id.value} ${accountA.value} /videos/renamed"),
+            received.map { "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data["directory"]}" },
+        )
+        assertEquals(
+            UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_NOT_FOUND, listOf("99"))),
+            service.update(caller, UpdateWatchPath(WatchPathId(99), "/videos/x", TemplateId(1))),
+        )
     }
 }
