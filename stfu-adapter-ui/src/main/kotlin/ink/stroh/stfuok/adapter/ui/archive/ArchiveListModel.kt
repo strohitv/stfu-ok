@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.port.inbound.AddToArchive
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.ArchiveQuery
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.DeleteArchiveEntry
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.Subscription
@@ -98,6 +99,21 @@ class ArchiveListModel(
         }
     }
 
+    /**
+     * Runs [action] for every row in list order on the core executor, without confirmation; failures are skipped and
+     * listed in one message afterwards (DEC Q203). Nothing happens without a channel.
+     */
+    private fun forEach(selected: List<ArchiveRow>, action: (ArchiveRow) -> UseCaseResult<*>) = core.execute {
+        connectedChannel() ?: return@execute
+        val failures = selected.mapNotNull { row ->
+            (action(row) as? UseCaseResult.Failure)?.let { "${row.path}: ${messages.text(it.error.message)}" }
+        }
+        if (failures.isNotEmpty()) {
+            val text = messages.text("archive.failed", failures.joinToString("\n"))
+            fx.execute { onError(text) }
+        }
+    }
+
     /** "Video hinzufügen". */
     fun add(videoFiles: List<String>) = core.execute {
         val channel = connectedChannel() ?: return@execute
@@ -106,7 +122,7 @@ class ArchiveListModel(
     }
 
     /** "Aus Archiv löschen". */
-    fun delete(selected: List<ArchiveRow>) {}
+    fun delete(selected: List<ArchiveRow>) = forEach(selected) { archive.delete(caller, DeleteArchiveEntry(it.id)) }
 
     /** "In Warteschlange verschieben". */
     fun moveBack(selected: List<ArchiveRow>) {}

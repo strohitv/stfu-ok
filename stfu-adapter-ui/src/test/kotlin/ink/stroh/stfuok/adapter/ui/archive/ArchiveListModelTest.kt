@@ -164,4 +164,23 @@ class ArchiveListModelTest {
 
         assertEquals(listOf("fx ${messages.text(refusal.message)}"), errors)
     }
+
+    /** DEC Q203: one call per selected entry in list order, no confirmation; failures are skipped and listed in one message. */
+    @Test
+    fun deletingHandlesEverySelectedEntryAndListsTheFailuresOnce() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        connect()
+        (1L..3L).forEach { archive.put(it) }
+        model.start()
+        archive.refusals[ArchiveEntryId(2)] = UseCaseError(ErrorCode.ARCHIVE_ENTRY_NOT_FOUND, listOf("2"))
+        archive.calls.clear()
+
+        model.delete(listOf(row(1), row(2), row(3)))
+
+        assertEquals(listOf("delete 1", "delete 2", "delete 3"), archive.calls)
+        assertEquals(listOf(2L), archive.entries.map { it.id.value })
+        val failure = "/videos/2.mp4: " + messages.text("error.archiveEntryNotFound", "2")
+        assertEquals(listOf("fx " + messages.text("archive.failed", failure)), errors)
+    }
 }
