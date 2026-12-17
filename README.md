@@ -508,22 +508,24 @@ Limits:
   `PostgresPersistenceConfigurationIT` the wiring with
   `stfu.database.vendor=postgresql`, `DatabaseChoiceIT` that the app reads
   `database.properties` and reports problems in German.
-- Settings (DEC Q77, Q78, I2): four groups, each behind its own outbound
+- Settings (DEC Q77, Q78, I2, P3): five groups, each behind its own outbound
   port with an in-memory fake and a contract: `AutoUploaderSettingsRepository`,
   `UpdaterSettingsRepository`, `PlaylistServiceSettingsRepository`,
-  `EndActionSettingsRepository` (E12b, keys `endAction.*`). Global,
+  `EndActionSettingsRepository` (E12b, keys `endAction.*`),
+  `TemplateSettingsRepository` (F3b, `templates.madeForKidsDefault`). Global,
   not account-scoped, in `app_setting` with one key per field
   (`autoUploader.stabilityPeriod` = `PT5S`; durations ISO, an empty text
   for "none"). Load gives the defaults until something is saved. An invalid
   stored value (unreadable, below a minimum, a port outside 1-65535) gives
   that field's default and a warning naming the key; unknown keys are
-  ignored and kept. The AutoUploader gets the stored values at startup;
-  editing comes with the F views. The bandwidth limit stays in memory (Q36).
+  ignored and kept. The AutoUploader reads the stored values each time a run
+  starts (F3b, DEC P4); the settings dialog edits them through
+  `SettingsPort`. The bandwidth limit stays in memory (Q36).
 - JSON export (DEC Q79-Q81): `ExportPort.exportAll` (permission
   `EXPORT_DATA`) writes every account and the settings to a path the caller
   gives and returns the counts; a failed write is `EXPORT_FAILED` naming the
   target. Per account: the account, templates with every field, watch
-  paths, queue entries, archive entries; then the four settings groups.
+  paths, queue entries, archive entries; then the five settings groups.
   Never tokens or passwords (none are in the database), never resume data,
   no playlist, category or language caches. The module
   `stfu-adapter-export` writes it with Jackson 3: UTF-8, pretty-printed with
@@ -1799,7 +1801,7 @@ uses `AccountPort` and the account events.
 - Menu: "Datei" > "Beenden" (closes the app like closing the window);
   "Verwalten" > "Youtube-Account" > "Anmelden mit Google" / "Verbindung
   lösen" and "Verwalten" > "Mailversand" > "Anmelden mit Google" /
-  "Abmelden". "Einstellungen..." follows in F3b, the other menus with
+  "Abmelden". "Einstellungen..." came with F3b, the other menus come with
   their steps.
 - `AccountModel` subscribes, reads `accounts()`, and reads again on
   ACCOUNT_SIGNED_IN / _OUT and MAIL_SIGNED_IN / _OUT. It gives the status
@@ -1817,6 +1819,30 @@ uses `AccountPort` and the account events.
   "Abbrechen" or closing the window cancels the sign-in once.
 - `SystemBrowser` opens addresses through `java.awt.Desktop` on a virtual
   thread; if that fails, the dialog asks to copy the address.
+
+### Settings dialog (step F3b)
+
+"Datei" > "Einstellungen..." opens the dialog "Einstellungen" (DEC
+Q149-Q151, P1-P7).
+
+- Core: the inbound `SettingsPort` with `settings` (READ) and
+  `saveSettings` (CHANGE_CONFIGURATION). It covers the polling interval,
+  the safety rescan interval (null = off), the stability period, the
+  ignored files and the "made for kids" default of new templates
+  (`TemplateSettings`, used by the template editor in F5). The miss values
+  of Q16 are not in it and keep their stored values. A value below its
+  minimum (2 s, 1 min, 1 s) gives `INVALID_SETTING` with the field name and
+  the minimum in seconds, and nothing is saved.
+- The AutoUploader reads the stored settings when a run starts; a save
+  during a run counts from the next start. "Alle Videos als hochgeladen
+  markieren" uses the ignore list stored at the call.
+- UI: `SettingsDialogs` opens `settings.fxml` as a window-modal Stage once
+  `SettingsModel` has read the settings. Groups "Ordnerüberwachung"
+  (spinners in seconds or minutes starting at the domain minimums, the
+  rescan switch, the ignore list) and "Templates" (the "made for kids"
+  default). "Speichern" saves and closes, or shows the German error and
+  stays open (the field's German name in `INVALID_SETTING`); "Abbrechen"
+  saves nothing. A failed read shows the error instead of the dialog.
 
 ## Run modes
 
