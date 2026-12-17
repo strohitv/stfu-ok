@@ -5,6 +5,9 @@ import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.ResultCategory
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import java.time.Duration
@@ -70,5 +73,48 @@ class SettingsServiceTest {
 
         assertEquals(null, autoUploader.load().safetyRescanInterval)
         assertEquals(null, (service.settings(caller) as UseCaseResult.Success).value.safetyRescanInterval)
+    }
+
+    private val valid = EditSettings(Duration.ofSeconds(10), Duration.ofMinutes(10), Duration.ofSeconds(5), "*.part", madeForKidsDefault = true)
+
+    private fun assertRefused(edit: EditSettings, field: String, minimumSeconds: String) {
+        val result = service.saveSettings(caller, edit)
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_SETTING, listOf(field, minimumSeconds))), result)
+        assertEquals(ResultCategory.INVALID_INPUT, result.category)
+        assertEquals(AutoUploaderSettings(), autoUploader.load())
+        assertEquals(TemplateSettings(), templates.load())
+    }
+
+    @Test
+    fun aPollingIntervalBelowTwoSecondsIsRefused() {
+        assertRefused(valid.copy(pollingInterval = Duration.ofMillis(1999)), "pollingInterval", "2")
+    }
+
+    @Test
+    fun aSafetyRescanIntervalBelowOneMinuteIsRefused() {
+        assertRefused(valid.copy(safetyRescanInterval = Duration.ofSeconds(59)), "safetyRescanInterval", "60")
+    }
+
+    @Test
+    fun aStabilityPeriodBelowOneSecondIsRefused() {
+        assertRefused(valid.copy(stabilityPeriod = Duration.ofMillis(999)), "stabilityPeriod", "1")
+    }
+
+    /** DEC P2: the first failing field in the order polling, safety rescan, stability is reported. */
+    @Test
+    fun theFirstFailingFieldIsReported() {
+        assertRefused(valid.copy(safetyRescanInterval = Duration.ZERO, stabilityPeriod = Duration.ZERO), "safetyRescanInterval", "60")
+    }
+
+    @Test
+    fun exactlyTheMinimumsAreAccepted() {
+        val edit = valid.copy(
+            pollingInterval = Duration.ofSeconds(2),
+            safetyRescanInterval = Duration.ofMinutes(1),
+            stabilityPeriod = Duration.ofSeconds(1),
+        )
+
+        assertEquals(ResultCategory.SUCCESS, service.saveSettings(caller, edit).category)
     }
 }

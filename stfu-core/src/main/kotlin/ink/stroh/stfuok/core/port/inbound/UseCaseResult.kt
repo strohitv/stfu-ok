@@ -54,6 +54,7 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     END_SCRIPT_MISSING(ResultCategory.INVALID_INPUT, "error.endScriptMissing"),
     QUEUE_ENTRY_AT_START(ResultCategory.INVALID_INPUT, "error.queueEntryAtStart"),
     QUEUE_ENTRY_AT_END(ResultCategory.INVALID_INPUT, "error.queueEntryAtEnd"),
+    INVALID_SETTING(ResultCategory.INVALID_INPUT, "error.invalidSetting"),
 }
 
 /** A message key with parameters, translated by each adapter itself (spec/09 rule 6). */
