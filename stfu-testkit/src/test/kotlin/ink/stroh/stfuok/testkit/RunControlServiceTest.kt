@@ -107,6 +107,18 @@ class RunControlServiceTest {
         assertEquals(listOf("/a/v.mp4"), uploads.requests.map { it.videoFile })
     }
 
+    /** DEC U1, U2: started without the queue, the AutoUploader only watches; found videos are queued, none uploads. */
+    @Test
+    fun theAutoUploaderCanWatchWithoutTheQueue() {
+        directory("/a", TestAccounts.A.id, TemplateId(1))
+
+        val status = control.startAutoUploader(caller, StartAutoUploader(startQueue = false)).orFail()
+
+        assertEquals(RunStatus(RunState.WATCHING), status)
+        assertEquals(listOf("/a/v.mp4"), queue.query(QueueFilter(), PageRequest(0, 10)).items.map { it.videoFile })
+        assertEquals(emptyList(), uploads.requests)
+    }
+
     /** analysis/05 1.1: the AutoUploader needs at least one active directory; nothing starts without one. */
     @Test
     fun withoutAnActiveDirectoryTheAutoUploaderDoesNotStart() {

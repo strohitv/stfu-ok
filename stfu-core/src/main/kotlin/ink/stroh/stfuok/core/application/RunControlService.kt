@@ -77,12 +77,13 @@ class RunControlService(
             is EndCommandCheck.Missing -> return failure(checked.code)
             is EndCommandCheck.Ready -> checked.command
         }
-        change(RunStatus(RunState.AUTO_UPLOADER, command.endAction))
+        val withQueue = command.startQueue
+        change(RunStatus(if (withQueue) RunState.AUTO_UPLOADER else RunState.WATCHING, command.endAction))
         waitFor(command.programs)
         starting = true
         try {
             autoUploader.start(AutoUploaderRun(directories, command.ignoredThisTime, command.startOptions, command.defaultStartOptions))
-            routine.start()
+            if (withQueue) routine.start()
         } finally {
             starting = false
         }
@@ -120,7 +121,7 @@ class RunControlService(
 
     /** Stopped first, so the events of the stopping jobs cannot end the run a second time. */
     private fun stopEverything() {
-        val watching = status.state == RunState.AUTO_UPLOADER
+        val watching = status.state in WATCHES
         change(RunStatus(RunState.STOPPED))
         stopWatching(watching)
         routine.stop()
@@ -234,6 +235,7 @@ class RunControlService(
     private companion object {
         val SHUTDOWN_DELAY: Duration = Duration.ofSeconds(60)
         val RUNNING = setOf(RunState.QUEUE_ONLY, RunState.AUTO_UPLOADER)
+        val WATCHES = setOf(RunState.AUTO_UPLOADER, RunState.WATCHING)
         val QUEUE_CHANGES = setOf(EventType.QUEUE_ENTRY_ADDED, EventType.QUEUE_ENTRY_CHANGED, EventType.QUEUE_ENTRY_REMOVED)
 
         val WAITING = setOf(JobState.NOT_STARTED, JobState.INTERRUPTED)

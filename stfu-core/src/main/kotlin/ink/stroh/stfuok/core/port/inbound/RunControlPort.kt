@@ -54,6 +54,8 @@ data class StartAutoUploader(
     val defaultStartOptions: StartOptions = StartOptions(),
     /** Process ids that must have ended before the end action runs (analysis/05 3.2, DEC Q14). */
     val programs: Set<Long> = emptySet(),
+    /** False: only watch, unless the queue already runs (DEC U2). */
+    val startQueue: Boolean = true,
 )
 
 /** [endAction] runs when the run has ended by itself (DEC Q47d: per run, default nothing). */
