@@ -61,6 +61,12 @@ class ArchiveListModel(
         read()
     }
 
+    /** Ends following the events, when the view closes. */
+    fun stop() = core.execute {
+        subscription?.close()
+        subscription = null
+    }
+
     /** "Weiter": the next page, if there is one. */
     fun next() {
         if (hasNext.get()) show(page + 1)

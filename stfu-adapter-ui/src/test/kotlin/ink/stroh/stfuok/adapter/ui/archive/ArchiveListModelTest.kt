@@ -203,4 +203,16 @@ class ArchiveListModelTest {
         val failures = listOf(1, 3).joinToString("\n") { "/videos/$it.mp4: " + messages.text("error.archiveEntryNotFound", "$it") }
         assertEquals(listOf("fx " + messages.text("archive.failed", failures)), errors)
     }
+
+    /** When the view leaves its scene, the model stops following the events. */
+    @Test
+    fun stoppingEndsTheSubscription() {
+        connect()
+        model.start()
+
+        model.stop()
+
+        assertEquals(1, events.closed)
+        assertEquals(emptyList(), events.subscribers.toList())
+    }
 }
