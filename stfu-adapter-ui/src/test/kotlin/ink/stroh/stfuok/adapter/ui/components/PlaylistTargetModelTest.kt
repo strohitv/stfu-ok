@@ -39,4 +39,16 @@ class PlaylistTargetModelTest {
         assertEquals("PLgone", kept)
         assertEquals("PL2", model.playlistId())
     }
+
+    /** DEC Q192: without cached playlists the hint shows; ticked without a playlist is allowed and gives no id. */
+    @Test
+    fun withoutCachedPlaylistsTheHintShows() {
+        model.fill(add = false, playlistId = null, playlists = emptyList())
+        model.add.set(true)
+        val empty = listOf(model.noPlaylists.get(), model.hint, model.playlistId(), model.add.get())
+        model.fill(add = false, playlistId = null, playlists = cached)
+
+        assertEquals(listOf(true, "Keine Playlists geladen", null, true), empty)
+        assertEquals(false to -1, model.noPlaylists.get() to model.selected.get())
+    }
 }

@@ -26,6 +26,10 @@ class PlaylistTargetModel(private val messages: UiMessages) {
     /** The choice only while [add] is ticked. */
     val choiceEnabled: BooleanProperty = SimpleBooleanProperty(false).apply { bind(add) }
 
+    /** DEC Q192: no cached playlists; then [hint] shows under the choice. */
+    val noPlaylists: BooleanProperty = SimpleBooleanProperty(true)
+    val hint: String = messages.text("playlistTarget.none")
+
     private var ids: List<String> = emptyList()
 
     /** DEC Q191: a stored playlist missing from [playlists] comes first as "Unbekannte Playlist (<id>)". */
@@ -35,6 +39,7 @@ class PlaylistTargetModel(private val messages: UiMessages) {
         ids = entries.map { it.id }
         choices.setAll(entries.map { it.title })
         selected.set(ids.indexOf(playlistId))
+        noPlaylists.set(playlists.isEmpty())
         this.add.set(add)
     }
 
