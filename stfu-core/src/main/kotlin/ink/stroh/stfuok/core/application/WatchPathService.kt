@@ -55,6 +55,12 @@ class WatchPathService(
         return UseCaseResult.Success(Unit)
     }
 
+    override fun removeAll(caller: CallerContext, accountId: AccountId): UseCaseResult<Int> {
+        val removed = repository.removeAll(accountId)
+        removed.forEach { announce(EventType.WATCH_PATH_REMOVED, it) }
+        return UseCaseResult.Success(removed.size)
+    }
+
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>> =
         UseCaseResult.Success(repository.findByAccount(accountId).map { it.toView() })
 

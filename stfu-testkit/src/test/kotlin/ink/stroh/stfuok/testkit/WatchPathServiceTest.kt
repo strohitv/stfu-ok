@@ -213,4 +213,21 @@ class WatchPathServiceTest {
         )
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_NOT_FOUND, listOf("${a.id.value}"))), service.remove(caller, a.id))
     }
+
+    /** DEC Q155: removeAll deletes the account's directories only, with one event each, and gives their number. */
+    @Test
+    fun removeAllDeletesTheDirectoriesOfTheAccountOnly() {
+        val a = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        val c = service.add(caller, AddWatchPath(accountA, "/videos/c", TemplateId(1))).orFail()
+        val ofB = service.add(caller, AddWatchPath(accountB, "/videos/b", TemplateId(2))).orFail()
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+
+        assertEquals(2, service.removeAll(caller, accountA).orFail())
+
+        assertEquals(emptyList(), service.list(caller, accountA).orFail())
+        assertEquals(listOf(ofB), service.list(caller, accountB).orFail())
+        assertEquals(listOf("watchPath:${a.id.value}", "watchPath:${c.id.value}"), received.map { it.entityId })
+        assertEquals(0, service.removeAll(caller, accountA).orFail())
+    }
 }

@@ -18,6 +18,10 @@ interface WatchPathPort {
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun remove(caller: CallerContext, id: WatchPathId): UseCaseResult<Unit>
 
+    /** "x": stops watching every directory of the account (DEC Q155); gives their number. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun removeAll(caller: CallerContext, accountId: AccountId): UseCaseResult<Int>
+
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>>
 }
