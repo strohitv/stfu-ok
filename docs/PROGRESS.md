@@ -1,7 +1,7 @@
 # Progress
-Last session: 2026-12-17, step F6 done (tag step-F6, CI run 50108792574 green on the
-2nd attempt: the 1st failed on a runner glitch, disk full and inotify limit).
-Next: F7 playlists and notifications views.
+Last session: 2026-12-17, step F6 done (tag step-F6); F7 blocked [!] on Q189-Q197
+(docs/QUESTIONS.md on branch step/f7-playlists-notifications-views, not merged).
+Next: owner answers Q189-Q197; record them in DECISIONS.md on the F7 branch, continue.
 F6 core: TemplatePort.setNextUploadSuggestion (Q182); DirectoryStartTimes.accountId.
 F6 UI: tab "Veröffentlichung" (privacy moved there, slots table, next date);
 components/DateTimeField; starttimes/ StartTimesModel, StartTimeSettings (C5),
