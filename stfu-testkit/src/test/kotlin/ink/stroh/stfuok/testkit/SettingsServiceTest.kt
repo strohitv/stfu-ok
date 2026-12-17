@@ -1,9 +1,13 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.ResultCategory
@@ -116,5 +120,20 @@ class SettingsServiceTest {
         )
 
         assertEquals(ResultCategory.SUCCESS, service.saveSettings(caller, edit).category)
+    }
+
+    @Test
+    fun savingNeedsChangeConfigurationAndReadingNeedsRead() {
+        val port = PermissionEnforcement.protect(SettingsPort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val nobody = CallerContext(CallerKind.WEB_CLIENT, emptySet())
+
+        assertEquals(
+            UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))),
+            port.saveSettings(reader, valid),
+        )
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))), port.settings(nobody))
+        assertEquals(TemplateSettings(), templates.load())
+        assertEquals(ResultCategory.SUCCESS, port.settings(reader).category)
     }
 }
