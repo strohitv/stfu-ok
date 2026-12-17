@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPathId
+import java.time.Instant
 
 /** Inbound port for the directories watched by the AutoUploader. */
 interface WatchPathPort {
@@ -63,4 +64,7 @@ data class WatchPathView(
     val searchOrder: SearchOrder,
     val moveAfterUpload: Boolean,
     val moveTarget: String? = null,
+    /** The file the AutoUploader most recently queued from this directory, and when (DEC Q159). */
+    val lastDetectedFile: String? = null,
+    val lastDetectedAt: Instant? = null,
 )

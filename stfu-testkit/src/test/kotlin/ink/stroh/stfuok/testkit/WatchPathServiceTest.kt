@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.domain.DetectedFile
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.SearchOrder
 import ink.stroh.stfuok.core.domain.Template
@@ -21,6 +22,7 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathView
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -32,7 +34,8 @@ class WatchPathServiceTest {
     private val accountA = TestAccounts.A.id
     private val accountB = TestAccounts.B.id
     private val templates = InMemoryTemplateRepository(Template(TemplateId(1), accountA), Template(TemplateId(2), accountB))
-    private val service = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.LINUX, templates)
+    private val repository = InMemoryWatchPathRepository()
+    private val service = WatchPathService(repository, events, PathRules.LINUX, templates)
 
     @Test
     fun listIsEmptyForAnAccountWithoutDirectories() {
@@ -283,5 +286,17 @@ class WatchPathServiceTest {
 
         assertEquals(List(4) { UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))) }, results)
         assertEquals(listOf(added), port.list(reader, accountA).orFail())
+    }
+
+    /** DEC Q159: the view shows the last detected file and its time. */
+    @Test
+    fun theViewShowsTheLastDetectedFile() {
+        val added = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        repository.saveLastDetected(added.id, DetectedFile("/videos/a/folge-1.mp4", Instant.parse("2026-12-17T10:15:30Z")))
+
+        val listed = service.list(caller, accountA).orFail().single()
+
+        assertEquals("/videos/a/folge-1.mp4" to Instant.parse("2026-12-17T10:15:30Z"), listed.lastDetectedFile to listed.lastDetectedAt)
+        assertEquals(null to null, added.lastDetectedFile to added.lastDetectedAt)
     }
 }

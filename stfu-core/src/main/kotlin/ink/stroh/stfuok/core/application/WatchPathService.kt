@@ -96,5 +96,6 @@ class WatchPathService(
 
     private fun WatchPath.toView() = WatchPathView(
         id, accountId, directory, templateId, filterPatterns, recursive, includeHidden, inactive, searchOrder, moveAfterUpload, moveTarget,
+        lastDetected?.path, lastDetected?.at,
     )
 }
