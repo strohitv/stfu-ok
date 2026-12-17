@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
@@ -48,6 +49,14 @@ class TemplateService(
             removedAt = stored.removedAt,
         )
         val updated = templates.update(changed) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, template.id.value)
+        announce(EventType.TEMPLATE_CHANGED, updated)
+        return UseCaseResult.Success(updated)
+    }
+
+    override fun updateScripts(caller: CallerContext, command: UpdateTemplateScripts): UseCaseResult<Template> {
+        val stored = active(command.id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.id.value)
+        val changed = stored.copy(preparationScript = command.preparationScript, cleanupScript = command.cleanupScript, extraJars = command.extraJars)
+        val updated = templates.update(changed) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.id.value)
         announce(EventType.TEMPLATE_CHANGED, updated)
         return UseCaseResult.Success(updated)
     }

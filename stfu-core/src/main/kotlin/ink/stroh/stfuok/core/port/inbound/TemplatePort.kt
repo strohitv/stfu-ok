@@ -24,7 +24,13 @@ interface TemplatePort {
      */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun update(caller: CallerContext, template: Template): UseCaseResult<Template>
+
+    /** The preparation and cleanup scripts and the extra JAR list (DEC Q167); scripts run code, so EDIT_SCRIPTS. */
+    @RequiresPermission(Permission.EDIT_SCRIPTS)
+    fun updateScripts(caller: CallerContext, command: UpdateTemplateScripts): UseCaseResult<Template>
 }
+
+data class UpdateTemplateScripts(val id: TemplateId, val preparationScript: String, val cleanupScript: String, val extraJars: String)
 
 data class TemplateSummary(val id: TemplateId, val name: String)
 

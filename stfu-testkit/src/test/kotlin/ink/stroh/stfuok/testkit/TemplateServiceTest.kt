@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.CreateTemplate
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.TemplateSummary
+import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
@@ -109,5 +110,28 @@ class TemplateServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_TEMPLATE, listOf("title", "tags"))), refused)
         assertEquals(stored, repository.find(stored.id))
         assertEquals(emptyList(), announced())
+    }
+
+    /** DEC Q167: scripts and extra JARs change only through updateScripts, which needs EDIT_SCRIPTS; the bin refuses it. */
+    @Test
+    fun updateScriptsChangesOnlyTheScriptsAndNeedsTheScriptPermission() {
+        val stored = repository.add(Template(TemplateId(0), accountA, name = "lp", title = "t"))
+        val binned = repository.add(Template(TemplateId(0), accountA, name = "weg"))
+        repository.saveRemovedAt(binned.id, clock.instant())
+        val port = ink.stroh.stfuok.core.application.PermissionEnforcement.protect(ink.stroh.stfuok.core.port.inbound.TemplatePort::class.java, service)
+        val configurer = CallerContext(
+            ink.stroh.stfuok.core.port.inbound.CallerKind.WEB_CLIENT,
+            setOf(ink.stroh.stfuok.core.port.inbound.Permission.READ, ink.stroh.stfuok.core.port.inbound.Permission.CHANGE_CONFIGURATION),
+        )
+
+        val updated = port.updateScripts(caller, UpdateTemplateScripts(stored.id, "prepare()", "cleanup()", "/jars/a.jar")).orFail()
+        val denied = port.updateScripts(configurer, UpdateTemplateScripts(stored.id, "", "", ""))
+        val inBin = port.updateScripts(caller, UpdateTemplateScripts(binned.id, "x()", "", ""))
+
+        assertEquals(stored.copy(preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar"), updated)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))), denied)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("${binned.id.value}"))), inBin)
+        assertEquals(updated, repository.find(stored.id))
+        assertEquals(listOf("TEMPLATE_CHANGED template:${stored.id.value} lp"), announced())
     }
 }
