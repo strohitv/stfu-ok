@@ -104,7 +104,7 @@ class ViewsInPseudoLocaleTest {
     fun everyViewLoadsWithOnlyBundleTexts() {
         val unmarked = FxThread.run { names.associateWith { name -> texts(views.load(name)).filterNot { it.startsWith("[[") } } }
 
-        assertEquals(listOf("archive", "main", "paths", "paths-dialog", "playlists", "queue", "settings", "sign-in", "speed-limit", "start-times", "templates"), names)
+        assertEquals(listOf("archive", "main", "paths", "paths-dialog", "playlists", "processes", "queue", "settings", "sign-in", "speed-limit", "start-times", "templates"), names)
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 
