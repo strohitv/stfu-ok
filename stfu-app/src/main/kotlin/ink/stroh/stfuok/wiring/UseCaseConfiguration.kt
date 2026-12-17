@@ -94,8 +94,9 @@ class UseCaseConfiguration {
     fun coreExecutor(): ExecutorService = Executors.newSingleThreadExecutor { task -> Thread(task, "stfu-core").apply { isDaemon = true } }
 
 
+    /** DEC Q42a: publish times and suggestions are local times in the system zone; instants stay zone-free. */
     @Bean
-    fun clock(): Clock = Clock.systemUTC()
+    fun clock(): Clock = Clock.systemDefaultZone()
 
     /** Case sensitivity and separators of the running system (DEC L3). */
     @Bean
