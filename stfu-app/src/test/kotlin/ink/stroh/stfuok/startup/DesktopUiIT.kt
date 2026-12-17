@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.startup
 
+import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
+import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
@@ -76,6 +78,19 @@ class DesktopUiIT {
         assertIs<PathsController>(first)
         assertNotSame(first, controllers(PathsController::class.java))
     }
+
+    /** DEC Q161, T6: the paths dialog's controller is a prototype; its opener is one bean. */
+    @Test
+    fun thePathsDialogComesFromTheContext() {
+        val first = controllers(PathsDialogController::class.java)
+
+        assertIs<PathsDialogController>(first)
+        assertNotSame(first, controllers(PathsDialogController::class.java))
+        assertNotNull(pathsDialogs)
+    }
+
+    @Autowired
+    lateinit var pathsDialogs: PathsDialogs
 
     @Autowired
     lateinit var browser: Browser

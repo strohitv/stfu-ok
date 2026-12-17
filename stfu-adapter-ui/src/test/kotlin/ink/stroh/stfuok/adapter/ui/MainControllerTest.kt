@@ -55,6 +55,7 @@ class MainControllerTest {
                 browser = { address, _ -> actions += "browse $address" },
                 exit = { actions += "exit" },
                 settings = { actions += "settings" },
+                paths = { actions += "paths" },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
@@ -76,7 +77,7 @@ class MainControllerTest {
             listOf(
                 "Datei" to listOf("Einstellungen...", "---", "Beenden"),
                 "Verwalten" to listOf(
-                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen",
+                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Pfade...",
                     "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
                 ),
             ),
@@ -94,7 +95,10 @@ class MainControllerTest {
             all(bar.menus.flatMap { it.items }).forEach { it.fire() }
         }
 
-        assertEquals(listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "sign in MAIL", "info Mailversand abgemeldet"), actions)
+        assertEquals(
+            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "paths", "sign in MAIL", "info Mailversand abgemeldet"),
+            actions,
+        )
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
     }
 
@@ -111,5 +115,18 @@ class MainControllerTest {
 
         assertEquals(listOf("Youtube:", "Strohi", "Mailversand: me@example.org"), texts)
         assertEquals(listOf("browse https://www.youtube.com/channel/UC1"), actions)
+    }
+
+    /** DEC Q161, Q163: "Pfade..." needs a connected channel. */
+    @Test
+    fun thePathsEntryNeedsAConnectedChannel() {
+        accounts.overview = accounts.overview.copy(accounts = emptyList())
+
+        val entry = FxThread.run {
+            val bar = views.load("main").lookup(".menu-bar") as MenuBar
+            bar.menus[1].items.first { it.text == "Pfade..." }.isDisable
+        }
+
+        assertEquals(true, entry)
     }
 }
