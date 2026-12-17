@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.templates
 
 import ink.stroh.stfuok.adapter.ui.components.DateTimeField
+import ink.stroh.stfuok.adapter.ui.components.NotificationSettingsEditor
+import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.collections.FXCollections
@@ -84,6 +86,21 @@ class TemplatesController {
     @FXML lateinit var slotMinute: Spinner<Int>
     @FXML lateinit var addSlotButton: Button
     @FXML lateinit var nextUpload: DateTimeField
+    @FXML lateinit var playlistBox: VBox
+    @FXML lateinit var notificationBox: VBox
+
+    /** The editors of the tabs "Playlists" and "Benachrichtigungen" (DEC Q196), made with this view's bundle. */
+    lateinit var playlistTarget: PlaylistTargetEditor
+        private set
+    lateinit var notificationSettings: NotificationSettingsEditor
+        private set
+
+    @FXML fun initialize() {
+        playlistTarget = PlaylistTargetEditor(resources)
+        notificationSettings = NotificationSettingsEditor(resources)
+        playlistBox.children.setAll(playlistTarget)
+        notificationBox.children.setAll(notificationSettings)
+    }
     @FXML lateinit var plannedTab: Tab
     @FXML lateinit var plannedList: ListView<String>
     @FXML lateinit var plannedFields: VBox
@@ -131,6 +148,8 @@ class TemplatesController {
         shouldPublishAt.disableProperty().bind(model.publishAtEnabled.not())
         publishGroup.disableProperty().bind(model.shouldPublishAt.not())
         bindSlots()
+        playlistTarget.bind(model.playlistTarget)
+        notificationSettings.bind(model.notifications)
         showScripting(model.expertMode.get())
         model.expertMode.addListener { _, _, on -> showScripting(on) }
         preparationScript.bind(model.preparationScript)

@@ -63,7 +63,7 @@ class TemplatesControllerTest {
         }
 
         assertEquals(
-            listOf("Teil <nummer>", "Länge Titel: 13 / 100 Zeichen", "p()", "/a.jar", "5", "Allgemein, Veröffentlichung, Sonstiges, Videos planen"),
+            listOf("Teil <nummer>", "Länge Titel: 13 / 100 Zeichen", "p()", "/a.jar", "7", "Allgemein, Veröffentlichung, Sonstiges, Playlists, Videos planen, Benachrichtigungen"),
             shown,
         )
     }
@@ -167,5 +167,19 @@ class TemplatesControllerTest {
             ),
             shown,
         )
+    }
+
+    /** DEC Q190, Q194, Q196: the tabs "Playlists" and "Benachrichtigungen" show the template's editors. */
+    @Test
+    fun thePlaylistAndNotificationTabsShowTheEditors() {
+        val shown = withWindow { c ->
+            c.list.selectionModel.select(0)
+            c.playlistTarget.add.isSelected = true
+            c.notificationSettings.rows[0].desktop.isSelected = true
+            listOf(c.playlistTarget.hint.isVisible, c.notificationSettings.rows.size, c.notificationSettings.mailHint.isVisible)
+        }
+
+        assertEquals(listOf(true, 4, true), shown)
+        assertEquals(true to true, model.playlistTarget.add.get() to model.notifications.desktop[0].get())
     }
 }

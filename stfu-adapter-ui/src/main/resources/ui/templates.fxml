@@ -23,7 +23,8 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- The window "Templates bearbeiten" (old W6, DEC Q171): the list with "+" "↑" "↓" "-" "x" "⁂" and the selected template's
-     tabs; "Veröffentlichung" from F6 (DEC Q183), "Playlists" and "Benachrichtigungen" with F7. -->
+     tabs; "Veröffentlichung" from F6 (DEC Q183), "Playlists" and "Benachrichtigungen" from F7
+     (DEC Q190, Q194; the controller adds their editors with this view's bundle). -->
 <BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ink.stroh.stfuok.adapter.ui.templates.TemplatesController" prefWidth="1000.0" prefHeight="680.0">
     <padding>
@@ -135,6 +136,11 @@
                         </VBox>
                     </GridPane>
                 </Tab>
+                <Tab text="%templates.tab.playlists">
+                    <VBox fx:id="playlistBox">
+                        <padding><Insets top="8.0"/></padding>
+                    </VBox>
+                </Tab>
                 <Tab fx:id="plannedTab" text="%templates.tab.planned">
                     <HBox spacing="8.0">
                         <padding><Insets top="8.0"/></padding>
@@ -154,6 +160,11 @@
                             </ScrollPane>
                         </VBox>
                     </HBox>
+                </Tab>
+                <Tab text="%templates.tab.notifications">
+                    <VBox fx:id="notificationBox">
+                        <padding><Insets top="8.0"/></padding>
+                    </VBox>
                 </Tab>
                 <Tab fx:id="scriptingTab" text="%templates.tab.scripting">
                     <TabPane tabClosingPolicy="UNAVAILABLE">
