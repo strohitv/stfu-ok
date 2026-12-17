@@ -34,6 +34,7 @@ class WatchPathService(
     override fun update(caller: CallerContext, command: UpdateWatchPath): UseCaseResult<WatchPathView> {
         val stored = repository.find(command.id) ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.id.value)
         refusal(stored.accountId, command.directory, command.templateId, except = stored.id)?.let { return it }
+        if (command.moveAfterUpload && command.moveTarget?.let(rules::isAbsolute) != true) return failure(ErrorCode.MOVE_TARGET_MISSING)
         val changed = stored.copy(
             directory = command.directory,
             templateId = command.templateId,

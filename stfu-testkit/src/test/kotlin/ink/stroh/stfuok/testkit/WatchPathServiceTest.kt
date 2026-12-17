@@ -181,4 +181,18 @@ class WatchPathServiceTest {
         assertEquals(a, service.list(caller, accountA).orFail().first())
         assertEquals("c:\\videos", windows.update(caller, UpdateWatchPath(own.id, "c:\\videos", TemplateId(1))).orFail().directory)
     }
+
+    /** DEC Q156: "move after upload" needs an absolute target; without moving, any target is kept. */
+    @Test
+    fun updateRefusesMovingWithoutAnAbsoluteTarget() {
+        val a = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
+        fun move(on: Boolean, target: String?) =
+            service.update(caller, UpdateWatchPath(a.id, "/videos/a", TemplateId(1), moveAfterUpload = on, moveTarget = target))
+
+        val refused = listOf(null, " ", "done").map { move(true, it) }
+        val kept = move(false, "done").orFail()
+
+        assertEquals(List(3) { UseCaseResult.Failure(UseCaseError(ErrorCode.MOVE_TARGET_MISSING)) }, refused)
+        assertEquals(false to "done", kept.moveAfterUpload to kept.moveTarget)
+    }
 }
