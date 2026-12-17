@@ -590,6 +590,19 @@ class RunControlServiceTest {
         assertEquals(listOf(emptyList(), listOf(EndAction.CLOSE_PROGRAM)), listOf(afterZoom, endActions.performed))
     }
 
+    /** DEC U6: a change checks the end again: dropping the last program the run waits for ends it. */
+    @Test
+    fun droppingTheLastProgramEndsAFinishedRun() {
+        processes.start(7, "obs")
+        queued("/videos/a.mp4")
+        control.startQueue(caller, StartQueue(EndAction.CLOSE_PROGRAM, programs = setOf(7))).orFail()
+        uploadTheRunningJob()
+
+        control.changeEndAction(caller, ChangeEndAction(EndAction.CLOSE_PROGRAM)).orFail()
+
+        assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
+    }
+
     /** analysis/05 3.2 (AllProcessesCompleted): a chosen program that has ended already does not hold the end. */
     @Test
     fun aProgramThatHasEndedAlreadyDoesNotHoldTheEnd() {
