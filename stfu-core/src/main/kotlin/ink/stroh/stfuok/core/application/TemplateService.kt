@@ -57,7 +57,7 @@ class TemplateService(
     }
 
     override fun setNextUploadSuggestion(caller: CallerContext, id: TemplateId, suggestion: LocalDateTime?): UseCaseResult<Template> {
-        val stored = templates.find(id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
+        val stored = active(id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
         val updated = templates.update(stored.copy(nextUploadSuggestion = suggestion)) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
         announce(EventType.TEMPLATE_CHANGED, updated)
         return UseCaseResult.Success(updated)

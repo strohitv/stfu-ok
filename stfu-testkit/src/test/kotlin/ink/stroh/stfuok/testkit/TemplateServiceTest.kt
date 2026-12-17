@@ -104,6 +104,21 @@ class TemplateServiceTest {
         assertEquals(List(2) { "TEMPLATE_CHANGED template:${stored.id.value} lp" }, announced())
     }
 
+    /** DEC Q182, Q178: the suggestion of a template in the recycle bin or of an unknown one cannot be set. */
+    @Test
+    fun setNextUploadSuggestionRefusesATemplateInTheBinOrAnUnknownOne() {
+        val binned = repository.add(Template(TemplateId(0), accountA, name = "weg"))
+        repository.saveRemovedAt(binned.id, clock.instant())
+        val suggestion = java.time.LocalDateTime.parse("2026-12-20T18:00")
+
+        assertEquals(
+            listOf(listOf("${binned.id.value}"), listOf("99")).map { UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, it)) },
+            listOf(service.setNextUploadSuggestion(caller, binned.id, suggestion), service.setNextUploadSuggestion(caller, TemplateId(99), suggestion)),
+        )
+        assertEquals(null, repository.find(binned.id)?.nextUploadSuggestion)
+        assertEquals(emptyList(), announced())
+    }
+
     /** DEC Q178: a template in the recycle bin or an unknown one cannot be changed. */
     @Test
     fun updateRefusesATemplateInTheBinOrAnUnknownOne() {
