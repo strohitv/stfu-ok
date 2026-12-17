@@ -422,6 +422,18 @@ class TemplateEditModel(
         return selection.sorted()
     }
 
+    /** "-": removes the times at [indexes]. */
+    fun removeSlots(indexes: List<Int>) {
+        indexes.filter { it in publishTimes.indices }.sortedDescending().forEach { publishTimes.removeAt(it) }
+        slotsChanged()
+    }
+
+    /** "x": removes every time. */
+    fun clearSlots() {
+        publishTimes.clear()
+        slotsChanged()
+    }
+
     private fun slotsChanged() {
         showSlots()
         if (current != null) dirty.set(true)

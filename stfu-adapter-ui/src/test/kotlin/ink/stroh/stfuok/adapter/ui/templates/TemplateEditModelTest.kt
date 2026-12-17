@@ -337,4 +337,21 @@ class TemplateEditModelTest {
         assertEquals(listOf("Mittwoch", "Dienstag", "Montag", "Donnerstag"), slotRows().map { it.substringBefore(" |") })
         assertEquals(true, model.dirty.get())
     }
+
+    /** TemplateForm.cs:737-765: "-" removes the selected times, "x" all of them. */
+    @Test
+    fun removingDropsTheSelectedTimesOrAll() {
+        val times = (1..4).map { PublishTime(DayOfWeek.of(it), LocalTime.parse("18:00"), 0) }
+        templates.templates[1] = templates.templates[1].copy(publishTimes = times)
+        model.open()
+        model.select(1)
+
+        model.removeSlots(listOf(0, 2))
+        val left = slotRows().map { it.substringBefore(" |") }
+        model.clearSlots()
+
+        assertEquals(listOf("Dienstag", "Donnerstag"), left)
+        assertEquals(emptyList(), slotRows())
+        assertEquals(true, model.dirty.get())
+    }
 }
