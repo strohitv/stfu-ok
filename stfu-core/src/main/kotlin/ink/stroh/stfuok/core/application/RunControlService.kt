@@ -233,6 +233,7 @@ class RunControlService(
     }
 
     override fun changeEndAction(caller: CallerContext, command: ChangeEndAction): UseCaseResult<RunStatus> {
+        if (status.state !in RUNNING) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "CHANGE_END_ACTION", status.state)
         change(status.copy(endAction = command.endAction))
         return UseCaseResult.Success(status)
     }

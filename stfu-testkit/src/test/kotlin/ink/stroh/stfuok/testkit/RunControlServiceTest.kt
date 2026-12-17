@@ -404,6 +404,15 @@ class RunControlServiceTest {
         assertEquals(listOf(EndAction.CLOSE_PROGRAM), endActions.performed)
     }
 
+    /** DEC U6: only while the queue uploads; stopped, watching or finishing it is refused. */
+    @Test
+    fun theEndActionCannotBeChangedWhileTheQueueDoesNotUpload() {
+        val result = control.changeEndAction(caller, ChangeEndAction(EndAction.SHUT_DOWN))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.COMMAND_NOT_ALLOWED, listOf("CHANGE_END_ACTION", "STOPPED"))), result)
+        assertEquals(RunStatus(RunState.STOPPED), control.status(caller).orFail())
+    }
+
     /** DEC Q47b: the shutdown waits 60 s, announced with its due time, like the old "shutdown -s -t 60". */
     @Test
     fun theShutdownWaitsSixtySecondsAnnouncedWithItsDueTime() {
