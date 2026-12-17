@@ -10,6 +10,8 @@ import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveWatchPath
 import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
@@ -59,6 +61,18 @@ class WatchPathService(
         val removed = repository.removeAll(accountId)
         removed.forEach { announce(EventType.WATCH_PATH_REMOVED, it) }
         return UseCaseResult.Success(removed.size)
+    }
+
+    override fun move(caller: CallerContext, command: MoveWatchPath): UseCaseResult<Unit> {
+        val moved = repository.find(command.id) ?: return failure(ErrorCode.WATCH_PATH_NOT_FOUND, command.id.value)
+        val order = repository.findByAccount(moved.accountId)
+        val up = command.direction == MoveDirection.UP
+        val neighbour = order.getOrNull(order.indexOfFirst { it.id == moved.id } + if (up) -1 else 1)
+            ?: return failure(if (up) ErrorCode.WATCH_PATH_AT_START else ErrorCode.WATCH_PATH_AT_END)
+        repository.swapOrder(moved.id, neighbour.id)
+        announce(EventType.WATCH_PATH_CHANGED, moved)
+        announce(EventType.WATCH_PATH_CHANGED, neighbour)
+        return UseCaseResult.Success(Unit)
     }
 
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>> =

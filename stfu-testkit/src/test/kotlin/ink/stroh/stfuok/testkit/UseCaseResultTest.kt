@@ -67,6 +67,8 @@ class UseCaseResultTest {
                 "WATCH_PATH_INVALID INVALID_INPUT error.watchPathInvalid",
                 "WATCH_PATH_DUPLICATE INVALID_INPUT error.watchPathDuplicate",
                 "MOVE_TARGET_MISSING INVALID_INPUT error.moveTargetMissing",
+                "WATCH_PATH_AT_START INVALID_INPUT error.watchPathAtStart",
+                "WATCH_PATH_AT_END INVALID_INPUT error.watchPathAtEnd",
             ),
             ErrorCode.entries.map { "${it.name} ${it.category} ${it.messageKey}" },
         )

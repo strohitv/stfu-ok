@@ -22,6 +22,10 @@ interface WatchPathPort {
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun removeAll(caller: CallerContext, accountId: AccountId): UseCaseResult<Int>
 
+    /** "↑" / "↓": exchanges places with the neighbour of the same account (DEC Q157). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun move(caller: CallerContext, command: MoveWatchPath): UseCaseResult<Unit>
+
     @RequiresPermission(Permission.READ)
     fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>>
 }
@@ -44,6 +48,8 @@ data class UpdateWatchPath(
     val moveAfterUpload: Boolean = false,
     val moveTarget: String? = null,
 )
+
+data class MoveWatchPath(val id: WatchPathId, val direction: MoveDirection)
 
 data class WatchPathView(
     val id: WatchPathId,

@@ -11,6 +11,8 @@ import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.MoveDirection
+import ink.stroh.stfuok.core.port.inbound.MoveWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UpdateWatchPath
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -229,5 +231,35 @@ class WatchPathServiceTest {
         assertEquals(listOf(ofB), service.list(caller, accountB).orFail())
         assertEquals(listOf("watchPath:${a.id.value}", "watchPath:${c.id.value}"), received.map { it.entityId })
         assertEquals(0, service.removeAll(caller, accountA).orFail())
+    }
+
+    /** DEC Q157: a directory changes places with its neighbour of the same account; both are announced; ends refuse. */
+    @Test
+    fun moveSwapsADirectoryWithItsNeighbourOfTheSameAccount() {
+        val first = service.add(caller, AddWatchPath(accountA, "/videos/1", TemplateId(1))).orFail()
+        service.add(caller, AddWatchPath(accountB, "/videos/b", TemplateId(2))).orFail()
+        val second = service.add(caller, AddWatchPath(accountA, "/videos/2", TemplateId(1))).orFail()
+        val received = mutableListOf<Event>()
+        events.subscribe(caller) { received += it }
+
+        service.move(caller, MoveWatchPath(second.id, MoveDirection.UP)).orFail()
+
+        assertEquals(listOf(second, first), service.list(caller, accountA).orFail())
+        assertEquals(
+            setOf("WATCH_PATH_CHANGED watchPath:${first.id.value}", "WATCH_PATH_CHANGED watchPath:${second.id.value}"),
+            received.map { "${it.type} ${it.entityId}" }.toSet(),
+        )
+        assertEquals(
+            listOf(
+                UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_AT_START)),
+                UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_AT_END)),
+                UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_NOT_FOUND, listOf("99"))),
+            ),
+            listOf(
+                service.move(caller, MoveWatchPath(second.id, MoveDirection.UP)),
+                service.move(caller, MoveWatchPath(first.id, MoveDirection.DOWN)),
+                service.move(caller, MoveWatchPath(WatchPathId(99), MoveDirection.DOWN)),
+            ),
+        )
     }
 }
