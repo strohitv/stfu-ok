@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
 import ink.stroh.stfuok.adapter.ui.components.DateTimeField
+import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings
 import ink.stroh.stfuok.adapter.ui.templates.ScriptArea
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
@@ -110,9 +111,9 @@ class ViewsInPseudoLocaleTest {
         val before = UiBundle.current
         UiBundle.current = pseudo
         try {
-            val unmarked = FxThread.run { (texts(DateTimeField()) + texts(StartTimeSettings()) + texts(UploadItem()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
+            val unmarked = FxThread.run { (texts(DateTimeField()) + texts(PlaylistTargetEditor()) + texts(StartTimeSettings()) + texts(UploadItem()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
 
-            assertEquals(listOf("date-time-field", "start-time-settings", "upload-item", "watch-path-item"), components)
+            assertEquals(listOf("date-time-field", "playlist-target-editor", "start-time-settings", "upload-item", "watch-path-item"), components)
             assertEquals(emptyList(), unmarked)
         } finally {
             UiBundle.current = before
