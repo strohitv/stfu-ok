@@ -1355,10 +1355,11 @@
   action kept), WATCHING -> STOPPED, else nothing. New stopQueue:
   AUTO_UPLOADER -> WATCHING (jobs interrupted, program watches end),
   QUEUE_ONLY and FINISHING -> STOPPED, else nothing.
-- U4 Group "Automatischer Videoupload": state text, split button
-  "AutoUploader starten" (menu "Zeiten festlegen und AutoUploader
-  starten") enabled in STOPPED and QUEUE_ONLY with a channel, "AutoUploader
-  stoppen" in AUTO_UPLOADER and WATCHING. Queue: state text, "Warteschlange
+- U4 Group "Automatischer Videoupload": state text, buttons "AutoUploader
+  starten" and "Erweitert..." (owner: its own button, opens the
+  start-times dialog and starts like "AutoUploader starten" with its
+  choices), both enabled in STOPPED and QUEUE_ONLY with a channel,
+  "AutoUploader stoppen" in AUTO_UPLOADER and WATCHING. Queue: state text, "Warteschlange
   starten" in STOPPED and WATCHING with a channel, split button
   "Warteschlange stoppen" (menu "Nach dem aktuellen Upload beenden" while
   the queue uploads) in QUEUE_ONLY, AUTO_UPLOADER and FINISHING.
