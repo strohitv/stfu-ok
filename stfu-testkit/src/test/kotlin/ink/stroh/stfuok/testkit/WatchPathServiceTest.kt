@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.WatchPathService
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -20,7 +21,8 @@ class WatchPathServiceTest {
     private val events = EventBus(MutableClock())
     private val accountA = TestAccounts.A.id
     private val accountB = TestAccounts.B.id
-    private val service = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.LINUX)
+    private val templates = InMemoryTemplateRepository(Template(TemplateId(1), accountA), Template(TemplateId(2), accountB))
+    private val service = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.LINUX, templates)
 
     @Test
     fun listIsEmptyForAnAccountWithoutDirectories() {
@@ -82,7 +84,7 @@ class WatchPathServiceTest {
     /** DEC Q156, Q26: a directory the account already watches is refused, case-sensitive on Linux only. */
     @Test
     fun addRefusesADirectoryTheAccountAlreadyWatches() {
-        val windows = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.WINDOWS)
+        val windows = WatchPathService(InMemoryWatchPathRepository(), events, PathRules.WINDOWS, templates)
         service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(1))).orFail()
         windows.add(caller, AddWatchPath(accountA, "C:\\Videos", TemplateId(1))).orFail()
 
@@ -95,5 +97,17 @@ class WatchPathServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.WATCH_PATH_DUPLICATE, listOf("c:\\videos"))), windowsCase)
         assertEquals(listOf("/videos/a", "/Videos/A"), service.list(caller, accountA).orFail().map { it.directory })
         assertEquals("/videos/a", otherAccount.orFail().directory)
+    }
+
+    /** DEC Q156, Q164: the template must be the account's own or the empty default template. */
+    @Test
+    fun addRefusesATemplateThatIsNotTheAccounts() {
+        val unknown = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(9)))
+        val foreign = service.add(caller, AddWatchPath(accountA, "/videos/a", TemplateId(2)))
+        val empty = service.add(caller, AddWatchPath(accountA, "/videos/a", Template.EMPTY_ID))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("9"))), unknown)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.TEMPLATE_NOT_FOUND, listOf("2"))), foreign)
+        assertEquals(listOf(empty.orFail()), service.list(caller, accountA).orFail())
     }
 }

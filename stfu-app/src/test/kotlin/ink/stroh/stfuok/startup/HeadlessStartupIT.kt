@@ -419,7 +419,8 @@ class HeadlessStartupIT {
     fun headlessTestClientDrivesTheUseCasesWithoutUi() {
         val client = HeadlessTestClient(watchPaths.getObject(), eventPort, caller)
 
-        client.addWatchDirectory(TestAccounts.B.id.value, "/videos/first", 1)
+        // Template 2 is account B's own (seeded); template 1 belongs to A and is refused (DEC Q156).
+        client.addWatchDirectory(TestAccounts.B.id.value, "/videos/first", 2)
         client.addWatchDirectory(TestAccounts.B.id.value, "/videos/second", 2)
 
         assertEquals(listOf("/videos/first", "/videos/second"), client.watchDirectories(TestAccounts.B.id.value))

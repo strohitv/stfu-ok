@@ -2,6 +2,8 @@ package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.PathRules
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.WatchPath
 import ink.stroh.stfuok.core.port.inbound.AddWatchPath
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -10,12 +12,14 @@ import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.WatchPathView
+import ink.stroh.stfuok.core.port.outbound.TemplateRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 
 class WatchPathService(
     private val repository: WatchPathRepository,
     private val events: EventPublisher,
     private val rules: PathRules,
+    private val templates: TemplateRepository,
 ) : WatchPathPort {
 
     override fun add(caller: CallerContext, command: AddWatchPath): UseCaseResult<WatchPathView> {
@@ -23,6 +27,7 @@ class WatchPathService(
         if (repository.findByAccount(command.accountId).any { rules.sameName(it.directory, command.directory) }) {
             return failure(ErrorCode.WATCH_PATH_DUPLICATE, command.directory)
         }
+        if (!isTemplateOf(command.accountId, command.templateId)) return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.templateId.value)
         val added = repository.add(WatchPath.newWithDefaults(command.accountId, command.directory, command.templateId))
         events.publish(EventType.WATCH_PATH_ADDED, "watchPath:${added.id.value}", added.accountId, mapOf("directory" to added.directory))
         return UseCaseResult.Success(added.toView())
@@ -30,6 +35,10 @@ class WatchPathService(
 
     override fun list(caller: CallerContext, accountId: AccountId): UseCaseResult<List<WatchPathView>> =
         UseCaseResult.Success(repository.findByAccount(accountId).map { it.toView() })
+
+    /** The account's own template or the empty default template (DEC Q156, Q164). */
+    private fun isTemplateOf(accountId: AccountId, id: TemplateId) =
+        id == Template.EMPTY_ID || templates.find(id)?.accountId == accountId
 
     private fun WatchPath.toView() = WatchPathView(
         id, accountId, directory, templateId, filterPatterns, recursive, includeHidden, inactive, searchOrder, moveAfterUpload,

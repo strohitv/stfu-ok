@@ -138,8 +138,8 @@ class UseCaseConfiguration {
         PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings))
 
     @Bean
-    fun watchPathPort(repository: WatchPathRepository, events: EventPublisher, rules: PathRules): WatchPathPort =
-        PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events, rules))
+    fun watchPathPort(repository: WatchPathRepository, events: EventPublisher, rules: PathRules, templates: TemplateRepository): WatchPathPort =
+        PermissionEnforcement.protect(WatchPathPort::class.java, WatchPathService(repository, events, rules, templates))
 
     /** The global extra-JAR list is stored in a later step (DEC Q39d). */
     @Bean
