@@ -2,11 +2,15 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesDialogs
+import ink.stroh.stfuok.adapter.ui.playlists.PlaylistsController
+import ink.stroh.stfuok.adapter.ui.playlists.PlaylistsDialogs
+import ink.stroh.stfuok.adapter.ui.playlists.PlaylistsModel
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesController
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesDialogs
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimesModel
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
 import ink.stroh.stfuok.adapter.ui.templates.TemplateEditModel
+import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
@@ -93,6 +97,7 @@ class UiConfiguration {
         settingsDialogs: SettingsDialogs,
         pathsDialogs: PathsDialogs,
         templatesDialogs: TemplatesDialogs,
+        playlistsDialogs: PlaylistsDialogs,
         browser: Browser,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
@@ -103,6 +108,7 @@ class UiConfiguration {
         settings = settingsDialogs::open,
         paths = pathsDialogs::open,
         templates = templatesDialogs::open,
+        playlists = playlistsDialogs::open,
     )
 
     /** DEC O5: the system browser, for the sign-in address and the channel link. */
@@ -148,12 +154,28 @@ class UiConfiguration {
         accounts: AccountPort,
         templates: TemplatePort,
         catalog: CategoryLanguagePort,
+        playlists: PlaylistPort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): TemplatesDialogs = TemplatesDialogs(views, messages, { TemplateEditModel(accounts, templates, catalog, messages, core, FxExecutor()) })
+    ): TemplatesDialogs = TemplatesDialogs(views, messages, { TemplateEditModel(accounts, templates, catalog, playlists, messages, core, FxExecutor()) })
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun templatesController(): TemplatesController = TemplatesController()
+
+    /** DEC Q193: one model per playlists dialog, calling the ports on the core executor; dates in the clock's zone. */
+    @Bean
+    fun playlistsDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        playlists: PlaylistPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): PlaylistsDialogs = PlaylistsDialogs(views, messages, { PlaylistsModel(accounts, playlists, messages, clock.zone, core, FxExecutor()) })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun playlistsController(): PlaylistsController = PlaylistsController()
 
     /** DEC Q185: one model per start-times dialog, calling the ports on the core executor; F9's start control opens it. */
     @Bean

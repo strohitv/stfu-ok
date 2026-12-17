@@ -1558,3 +1558,68 @@ directly); ChooseSingleStartTimeControl.cs and ChooseStartTimesForm.cs
   as in TemplateForm.cs:532-538; "Täglich" first in
   the weekday choice), reviewed by the owner in the diff; (b) new texts.
   Recommendation: (a).
+
+## Open questions from F7 (playlists and notifications views)
+Found: the core is ready. TemplatePort.update saves addToPlaylist,
+playlistId and the notification settings (eight flags, mail receiver);
+PlaylistPort has playlists(account) (READ, YouTube's order, cached) and
+refreshPlaylists (CHANGE_CONFIGURATION); AccountOverview.mailLogin is the
+global mail login (Q97); TemplateEvaluator passes a playlist only when
+addToPlaylist is on, and a ticked template without a playlist id adds to
+none. The playlist service group stays unbuilt (Q52). Legacy:
+TemplateForm.cs:76-101 (mail parts disabled with a hint when mail is not
+enabled), :351-360 (a stored playlist that is not in the list silently
+selects the first one, so saving changes the target), :1390 (choosing a
+playlist sets the id); Designer texts "Nach Upload in Playlist einfügen: ",
+"Benachrichtigungen verwalten: ", the four event labels, "Desktop-
+Benachrichtigung", "E-Mail-Benachrichtigung", "E-Mail-Empfänger: ".
+- [x] Q189 (F7) Split and gate. Options: (a) one step with "Gate: test
+  list"; (b) F7a playlists, F7b notifications, each with the gate.
+  Recommendation: (a); both are one tab each on the existing window.
+- [x] Q190 (F7) Tab "Playlists" (old W6). Options: (a) as in the old app:
+  checkbox "Nach Upload in Playlist einfügen:" and a combo of the
+  connected channel's cached playlist titles in YouTube's order, enabled
+  only while ticked; (b) other layout. Recommendation: (a).
+- [x] Q191 (F7) A stored playlist that is not in the cache (deleted on
+  YouTube or not refreshed yet). The old app silently selected the first
+  playlist, so a save changed the target. Options: (a) an extra first
+  entry "Unbekannte Playlist (<id>)" is selected and kept on save until
+  the user picks another (deliberate difference); (b) as in the old app.
+  Recommendation: (a).
+- [x] Q192 (F7) Ticked without a playlist (the cache is empty). Options:
+  (a) allowed as in the old app; the upload adds to no playlist (current
+  core behavior); the tab shows "Keine Playlists geladen" under the
+  combo; (b) saving refuses with a new error. Recommendation: (a).
+- [x] Q193 (F7) Refreshing the cache. The old W11 "Playlists verwalten"
+  ("Verwalten" > "Playlists", only with a channel: explanation, list Titel,
+  Id, Erstelldatum, "Playlists aktualisieren!") is the only place to
+  refresh besides the start and the sign-in (Q50). Options: (a) build W11
+  in F7 as a modal dialog from "Verwalten" > "Playlists..."; a refresh
+  error shows its German text; the template tab reads the cache again
+  when the dialog closes or on PLAYLISTS changes; (b) W11 waits for F12.
+  Recommendation: (a), the tab's choice depends on it.
+- [x] Q194 (F7) Tab "Benachrichtigungen". Options: (a) the old layout:
+  group "Benachrichtigungen verwalten:", four event rows ("Neues Video
+  gefunden:", "Video-Upload begonnen:", "Video erfolgreich hochgeladen:",
+  "Video-Upload mit Fehler abgebrochen:") with "Desktop-Benachrichtigung"
+  and "E-Mail-Benachrichtigung", "E-Mail-Empfänger:"; the mail parts are
+  disabled while there is no global mail login (Q97), with a new hint
+  "Wenn du mit dem Uploader Mails verschicken möchtest, melde dich unter
+  Verwalten > Mailversand > Anmelden mit Google an." (the old hint spoke
+  of re-linking the account); stored mail flags stay as they are while
+  disabled; (b) other layout. Recommendation: (a).
+- [x] Q195 (F7) Mail receiver check. Options: (a) none, as in the old app
+  (the core sends only to a non-blank receiver); (b) saving refuses mail
+  flags without a receiver, or a receiver without "@" (INVALID_TEMPLATE,
+  field mailReceiver). Recommendation: (a).
+- [x] Q196 (F7) Reuse. analysis/02 proposes the components
+  NotificationSettingsEditor and PlaylistTargetEditor, which the
+  add-videos and edit-video dialogs (C3) need later. Options: (a) build
+  both now as fx:root components with their own small view models (no
+  core types in the components) and use them in the template window;
+  (b) plain FXML in templates.fxml now, extract later. Recommendation:
+  (a).
+- [x] Q197 (F7) German texts. Options: (a) the old texts above, the W11
+  texts from the old RefreshPlaylistsForm, and the new texts of Q191,
+  Q192, Q194, reviewed by the owner in the diff; (b) new texts.
+  Recommendation: (a).

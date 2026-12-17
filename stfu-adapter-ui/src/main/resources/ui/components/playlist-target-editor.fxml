@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+
+<!-- "Vom Uploader hinzufügen lassen" of the old W6 tab "Playlists" (DEC Q190-Q192, Q196); the Kotlin class
+     ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="4.0">
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <CheckBox fx:id="add" text="%playlistTarget.add"/>
+        <ComboBox fx:id="playlist" prefWidth="320.0"/>
+    </HBox>
+    <Label fx:id="hint"/>
+</fx:root>

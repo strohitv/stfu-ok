@@ -27,7 +27,7 @@ class TemplatesDialogsTest {
         overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
     }
     private val templates = FakeTemplatePort().apply { templates += Template(TemplateId(1), AccountId("UC1"), name = "LP") }
-    private val model = TemplateEditModel(accounts, templates, FakeCatalog(), messages, now, now)
+    private val model = TemplateEditModel(accounts, templates, FakeCatalog(), ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort(), messages, now, now)
     private val stages = mutableListOf<Stage>()
     private val questions = mutableListOf<String>()
     private var answer = false

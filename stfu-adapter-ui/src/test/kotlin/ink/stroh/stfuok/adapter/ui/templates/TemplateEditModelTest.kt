@@ -32,7 +32,8 @@ class TemplateEditModelTest {
     private val accounts = FakeAccountPort { where == "core" }
     private val templates = FakeTemplatePort { where == "core" }
     private val catalog = FakeCatalog { where == "core" }
-    private val model = TemplateEditModel(accounts, templates, catalog, messages, marking("core"), marking("fx"))
+    private val playlists = ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort { where == "core" }
+    private val model = TemplateEditModel(accounts, templates, catalog, playlists, messages, marking("core"), marking("fx"))
     private val channel = AccountId("UC1")
     private val opened = mutableListOf<String>()
     private val letsPlay = Template(
@@ -406,5 +407,87 @@ class TemplateEditModelTest {
         assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage", "Sonntag | 09:05 Uhr | 0 Tage") to null, kept)
         assertEquals(listOf("Montag | 18:00 Uhr | 0 Tage") to stored, slotRows() to model.nextUpload.get())
         assertEquals(false, model.dirty.get())
+    }
+
+    /** DEC Q190, Q194: opening also reads the channel's cached playlists and whether the mail login exists. */
+    @Test
+    fun openingReadsThePlaylistsAndTheMailLogin() {
+        playlists.cached[channel] = listOf(ink.stroh.stfuok.core.domain.Playlist("PL1", "Let's Play", null))
+        accounts.overview = accounts.overview.copy(mailLogin = "ich@example.org")
+        templates.templates[0] = letsPlay.copy(addToPlaylist = true, playlistId = "PL1")
+
+        model.open()
+        model.select(0)
+
+        assertEquals(listOf("playlists UC1"), playlists.calls)
+        assertEquals(listOf("Let's Play"), model.playlistTarget.choices.toList())
+        assertEquals(true, model.notifications.mailEnabled.get())
+    }
+
+    /** A failed playlist read leaves the choice empty; the window still opens. */
+    @Test
+    fun aFailedPlaylistReadStillOpensTheWindow() {
+        playlists.readRefusal = UseCaseError(ErrorCode.PLAYLISTS_NOT_LOADED, listOf("offline"))
+
+        model.open()
+        model.select(1)
+
+        assertEquals(listOf("fx"), opened)
+        assertEquals(true, model.playlistTarget.noPlaylists.get())
+    }
+
+    /** DEC Q171: an edit in either editor marks the template changed; "Verwerfen" puts the stored values back. */
+    @Test
+    fun editingPlaylistOrNotificationsMarksDirtyAndDiscardRestores() {
+        playlists.cached[channel] = listOf(ink.stroh.stfuok.core.domain.Playlist("PL1", "Let's Play", null))
+        model.open()
+        model.select(1)
+        val dirtyAfter = mutableListOf<Boolean>()
+
+        model.playlistTarget.add.set(true)
+        dirtyAfter += model.dirty.get()
+        model.discard()
+        model.notifications.mail[0].set(true)
+        dirtyAfter += model.dirty.get()
+        model.discard()
+        model.notifications.receiver.set("ich@example.org")
+        dirtyAfter += model.dirty.get()
+        model.discard()
+
+        assertEquals(listOf(true, true, true), dirtyAfter)
+        assertEquals(listOf(false, false, "", false), listOf(model.playlistTarget.add.get(), model.notifications.mail[0].get(), model.notifications.receiver.get(), model.dirty.get()))
+    }
+
+    /** DEC Q167, Q191: "Speichern" sends the playlist (also a kept unknown one) and the notification settings. */
+    @Test
+    fun savingSendsThePlaylistAndTheNotifications() {
+        playlists.cached[channel] = listOf(ink.stroh.stfuok.core.domain.Playlist("PL1", "Let's Play", null))
+        accounts.overview = accounts.overview.copy(mailLogin = "ich@example.org")
+        templates.templates[1] = templates.templates[1].copy(addToPlaylist = true, playlistId = "PLgone")
+        model.open()
+        model.select(1)
+        model.notifications.desktop[0].set(true)
+        model.notifications.mail[3].set(true)
+        model.notifications.receiver.set("du@example.org")
+
+        model.save()
+        val kept = templates.templates[1]
+        model.playlistTarget.selected.set(1)
+        model.save()
+
+        assertEquals(true to "PLgone", kept.addToPlaylist to kept.playlistId)
+        assertEquals(
+            ink.stroh.stfuok.core.domain.NotificationSettings(
+                desktop = setOf(
+                    ink.stroh.stfuok.core.domain.NotificationEvent.VIDEO_FOUND,
+                    ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FINISHED,
+                    ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FAILED,
+                ),
+                mail = setOf(ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FAILED),
+                mailReceiver = "du@example.org",
+            ),
+            kept.notifications,
+        )
+        assertEquals("PL1", templates.templates[1].playlistId)
     }
 }

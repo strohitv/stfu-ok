@@ -1298,6 +1298,34 @@
 - Q188 (a) The old German texts (W6 "Veröffentlichung", W9, C5), reviewed
   by the owner in the diff.
 
+## Answers after F7 was blocked (owner: all recommendations accepted)
+- Q189 (a) F7 stays one step, with "Gate: test list".
+- Q190 (a) Tab "Playlists" as in the old W6: "Nach Upload in Playlist
+  einfügen:" and a combo of the connected channel's cached playlist titles
+  in YouTube's order, enabled only while ticked; no playlist service group
+  (Q52).
+- Q191 (a) A stored playlist missing from the cache shows as an extra first
+  entry "Unbekannte Playlist (<id>)", selected and kept on save until the
+  user picks another (deliberate difference to the old silent switch).
+- Q192 (a) Ticked without a playlist is allowed (no playlist step target);
+  the tab shows "Keine Playlists geladen" under the combo.
+- Q193 (a) The old W11 "Playlists verwalten" in F7: a modal dialog from
+  "Verwalten" > "Playlists..." (only with a channel) with the explanation,
+  the list (Titel, Id, Erstelldatum) and "Playlists aktualisieren!"; a
+  refresh error shows its German text; the template tab reads the cache
+  again after a refresh.
+- Q194 (a) Tab "Benachrichtigungen" in the old layout (four events x
+  desktop and mail, "E-Mail-Empfänger:"); the mail parts are disabled
+  without the global mail login (Q97), with the new hint "Wenn du mit dem
+  Uploader Mails verschicken möchtest, melde dich unter Verwalten >
+  Mailversand > Anmelden mit Google an."; stored mail flags stay.
+- Q195 (a) No check of the mail receiver, as in the old app.
+- Q196 (a) NotificationSettingsEditor and PlaylistTargetEditor as fx:root
+  components with their own small view models, used by the template window
+  now and by the add-videos and edit-video dialogs later.
+- Q197 (a) The old German texts plus the new texts of Q191, Q192 and Q194,
+  reviewed by the owner in the diff.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

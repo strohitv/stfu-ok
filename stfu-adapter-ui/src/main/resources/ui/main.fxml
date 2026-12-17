@@ -29,6 +29,7 @@
                 </Menu>
                 <MenuItem fx:id="templatesItem" text="%menu.manage.templates" onAction="#openTemplates"/>
                 <MenuItem fx:id="pathsItem" text="%menu.manage.paths" onAction="#openPaths"/>
+                <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" onAction="#openPlaylists"/>
                 <Menu text="%menu.manage.mail">
                     <MenuItem fx:id="mailSignInItem" text="%menu.signIn" onAction="#signInMail"/>
                     <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>
