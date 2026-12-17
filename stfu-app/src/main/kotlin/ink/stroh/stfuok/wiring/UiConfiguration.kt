@@ -1,6 +1,9 @@
 package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveListModel
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveRows
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesDialogs
 import ink.stroh.stfuok.adapter.ui.playlists.PlaylistsController
 import ink.stroh.stfuok.adapter.ui.playlists.PlaylistsDialogs
@@ -30,6 +33,7 @@ import ink.stroh.stfuok.adapter.ui.account.SignInDialogs
 import ink.stroh.stfuok.adapter.ui.account.SignInModel
 import ink.stroh.stfuok.adapter.ui.account.SystemBrowser
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.adapter.ui.fx.FxExecutor
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
@@ -246,6 +250,20 @@ class UiConfiguration {
         @Qualifier("coreExecutor") core: ExecutorService,
     ): PathsController = PathsController(
         PathListModel(accounts, watchPaths, templates, autoUploader, events, WatchPathPresenter(messages, clock.zone), core, FxExecutor()),
+    )
+
+    /** The archive tab (DEC Q198-Q204): ports called on the core executor, dates in the clock's zone. */
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun archiveController(
+        accounts: AccountPort,
+        archive: ArchivePort,
+        events: EventPort,
+        messages: UiMessages,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): ArchiveController = ArchiveController(
+        ArchiveListModel(accounts, archive, events, messages, ArchiveRows(clock.zone), core, FxExecutor()),
     )
 
     @Bean

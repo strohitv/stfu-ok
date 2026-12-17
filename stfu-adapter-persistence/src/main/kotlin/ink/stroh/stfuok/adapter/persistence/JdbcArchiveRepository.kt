@@ -19,10 +19,10 @@ class JdbcArchiveRepository(private val database: Database) : ArchiveRepository 
         val keys = GeneratedKeyHolder()
         jdbc.sql(
             """
-            INSERT INTO archive_entry (account_id, template_id, video_file, video_file_key, archived_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO archive_entry (account_id, template_id, video_file, video_file_key, archived_at, title)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-        ).params(listOf(entry.accountId.value, entry.templateId?.value, entry.videoFile, entry.videoFile.lowercase(), entry.archivedAt.toEpochMilli()))
+        ).params(listOf(entry.accountId.value, entry.templateId?.value, entry.videoFile, entry.videoFile.lowercase(), entry.archivedAt.toEpochMilli(), entry.title))
             .update(keys, "id")
         return entry.copy(id = ArchiveEntryId(keys.generatedId()), archivedAt = entry.archivedAt.storedPrecision())
     }
@@ -60,9 +60,10 @@ class JdbcArchiveRepository(private val database: Database) : ArchiveRepository 
         templateId = getLong("template_id").takeUnless { wasNull() }?.let(::TemplateId),
         archivedAt = Instant.ofEpochMilli(getLong("archived_at")),
         id = ArchiveEntryId(getLong("id")),
+        title = getString("title"),
     )
 
     private companion object {
-        const val SELECT = "SELECT id, account_id, template_id, video_file, archived_at FROM archive_entry"
+        const val SELECT = "SELECT id, account_id, template_id, video_file, archived_at, title FROM archive_entry"
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The tab "Videos, die nicht hochgeladen werden sollen" (old W1, DEC Q198-Q204): the connected channel's archive,
+     one page at a time, with add, move back and delete. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.archive.ArchiveController" spacing="8.0">
+    <Label fx:id="explanation" text="%archive.explanation" wrapText="true"/>
+    <Label fx:id="notSignedIn" text="%archive.notSignedIn"/>
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="videoColumn" text="%archive.column.video" prefWidth="320.0"/>
+            <TableColumn fx:id="pathColumn" text="%archive.column.path" prefWidth="480.0"/>
+            <TableColumn fx:id="archivedColumn" text="%archive.column.archived" prefWidth="140.0"/>
+        </columns>
+    </TableView>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Button fx:id="previousButton" text="%archive.previous"/>
+        <Label fx:id="pageText"/>
+        <Button fx:id="nextButton" text="%archive.next"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="addButton" text="%archive.add"/>
+        <Button fx:id="moveBackButton" text="%archive.moveBack"/>
+        <Button fx:id="deleteButton" text="%archive.delete"/>
+    </HBox>
+</VBox>

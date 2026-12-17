@@ -177,6 +177,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("videoFile", entry.videoFile)
         put("templateId", entry.templateId?.value)
         put("archivedAt", entry.archivedAt.toString())
+        put("title", entry.title)
     }
 
     /** Events in their fixed order, so the same settings always give the same text. */

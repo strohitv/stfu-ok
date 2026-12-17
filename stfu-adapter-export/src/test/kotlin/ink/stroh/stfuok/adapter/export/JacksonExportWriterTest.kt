@@ -151,7 +151,7 @@ class JacksonExportWriterTest {
             ),
         ),
         listOf(queueEntry),
-        listOf(ArchiveEntry(accountA.id, "/videos/lp/0.mp4", TemplateId(1), Instant.parse("2026-01-01T10:00:00Z"), ArchiveEntryId(2))),
+        listOf(ArchiveEntry(accountA.id, "/videos/lp/0.mp4", TemplateId(1), Instant.parse("2026-01-01T10:00:00Z"), ArchiveEntryId(2), "Let's Play #0")),
     )
 
     /** DEC Q80: every value of the account's data, in the order of the golden file. */

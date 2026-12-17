@@ -74,7 +74,7 @@ class ArchiveService(
         val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
         if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
         val archived = transactions.inTransaction {
-            archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant())).also { queue.remove(entry.id) }
+            archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant(), title = entry.details.title.ifBlank { null })).also { queue.remove(entry.id) }
         }
         events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
         publish(EventType.ARCHIVE_ENTRY_ADDED, archived)
@@ -84,5 +84,5 @@ class ArchiveService(
     private fun publish(type: EventType, entry: ArchiveEntry) =
         events.publish(type, "archiveEntry:${entry.id.value}", entry.accountId, mapOf("videoFile" to entry.videoFile))
 
-    private fun ArchiveEntry.toView() = ArchiveEntryView(id, accountId, videoFile, templateId, archivedAt)
+    private fun ArchiveEntry.toView() = ArchiveEntryView(id, accountId, videoFile, templateId, archivedAt, title)
 }

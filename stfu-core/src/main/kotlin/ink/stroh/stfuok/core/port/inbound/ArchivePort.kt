@@ -42,4 +42,6 @@ data class ArchiveEntryView(
     val videoFile: String,
     val templateId: TemplateId?,
     val archivedAt: Instant,
+    /** The uploaded video's title, or null (DEC Q199). */
+    val title: String? = null,
 )

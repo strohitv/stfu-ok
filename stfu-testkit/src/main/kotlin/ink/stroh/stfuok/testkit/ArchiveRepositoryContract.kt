@@ -117,6 +117,18 @@ abstract class ArchiveRepositoryContract {
         assertEquals(added, repository.find(added.id))
     }
 
+    /** The archive tab shows the uploaded video's title (DEC Q199); hand-added files have none. */
+    @Test
+    fun theTitleIsStoredOrNone() {
+        val repository = createRepository()
+
+        val titled = repository.add(entry(accountA, "/videos/1.mp4").copy(title = "Mein Video"))
+        val untitled = repository.add(entry(accountA, "/videos/2.mp4"))
+
+        assertEquals(listOf("Mein Video", null), listOf(titled, untitled).map { repository.find(it.id)?.title })
+        assertEquals(listOf("Mein Video", null), repository.query(accountA, PageRequest(0, 10)).items.map { it.title })
+    }
+
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
         ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
 }

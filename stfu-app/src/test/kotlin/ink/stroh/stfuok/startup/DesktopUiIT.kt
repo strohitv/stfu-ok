@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesDialogs
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
 import ink.stroh.stfuok.adapter.ui.paths.PathsDialogs
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
 import ink.stroh.stfuok.FakeOutboundAdapters
 import ink.stroh.stfuok.adapter.ui.MainController
@@ -79,6 +80,15 @@ class DesktopUiIT {
 
         assertIs<PathsController>(first)
         assertNotSame(first, controllers(PathsController::class.java))
+    }
+
+    /** DEC Q198: the archive tab's controller is a prototype from the context. */
+    @Test
+    fun theArchiveControllerComesFromTheContext() {
+        val first = controllers(ArchiveController::class.java)
+
+        assertIs<ArchiveController>(first)
+        assertNotSame(first, controllers(ArchiveController::class.java))
     }
 
     /** DEC Q161, T6: the paths dialog's controller is a prototype; its opener is one bean. */

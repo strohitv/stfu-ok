@@ -2017,6 +2017,32 @@ DEC Q189-Q197, ADD sections 6 and 7.
   `playlists.*`, `templates.tab.playlists`, `templates.tab.notifications`,
   `menu.manage.playlists`.
 
+### Archive tab (step F8)
+
+DEC Q198-Q204, ADD section 3, test list docs/test-lists/F8.md.
+
+- Archive entries keep the uploaded video's title (Q199): `ArchiveEntry.title`
+  and `ArchiveEntryView.title` (null for hand-added files and blank titles),
+  column `archive_entry.title` (migration V12 for SQLite and PostgreSQL),
+  `"title"` in the export.
+- Tab "Videos, die nicht hochgeladen werden sollen" in the main window
+  (`ink.stroh.stfuok.adapter.ui.archive`: `ArchiveListModel`, `ArchiveRows`,
+  `ArchiveController`, `archive.fxml`): only the connected channel's entries,
+  else "nicht angemeldet" and disabled buttons (Q200). Columns Video (the
+  title, else the file name; deliberate difference: the old app showed the
+  full path), Pfad, Archiviert am (dd.MM.yyyy HH:mm in the system zone, new,
+  Q202). Archive, sign-in and sign-out events read the shown page again.
+- Pages of 50 with "Zurück", "Seite x von y" and "Weiter" (Q201, new); a page
+  that no longer exists falls back to the last one.
+- "Video hinzufügen" (file chooser "Videos zum ignorieren hinzufügen", all
+  files, several at once) adds for the channel; already archived paths are
+  skipped (Q24b). "In Warteschlange verschieben" and "Aus Archiv löschen" act
+  on the selected rows (enabled only with a selection), without confirmation
+  as in the old app; failed entries are skipped and listed in one warning
+  dialog afterwards (Q203, new text).
+- The ignore rules (underscore prefix, per-directory "ignore path") have no
+  view of their own; the flag is in the paths dialog (Q198).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

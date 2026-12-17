@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui
 
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
+import ink.stroh.stfuok.adapter.ui.archive.fakeArchiveController
 import ink.stroh.stfuok.adapter.ui.paths.PathsController
 import ink.stroh.stfuok.adapter.ui.paths.fakePathsController
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
@@ -45,6 +47,7 @@ class MainControllerTest {
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
             PathsController::class.java -> fakePathsController(messages, now)
+            ArchiveController::class.java -> fakeArchiveController(messages, now)
             QueueController::class.java -> QueueController(
                 QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
                 messages,
