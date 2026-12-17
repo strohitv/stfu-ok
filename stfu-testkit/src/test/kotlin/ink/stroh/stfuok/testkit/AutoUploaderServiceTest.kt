@@ -515,6 +515,23 @@ class AutoUploaderServiceTest {
         )
     }
 
+    /** DEC Q158, Q159: a directory removed during the run still queues its files, but nothing is stored or announced for it. */
+    @Test
+    fun aDirectoryRemovedDuringTheRunKeepsNoLastDetectedFile() {
+        fs.directory("/videos")
+        fs.file("/videos/a.mp4")
+        val videos = watchPaths.add(directory(0, "/videos", gaming.id))
+        watchPaths.remove(videos.id)
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+
+        service.initialScan(AutoUploaderRun(listOf(videos)))
+
+        assertEquals(listOf("/videos/a.mp4"), queued().map { it.videoFile })
+        assertEquals(emptyList(), received.filter { it.type == EventType.WATCH_PATH_CHANGED })
+        assertEquals(emptyList(), watchPaths.findAll())
+    }
+
     private fun queued() = queue.query(QueueFilter(), PageRequest(0, 100)).items
 
     private fun directory(id: Long, path: String, templateId: TemplateId, recursive: Boolean = false) =
