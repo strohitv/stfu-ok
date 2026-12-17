@@ -387,7 +387,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **F8 Archive and ignore views** (DEC Q198-Q204, test list docs/test-lists/F8.md)
   Depends: F2, C3b | Read: ADD section 3, analysis/02 | Gate: test list
-  - [ ] archive entries keep the video title (core, migrations, export)
+  - [x] archive entries keep the video title (core, migrations, export)
   - [ ] archive tab with paging, add, delete and move back, not-to-upload list
 
 - [ ] **F9 Run control views**

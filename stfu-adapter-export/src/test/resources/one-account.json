@@ -141,7 +141,8 @@
           "id" : 2,
           "videoFile" : "/videos/lp/0.mp4",
           "templateId" : 1,
-          "archivedAt" : "2026-01-01T10:00:00Z"
+          "archivedAt" : "2026-01-01T10:00:00Z",
+          "title" : "Let's Play #0"
         }
       ]
     }
