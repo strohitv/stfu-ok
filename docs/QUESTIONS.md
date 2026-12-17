@@ -1495,3 +1495,66 @@ local Maven repository (DEC Q12), not yet used by any module.
 - [x] Q180 (F5) Export. Options: (a) binned templates are exported with
   "removedAt" (the export is a backup of the user's data); (b) they are
   left out. Recommendation: (a).
+
+## Open questions from F6 (scheduling views)
+Found: the core is ready for both views. TemplatePort.update saves
+shouldPublishAt and the publish times, but not the next upload suggestion
+(DEC Q167). RunControlPort has startTimes (DEC Q47g) and
+startAutoUploader(StartAutoUploader: ignoredThisTime, startOptions per
+path, defaultStartOptions, end action, programs). The UI has no start
+control yet (F9). F5 put "Sichtbarkeit" in the tab "Sonstiges". JavaFX
+has no date-time picker. Legacy: TemplateForm.cs:411-433 (publish
+checkbox only for "Privat"), :490-520 ("Täglich" adds seven slots), :770-
+822 (+1/-1/+7/-7, never below 0), :1368 (the suggestion is edited
+directly); ChooseSingleStartTimeControl.cs and ChooseStartTimesForm.cs
+(the global row).
+- [ ] Q181 (F6) Split and gate. Options: (a) F6a publish tab of the
+  template window, F6b start-times dialog, each with "Gate: test list";
+  (b) one step with "Gate: test list". Recommendation: (a); the two views
+  share nothing but a date-time component.
+- [ ] Q182 (F6) Editing the next upload suggestion
+  ("Veröffentlichungsdatum nächstes Video"). Options: (a) a new
+  TemplatePort operation setNextUploadSuggestion(id, local date-time or
+  null), CHANGE_CONFIGURATION, saved with "Speichern" like the other
+  fields, event TEMPLATE_CHANGED; binned templates refused (Q178); (b) make
+  it part of update (changes Q167); (c) read-only in the window.
+  Recommendation: (a); Q167 kept it out of update so an editor save cannot
+  overwrite a suggestion the AutoUploader advanced meanwhile, and (a) sends
+  it only when the user changed the field.
+- [ ] Q183 (F6) Where "Sichtbarkeit" lives. Options: (a) move it with
+  "Video geplant veröffentlichen" to the new tab "Veröffentlichung" as in
+  the old W6 (Q171); (b) keep it in "Sonstiges". Recommendation: (a), the
+  checkbox depends on it ("Privat" only, else unticked).
+- [ ] Q184 (F6) Date-time input. Options: (a) an fx:root component
+  DateTimeField (DatePicker plus an hour and minute spinner), used by both
+  views; (b) a new dependency (for example a third-party picker).
+  Recommendation: (a), no new dependency.
+- [ ] Q185 (F6) Where the start-times dialog opens. The old app opens it
+  from the split button "Sofort starten!" > "Zeiten festlegen und
+  Autouploader starten", which belongs to F9 (start and stop). Options:
+  (a) F6b builds the dialog with its model and a test that opens it; F9
+  adds the split button and opens it; the dialog returns the choices
+  (ignored paths, start options, defaults) and F9 passes them with the end
+  action and programs to startAutoUploader; (b) F6b also builds a minimal
+  split button now and F9 extends it; (c) move the start-times dialog
+  into F9. Recommendation: (a).
+- [ ] Q186 (F6) The global row "Für alle nicht eingestellten Pfade". In
+  the old app a path counts as "not set" when it is not ignored, not
+  private and has no start date (ChooseStartTimesForm.cs); a path whose
+  template schedules starts with its start date ticked, so the global
+  row reaches it only after the user unticks it; the global row also
+  has "Pfad dieses mal nicht überwachen", which the core can only take
+  per path. Options: (a) keep the old rule; the UI turns a global
+  "ignore" into ignoredThisTime for each path that is "not set" and puts
+  the rest into defaultStartOptions; (b) other rules (please give them).
+  Recommendation: (a).
+- [ ] Q187 (F6) The start-times dialog shows the active paths of every
+  account (DEC Q47k) or only those of the connected channel (Q163).
+  Options: (a) every account's, each row titled with the directory and,
+  when more than one account has rows, the channel title; (b) only the
+  connected channel's. Recommendation: (a), the run covers all accounts.
+- [ ] Q188 (F6) German texts. Options: (a) the old texts (W6
+  "Veröffentlichung", W9, C5; slot columns Wochentag, "18:00 Uhr", "0 Tage"
+  as in TemplateForm.cs:532-538; "Täglich" first in
+  the weekday choice), reviewed by the owner in the diff; (b) new texts.
+  Recommendation: (a).
