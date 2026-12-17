@@ -96,6 +96,9 @@ class JacksonExportWriterTest {
                   "closeAppWhenCommandStarts" : false,
                   "scriptPath" : "",
                   "closeAppWhenScriptStarts" : false
+                },
+                "templates" : {
+                  "madeForKidsDefault" : false
                 }
               }
             }
