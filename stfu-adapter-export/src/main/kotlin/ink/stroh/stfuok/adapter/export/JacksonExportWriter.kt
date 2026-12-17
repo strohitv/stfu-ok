@@ -118,6 +118,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("cleanupScript", template.cleanupScript)
         put("extraJars", template.extraJars)
         set("notifications", notifications(template.notifications))
+        put("removedAt", template.removedAt?.toString())
     }
 
     private fun watchPath(path: WatchPath): ObjectNode = mapper.createObjectNode().apply {

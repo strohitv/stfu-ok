@@ -124,6 +124,8 @@ class JacksonExportWriterTest {
             mail = setOf(NotificationEvent.UPLOAD_FINISHED),
             mailReceiver = "me@example.org",
         ),
+        // DEC Q180: a template in the recycle bin is exported with the time it went there.
+        removedAt = Instant.parse("2026-01-03T10:00:00Z"),
     )
 
     private val queueEntry = QueueEntry(
