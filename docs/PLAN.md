@@ -381,9 +381,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F5, C11 | Read: ADD section 2, analysis/02 | Gate: test list
   - [x] publish times editor, start-times dialog
 
-- [ ] **F7 Playlists and notifications views** (DEC Q189-Q197)
+- [x] **F7 Playlists and notifications views** (DEC Q189-Q197)
   Depends: F5, C14, C15 | Read: ADD sections 6, 7, analysis/02 | Gate: test list
-  - [ ] playlist selection per template, notification settings per template
+  - [x] playlist selection per template, notification settings per template
 
 - [ ] **F8 Archive and ignore views**
   Depends: F2, C3b | Read: ADD section 3, analysis/02
