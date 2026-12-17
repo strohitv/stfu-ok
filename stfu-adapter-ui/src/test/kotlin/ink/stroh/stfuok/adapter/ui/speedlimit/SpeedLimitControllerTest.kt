@@ -5,7 +5,9 @@ import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import javafx.event.ActionEvent
 import javafx.scene.Parent
+import javafx.scene.control.SpinnerValueFactory
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,5 +63,22 @@ class SpeedLimitControllerTest {
             listOf(BandwidthLimit(false, 20_000_000), BandwidthLimit(false, 20_000), BandwidthLimit(true, 20_000)),
             port.set,
         )
+    }
+
+    /** DEC S3: a typed number counts on Enter within 1..99999; text that is no number goes back to the value. */
+    @Test
+    fun aTypedNumberCountsOnEnterAndOtherTextGoesBack() {
+        val shown = withView { _, controller ->
+            val factory = controller.number.valueFactory as SpinnerValueFactory.IntegerSpinnerValueFactory
+            val editor = controller.number.editor
+            editor.text = "250"
+            editor.fireEvent(ActionEvent())
+            editor.text = "abc"
+            editor.fireEvent(ActionEvent())
+            listOf(factory.min, factory.max, editor.text)
+        }
+
+        assertEquals(listOf(1, 99_999, "250"), shown)
+        assertEquals(listOf(BandwidthLimit(false, 250_000_000)), port.set)
     }
 }

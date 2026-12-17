@@ -32,6 +32,7 @@ class SpeedLimitController(
         enabled.selectedProperty().bindBidirectional(model.enabled)
         number.valueFactory = IntegerSpinnerValueFactory(ShownLimit.MIN_NUMBER, ShownLimit.MAX_NUMBER, model.number.get())
         number.valueFactory.valueProperty().bindBidirectional(numberView)
+        number.valueFactory.converter = keepingOnOtherText(number.valueFactory.converter)
         unit.items.setAll(SpeedUnit.entries)
         unit.converter = object : StringConverter<SpeedUnit>() {
             override fun toString(unit: SpeedUnit?) = unit?.let { resources.getString("queue.speedLimit.unit.${it.name}") } ?: ""
@@ -40,6 +41,15 @@ class SpeedLimitController(
         unit.valueProperty().bindBidirectional(model.unit)
         model.onError = showError ?: ::warn
         model.start()
+    }
+
+    /**
+     * Text that is no number keeps the current value and puts it back into the field (DEC S3); the spinner commits
+     * through this converter on Enter and when it loses the focus.
+     */
+    private fun keepingOnOtherText(numbers: StringConverter<Int>) = object : StringConverter<Int>() {
+        override fun toString(value: Int?): String = numbers.toString(value)
+        override fun fromString(text: String?): Int = text?.trim()?.toIntOrNull() ?: number.value.also { number.cancelEdit() }
     }
 
     private fun warn(text: String) {
