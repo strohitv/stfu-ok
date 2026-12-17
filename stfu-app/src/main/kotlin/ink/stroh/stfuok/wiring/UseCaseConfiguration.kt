@@ -24,6 +24,7 @@ import ink.stroh.stfuok.core.application.UpdateService
 import ink.stroh.stfuok.core.application.UploadRoutine
 import ink.stroh.stfuok.core.application.VideoQueuing
 import ink.stroh.stfuok.core.application.WatchPathService
+import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.port.inbound.ArchivePort
 import ink.stroh.stfuok.core.port.inbound.AutoUploaderPort
@@ -37,6 +38,7 @@ import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
@@ -129,6 +131,11 @@ class UseCaseConfiguration {
         language: UiLanguage,
     ): CategoryLanguagePort =
         PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, language.tag))
+
+    /** DEC Q149-Q151: the settings dialog; the AutoUploader reads what it saves at its next start. */
+    @Bean
+    fun settingsPort(autoUploaderSettings: AutoUploaderSettingsRepository, templateSettings: TemplateSettingsRepository): SettingsPort =
+        PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher): WatchPathPort =

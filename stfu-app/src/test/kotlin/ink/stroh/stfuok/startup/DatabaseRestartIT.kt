@@ -6,11 +6,16 @@ import ink.stroh.stfuok.core.domain.AutoUploaderSettings
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.QueueEntry
 import ink.stroh.stfuok.core.domain.UpdaterSettings
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditSettings
+import ink.stroh.stfuok.core.port.inbound.SettingsPort
+import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.QueueRepository
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.testkit.TestAccounts
+import ink.stroh.stfuok.testkit.orFail
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.WebApplicationType
 import org.springframework.boot.builder.SpringApplicationBuilder
@@ -63,5 +68,16 @@ class DatabaseRestartIT {
         }
 
         assertEquals(listOf(autoUploader, updater, playlistService), loaded)
+    }
+
+    /** DEC Q149, P1: what the settings dialog saves through the SettingsPort is read again after a restart. */
+    @Test
+    fun settingsSavedThroughTheSettingsPortAreStillThereAfterARestart() {
+        val edit = EditSettings(Duration.ofSeconds(20), null, Duration.ofSeconds(3), "*.part", madeForKidsDefault = true)
+        start().use { context -> context.getBean(SettingsPort::class.java).saveSettings(CallerContext.LOCAL_DESKTOP, edit).orFail() }
+
+        val loaded = start().use { context -> context.getBean(SettingsPort::class.java).settings(CallerContext.LOCAL_DESKTOP).orFail() }
+
+        assertEquals(SettingsView(Duration.ofSeconds(20), null, Duration.ofSeconds(3), "*.part", madeForKidsDefault = true), loaded)
     }
 }
