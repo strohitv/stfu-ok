@@ -12,6 +12,8 @@ import ink.stroh.stfuok.core.port.inbound.Subscription
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import java.time.Duration
@@ -38,6 +40,12 @@ class ArchiveListModel(
     val hasPrevious: BooleanProperty = SimpleBooleanProperty(false)
     val hasNext: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** "Seite x von y" (DEC Q201). */
+    val pageText: StringProperty = SimpleStringProperty("")
+
+    /** The page shown, from 0; changed on the JavaFX thread only. */
+    private var page = 0
+
     private var subscription: Subscription? = null
 
     fun start() = core.execute {
@@ -45,18 +53,35 @@ class ArchiveListModel(
         read()
     }
 
+    /** "Weiter": the next page, if there is one. */
+    fun next() {
+        if (hasNext.get()) show(page + 1)
+    }
+
+    /** "Zurück": the previous page, if there is one. */
+    fun previous() {
+        if (hasPrevious.get()) show(page - 1)
+    }
+
+    private fun show(wanted: Int) = core.execute { read(wanted) }
+
     /** On the core executor. */
-    private fun read() {
+    private fun read(wanted: Int = 0) {
         val channel = connectedChannel()
         if (channel == null) {
             fx.execute { signedIn.set(false) }
             return
         }
-        val page = (archive.list(caller, ArchiveQuery(channel, PageRequest(0, PAGE_SIZE))) as? UseCaseResult.Success)?.value ?: return
-        val shown = page.items.map(presenter::row)
+        val read = (archive.list(caller, ArchiveQuery(channel, PageRequest(wanted * PAGE_SIZE, PAGE_SIZE))) as? UseCaseResult.Success)?.value ?: return
+        val shown = read.items.map(presenter::row)
+        val pages = maxOf(1, (read.total + PAGE_SIZE - 1) / PAGE_SIZE)
         fx.execute {
             signedIn.set(true)
+            page = wanted
             rows.setAll(shown)
+            pageText.set(messages.text("archive.page", wanted + 1, pages))
+            hasPrevious.set(wanted > 0)
+            hasNext.set(wanted + 1 < pages)
         }
     }
 

@@ -70,4 +70,38 @@ class ArchiveListModelTest {
         assertEquals(listOf("Folge 1 | /videos/1.mp4", "3.mp4 | /videos/3.mp4"), model.rows.map { "${it.video} | ${it.path}" })
         assertEquals(listOf("fx"), changedIn)
     }
+
+    private fun paging() = "${model.pageText.get()} ${model.hasPrevious.get()} ${model.hasNext.get()} ${model.rows.firstOrNull()?.id?.value}"
+
+    /** DEC Q201: "Seite x von y" (at least one page), previous and next only where a page exists, each reads its page. */
+    @Test
+    fun theTabPagesThroughTheArchive() {
+        connect()
+        (1L..120L).forEach { archive.put(it) }
+
+        model.start()
+        val first = paging()
+        model.next()
+        val second = paging()
+        model.next()
+        val third = paging()
+        model.next()
+        model.previous()
+        val back = paging()
+
+        assertEquals(
+            listOf("Seite 1 von 3 false true 1", "Seite 2 von 3 true true 51", "Seite 3 von 3 true false 101", "Seite 2 von 3 true true 51"),
+            listOf(first, second, third, back),
+        )
+        assertEquals(listOf("list UC1 0 50", "list UC1 50 50", "list UC1 100 50", "list UC1 50 50"), archive.calls)
+    }
+
+    @Test
+    fun anEmptyArchiveHasOnePage() {
+        connect()
+
+        model.start()
+
+        assertEquals("Seite 1 von 1 false false null", paging())
+    }
 }
