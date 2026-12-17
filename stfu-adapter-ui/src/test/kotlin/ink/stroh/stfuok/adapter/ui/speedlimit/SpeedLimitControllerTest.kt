@@ -5,8 +5,14 @@ import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.BandwidthLimit
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import javafx.event.ActionEvent
 import javafx.scene.Parent
+import javafx.scene.Scene
+import javafx.scene.control.Button
+import javafx.scene.layout.VBox
+import javafx.stage.Stage
 import javafx.scene.control.SpinnerValueFactory
 import java.util.concurrent.Executor
 import kotlin.test.Test
@@ -80,5 +86,47 @@ class SpeedLimitControllerTest {
 
         assertEquals(listOf(1, 99_999, "250"), shown)
         assertEquals(listOf(BandwidthLimit(false, 250_000_000)), port.set)
+    }
+
+    /** DEC S3: a typed number also counts when the field loses the focus. */
+    @Test
+    fun aTypedNumberCountsWhenTheFieldLosesTheFocus() {
+        withView { root, controller ->
+            val other = Button()
+            val stage = Stage().apply { scene = Scene(VBox(root, other)) }
+            try {
+                stage.show()
+                controller.number.editor.requestFocus()
+                controller.number.editor.text = "40"
+                other.requestFocus()
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(BandwidthLimit(false, 40_000_000)), port.set)
+    }
+
+    /**
+     * A refused change reaches the row's error display, and the row shows the current limit again. The core tasks wait
+     * until the click is over, as on the real core thread.
+     */
+    @Test
+    fun aRefusedChangeIsShownAndTheRowGoesBack() {
+        port.setRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
+        val coreTasks = ArrayDeque<Runnable>()
+        val queued = FxmlViews(messages) { SpeedLimitController(SpeedLimitModel(port, messages, coreTasks::add, now)) { errors.add(it) } }
+
+        val selected = FxThread.run {
+            val (_, controller) = queued.loadWithController<SpeedLimitController>("speed-limit")
+            fun runCore() { while (coreTasks.isNotEmpty()) coreTasks.removeFirst().run() }
+            runCore()
+            controller.enabled.fire()
+            runCore()
+            controller.enabled.isSelected
+        }
+
+        assertEquals(listOf(messages.text(port.setRefusal!!.message)), errors)
+        assertEquals(false, selected)
     }
 }
