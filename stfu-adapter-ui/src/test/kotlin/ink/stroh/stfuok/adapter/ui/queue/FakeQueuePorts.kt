@@ -69,7 +69,16 @@ class FakeQueuePort(private val inCore: () -> Boolean = { true }) : QueuePort {
         return UseCaseResult.Success(Unit)
     }
 
-    override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> = error("not used")
+    /** Refuses the next editDetails when set. */
+    var editRefusal: UseCaseError? = null
+
+    override fun editDetails(caller: CallerContext, command: EditDetails): UseCaseResult<QueueEntryView> {
+        call("editDetails ${command.entryId.value} ${command.expectedVersion} ${command.details.title} ${command.notifications?.mailReceiver}")
+        editRefusal?.let { editRefusal = null; return UseCaseResult.Failure(it) }
+        val edited = entries.getValue(command.entryId.value).let { it.copy(version = it.version + 1, details = command.details) }
+        entries[command.entryId.value] = edited
+        return UseCaseResult.Success(edited)
+    }
 
     override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> {
         call("move ${command.entryId.value} ${command.expectedVersion} ${command.direction}")
