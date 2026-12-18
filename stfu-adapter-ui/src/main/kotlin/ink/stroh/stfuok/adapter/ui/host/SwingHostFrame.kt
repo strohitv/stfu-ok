@@ -55,6 +55,11 @@ class SwingHostFrame(
         Platform.runLater { panel.scene = Scene(content()) }
     }
 
+    override fun replace(title: String, content: () -> Parent) {
+        SwingUtilities.invokeLater { window?.title = title }
+        Platform.runLater { panel?.scene?.let { it.root = content() } }
+    }
+
     override fun hide() = SwingUtilities.invokeLater {
         window?.isVisible = false
     }
