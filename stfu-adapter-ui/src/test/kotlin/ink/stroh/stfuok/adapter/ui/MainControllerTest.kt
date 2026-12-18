@@ -62,6 +62,7 @@ class MainControllerTest {
                 paths = { actions += "paths" },
                 templates = { actions += "templates" },
                 playlists = { actions += "playlists" },
+                releaseNotes = { actions += "releaseNotes" },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
@@ -86,6 +87,7 @@ class MainControllerTest {
                     "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Pfade...",
                     "Playlists...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
                 ),
+                "Hilfe / Support" to listOf("Neue Funktionen"),
             ),
             menus,
         )
@@ -102,7 +104,7 @@ class MainControllerTest {
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet"),
+            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes"),
             actions,
         )
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
