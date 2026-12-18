@@ -20,7 +20,10 @@ import java.util.ResourceBundle
  * The video details editor (old C3 EditVideoGrid, DEC Q221): an fx:root component from video-details-editor.fxml
  * showing a [VideoDetailsModel]; the notification and playlist editors of F7 fill their tabs. Presentation only.
  */
-class VideoDetailsEditor(private val bundle: ResourceBundle) : VBox() {
+class VideoDetailsEditor(
+    private val bundle: ResourceBundle,
+    private val images: ImageFiles = FxImageFiles(),
+) : VBox() {
     /** For FXML and Scene Builder: the app's bundle. */
     constructor() : this(UiBundle.current)
 
@@ -86,8 +89,15 @@ class VideoDetailsEditor(private val bundle: ResourceBundle) : VBox() {
             box.visibleProperty().bind(model.newUpload)
             box.managedProperty().bind(model.newUpload)
         }
+        chooseThumbnail.setOnAction { chooseThumbnail() }
         notifications.bind(model.notifications)
         playlist.bind(model.playlist)
+    }
+
+    /** "[...]": an image, starting at the current one; cancelling keeps it (DEC Q222). */
+    private fun chooseThumbnail() {
+        val filters = listOf(bundle.getString("videoDetails.thumbnail.images"), bundle.getString("videoDetails.thumbnail.allFiles"))
+        images.choose(scene?.window, bundle.getString("videoDetails.thumbnail.title"), filters, thumbnail.text)?.let { thumbnail.text = it }
     }
 
     /** A combo whose selected index follows [index] both ways; -1 shows nothing chosen. */

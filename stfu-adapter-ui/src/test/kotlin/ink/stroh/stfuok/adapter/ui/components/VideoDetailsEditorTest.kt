@@ -44,4 +44,33 @@ class VideoDetailsEditorTest {
             shown,
         )
     }
+
+    /** DEC Q222: "[...]" asks for an image, starting at the current one; cancelling keeps the field. */
+    @Test
+    fun theThumbnailIsChosenWithAFileChooser() {
+        val asked = mutableListOf<String>()
+        var chosen: String? = "/thumbs/neu.png"
+        val paths = FxThread.run {
+            val editor = VideoDetailsEditor(messages.bundle, { _, title, filters, initial -> asked += "$title | $filters | $initial"; chosen })
+            editor.bind(model)
+            model.fill(
+                VideoDetails(thumbnail = "/thumbs/alt.png"), NotificationSettings(), emptyList(), emptyList(), emptyList(),
+                mailLogin = true, newUpload = true,
+            )
+            editor.chooseThumbnail.fire()
+            val first = model.thumbnail.get()
+            chosen = null
+            editor.chooseThumbnail.fire()
+            listOf(first, model.thumbnail.get())
+        }
+
+        assertEquals(listOf("/thumbs/neu.png", "/thumbs/neu.png"), paths)
+        assertEquals(
+            listOf(
+                "Thumbnail wählen | [Bilder, Alle Dateien] | /thumbs/alt.png",
+                "Thumbnail wählen | [Bilder, Alle Dateien] | /thumbs/neu.png",
+            ),
+            asked,
+        )
+    }
 }
