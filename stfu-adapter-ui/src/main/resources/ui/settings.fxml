@@ -11,7 +11,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- The settings dialog (DEC Q151, P6): directory watching and the "made for kids" default of new templates. -->
+<!-- The settings dialog (DEC Q151, P6, V2): directory watching, the "made for kids" default of new templates and the
+     command line and script of the end actions. -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.settings.SettingsController"
       spacing="8.0" prefWidth="560.0">
@@ -34,6 +35,21 @@
     </TitledPane>
     <TitledPane text="%settings.group.templates" collapsible="false">
         <CheckBox fx:id="madeForKidsDefault" text="%settings.madeForKidsDefault"/>
+    </TitledPane>
+    <TitledPane text="%settings.group.endActions" collapsible="false">
+        <GridPane hgap="8.0" vgap="8.0">
+            <Label text="%settings.commandLine" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <TextField fx:id="commandLine" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
+            <CheckBox fx:id="closeAppWhenCommandStarts" text="%settings.closeAppWhenCommandStarts" GridPane.rowIndex="1"
+                      GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+            <Label text="%settings.scriptPath" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <HBox spacing="8.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
+                <TextField fx:id="scriptPath" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="chooseScriptButton" text="%settings.chooseScript" onAction="#chooseScript"/>
+            </HBox>
+            <CheckBox fx:id="closeAppWhenScriptStarts" text="%settings.closeAppWhenScriptStarts" GridPane.rowIndex="3"
+                      GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+        </GridPane>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
         <Button text="%settings.save" defaultButton="true" onAction="#save"/>

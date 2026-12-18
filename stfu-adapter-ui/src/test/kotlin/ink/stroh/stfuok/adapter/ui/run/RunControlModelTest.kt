@@ -175,7 +175,7 @@ class RunControlModelTest {
         )
     }
 
-    /** Old W1 (MainForm.cs:816-880, DEC Q207, Q212): three end actions; programs only with one; "Nichts tun" clears. */
+    /** Old W1 (MainForm.cs:816-880, DEC Q212): programs only with an end action; "Nichts tun" clears them. */
     @Test
     fun theProgramsGoWithAnEndAction() {
         val names = model.endActions.map(model::endActionName)
@@ -192,7 +192,7 @@ class RunControlModelTest {
 
         model.endAction.set(EndAction.NOTHING)
 
-        assertEquals(listOf("Nichts tun", "Programm schließen", "Herunterfahren"), names)
+        assertEquals("Nichts tun", names.first())
         assertEquals(listOf(false, true), listOf(withoutAction, withAction))
         assertEquals(setOf(7L, 8L) to true, chosen)
         assertEquals(emptySet<Long>() to false, noneChosen)
@@ -272,5 +272,33 @@ class RunControlModelTest {
         assertEquals(true to "Der Computer wird um 18:05:30 heruntergefahren.", pending)
         assertEquals(listOf("cancelEndAction"), runs.calls)
         assertEquals(false, model.shutdownPending.get())
+    }
+
+    /** DEC V3: the command line and the script are end actions too; the programs can be waited for with them. */
+    @Test
+    fun theCommandAndTheScriptAreEndActions() {
+        val names = model.endActions.map(model::endActionName)
+        model.endAction.set(EndAction.RUN_COMMAND)
+        val withCommand = model.canWaitForPrograms.get()
+        model.endAction.set(EndAction.RUN_SCRIPT)
+
+        assertEquals(listOf("Nichts tun", "Programm schließen", "Herunterfahren", "Befehl ausführen", "Skript ausführen"), names)
+        assertEquals(listOf(true, true), listOf(withCommand, model.canWaitForPrograms.get()))
+    }
+
+    /** DEC Q120, I4: "Befehl ausführen" without a command line is refused with its German text. */
+    @Test
+    fun aMissingCommandIsRefusedInGerman() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += it }
+        connect()
+        model.start()
+        model.endAction.set(EndAction.RUN_COMMAND)
+        runs.refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.END_COMMAND_MISSING)
+
+        model.startQueue()
+
+        assertEquals(listOf("startQueue RUN_COMMAND []"), runs.calls)
+        assertEquals(listOf("Für die Aktion am Ende ist keine Befehlszeile eingetragen."), errors)
     }
 }

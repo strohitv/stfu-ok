@@ -363,6 +363,24 @@ class HeadlessStartupIT {
         assertEquals(logFile.parent, assertIs<EndCommandRunner>(context.getBean("endCommandRunner")).logs)
     }
 
+    /** F9b, DEC V1: the settings dialog's port stores the end action settings in the database. */
+    @Test
+    fun theSettingsPortStoresTheEndActionSettings() {
+        val port = context.getBean(ink.stroh.stfuok.core.port.inbound.SettingsPort::class.java)
+        val edit = port.settings(caller).orFail().let {
+            ink.stroh.stfuok.core.port.inbound.EditSettings(
+                it.pollingInterval, it.safetyRescanInterval, it.stabilityPeriod, it.ignoredFiles, it.madeForKidsDefault,
+                ink.stroh.stfuok.core.domain.EndActionSettings("echo im-kontext", scriptPath = "/tmp/ende.sh"),
+            )
+        }
+
+        port.saveSettings(caller, edit).orFail()
+
+        val stored = context.getBean(ink.stroh.stfuok.core.port.outbound.EndActionSettingsRepository::class.java).load()
+        assertEquals(ink.stroh.stfuok.core.domain.EndActionSettings("echo im-kontext", scriptPath = "/tmp/ende.sh"), stored)
+        port.saveSettings(caller, edit.copy(endActions = ink.stroh.stfuok.core.domain.EndActionSettings())).orFail()
+    }
+
     /** E13a, DEC Q126, Q129, J4, J5: the real Updater adapters; downloads go to "updates" beside the database. */
     @Test
     fun theContextHasTheUpdaterAdapters() {

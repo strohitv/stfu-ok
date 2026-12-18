@@ -65,8 +65,8 @@ class RunControlModel(
     val allText: StringProperty = SimpleStringProperty("")
     val canAll: BooleanProperty = SimpleBooleanProperty(false)
 
-    /** "Am Ende:" (old W1, DEC Q207: the old three; F9b adds the command and the script). */
-    val endActions: List<EndAction> = listOf(EndAction.NOTHING, EndAction.CLOSE_PROGRAM, EndAction.SHUT_DOWN)
+    /** "Am Ende:" (old W1, DEC Q207, V3): the old three, the command line and the script. */
+    val endActions: List<EndAction> = EndAction.entries
     val endAction: ObjectProperty<EndAction> = SimpleObjectProperty(EndAction.NOTHING)
 
     /** "Programmenden abwarten", enabled only with an end action (old W1). */

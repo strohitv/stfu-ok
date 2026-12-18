@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
@@ -24,7 +25,8 @@ class SettingsServiceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val autoUploader = InMemoryAutoUploaderSettingsRepository()
     private val templates = InMemoryTemplateSettingsRepository()
-    private val service = SettingsService(autoUploader, templates)
+    private val endActions = InMemoryEndActionSettingsRepository()
+    private val service = SettingsService(autoUploader, templates, endActions)
 
     @Test
     fun theDefaultsAreReadWhenNothingIsStored() {
@@ -55,6 +57,15 @@ class SettingsServiceTest {
         assertEquals(UseCaseResult.Success(expected), service.settings(caller))
     }
 
+    /** DEC V1: the command line and script of the end actions are read with the other settings. */
+    @Test
+    fun theEndActionSettingsAreRead() {
+        val stored = EndActionSettings("backup.sh --all", closeAppWhenCommandStarts = true, scriptPath = "/home/u/end.sh")
+        endActions.save(stored)
+
+        assertEquals(stored, service.settings(caller).orFail().endActions)
+    }
+
     @Test
     fun savingStoresEveryFieldAndKeepsTheHiddenMissValues() {
         autoUploader.save(AutoUploaderSettings(missesForPolling = 5, missWindow = Duration.ofHours(2)))
@@ -69,6 +80,31 @@ class SettingsServiceTest {
             autoUploader.load(),
         )
         assertEquals(TemplateSettings(madeForKidsDefault = true), templates.load())
+    }
+
+    /** DEC V1: the end action settings are saved with the rest; a value below a minimum refuses the whole save. */
+    @Test
+    fun theEndActionSettingsAreSavedWithTheRest() {
+        val endSettings = EndActionSettings("backup.sh", closeAppWhenCommandStarts = true, scriptPath = "/home/u/end.sh", closeAppWhenScriptStarts = true)
+        val tooLow = EditSettings(Duration.ofMillis(10), null, Duration.ofSeconds(5), "", false, EndActionSettings("other"))
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, endSettings)).orFail()
+        val refused = service.saveSettings(caller, tooLow)
+
+        assertEquals(true, refused is UseCaseResult.Failure)
+        assertEquals(endSettings, endActions.load())
+        assertEquals(endSettings, service.settings(caller).orFail().endActions)
+    }
+
+    /** DEC Q120, V1: saving does not check the command or the script; a run with that end action does. */
+    @Test
+    fun blankEndActionValuesAreStoredAsTheyAre() {
+        endActions.save(EndActionSettings("backup.sh", scriptPath = "/home/u/end.sh"))
+        val blank = EndActionSettings("   ", scriptPath = "/does/not/exist.sh")
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, blank)).orFail()
+
+        assertEquals(blank, endActions.load())
     }
 
     @Test

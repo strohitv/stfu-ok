@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.port.inbound
 
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import java.time.Duration
 
 /** Inbound port for the settings dialog: AutoUploader settings and the "made for kids" default (DEC Q149-Q151, P1). */
@@ -19,6 +20,8 @@ data class SettingsView(
     val stabilityPeriod: Duration,
     val ignoredFiles: String,
     val madeForKidsDefault: Boolean,
+    /** The command line and script of the end actions (DEC I2, V1). */
+    val endActions: EndActionSettings = EndActionSettings(),
 )
 
 /** The values to store, checked against the minimums (DEC P2); [safetyRescanInterval] null switches it off. */
@@ -28,4 +31,6 @@ data class EditSettings(
     val stabilityPeriod: Duration,
     val ignoredFiles: String,
     val madeForKidsDefault: Boolean,
+    /** Stored as given; checked only when a run starts with that end action (DEC Q120, I3, V1). */
+    val endActions: EndActionSettings = EndActionSettings(),
 )

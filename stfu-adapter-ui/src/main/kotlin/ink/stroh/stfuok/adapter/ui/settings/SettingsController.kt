@@ -1,8 +1,10 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
+import java.util.ResourceBundle
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
 import javafx.fxml.FXML
+import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
 import javafx.scene.control.Spinner
 import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory
@@ -12,13 +14,19 @@ import javafx.scene.control.TextField
  * Controller of the settings dialog (DEC Q151, P6, P7), a Spring prototype without dependencies: the dialog that
  * opens it hands it the [SettingsModel] through [bind]. The spinners start at the domain minimums.
  */
-class SettingsController {
+class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
+    @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var pollingSeconds: Spinner<Int>
     @FXML lateinit var safetyRescanOn: CheckBox
     @FXML lateinit var safetyRescanMinutes: Spinner<Int>
     @FXML lateinit var stabilitySeconds: Spinner<Int>
     @FXML lateinit var ignoredFiles: TextField
     @FXML lateinit var madeForKidsDefault: CheckBox
+    @FXML lateinit var commandLine: TextField
+    @FXML lateinit var closeAppWhenCommandStarts: CheckBox
+    @FXML lateinit var scriptPath: TextField
+    @FXML lateinit var closeAppWhenScriptStarts: CheckBox
+    @FXML lateinit var chooseScriptButton: Button
 
     private var model: SettingsModel? = null
 
@@ -34,6 +42,10 @@ class SettingsController {
         safetyRescanMinutes.disableProperty().bind(safetyRescanOn.selectedProperty().not())
         ignoredFiles.textProperty().bindBidirectional(model.ignoredFiles)
         madeForKidsDefault.selectedProperty().bindBidirectional(model.madeForKidsDefault)
+        commandLine.textProperty().bindBidirectional(model.commandLine)
+        closeAppWhenCommandStarts.selectedProperty().bindBidirectional(model.closeAppWhenCommandStarts)
+        scriptPath.textProperty().bindBidirectional(model.scriptPath)
+        closeAppWhenScriptStarts.selectedProperty().bindBidirectional(model.closeAppWhenScriptStarts)
     }
 
     private fun spinner(spinner: Spinner<Int>, minimum: Int, value: IntegerProperty) {
@@ -56,6 +68,11 @@ class SettingsController {
         } catch (_: NumberFormatException) {
             spinner.cancelEdit()
         }
+    }
+
+    /** "...": chooses the script, starting at the current one; cancelling keeps it (DEC V2). */
+    @FXML fun chooseScript() {
+        scripts.choose(scriptPath.scene?.window, resources.getString("settings.chooseScript.title"), scriptPath.text)?.let { scriptPath.text = it }
     }
 
     /** "Abbrechen": closes without saving. */

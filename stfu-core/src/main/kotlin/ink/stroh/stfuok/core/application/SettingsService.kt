@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.EndActionSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
 
@@ -15,6 +16,7 @@ import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
 class SettingsService(
     private val autoUploader: AutoUploaderSettingsRepository,
     private val templates: TemplateSettingsRepository,
+    private val endActions: EndActionSettingsRepository,
 ) : SettingsPort {
     override fun saveSettings(caller: CallerContext, settings: EditSettings): UseCaseResult<SettingsView> {
         tooLow(settings)?.let { return it }
@@ -27,6 +29,7 @@ class SettingsService(
             ),
         )
         templates.save(TemplateSettings(settings.madeForKidsDefault))
+        endActions.save(settings.endActions)
         return settings(caller)
     }
 
@@ -39,6 +42,7 @@ class SettingsService(
                 stabilityPeriod = stored.stabilityPeriod,
                 ignoredFiles = stored.ignoredFiles,
                 madeForKidsDefault = templates.load().madeForKidsDefault,
+                endActions = endActions.load(),
             ),
         )
     }
