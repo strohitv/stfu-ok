@@ -31,6 +31,13 @@ class ScriptCompletion {
         return api + rest
     }
 
+    /** The text after accepting [completion] for the word before [caret], and the new caret. */
+    fun accept(text: String, caret: Int, completion: Completion): Pair<String, Int> {
+        val start = caret - (prefixAt(text, caret)?.length ?: 0)
+        val changed = text.substring(0, start) + completion.insert + text.substring(caret)
+        return changed to start + completion.insert.length - completion.caretBack
+    }
+
     /** Whether the end of [line] is inside a string or after "//", outside strings. */
     private fun inStringOrComment(line: String): Boolean {
         var inString = false
@@ -49,14 +56,21 @@ class ScriptCompletion {
 
     private fun Char.isWordPart() = isLetterOrDigit() || this == '_'
 
-    private companion object {
-        val WORD = Regex("[A-Za-z_][A-Za-z0-9_]*")
-        val BUILT_INS = listOf(
+    companion object {
+        /** DEC Q233: a template text field completes only inside an open <<< ... >>> block. */
+        fun inCodeBlock(text: String, caret: Int): Boolean {
+            val before = text.substring(0, caret)
+            val open = before.lastIndexOf("<<<")
+            return open >= 0 && before.indexOf(">>>", open) < 0
+        }
+
+        private val WORD = Regex("[A-Za-z_][A-Za-z0-9_]*")
+        private val BUILT_INS = listOf(
             "ReadFile(path)", "readFile(path)", "FindNumber(input, numberToFind)", "findNumber(input, numberToFind)",
             "RemoveLeadingZeros(input)", "removeLeadingZeros(input)",
         ).map { label -> Completion(label, label.substringBefore('(') + "()", caretBack = 1) }
-        val CONSTANTS = listOf("file", "filename", "fileext", "filenameext", "folder", "foldername", "template")
-        val KEYWORDS = listOf(
+        private val CONSTANTS = listOf("file", "filename", "fileext", "filenameext", "folder", "foldername", "template")
+        private val KEYWORDS = listOf(
             "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "is", "null", "object",
             "return", "this", "true", "try", "catch", "finally", "throw", "val", "var", "when", "while",
         )

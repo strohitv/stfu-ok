@@ -39,4 +39,22 @@ class ScriptCompletionTest {
         assertEquals(emptyList(), labels("name.|"))
         assertEquals(listOf("val", "var"), labels("va|"))
     }
+
+    /** DEC Q233: in a template text field only inside a <<< ... >>> block. */
+    @Test
+    fun aTextFieldCompletesOnlyInsideACodeBlock() {
+        fun inBlock(text: String) = ScriptCompletion.inCodeBlock(text.replace("|", ""), text.indexOf('|'))
+
+        assertEquals(listOf(false, true, false, true), listOf(inBlock("Folge fi|"), inBlock("Folge <<< fi|"), inBlock("<<< a >>> fi|"), inBlock("<<< a >>> <<< fi|")))
+    }
+
+    /** Accepting replaces the typed word; a function gets "()" with the caret between them. */
+    @Test
+    fun acceptingReplacesTheTypedWord() {
+        val function = completion.candidates("x = Rea", 7, emptyList()).first { it.label == "ReadFile(path)" }
+        val constant = completion.candidates("x = filen", 9, emptyList()).first { it.label == "filename" }
+
+        assertEquals("x = ReadFile() + 1" to 13, completion.accept("x = Rea + 1", 7, function))
+        assertEquals("x = filename" to 12, completion.accept("x = filen", 9, constant))
+    }
 }
