@@ -434,10 +434,10 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F5 | Read: DEC Q168, Q175-Q180, Q237-Q238 | Gate: test list (docs/test-lists/F14.md, accepted)
   - [x] view of the removed templates, restore, and what Q175-Q180 decide for final deletion
 
-- [ ] **F16 Live language change** (owner request 2026-12-18, DEC X5)
+- [x] **F16 Live language change** (owner request 2026-12-18, DEC X5)
   Depends: F13 | Read: DEC Q137, X3, X5, Q241-Q243, Q246-Q250 | Gate: test list (docs/test-lists/F16.md)
-  - [ ] a new language applies at "Speichern" without a restart
-  - [ ] every adapter with texts reads the current language
+  - [x] a new language applies at "Speichern" without a restart
+  - [x] every adapter with texts reads the current language
 
 ## Phase G: Packaging and wrap-up
 

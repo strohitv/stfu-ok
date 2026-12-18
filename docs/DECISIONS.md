@@ -1483,7 +1483,10 @@
 - Z6 (F13) The settings dialog shows the stored language, else the running
   one; saving without touching it keeps "nothing stored", so the app keeps
   following the system language until the user chooses.
-- Z7 (F13) The restart hint is an information dialog titled with the app's
+- Z8 (F16) There is no "Hilfe" entry for the update offer, so a language
+  switch does not just close it (Q247 would lose the offer until the next
+  start): it closes and opens again with its texts in the new language.
+- Z7 (F13, replaced by F16, Q249: no hint any more) The restart hint is an information dialog titled with the app's
   name (the same in both languages). DesktopUiIT now checks the start rule
   (Q241) instead of "German only" (Q3), as the test machine's locale decides.
 

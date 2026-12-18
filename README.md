@@ -2259,13 +2259,27 @@ DEC X3, Q239-Q245, Z5-Z7, test list docs/test-lists/F13.md.
   English (`UiLanguage.atStart`). The UI, desktop notifications, mails, the
   sign-in page, YouTube's category and language names and the release notes
   (`release-notes-en.html`, else the German ones) follow it; logs stay English.
-- Settings dialog, group "Sprache": "Deutsch" / "English". A new language
-  applies after a restart; saving shows the hint in the new language.
+- Settings dialog, group "Sprache": "Deutsch" / "English". Since F16 a new
+  language applies at once (see below).
 
 Glossary of fixed terms (the same in both languages): STFU, AutoUploader,
 Template, Updater; German "Warteschlange" is "Queue", "Papierkorb" is
 "recycle bin", "Aktion am Ende" is "Action at the end", "Ordnerüberwachung" is
 "Folder watching".
+
+### Live language change (step F16)
+
+Owner request, DEC X5, Q246-Q250, Z8, test list docs/test-lists/F16.md.
+
+- `UiMessages.switchTo` changes the texts of the running app and tells its
+  listeners; "Speichern" in the settings stores the language, then switches.
+- The main window builds its view again in place (new texts and title, the
+  same tab); the old view's models stop following the events; the start
+  steps (release notes, update check) run with the first view only.
+- Desktop notifications, mails, the sign-in page, the release notes and
+  YouTube's category and language names read the current language each time.
+- The release notes window closes on a switch; the update offer opens again
+  in the new language (Z8).
 
 ## Run modes
 
