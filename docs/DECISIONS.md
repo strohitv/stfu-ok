@@ -1469,6 +1469,15 @@
   changed paths and queue entries announce their usual change events.
 - Z4 (F14) The bin dialog handles one selected template at a time; "Papierkorb
   leeren" covers the rest.
+- Z5 (F13) Messages written before the settings can be read (database start
+  errors) follow the system language, as the stored setting is not
+  available yet.
+- Z6 (F13) The settings dialog shows the stored language, else the running
+  one; saving without touching it keeps "nothing stored", so the app keeps
+  following the system language until the user chooses.
+- Z7 (F13) The restart hint is an information dialog titled with the app's
+  name (the same in both languages). DesktopUiIT now checks the start rule
+  (Q241) instead of "German only" (Q3), as the test machine's locale decides.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
