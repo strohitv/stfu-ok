@@ -43,6 +43,7 @@ class MainControllerTest {
         overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = true)), null)
     }
     private val actions = mutableListOf<String>()
+    private val starts = mutableListOf<String>()
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
@@ -62,6 +63,8 @@ class MainControllerTest {
                 paths = { actions += "paths" },
                 templates = { actions += "templates" },
                 playlists = { actions += "playlists" },
+                releaseNotes = { actions += "releaseNotes" },
+                started = { starts += "started" },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
@@ -86,6 +89,7 @@ class MainControllerTest {
                     "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Pfade...",
                     "Playlists...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
                 ),
+                "Hilfe / Support" to listOf("Neue Funktionen"),
             ),
             menus,
         )
@@ -102,7 +106,7 @@ class MainControllerTest {
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet"),
+            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes"),
             actions,
         )
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
@@ -134,5 +138,13 @@ class MainControllerTest {
         }
 
         assertEquals(listOf(true, true, true), entry)
+    }
+
+    /** DEC W3: the main view starts the release notes and the update check once it is loaded. */
+    @Test
+    fun theStartStepsRunOnceTheMainViewIsLoaded() {
+        FxThread.run { views.load("main") }
+
+        assertEquals(listOf("started"), starts)
     }
 }

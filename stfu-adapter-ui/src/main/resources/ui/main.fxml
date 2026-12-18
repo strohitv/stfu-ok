@@ -35,6 +35,9 @@
                     <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>
                 </Menu>
             </Menu>
+            <Menu text="%menu.help">
+                <MenuItem text="%menu.help.releaseNotes" onAction="#openReleaseNotes"/>
+            </Menu>
         </MenuBar>
     </top>
     <center>

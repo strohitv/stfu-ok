@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- "Neue Funktionen des STFU" (old W12, DEC Q224, W3): the notes in a web view (made by the controller), "Beim
+     nächsten Start anzeigen" and "Schließen". -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController" spacing="8.0" prefWidth="640.0" prefHeight="520.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <Label fx:id="heading" text="%releaseNotes.heading" style="-fx-font-weight: bold;"/>
+    <StackPane fx:id="notesBox" VBox.vgrow="ALWAYS"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <CheckBox fx:id="showAtStart" text="%releaseNotes.showAtStart"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="closeButton" text="%releaseNotes.close" defaultButton="true" cancelButton="true"/>
+    </HBox>
+</VBox>

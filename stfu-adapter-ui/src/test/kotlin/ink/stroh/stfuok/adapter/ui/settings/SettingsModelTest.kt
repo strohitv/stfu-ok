@@ -23,7 +23,8 @@ class SettingsModelTest {
     private val port = FakeSettingsPort { where == "core" }
     private val reported = mutableListOf<String>()
 
-    private fun model() = SettingsModel(port, messages, marking("core"), marking("fx")).apply {
+    private val updates = ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort { where == "core" }
+    private fun model() = SettingsModel(port, updates, messages, marking("core"), marking("fx")).apply {
         onOpen = { reported += "$where open" }
         onError = { reported += "$where $it" }
         onClose = { reported += "$where close" }
@@ -155,5 +156,20 @@ class SettingsModelTest {
         model().open()
 
         assertEquals(listOf("fx " + messages.text(port.readRefusal!!.message)), reported)
+    }
+
+    /** DEC W3: group "Updates" shows the two Updater options and saves them with "Speichern". */
+    @Test
+    fun theUpdaterOptionsAreShownAndSaved() {
+        updates.options = ink.stroh.stfuok.core.port.inbound.UpdaterOptions(showReleaseNotes = true, includePreReleases = false)
+        val model = model()
+        model.open()
+        val shown = listOf(model.showReleaseNotes.get(), model.includePreReleases.get())
+        model.includePreReleases.set(true)
+
+        model.save()
+
+        assertEquals(listOf(true, false), shown)
+        assertEquals(listOf("options", "changeOptions true true"), updates.calls)
     }
 }

@@ -26,6 +26,9 @@ class MainController(
     private val paths: (Window?) -> Unit = {},
     private val templates: (Window?) -> Unit = {},
     private val playlists: (Window?) -> Unit = {},
+    private val releaseNotes: (Window?) -> Unit = {},
+    /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
+    private val started: () -> Unit = {},
     private val showInfo: (String, String) -> Unit = { title, text ->
         Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
             this.title = title
@@ -58,6 +61,7 @@ class MainController(
         mailStatus.textProperty().bind(account.mailText)
         account.onInfo = showInfo
         account.start()
+        started()
     }
 
     @FXML fun quit() = exit()
@@ -66,6 +70,9 @@ class MainController(
 
     /** "Verwalten" > "Templates..." (DEC Q171), only with a connected channel. */
     @FXML fun openTemplates() = templates(menuBar.scene?.window)
+
+    /** "Hilfe" > "Neue Funktionen" (old W12, DEC W3). */
+    @FXML fun openReleaseNotes() = releaseNotes(menuBar.scene?.window)
 
     /** "Verwalten" > "Pfade..." (DEC Q161), only with a connected channel. */
     @FXML fun openPaths() = paths(menuBar.scene?.window)

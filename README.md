@@ -2160,6 +2160,34 @@ DEC Q216, Q217, W2, test list docs/test-lists/F10c.md; old W5 and W1 "x".
   opening; a refusal (for example a version conflict) shows its German text
   and keeps the dialog.
 
+### Updater views (step F11)
+
+ADD 10, DEC Q61-Q66, Q224, W3, test list docs/test-lists/F11.md; old W12 and W13.
+
+- New dependency javafx-web (DEC Q224, accepted by the owner): the release
+  notes are shown as HTML in a WebView (`NotesView`); a followed link opens in
+  the system browser and the notes stay.
+- Start (desktop): once the main view is loaded, the release notes show when
+  the core has notes for this start, then the update check runs; no offer or
+  a failed check shows nothing (Q66).
+- "Update verfügbar" (`UpdateModel`, `UpdateController`, `UpdateDialogs`,
+  update.fxml): "Version {0} ist verfügbar.", the notes, "Installieren" and
+  "Später"; a link-only offer (Linux, unpackaged builds) shows "Zur
+  Download-Seite". While uploads run "Installieren" asks "Jetzt
+  installieren", "Nach den Uploads installieren" or "Abbrechen" (Q62, new
+  question text). The download shows "Update wird heruntergeladen ..." with
+  a moving bar (the core gives no percentage); UPDATE_PENDING shows "Das
+  Update wird nach den Uploads installiert." with "Installation abbrechen";
+  UPDATE_FAILED shows the German text of its code with "Erneut versuchen";
+  UPDATE_HANDED_OVER closes the app like "Beenden".
+- "Neue Funktionen des STFU" (`ReleaseNotesModel`, `ReleaseNotesController`,
+  `ReleaseNotesDialogs`, release-notes.fxml): "Neue Funktionen dieser
+  Version:", the notes, "Beim nächsten Start anzeigen" (option
+  showReleaseNotes), "Schließen"; also from the new menu "Hilfe / Support" >
+  "Neue Funktionen" ("Keine Versionshinweise vorhanden." without notes).
+- Settings dialog group "Updates": "Neue Funktionen beim Start anzeigen",
+  "Vorabversionen anbieten", saved with "Speichern".
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

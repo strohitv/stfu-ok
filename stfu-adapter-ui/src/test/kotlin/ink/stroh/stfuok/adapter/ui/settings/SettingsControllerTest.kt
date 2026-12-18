@@ -23,7 +23,7 @@ class SettingsControllerTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
     private val port = FakeSettingsPort()
-    private val model = SettingsModel(port, messages, now, now)
+    private val model = SettingsModel(port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), messages, now, now)
     private val asked = mutableListOf<String>()
     private var chosenScript: String? = "/home/u/neu.sh"
     private val views = FxmlViews(messages) { SettingsController { _, title, initial -> asked += "$title | $initial"; chosenScript } }
@@ -61,6 +61,7 @@ class SettingsControllerTest {
                 "Aktion am Ende",
                 "Befehlszeile:", "Programm schließen, wenn der Befehl startet",
                 "Skript:", "...", "Programm schließen, wenn das Skript startet",
+                "Updates", "Neue Funktionen beim Start anzeigen", "Vorabversionen anbieten",
                 "Speichern", "Abbrechen",
             ),
             texts,

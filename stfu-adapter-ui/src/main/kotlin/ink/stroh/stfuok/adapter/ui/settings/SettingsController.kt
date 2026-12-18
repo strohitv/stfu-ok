@@ -27,6 +27,8 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     @FXML lateinit var scriptPath: TextField
     @FXML lateinit var closeAppWhenScriptStarts: CheckBox
     @FXML lateinit var chooseScriptButton: Button
+    @FXML lateinit var showReleaseNotes: CheckBox
+    @FXML lateinit var includePreReleases: CheckBox
 
     private var model: SettingsModel? = null
 
@@ -46,6 +48,8 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
         closeAppWhenCommandStarts.selectedProperty().bindBidirectional(model.closeAppWhenCommandStarts)
         scriptPath.textProperty().bindBidirectional(model.scriptPath)
         closeAppWhenScriptStarts.selectedProperty().bindBidirectional(model.closeAppWhenScriptStarts)
+        showReleaseNotes.selectedProperty().bindBidirectional(model.showReleaseNotes)
+        includePreReleases.selectedProperty().bindBidirectional(model.includePreReleases)
     }
 
     private fun spinner(spinner: Spinner<Int>, minimum: Int, value: IntegerProperty) {

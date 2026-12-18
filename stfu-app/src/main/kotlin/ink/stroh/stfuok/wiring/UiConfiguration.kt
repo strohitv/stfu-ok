@@ -1,7 +1,14 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController
+import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesDialogs
+import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesModel
+import ink.stroh.stfuok.adapter.ui.update.UpdateController
+import ink.stroh.stfuok.adapter.ui.update.UpdateDialogs
+import ink.stroh.stfuok.adapter.ui.update.UpdateModel
 import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoController
 import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoDialogs
 import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoModel
@@ -118,6 +125,8 @@ class UiConfiguration {
         templatesDialogs: TemplatesDialogs,
         playlistsDialogs: PlaylistsDialogs,
         browser: Browser,
+        releaseNotesDialogs: ReleaseNotesDialogs,
+        updateDialogs: UpdateDialogs,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
         AccountModel(accounts, events, messages, core, FxExecutor()),
@@ -128,7 +137,47 @@ class UiConfiguration {
         paths = pathsDialogs::open,
         templates = templatesDialogs::open,
         playlists = playlistsDialogs::open,
+        releaseNotes = releaseNotesDialogs::onDemand,
+        started = {
+            releaseNotesDialogs.atStart(null)
+            updateDialogs.start(null)
+        },
     )
+
+    /** DEC W3, Q224: the release notes in a web view; links in the system browser. */
+    @Bean
+    fun releaseNotesDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        updates: UpdatePort,
+        browser: Browser,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): ReleaseNotesDialogs = ReleaseNotesDialogs(views, messages, { ReleaseNotesModel(updates, messages, core, FxExecutor()) }, { browser.open(it) {} })
+
+    /** DEC W3: the update check at start and its offer; the hand-over closes the app like "Beenden". */
+    @Bean
+    fun updateDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        updates: UpdatePort,
+        runs: RunControlPort,
+        events: EventPort,
+        browser: Browser,
+        start: DesktopUiStart,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): UpdateDialogs = UpdateDialogs(
+        views, messages, UpdateModel(updates, runs, events, messages, core, FxExecutor()),
+        browser = { browser.open(it) {} },
+        exit = start::closeRequested,
+    )
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun updateController(): UpdateController = UpdateController()
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun releaseNotesController(): ReleaseNotesController = ReleaseNotesController()
 
     /** DEC O5: the system browser, for the sign-in address and the channel link. */
     @Bean
@@ -217,8 +266,9 @@ class UiConfiguration {
         views: FxmlViews,
         messages: UiMessages,
         settings: SettingsPort,
+        updates: UpdatePort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, messages, core, FxExecutor()) })
+    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, updates, messages, core, FxExecutor()) })
 
     /** The settings dialog's controller; the dialog hands it its model. */
     @Bean

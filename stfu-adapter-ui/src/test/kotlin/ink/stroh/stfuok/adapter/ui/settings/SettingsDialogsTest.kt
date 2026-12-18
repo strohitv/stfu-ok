@@ -23,7 +23,7 @@ class SettingsDialogsTest {
     private val dialogs = SettingsDialogs(
         FxmlViews(messages) { SettingsController() },
         messages,
-        { SettingsModel(port, messages, now, now) },
+        { SettingsModel(port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), messages, now, now) },
         showError = { reported += "error $it" },
         stages = { Stage().also { stages += it } },
     )
