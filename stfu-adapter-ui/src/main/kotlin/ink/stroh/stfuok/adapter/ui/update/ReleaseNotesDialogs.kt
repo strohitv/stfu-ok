@@ -17,6 +17,13 @@ class ReleaseNotesDialogs(
     private val browser: (String) -> Unit,
     private val stages: () -> Stage = ::Stage,
 ) {
+    /** The shown windows; a language switch closes them (DEC X5, Q247). */
+    private val shown = mutableListOf<Stage>()
+
+    init {
+        messages.onSwitch { shown.toList().forEach(Stage::hide) }
+    }
+
     fun atStart(owner: Window?) = open(owner) { it.atStart() }
 
     fun onDemand(owner: Window?) = open(owner) { it.onDemand() }
@@ -31,6 +38,8 @@ class ReleaseNotesDialogs(
                 owner?.let(::initOwner)
             }
             controller.show(model, NotesView(browser), close = stage::hide)
+            shown += stage
+            stage.setOnHidden { shown -= stage }
             stage.show()
         }
         read(model)

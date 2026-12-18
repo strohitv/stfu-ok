@@ -42,4 +42,16 @@ class ReleaseNotesDialogsTest {
         assertEquals(listOf("Neue Funktionen des STFU", "Neue Funktionen dieser Version:", "Beim nächsten Start anzeigen", "true", "false"), states)
         assertEquals("changeOptions false false", updates.calls.last())
     }
+
+    /** DEC X5, Q247: a language switch closes the open notes; "Hilfe" opens them again in the new language. */
+    @Test
+    fun aLanguageSwitchClosesTheNotes() {
+        val showing = FxThread.run {
+            dialogs.onDemand(null)
+            messages.switchTo(UiLanguage("en"))
+            stages.single().isShowing
+        }
+
+        assertEquals(false, showing)
+    }
 }
