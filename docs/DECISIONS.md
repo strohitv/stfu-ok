@@ -1400,6 +1400,34 @@
 - Q222 (a) Thumbnail chooser with an image filter and "Alle Dateien".
 - Q223 (a) Old texts plus the new ones, reviewed by the owner in the diff.
 
+## Answers before F10b, F10c and F11 (owner: all proposals accepted, test lists accepted)
+- W1 F10b as in docs/test-lists/F10b.md P-a to P-e: drafts kept in the
+  dialog, several rows selectable, the editor shows the focused row and
+  keeps its edits; old W3 buttons ("+", "↑", "↓", "-", "x", "T"); W4 with
+  the channel's templates (not binned), "Einspielen" replaces the drafts'
+  values; "Hinzufügen" confirms in list order, a refusal keeps the dialog
+  open; queue "+" in the "Warteschlange" group.
+- W2 F10c as in docs/test-lists/F10c.md P-a to P-e: core
+  QueuePort.clear(ClearQueue(accountId)) removes every entry of the
+  account, a running one cancelled first, no cleanup scripts, one
+  QUEUE_ENTRY_REMOVED each; queue "x" with the old question; item menu
+  "Details bearbeiten" in every state but SUCCESSFUL; in W5 the insert-only
+  options show while the video has no video id (deliberate refinement);
+  "Übernehmen" with the version read at opening, a refusal keeps the
+  dialog open.
+- W3 F11 as in docs/test-lists/F11.md P-a to P-h: check at every desktop
+  start after the main window, silent without an offer or on failure;
+  offer dialog "Update verfügbar" ("Installieren"/"Später", or "Zur
+  Download-Seite" for link-only offers); the three Q62 choices while
+  uploads run; indeterminate download progress, UPDATE_PENDING with
+  "Installation abbrechen", UPDATE_FAILED with "Erneut versuchen";
+  UPDATE_HANDED_OVER closes the app like "Beenden" without the close
+  question; release notes dialog at start and from "Hilfe" > "Neue
+  Funktionen"; settings group "Updates"; new texts reviewed by the owner.
+- Q224 (b) Release notes as plain text from the HTML (tags removed,
+  paragraphs and list items kept, entities decoded) plus "Im Browser
+  öffnen"; no new dependency.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -1790,7 +1790,7 @@ editDetails and remove, but no clear.
   Recommendation: (a).
 
 ## Open questions from F11 (Updater views)
-- [ ] Q224 (F11) How to show the HTML release notes (J5; old W12 rich text
+- [x] Q224 (F11) How to show the HTML release notes (J5; old W12 rich text
   with links). Options: (a) JavaFX WebView (new dependency javafx-web,
   about 70 MB in the packaged builds); (b) plain text from the HTML (tags
   removed, paragraphs and list items kept) plus "Im Browser öffnen";
