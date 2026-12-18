@@ -42,4 +42,26 @@ class TemplateBinServiceTest {
             service.binned(caller, accountA).orFail(),
         )
     }
+
+    private fun announced(): List<String> = received.map { "${it.type} ${it.entityId}" }
+    private val received = mutableListOf<ink.stroh.stfuok.core.port.inbound.Event>().also { list -> events.subscribe(caller) { list += it } }
+
+    /** DEC Q175, Q179: "Wiederherstellen" brings the template back at its kept place; templates not in the bin are refused. */
+    @Test
+    fun aRestoredTemplateIsInUseAgainAtItsPlace() {
+        val first = templates.add(Template(TemplateId(0), accountA, name = "eins"))
+        val restored = binned("zwei")
+        templates.add(Template(TemplateId(0), accountA, name = "drei"))
+
+        service.restore(caller, restored.id).orFail()
+
+        assertEquals(listOf("eins", "zwei", "drei"), templates.findByAccount(accountA).filter { it.removedAt == null }.map { it.name })
+        assertEquals(listOf("TEMPLATE_ADDED template:${restored.id.value}"), announced())
+        assertEquals(
+            ink.stroh.stfuok.core.port.inbound.UseCaseResult.Failure(
+                ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.TEMPLATE_NOT_FOUND, listOf("${first.id.value}")),
+            ),
+            service.restore(caller, first.id),
+        )
+    }
 }

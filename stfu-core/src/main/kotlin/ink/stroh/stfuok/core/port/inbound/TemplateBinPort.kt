@@ -9,6 +9,10 @@ interface TemplateBinPort {
     /** The account's templates in the bin, the newest removal first. */
     @RequiresPermission(Permission.READ)
     fun binned(caller: CallerContext, accountId: AccountId): UseCaseResult<List<BinnedTemplate>>
+
+    /** "Wiederherstellen": back in use at its kept place (DEC Q175, Q179); only a template in the bin. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun restore(caller: CallerContext, id: TemplateId): UseCaseResult<Unit>
 }
 
 /** A template in the bin with the time it was removed. */
