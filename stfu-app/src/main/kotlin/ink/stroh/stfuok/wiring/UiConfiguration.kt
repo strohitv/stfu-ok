@@ -130,6 +130,14 @@ class UiConfiguration {
     @Bean
     fun fxmlViews(messages: UiMessages, controllers: SpringControllers): FxmlViews = FxmlViews(messages, controllers = controllers)
 
+    /** DEC W3: release notes at start, then the update check; once, not again after a language switch (DEC X5). */
+    @Bean
+    fun startSteps(releaseNotesDialogs: ReleaseNotesDialogs, updateDialogs: UpdateDialogs): ink.stroh.stfuok.adapter.ui.StartSteps =
+        ink.stroh.stfuok.adapter.ui.StartSteps {
+            releaseNotesDialogs.atStart(null)
+            updateDialogs.start(null)
+        }
+
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun mainController(
@@ -145,7 +153,7 @@ class UiConfiguration {
         templateBinDialogs: TemplateBinDialogs,
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
-        updateDialogs: UpdateDialogs,
+        startSteps: ink.stroh.stfuok.adapter.ui.StartSteps,
         runs: RunControlPort,
         environment: org.springframework.core.env.Environment,
         @Qualifier("coreExecutor") core: ExecutorService,
@@ -160,10 +168,7 @@ class UiConfiguration {
         templateBin = templateBinDialogs::open,
         playlists = playlistsDialogs::open,
         releaseNotes = releaseNotesDialogs::onDemand,
-        started = {
-            releaseNotesDialogs.atStart(null)
-            updateDialogs.start(null)
-        },
+        started = startSteps::run,
         quitting = QuitModel(runs, core, FxExecutor()),
         logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )
