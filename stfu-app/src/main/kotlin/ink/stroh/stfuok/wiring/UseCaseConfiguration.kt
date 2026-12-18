@@ -261,13 +261,14 @@ class UseCaseConfiguration {
         playlistServiceSettings: PlaylistServiceSettingsRepository,
         endActionSettings: EndActionSettingsRepository,
         templateSettings: TemplateSettingsRepository,
+        uiSettings: UiSettingsRepository,
         clock: Clock,
         @Value("\${stfu.version}") appVersion: String,
     ): ExportPort = PermissionEnforcement.protect(
         ExportPort::class.java,
         ExportService(
             accounts, templates, watchPaths, queue, archive, autoUploaderSettings, updaterSettings, playlistServiceSettings,
-            endActionSettings, templateSettings, JacksonExportWriter(), clock, appVersion,
+            endActionSettings, templateSettings, JacksonExportWriter(), clock, appVersion, ui = uiSettings,
         ),
     )
 

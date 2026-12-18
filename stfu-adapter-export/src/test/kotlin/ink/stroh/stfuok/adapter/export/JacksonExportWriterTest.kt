@@ -54,7 +54,7 @@ class JacksonExportWriterTest {
 
     private val target by lazy { directory.resolve("export.json") }
 
-    private val settings = SettingsData(AutoUploaderSettings(), UpdaterSettings(), PlaylistServiceSettings(), EndActionSettings(), TemplateSettings())
+    private val settings = SettingsData(AutoUploaderSettings(), UpdaterSettings(), PlaylistServiceSettings(), EndActionSettings(), TemplateSettings(), ink.stroh.stfuok.core.domain.UiSettings("en"))
 
     private fun written(export: DataExport): String {
         JacksonExportWriter().write(target.toString(), export)
@@ -100,6 +100,9 @@ class JacksonExportWriterTest {
                 },
                 "templates" : {
                   "madeForKidsDefault" : false
+                },
+                "ui" : {
+                  "language" : "en"
                 }
               }
             }

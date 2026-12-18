@@ -13,6 +13,8 @@ import ink.stroh.stfuok.core.port.inbound.ExportPort
 import ink.stroh.stfuok.core.port.inbound.ExportSummary
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.domain.UiSettings
+import ink.stroh.stfuok.core.port.outbound.UiSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
@@ -46,6 +48,7 @@ class ExportService(
     private val clock: Clock,
     private val appVersion: String,
     private val log: System.Logger = System.getLogger(ExportService::class.java.name),
+    private val ui: UiSettingsRepository? = null,
 ) : ExportPort {
     override fun exportAll(caller: CallerContext, command: ExportAll): UseCaseResult<ExportSummary> {
         val export = DataExport(
@@ -55,7 +58,7 @@ class ExportService(
             accounts.list().map(::accountData),
             SettingsData(
                 autoUploaderSettings.load(), updaterSettings.load(), playlistServiceSettings.load(), endActionSettings.load(),
-                templateSettings.load(),
+                templateSettings.load(), ui?.load() ?: UiSettings(),
             ),
         )
         try {
