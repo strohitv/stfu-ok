@@ -1,0 +1,43 @@
+package ink.stroh.stfuok.adapter.ui.update
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.run.RecordingRunControl
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UpdateOffer
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The update offer (old W13, ADD 10, DEC Q62-Q66, W3). Port calls on the core executor, properties on the JavaFX one. */
+class UpdateModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val updates = FakeUpdatePort { where == "core" }
+    private val runs = RecordingRunControl { where == "core" }
+    private val events = FakeEventPort { where == "core" }
+    private val model = UpdateModel(updates, runs, events, messages, marking("core"), marking("fx"))
+    private val opened = mutableListOf<String>()
+
+    init {
+        model.onOffer = { opened += where }
+    }
+
+    /** DEC W3: checked at start; an offer opens the dialog, none or a failed check shows nothing (Q66). */
+    @Test
+    fun anOfferAtStartOpensTheDialog() {
+        updates.checkRefusal = UseCaseError(ErrorCode.UPDATE_DOWNLOAD_FAILED)
+        model.start()
+        updates.checkRefusal = null
+        model.start()
+        updates.offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = true)
+
+        model.start()
+
+        assertEquals(listOf("fx"), opened)
+        assertEquals(listOf("Version 1.3.0 ist verfügbar.", "<p>Neu</p>"), listOf(model.versionText.get(), model.notes.get()))
+    }
+}
