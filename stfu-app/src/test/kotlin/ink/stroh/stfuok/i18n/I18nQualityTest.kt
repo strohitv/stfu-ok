@@ -86,6 +86,6 @@ class I18nQualityTest {
     @Test
     fun theChecksSeeTheBundlesAndViews() {
         assertEquals(setOf("desktop", "mail", "messages", "persistence", "youtube"), modules.flatMap { bundles(it).keys }.toSet())
-        assertEquals(setOf("add-videos.fxml", "archive.fxml", "date-time-field.fxml", "edit-video.fxml", "main.fxml", "notification-settings-editor.fxml", "paths.fxml", "paths-dialog.fxml", "playlist-target-editor.fxml", "playlists.fxml", "processes.fxml", "queue.fxml", "run-control.fxml", "select-template.fxml", "settings.fxml", "sign-in.fxml", "speed-limit.fxml", "start-time-settings.fxml", "start-times.fxml", "templates.fxml", "update.fxml", "upload-item.fxml", "video-details-editor.fxml", "watch-path-item.fxml"), fxmlFiles.map { it.name }.toSet())
+        assertEquals(setOf("add-videos.fxml", "archive.fxml", "date-time-field.fxml", "edit-video.fxml", "main.fxml", "notification-settings-editor.fxml", "paths.fxml", "paths-dialog.fxml", "playlist-target-editor.fxml", "playlists.fxml", "processes.fxml", "queue.fxml", "release-notes.fxml", "run-control.fxml", "select-template.fxml", "settings.fxml", "sign-in.fxml", "speed-limit.fxml", "start-time-settings.fxml", "start-times.fxml", "templates.fxml", "update.fxml", "upload-item.fxml", "video-details-editor.fxml", "watch-path-item.fxml"), fxmlFiles.map { it.name }.toSet())
     }
 }

@@ -1,0 +1,45 @@
+package ink.stroh.stfuok.adapter.ui.update
+
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import javafx.stage.Stage
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** "Neue Funktionen des STFU" (old W12, DEC W3): the notes, "Beim nächsten Start anzeigen", "Schließen". */
+class ReleaseNotesDialogsTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = Executor { it.run() }
+    private val updates = FakeUpdatePort().apply {
+        notesAtStart = "<p>Neu</p>"
+        options = ink.stroh.stfuok.core.port.inbound.UpdaterOptions(showReleaseNotes = true, includePreReleases = false)
+    }
+    private val stages = mutableListOf<Stage>()
+    private val controllers = mutableListOf<ReleaseNotesController>()
+    private val dialogs = ReleaseNotesDialogs(
+        FxmlViews(messages) { ReleaseNotesController().also { controllers += it } },
+        messages,
+        { ReleaseNotesModel(updates, messages, now, now) },
+        browser = {},
+        stages = { Stage().also { stages += it } },
+    )
+
+    @Test
+    fun theNotesShowAtStartAndTheCheckboxChangesTheOption() {
+        val states = FxThread.run {
+            dialogs.atStart(null)
+            val stage = stages.single()
+            val controller = controllers.single()
+            val shown = listOf(stage.title, controller.heading.text, controller.showAtStart.text, "${controller.showAtStart.isSelected}")
+            controller.showAtStart.isSelected = false
+            controller.closeButton.fire()
+            shown + "${stage.isShowing}"
+        }
+
+        assertEquals(listOf("Neue Funktionen des STFU", "Neue Funktionen dieser Version:", "Beim nächsten Start anzeigen", "true", "false"), states)
+        assertEquals("changeOptions false false", updates.calls.last())
+    }
+}
