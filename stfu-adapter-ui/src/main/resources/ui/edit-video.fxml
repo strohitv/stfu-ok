@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+
+<!-- "Hochzuladendes Video bearbeiten" (old W5, DEC W2): the details editor (made by the controller), "Übernehmen" and
+     "Abbrechen". -->
+<BorderPane xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ink.stroh.stfuok.adapter.ui.editvideo.EditVideoController" prefWidth="760.0" prefHeight="720.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <center>
+        <StackPane fx:id="editorBox"/>
+    </center>
+    <bottom>
+        <HBox spacing="8.0" alignment="CENTER_RIGHT">
+            <padding><Insets top="8.0"/></padding>
+            <Button fx:id="applyButton" text="%editVideo.apply" defaultButton="true"/>
+            <Button fx:id="cancelButton" text="%editVideo.cancel" cancelButton="true"/>
+        </HBox>
+    </bottom>
+</BorderPane>
