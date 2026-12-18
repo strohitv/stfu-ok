@@ -2229,6 +2229,24 @@ Owner request, DEC Q168, Q175-Q180, Q237, Q238, Z3, Z4, test list docs/test-list
   Entfernt am, "Wiederherstellen", "Endgültig löschen" and "Papierkorb
   leeren" (both ask first), "Schließen".
 
+### Script autocompletion (step F15)
+
+Owner request, ADD section 1, DEC X1, Q233-Q236, test list docs/test-lists/F15.md.
+
+- `ink.stroh.stfuok.adapter.ui.completion`: `ScriptCompletion` (no JavaFX)
+  finds the word before the caret (nothing after ".", in a string or a
+  comment) and proposes the built-ins (ReadFile, FindNumber,
+  RemoveLeadingZeros, both spellings, with parameters), the constants (file,
+  filename, fileext, filenameext, folder, foldername, template) and the
+  template's field names first, then Kotlin keywords and names used in the
+  same text; alphabetical ignoring case. A function is inserted with "()"
+  and the caret between them.
+- `CompletionPopup` next to the editor: Ctrl+Space opens it, two typed
+  letters open it by themselves, Enter or Tab insert, Esc closes, Up and
+  Down move, a double click inserts. No new dependency.
+- In the templates window: the preparation and cleanup scripts everywhere,
+  title, description and tags only inside a <<< ... >>> block.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
