@@ -267,6 +267,9 @@ class TemplateEditModel(
         planned.setAll(plannedVideos.map { video -> PlannedRow(video.name, names.all { video.field(it).isNotBlank() }) })
     }
 
+    /** The template's own field names, for the script completion (DEC Q234). */
+    fun fieldNames(): List<String> = placeholderNames()
+
     private fun placeholderNames(): List<String> = current?.let(::edited)?.placeholderNames().orEmpty()
 
     private fun counter(text: StringProperty, count: StringProperty, key: String) {
