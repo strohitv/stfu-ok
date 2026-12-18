@@ -1438,7 +1438,7 @@
 - X6 (owner review 2026-12-19) Two new steps: F17 fixes uploads and the
   queue (progress, versions, kept entries, categories at start), F18 revamps
   the UI (distances, run controls, templates window, settings dialog).
-  Details: Q251-Q259.
+  Details: Q251-Q259 (F17: Q251-Q255, F18: Q256-Q259).
 - X5 (owner request 2026-12-18) New step F16: the language changes live,
   without a restart (replaces "after a restart" of Q137 and Q242 once F16
   is done). Details: Q246-Q250.
