@@ -56,6 +56,9 @@ class SettingsControllerTest {
                 "Ignorierte Dateien (mit ; getrennt):", "*.part;*.tmp;*.crdownload",
                 "Templates",
                 "Neue Templates sind standardmäßig speziell für Kinder",
+                "Aktion am Ende",
+                "Befehlszeile:", "Programm schließen, wenn der Befehl startet",
+                "Skript:", "...", "Programm schließen, wenn das Skript startet",
                 "Speichern", "Abbrechen",
             ),
             texts,
@@ -113,5 +116,22 @@ class SettingsControllerTest {
         }
 
         assertEquals(listOf("settings"), port.calls)
+    }
+
+    /** DEC V1, V2: the end action fields show the stored values and edit the model. */
+    @Test
+    fun theEndActionFieldsEditTheModel() {
+        port.stored = port.stored.copy(endActions = ink.stroh.stfuok.core.domain.EndActionSettings("backup.sh", scriptPath = "/home/u/end.sh"))
+
+        val shown = withView { _, controller ->
+            val before = listOf(controller.commandLine.text, controller.scriptPath.text)
+            controller.commandLine.text = "echo fertig"
+            controller.closeAppWhenCommandStarts.isSelected = true
+            controller.closeAppWhenScriptStarts.isSelected = true
+            before
+        }
+
+        assertEquals(listOf("backup.sh", "/home/u/end.sh"), shown)
+        assertEquals(listOf(true, true, "echo fertig"), listOf(model.closeAppWhenCommandStarts.get(), model.closeAppWhenScriptStarts.get(), model.commandLine.get()))
     }
 }

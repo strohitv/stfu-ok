@@ -19,6 +19,10 @@ class SettingsController {
     @FXML lateinit var stabilitySeconds: Spinner<Int>
     @FXML lateinit var ignoredFiles: TextField
     @FXML lateinit var madeForKidsDefault: CheckBox
+    @FXML lateinit var commandLine: TextField
+    @FXML lateinit var closeAppWhenCommandStarts: CheckBox
+    @FXML lateinit var scriptPath: TextField
+    @FXML lateinit var closeAppWhenScriptStarts: CheckBox
 
     private var model: SettingsModel? = null
 
@@ -34,6 +38,10 @@ class SettingsController {
         safetyRescanMinutes.disableProperty().bind(safetyRescanOn.selectedProperty().not())
         ignoredFiles.textProperty().bindBidirectional(model.ignoredFiles)
         madeForKidsDefault.selectedProperty().bindBidirectional(model.madeForKidsDefault)
+        commandLine.textProperty().bindBidirectional(model.commandLine)
+        closeAppWhenCommandStarts.selectedProperty().bindBidirectional(model.closeAppWhenCommandStarts)
+        scriptPath.textProperty().bindBidirectional(model.scriptPath)
+        closeAppWhenScriptStarts.selectedProperty().bindBidirectional(model.closeAppWhenScriptStarts)
     }
 
     private fun spinner(spinner: Spinner<Int>, minimum: Int, value: IntegerProperty) {
@@ -57,6 +65,9 @@ class SettingsController {
             spinner.cancelEdit()
         }
     }
+
+    /** "...": chooses the script (DEC V2); comes with the file chooser in the next step. */
+    @FXML fun chooseScript() {}
 
     /** "Abbrechen": closes without saving. */
     @FXML fun cancel() {
