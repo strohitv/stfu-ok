@@ -20,6 +20,8 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ClearQueue
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
@@ -235,6 +237,21 @@ class QueueServiceTest {
         service.remove(caller, RemoveQueueEntry(removed.id, removed.version)).orFail()
 
         assertEquals(listOf(kept), service.list(caller, QueueQuery()).orFail().items)
+    }
+
+    /** DEC Q216, W2: "x" removes every entry of the account, in queue order, one event each; other accounts keep theirs. */
+    @Test
+    fun clearingRemovesEveryEntryOfTheAccount() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val other = service.enqueue(caller, Enqueue("/videos/b.mp4", templateOfB.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+        val removed = mutableListOf<String>()
+        events.subscribe(caller) { if (it.type == EventType.QUEUE_ENTRY_REMOVED) removed += it.entityId }
+
+        service.clear(caller, ClearQueue(TestAccounts.A.id)).orFail()
+
+        assertEquals(listOf(other), service.list(caller, QueueQuery()).orFail().items)
+        assertEquals(listOf("queueEntry:${first.id.value}", "queueEntry:${second.id.value}"), removed)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.port.inbound.ClearQueue
 import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
@@ -69,6 +70,15 @@ class QueueService(
             events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
             UseCaseResult.Success(Unit)
         }
+
+    override fun clear(caller: CallerContext, command: ClearQueue): UseCaseResult<Unit> {
+        val entries = queue.query(QueueFilter(accountId = command.accountId), PageRequest(0, Int.MAX_VALUE)).items
+        entries.forEach { entry ->
+            queue.remove(entry.id)
+            events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
+        }
+        return UseCaseResult.Success(Unit)
+    }
 
     override fun move(caller: CallerContext, command: MoveQueueEntry): UseCaseResult<QueueEntryView> =
         withEntry(command.entryId, command.expectedVersion) { entry ->

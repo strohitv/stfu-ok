@@ -58,6 +58,12 @@ class FakeQueuePort(private val inCore: () -> Boolean = { true }) : QueuePort {
         return UseCaseResult.Success(entries.getValue(command.entryId.value))
     }
 
+    override fun clear(caller: CallerContext, command: ink.stroh.stfuok.core.port.inbound.ClearQueue): UseCaseResult<Unit> {
+        check(inCore()) { "clear outside the core executor" }
+        calls += "clear ${command.accountId.value}"
+        return UseCaseResult.Success(Unit)
+    }
+
     override fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit> {
         call("remove ${command.entryId.value} ${command.expectedVersion}")
         return UseCaseResult.Success(Unit)
