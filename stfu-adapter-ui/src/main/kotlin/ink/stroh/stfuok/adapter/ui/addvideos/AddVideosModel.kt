@@ -72,7 +72,14 @@ class AddVideosModel(
 
     private fun append(prepared: List<VideoDraft>) {
         drafts += prepared
-        rows.addAll(prepared.map { DraftRow(it.id.value, it.videoFile.substringAfterLast('/').substringAfterLast('\\')) })
+        rows.addAll(prepared.map(::row))
+    }
+
+    /** The file name, with a note when it is already queued or uploaded (DEC Q219). */
+    private fun row(draft: VideoDraft): DraftRow {
+        val name = draft.videoFile.substringAfterLast('/').substringAfterLast('\\')
+        val note = draft.duplicate?.let { " " + messages.text("addVideos.duplicate.${it.name}") }.orEmpty()
+        return DraftRow(draft.id.value, name + note)
     }
 
     private fun working() {

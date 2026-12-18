@@ -73,4 +73,17 @@ class AddVideosModelTest {
         assertEquals(listOf("b.mp4"), model.rows.map { it.text })
         assertEquals(listOf("fx " + messages.text("addVideos.missing", "/missing/a.mp4\n/missing/c.mp4")), errors)
     }
+
+    /** DEC Q59, Q219: a file already queued or uploaded is marked, not blocked. */
+    @Test
+    fun duplicatesAreMarked() {
+        manual.duplicates["/videos/a.mp4"] = ink.stroh.stfuok.core.port.inbound.DraftDuplicate.QUEUED
+        manual.duplicates["/videos/b.mp4"] = ink.stroh.stfuok.core.port.inbound.DraftDuplicate.ARCHIVED
+        opened()
+
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4", "/videos/c.mp4"))
+        runCore()
+
+        assertEquals(listOf("a.mp4 (bereits in der Warteschlange)", "b.mp4 (bereits hochgeladen)", "c.mp4"), model.rows.map { it.text })
+    }
 }
