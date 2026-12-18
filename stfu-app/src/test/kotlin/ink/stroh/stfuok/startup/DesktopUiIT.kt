@@ -107,6 +107,13 @@ class DesktopUiIT {
         assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.editvideo.EditVideoController::class.java), controllers(ink.stroh.stfuok.adapter.ui.editvideo.EditVideoController::class.java))
     }
 
+    /** DEC W3: the Updater views' controllers are prototypes from the context. */
+    @Test
+    fun theUpdaterControllersComeFromTheContext() {
+        assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.update.UpdateController::class.java), controllers(ink.stroh.stfuok.adapter.ui.update.UpdateController::class.java))
+        assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController::class.java), controllers(ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController::class.java))
+    }
+
     /** DEC Q198: the archive tab's controller is a prototype from the context. */
     @Test
     fun theArchiveControllerComesFromTheContext() {
