@@ -131,6 +131,29 @@ class ViewsInPseudoLocaleTest {
         assertEquals(emptyMap(), paddings.filterValues { it != javafx.geometry.Insets(10.0) })
     }
 
+    /** All grids below [node], also inside tabs and titled panes. */
+    private fun grids(node: Node): List<javafx.scene.layout.GridPane> =
+        listOfNotNull(node as? javafx.scene.layout.GridPane) +
+            ((node as? TabPane)?.tabs?.mapNotNull { it.content }?.flatMap(::grids) ?: emptyList()) +
+            ((node as? TitledPane)?.content?.let(::grids) ?: emptyList()) +
+            ((node as? Parent)?.childrenUnmodifiable?.flatMap(::grids) ?: emptyList())
+
+    /** DEC Q256: every form grid has 10 px between its rows and columns. */
+    @Test
+    fun everyGridHasTheGaps() {
+        val gaps = FxThread.run {
+            names.flatMap { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root)
+                root.applyCss()
+                grids(root).map { "$name ${it.hgap} ${it.vgap}" }
+            }
+        }
+
+        assertTrue(gaps.isNotEmpty())
+        assertEquals(emptyList(), gaps.filterNot { it.endsWith(" 10.0 10.0") })
+    }
+
     /** The fx:root components under ui/components, made the way FXML makes them (no arguments, the app's bundle). */
     @Test
     fun everyComponentLoadsWithOnlyBundleTexts() {

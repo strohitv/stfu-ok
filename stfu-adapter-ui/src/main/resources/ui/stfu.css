@@ -27,3 +27,9 @@
     -fx-border-color: -fx-box-border;
     -fx-border-width: 0 1 1 1;
 }
+
+/* 10 px between the rows and columns of every form grid. */
+.stfu-view GridPane {
+    -fx-hgap: 10;
+    -fx-vgap: 10;
+}
