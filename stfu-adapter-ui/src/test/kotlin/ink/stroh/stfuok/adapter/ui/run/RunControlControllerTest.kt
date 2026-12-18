@@ -42,6 +42,7 @@ class RunControlControllerTest {
             startTimes = { _, chosen -> opened += "startTimes"; startChoices?.let(chosen) },
             processes = { _, current, chosen -> opened += "processes $current"; chosen(programChoice) },
             showError = { shownErrors += it },
+            addVideos = { opened += "addVideos" },
         )
     }
 
@@ -172,5 +173,21 @@ class RunControlControllerTest {
         }
 
         assertEquals(1, closed)
+    }
+
+    /** DEC Q217, W1: "+" in the queue group opens the add-videos dialog, only with a channel. */
+    @Test
+    fun plusOpensTheAddVideosDialogWithAChannel() {
+        val states = FxThread.run {
+            val root = views.load("run-control")
+            val without = root.node("addVideosButton").isDisable
+            connect()
+            events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.ACCOUNT_SIGNED_IN, "a", null, 1, java.time.Instant.EPOCH, emptyMap()))
+            root.press("addVideosButton")
+            listOf(without, root.node("addVideosButton").isDisable)
+        }
+
+        assertEquals(listOf(true, false), states)
+        assertEquals(listOf("addVideos"), opened)
     }
 }

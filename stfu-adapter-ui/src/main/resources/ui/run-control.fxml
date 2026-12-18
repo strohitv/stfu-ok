@@ -7,6 +7,7 @@
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.SplitMenuButton?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -29,6 +30,9 @@
             <Label text="%run.queue.title" styleClass="group-title"/>
             <Label fx:id="queueText"/>
             <HBox spacing="8.0">
+                <Button fx:id="addVideosButton" text="%run.queue.add">
+                    <tooltip><Tooltip text="%run.queue.add.tooltip"/></tooltip>
+                </Button>
                 <Button fx:id="startQueueButton" text="%run.queue.start"/>
                 <SplitMenuButton fx:id="stopQueueButton" text="%run.queue.stop">
                     <items>
