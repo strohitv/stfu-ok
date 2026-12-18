@@ -1,5 +1,9 @@
 package ink.stroh.stfuok.adapter.ui.templates
 
+import ink.stroh.stfuok.adapter.ui.completion.CodeAreaTarget
+import ink.stroh.stfuok.adapter.ui.completion.CompletionPopup
+import ink.stroh.stfuok.adapter.ui.completion.ScriptCompletion
+import ink.stroh.stfuok.adapter.ui.completion.TextInputTarget
 import ink.stroh.stfuok.adapter.ui.components.DateTimeField
 import ink.stroh.stfuok.adapter.ui.components.NotificationSettingsEditor
 import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
@@ -153,12 +157,27 @@ class TemplatesController {
         showScripting(model.expertMode.get())
         model.expertMode.addListener { _, _, on -> showScripting(on) }
         preparationScript.bind(model.preparationScript)
+        installCompletion(model)
         cleanupScript.bind(model.cleanupScript)
         extraJars.bind(model.extraJars)
         bindPlanned()
     }
 
     /** Old W6 "Veröffentlichungszeiten": a table with multiple selection, the weekday and time to add, the next date. */
+    /** The completion popups of the editors (owner request, DEC X1, Q233-Q236), by editor. */
+    val completions = mutableMapOf<javafx.scene.Node, CompletionPopup>()
+
+    /** Scripts complete everywhere, the text fields only inside <<< ... >>>. */
+    private fun installCompletion(model: TemplateEditModel) {
+        val completion = ScriptCompletion()
+        listOf(preparationScript, cleanupScript).forEach {
+            completions[it] = CompletionPopup.install(CodeAreaTarget(it), completion, model::fieldNames, codeBlocksOnly = false)
+        }
+        listOf(title, description, tags).forEach {
+            completions[it] = CompletionPopup.install(TextInputTarget(it), completion, model::fieldNames, codeBlocksOnly = true)
+        }
+    }
+
     private fun bindSlots() {
         slotTable.items = model.slots
         slotTable.selectionModel.selectionMode = SelectionMode.MULTIPLE

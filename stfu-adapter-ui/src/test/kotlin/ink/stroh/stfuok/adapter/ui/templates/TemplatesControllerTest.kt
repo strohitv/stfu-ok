@@ -182,4 +182,30 @@ class TemplatesControllerTest {
         assertEquals(listOf(true, 4, true), shown)
         assertEquals(true to true, model.playlistTarget.add.get() to model.notifications.desktop[0].get())
     }
+
+    /** DEC Q233, Q234: the scripts complete everywhere, the text fields only in code blocks; the template's fields are offered. */
+    @Test
+    fun theEditorsComplete() {
+        val shown = withWindow { c ->
+            c.list.selectionModel.select(0)
+            var root: javafx.scene.Parent = c.tabs
+            while (root.parent != null) root = root.parent
+            javafx.stage.Stage().apply { scene = javafx.scene.Scene(root) }.show()
+            fun ctrlSpace(node: javafx.scene.Node) = javafx.event.Event.fireEvent(
+                node, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.SPACE, false, true, false, false),
+            )
+            c.preparationScript.replaceText("val x = num")
+            c.preparationScript.moveTo(11)
+            ctrlSpace(c.preparationScript)
+            val inScript = c.completions.getValue(c.preparationScript).labels()
+            c.completions.getValue(c.preparationScript).close()
+            c.title.text = "Teil num"
+            c.title.positionCaret(8)
+            ctrlSpace(c.title)
+            val outsideBlock = c.completions.getValue(c.title).isShowing
+            listOf(inScript, outsideBlock, c.completions.size)
+        }
+
+        assertEquals(listOf(listOf("nummer"), false, 5), shown)
+    }
 }

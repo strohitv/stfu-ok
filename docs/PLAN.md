@@ -421,9 +421,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] one instance; a new start shows the running app
   - [x] closing the window keeps the app running
 
-- [ ] **F15 Script editor autocompletion** (owner request 2026-12-18, ADD section 1)
+- [x] **F15 Script editor autocompletion** (owner request 2026-12-18, ADD section 1)
   Depends: F5 | Read: ADD section 1, DEC X1, Q233-Q236 | Gate: test list (docs/test-lists/F15.md, accepted)
-  - [ ] basic completion in the script editor and the code blocks, as decided before the test list
+  - [x] basic completion in the script editor and the code blocks, as decided before the test list
 
 - [ ] **F13 English and the language selection** (DEC Q137, Q153, X3, Q239-Q245, Y1)
   Depends: F11 | Read: DEC Q137, X3, Q239-Q245 | Gate: test list (docs/test-lists/F13.md, accepted)
