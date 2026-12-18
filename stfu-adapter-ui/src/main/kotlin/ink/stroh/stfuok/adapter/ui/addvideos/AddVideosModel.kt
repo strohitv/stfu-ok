@@ -10,12 +10,14 @@ import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.AccountPort
+import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
+import ink.stroh.stfuok.core.port.inbound.TemplateSummary
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.VideoDraft
 import javafx.beans.property.BooleanProperty
@@ -71,7 +73,11 @@ class AddVideosModel(
         val languages: List<VideoLanguage> = emptyList(),
         val playlists: List<PlaylistChoice> = emptyList(),
         val mailLogin: Boolean = false,
+        val templates: List<TemplateSummary> = emptyList(),
     )
+
+    /** The channel's templates for "T" (old W4), without the binned ones. */
+    val templateNames: List<String> get() = choices.templates.map { it.name }
 
     /** Reads the channel and the editor's choices; JavaFX thread. */
     fun open() = core.execute {
@@ -83,6 +89,7 @@ class AddVideosModel(
                 (catalog.languages(caller, account) as? UseCaseResult.Success)?.value.orEmpty(),
                 (playlists.playlists(caller, account) as? UseCaseResult.Success)?.value.orEmpty().map { PlaylistChoice(it.id, it.title) },
                 overview.mailLogin != null,
+                (templates.list(caller, account) as? UseCaseResult.Success)?.value.orEmpty(),
             )
         } ?: Choices()
         fx.execute {
@@ -98,6 +105,32 @@ class AddVideosModel(
         val (details, notifications) = edits[draft.id] ?: (draft.details to draft.notifications)
         editor.fill(details, notifications, choices.categories, choices.languages, choices.playlists, choices.mailLogin, newUpload = true)
         shown = draft.id
+    }
+
+    /** "T", "Einspielen" (old W4): the template at [templateIndex] replaces the selected drafts and their edits. JavaFX thread. */
+    fun applyTemplate(selected: List<Int>, templateIndex: Int) {
+        val template = choices.templates.getOrNull(templateIndex) ?: return
+        val ids = selected.sorted().mapNotNull { drafts.getOrNull(it)?.id }
+        if (ids.isEmpty()) return
+        working()
+        core.execute {
+            val applied = (manual.applyTemplate(caller, ApplyTemplate(ids, template.id)) as? UseCaseResult.Success)?.value
+            fx.execute {
+                applied?.forEach(::replace)
+                done()
+            }
+        }
+    }
+
+    private fun replace(draft: VideoDraft) {
+        val index = drafts.indexOfFirst { it.id == draft.id }.takeIf { it >= 0 } ?: return
+        drafts[index] = draft
+        rows[index] = row(draft)
+        edits.remove(draft.id)
+        if (shown == draft.id) {
+            shown = null
+            show(index)
+        }
     }
 
     /** "↑": each selected row one up, unless the row above is selected and cannot move. JavaFX thread. */

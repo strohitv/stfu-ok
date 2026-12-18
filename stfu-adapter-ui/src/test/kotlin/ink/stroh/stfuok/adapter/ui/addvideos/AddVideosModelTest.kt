@@ -133,4 +133,28 @@ class AddVideosModelTest {
         assertEquals(emptyList(), names())
         assertEquals(listOf("discard [3, 2]", "discard [1, 4]"), manual.calls)
     }
+
+    /** Old W4, DEC W1: the channel's templates (no binned ones); "Einspielen" replaces the selected drafts and their edits. */
+    @Test
+    fun aTemplateReplacesTheSelectedDrafts() {
+        templates.templates += ink.stroh.stfuok.core.domain.Template(ink.stroh.stfuok.core.domain.TemplateId(5), AccountId("UC1"), name = "LP")
+        templates.templates += ink.stroh.stfuok.core.domain.Template(ink.stroh.stfuok.core.domain.TemplateId(6), AccountId("UC1"), name = "Alt")
+        templates.binned += ink.stroh.stfuok.core.domain.TemplateId(6)
+        opened()
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
+        runCore()
+        model.show(1)
+        model.editor.title.set("verworfen")
+        manual.calls.clear()
+
+        model.applyTemplate(listOf(1), 0)
+        runCore()
+
+        assertEquals(listOf("LP"), model.templateNames)
+        assertEquals(listOf("applyTemplate [2] 5"), manual.calls)
+        assertEquals("5:b.mp4", model.editor.title.get())
+        model.show(0)
+        model.show(1)
+        assertEquals("5:b.mp4", model.editor.title.get())
+    }
 }
