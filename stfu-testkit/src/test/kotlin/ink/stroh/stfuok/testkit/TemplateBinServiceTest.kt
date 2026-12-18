@@ -64,4 +64,34 @@ class TemplateBinServiceTest {
             service.restore(caller, first.id),
         )
     }
+
+    /**
+     * DEC Q175: "Endgültig löschen" switches its paths to the empty default template, its queue and archive entries
+     * lose the reference, and the template is gone; one event each. Only templates in the bin.
+     */
+    @Test
+    fun aTemplateDeletedForGoodLeavesNoReference() {
+        val gone = binned("weg")
+        val kept = templates.add(Template(TemplateId(0), accountA, name = "bleibt"))
+        val path = watchPaths.add(ink.stroh.stfuok.core.domain.WatchPath.newWithDefaults(accountA, "/videos/a", gone.id))
+        val otherPath = watchPaths.add(ink.stroh.stfuok.core.domain.WatchPath.newWithDefaults(accountA, "/videos/b", kept.id))
+        val job = queue.add(ink.stroh.stfuok.core.domain.QueueEntry(accountA, gone.id, "/videos/a/1.mp4"))
+        val archived = archive.add(ink.stroh.stfuok.core.domain.ArchiveEntry(accountA, "/videos/a/0.mp4", gone.id, clock.instant()))
+
+        service.deleteForever(caller, gone.id).orFail()
+
+        assertEquals(null, templates.find(gone.id))
+        assertEquals(listOf(Template.EMPTY_ID, kept.id), listOf(path, otherPath).map { watchPaths.find(it.id)?.templateId })
+        assertEquals(listOf(null, null), listOf(queue.find(job.id)?.templateId, archive.find(archived.id)?.templateId))
+        assertEquals(
+            listOf("WATCH_PATH_CHANGED watchPath:${path.id.value}", "QUEUE_ENTRY_CHANGED queueEntry:${job.id.value}", "TEMPLATE_DELETED template:${gone.id.value}"),
+            announced(),
+        )
+        assertEquals(
+            ink.stroh.stfuok.core.port.inbound.UseCaseResult.Failure(
+                ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.TEMPLATE_NOT_FOUND, listOf("${kept.id.value}")),
+            ),
+            service.deleteForever(caller, kept.id),
+        )
+    }
 }

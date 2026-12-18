@@ -13,6 +13,13 @@ interface TemplateBinPort {
     /** "Wiederherstellen": back in use at its kept place (DEC Q175, Q179); only a template in the bin. */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun restore(caller: CallerContext, id: TemplateId): UseCaseResult<Unit>
+
+    /**
+     * "Endgültig löschen" (DEC Q175): its paths switch to the empty default template, queue and archive entries lose
+     * the reference, then the template is gone; only a template in the bin.
+     */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun deleteForever(caller: CallerContext, id: TemplateId): UseCaseResult<Unit>
 }
 
 /** A template in the bin with the time it was removed. */

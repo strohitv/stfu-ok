@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.core.application
 
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.QueueFilter
 import ink.stroh.stfuok.core.domain.Template
 import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.port.inbound.BinnedTemplate
@@ -34,6 +36,23 @@ class TemplateBinService(
         val template = binnedTemplate(id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
         templates.saveRemovedAt(id, null)
         announce(EventType.TEMPLATE_ADDED, template)
+        return UseCaseResult.Success(Unit)
+    }
+
+    override fun deleteForever(caller: CallerContext, id: TemplateId): UseCaseResult<Unit> {
+        val template = binnedTemplate(id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, id.value)
+        val (paths, jobs) = transactions.inTransaction {
+            val paths = watchPaths.findByAccount(template.accountId).filter { it.templateId == id }
+                .mapNotNull { watchPaths.update(it.copy(templateId = Template.EMPTY_ID)) }
+            val jobs = queue.query(QueueFilter(accountId = template.accountId), PageRequest(0, Int.MAX_VALUE)).items
+                .filter { it.templateId == id }.mapNotNull { queue.update(it.copy(templateId = null)) }
+            archive.forgetTemplate(id)
+            templates.delete(id)
+            paths to jobs
+        }
+        paths.forEach { events.publish(EventType.WATCH_PATH_CHANGED, "watchPath:${it.id.value}", it.accountId, mapOf("directory" to it.directory)) }
+        jobs.forEach { events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, it) }
+        announce(EventType.TEMPLATE_DELETED, template)
         return UseCaseResult.Success(Unit)
     }
 
