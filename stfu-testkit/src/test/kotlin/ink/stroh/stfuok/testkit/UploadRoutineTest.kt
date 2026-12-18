@@ -404,6 +404,19 @@ class UploadRoutineTest {
         assertEquals("VIDEO /videos/b.mp4 account-a", requests().last())
     }
 
+    /** DEC W2: clearing the queue stops the running upload; nothing of it or the others is uploaded afterwards. */
+    @Test
+    fun clearingTheQueueStopsTheRunningUpload() {
+        queued("/videos/a.mp4")
+        queued("/videos/b.mp4")
+        routine.start()
+
+        queueService.clear(CallerContext.LOCAL_DESKTOP, ink.stroh.stfuok.core.port.inbound.ClearQueue(TestAccounts.A.id)).orFail()
+
+        assertEquals(listOf("VIDEO /videos/a.mp4"), uploads.cancelled.map { "${it.step} ${it.videoFile}" })
+        assertEquals(1, uploads.requests.size)
+    }
+
     /** DEC Q33h: a continued job goes on at the step where it stopped. */
     @Test
     fun aContinuedJobGoesOnAtTheStepWhereItStopped() {

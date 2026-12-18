@@ -73,10 +73,9 @@ class QueueService(
 
     override fun clear(caller: CallerContext, command: ClearQueue): UseCaseResult<Unit> {
         val entries = queue.query(QueueFilter(accountId = command.accountId), PageRequest(0, Int.MAX_VALUE)).items
-        entries.forEach { entry ->
-            queue.remove(entry.id)
-            events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
-        }
+        // All gone before the first event, so the upload routine starts none of them in between.
+        entries.forEach { queue.remove(it.id) }
+        entries.forEach { events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, it) }
         return UseCaseResult.Success(Unit)
     }
 
