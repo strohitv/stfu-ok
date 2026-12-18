@@ -1,0 +1,62 @@
+package ink.stroh.stfuok.adapter.ui.addvideos
+
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort
+import ink.stroh.stfuok.adapter.ui.templates.FakeCatalog
+import ink.stroh.stfuok.adapter.ui.templates.FakeTemplatePort
+import ink.stroh.stfuok.core.domain.Account
+import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.port.inbound.AccountOverview
+import ink.stroh.stfuok.core.port.inbound.AccountState
+import java.time.ZoneId
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The add-videos dialog (old W3, DEC Q1, Q56-Q59, Q218-Q220, W1). Port calls queue up on the core executor and run when
+ * the test says so; property changes run at once on the JavaFX executor.
+ */
+class AddVideosModelTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private val pending = ArrayDeque<Runnable>()
+    private val core = Executor { pending += it }
+    private val fx = Executor { task -> val before = where; where = "fx"; task.run(); where = before }
+    private val accounts = FakeAccountPort { where == "core" }.apply {
+        overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), "ich@example.org")
+    }
+    private val manual = FakeManualUploadPort { where == "core" }
+    private val templates = FakeTemplatePort { where == "core" }
+    private val catalog = FakeCatalog { where == "core" }
+    private val playlists = FakePlaylistPort { where == "core" }
+    private val model = AddVideosModel(accounts, manual, templates, catalog, playlists, messages, ZoneId.of("Europe/Berlin"), core, fx)
+
+    private fun runCore() {
+        while (pending.isNotEmpty()) {
+            val task = pending.removeFirst()
+            where = "core"
+            task.run()
+            where = "test"
+        }
+    }
+
+    private fun opened() = model.also { it.open(); runCore() }
+
+    /** DEC Q218: preparing runs on the core executor; meanwhile the dialog says so and its buttons are disabled. */
+    @Test
+    fun addedFilesArePreparedInTheBackground() {
+        opened()
+
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
+        val during = listOf(model.busy.get(), model.busyText.get())
+        runCore()
+
+        assertEquals(listOf(true, "Videos werden vorbereitet ..."), during)
+        assertEquals(false, model.busy.get())
+        assertEquals(listOf("a.mp4", "b.mp4"), model.rows.map { it.text })
+        assertEquals(listOf("prepare UC1 [/videos/a.mp4, /videos/b.mp4]"), manual.calls)
+    }
+}
