@@ -55,4 +55,16 @@ class UpdateDialogsTest {
         )
         assertEquals(listOf("check", "install 1.3.0 NOW"), updates.calls)
     }
+
+    /** DEC X5, Z8: a language switch closes the shown offer and opens it again in the new language; the offer stays. */
+    @Test
+    fun aLanguageSwitchShowsTheOfferAgainInTheNewLanguage() {
+        val windows = FxThread.run {
+            dialogs.start(null)
+            messages.switchTo(UiLanguage("en"))
+            stages.map { it.title to it.isShowing } + (controllers.last().versionText.text to true)
+        }
+
+        assertEquals(listOf("Update verfügbar" to false, "Update available" to true, "Version 1.3.0 is available." to true), windows)
+    }
 }
