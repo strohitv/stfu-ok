@@ -90,6 +90,19 @@ class TemplatesControllerTest {
         )
     }
 
+    /** DEC Q258: the built-in functions are Kotlin in a read-only, highlighted editor, explained by comments. */
+    @Test
+    fun theFunctionsAreReadOnlyKotlin() {
+        val (editable, lines) = withWindow { controller -> controller.functions.isEditable to controller.functions.text.lines() }
+
+        assertEquals(false, editable)
+        assertEquals(
+            listOf("fun ReadFile(path: String): String", "fun FindNumber(input: String, numberToFind: Int = 1): String", "fun RemoveLeadingZeros(input: String): String"),
+            lines.filter { it.startsWith("fun ") },
+        )
+        assertEquals(true, lines.filter { it.isNotBlank() }.all { it.startsWith("//") || it.startsWith("fun ") })
+    }
+
     /** DEC Q258: the tabs' content has a border and keeps 10 px inside it. */
     @Test
     fun theTabContentHasABorder() {

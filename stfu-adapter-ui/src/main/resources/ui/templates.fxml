@@ -169,7 +169,7 @@
                 <Tab fx:id="scriptingTab" text="%templates.tab.scripting">
                     <TabPane tabClosingPolicy="UNAVAILABLE">
                         <Tab text="%templates.scripting.functions">
-                            <TextArea editable="false" text="%templates.scripting.functions.text"/>
+                            <ScriptArea fx:id="functions" editable="false"/>
                         </Tab>
                         <Tab text="%templates.scripting.variables">
                             <VBox spacing="10.0">

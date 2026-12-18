@@ -102,12 +102,16 @@ class TemplatesController {
     /** Expert mode: the values of every script (DEC Q258): name, meaning, example. */
     @FXML lateinit var variables: javafx.scene.control.TableView<ScriptVariable>
 
+    /** Expert mode: the built-in functions as read-only Kotlin, explained by comments (DEC Q258). */
+    @FXML lateinit var functions: ScriptArea
+
     @FXML fun initialize() {
         playlistTarget = PlaylistTargetEditor(resources)
         notificationSettings = NotificationSettingsEditor(resources)
         playlistBox.children.setAll(playlistTarget)
         notificationBox.children.setAll(notificationSettings)
         showVariables()
+        functions.replaceText(resources.getString("templates.scripting.functions.code"))
     }
 
     private fun showVariables() {
