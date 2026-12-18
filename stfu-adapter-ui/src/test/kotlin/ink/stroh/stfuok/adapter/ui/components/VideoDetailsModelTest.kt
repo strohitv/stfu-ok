@@ -149,4 +149,20 @@ class VideoDetailsModelTest {
         assertEquals(listOf("Öffentlich", "Nicht sichtbar", "Privat"), model.privacyChoices)
         assertEquals(listOf("Standard-Youtube-Lizenz", "Creative-Commons - Namensnennung"), model.licenseChoices)
     }
+
+    /** DEC Q196, Q221: notifications and playlist through the F7 models; no playlist id means not ticked. */
+    @Test
+    fun notificationsAndPlaylistUseTheF7Models() {
+        val notifications = NotificationSettings(
+            desktop = setOf(ink.stroh.stfuok.core.domain.NotificationEvent.VIDEO_FOUND), mail = emptySet(), mailReceiver = "a@b.de",
+        )
+        model.fill(details.copy(playlistId = "PL1"), notifications, categories, languages, listOf(PlaylistChoice("PL1", "LP")), mailLogin = false, newUpload = true)
+        val shown = listOf(model.notifications.desktopFlags(), model.notifications.receiver.get(), model.notifications.mailEnabled.get(), model.playlist.add.get())
+        model.notifications.mail[3].set(true)
+        model.playlist.add.set(false)
+
+        assertEquals(listOf(listOf(true, false, false, false), "a@b.de", false, true), shown)
+        assertEquals(notifications.copy(mail = setOf(ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FAILED)), model.notificationSettings())
+        assertEquals(null, model.details().playlistId)
+    }
 }

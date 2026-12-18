@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.components
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.License
+import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.NotificationSettings
 import ink.stroh.stfuok.core.domain.Privacy
 import ink.stroh.stfuok.core.domain.VideoCategory
@@ -145,6 +146,13 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
         autoLevels.set(details.autoLevels)
         stabilize.set(details.stabilize)
         madeForKids.set(details.madeForKids)
+        this.notifications.fill(
+            NotificationEvent.entries.map { it in notifications.desktop },
+            NotificationEvent.entries.map { it in notifications.mail },
+            notifications.mailReceiver,
+            mailLogin,
+        )
+        playlist.fill(details.playlistId != null, details.playlistId, playlists)
     }
 
     /** The edited details; tags split at ",", trimmed, empty ones dropped (DEC Q39b). */
@@ -164,6 +172,14 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
         autoLevels = autoLevels.get(),
         stabilize = stabilize.get(),
         madeForKids = madeForKids.get(),
+        playlistId = playlist.playlistId().takeIf { playlist.add.get() },
+    )
+
+    /** The edited notification settings, in the order of [NotificationEvent]. */
+    fun notificationSettings() = NotificationSettings(
+        desktop = NotificationEvent.entries.filterIndexed { index, _ -> notifications.desktopFlags()[index] }.toSet(),
+        mail = NotificationEvent.entries.filterIndexed { index, _ -> notifications.mailFlags()[index] }.toSet(),
+        mailReceiver = notifications.receiver.get(),
     )
 
     /** An unset switch that was not ticked stays unset. */
