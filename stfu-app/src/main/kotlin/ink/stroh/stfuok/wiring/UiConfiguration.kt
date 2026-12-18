@@ -122,7 +122,7 @@ class UiConfiguration {
 
     /** Also the bundle of components that FXML creates without arguments (UiBundle). */
     @Bean
-    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also { UiBundle.current = it.bundle }
+    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also(UiBundle::follow)
 
     @Bean
     fun springControllers(beans: BeanFactory): SpringControllers = SpringControllers(beans)
