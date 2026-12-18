@@ -37,6 +37,7 @@
             <MenuItem fx:id="cancelItem" text="%queue.action.CANCEL"/>
             <MenuItem fx:id="moveUpItem" text="%queue.action.MOVE_UP"/>
             <MenuItem fx:id="moveDownItem" text="%queue.action.MOVE_DOWN"/>
+            <MenuItem fx:id="editItem" text="%queue.action.EDIT_DETAILS"/>
             <MenuItem fx:id="removeItem" text="%queue.action.REMOVE"/>
         </items>
     </MenuButton>

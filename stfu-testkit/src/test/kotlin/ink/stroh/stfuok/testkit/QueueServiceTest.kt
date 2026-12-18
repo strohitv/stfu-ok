@@ -20,6 +20,8 @@ import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.UploadStep
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ClearQueue
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.CallerKind
 import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.port.inbound.Enqueue
@@ -237,6 +239,21 @@ class QueueServiceTest {
         assertEquals(listOf(kept), service.list(caller, QueueQuery()).orFail().items)
     }
 
+    /** DEC Q216, W2: "x" removes every entry of the account, in queue order, one event each; other accounts keep theirs. */
+    @Test
+    fun clearingRemovesEveryEntryOfTheAccount() {
+        val first = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val other = service.enqueue(caller, Enqueue("/videos/b.mp4", templateOfB.id)).orFail()
+        val second = service.enqueue(caller, Enqueue("/videos/2.mp4", templateOfA.id)).orFail()
+        val removed = mutableListOf<String>()
+        events.subscribe(caller) { if (it.type == EventType.QUEUE_ENTRY_REMOVED) removed += it.entityId }
+
+        service.clear(caller, ClearQueue(TestAccounts.A.id)).orFail()
+
+        assertEquals(listOf(other), service.list(caller, QueueQuery()).orFail().items)
+        assertEquals(listOf("queueEntry:${first.id.value}", "queueEntry:${second.id.value}"), removed)
+    }
+
     @Test
     fun removingWithAnOutdatedVersionKeepsTheEntry() {
         val entry = service.enqueue(caller, Enqueue("/videos/clip.mp4", templateOfA.id)).orFail()
@@ -362,6 +379,23 @@ class QueueServiceTest {
         assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
         assertEquals(denied, port.editDetails(reader, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))))
         assertEquals(denied, port.move(reader, MoveQueueEntry(entry.id, entry.version, MoveDirection.DOWN)))
+        assertEquals(denied, port.clear(reader, ClearQueue(TestAccounts.A.id)))
+    }
+
+    /** DEC W2: the view tells whether the video is on YouTube already (then the insert-only options are gone). */
+    @Test
+    fun theViewTellsWhetherTheVideoIsUploaded() {
+        val waiting = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val stored = repository.find(waiting.id)!!
+        repository.update(stored.copy(videoId = "vid-1"))
+
+        assertEquals(listOf(false, true), listOf(waiting.videoUploaded, service.entry(caller, waiting.id).orFail().videoUploaded))
+    }
+
+    /** DEC W2: an empty queue is cleared without a word. */
+    @Test
+    fun anEmptyQueueIsClearedWithoutComplaint() {
+        assertEquals(UseCaseResult.Success(Unit), service.clear(caller, ClearQueue(TestAccounts.A.id)))
     }
 
     /** analysis/04 1.7, DEC Q33b: a changed title re-runs the finished details step, nothing else. */

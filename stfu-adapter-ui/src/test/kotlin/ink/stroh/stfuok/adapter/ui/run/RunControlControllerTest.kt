@@ -31,10 +31,12 @@ class RunControlControllerTest {
     private val accounts = FakeAccountPort()
     private val runs = RecordingRunControl()
     private val events = FakeEventPort()
-    private val model = RunControlModel(accounts, runs, events, messages, ZoneId.of("Europe/Berlin"), now, now)
+    private val queue = ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort()
+    private val model = RunControlModel(accounts, runs, queue, events, messages, ZoneId.of("Europe/Berlin"), now, now)
     private val opened = mutableListOf<String>()
     private var startChoices: StartChoices? = StartChoices(emptySet(), emptyMap(), StartOptions())
     private var programChoice = setOf(7L)
+    private var confirmAnswer = false
     private val shownErrors = mutableListOf<String>()
     private val views = FxmlViews(messages) {
         RunControlController(
@@ -43,6 +45,7 @@ class RunControlControllerTest {
             processes = { _, current, chosen -> opened += "processes $current"; chosen(programChoice) },
             showError = { shownErrors += it },
             addVideos = { opened += "addVideos" },
+            confirm = { title, text -> opened += "confirm $title | $text"; confirmAnswer },
         )
     }
 
@@ -189,5 +192,29 @@ class RunControlControllerTest {
 
         assertEquals(listOf(true, false), states)
         assertEquals(listOf("addVideos"), opened)
+    }
+
+    /** Old W1, DEC Q216, W2: "x" asks the old question; only "Ja" clears the queue; only with a channel. */
+    @Test
+    fun xClearsTheQueueAfterTheQuestion() {
+        connect()
+
+        val disabled = FxThread.run {
+            val root = views.load("run-control")
+            root.press("clearQueueButton")
+            confirmAnswer = true
+            root.press("clearQueueButton")
+            root.node("clearQueueButton").isDisable
+        }
+
+        assertEquals(false, disabled)
+        assertEquals(
+            List(2) {
+                "confirm Warteschlange wirklich leeren? | Hiermit wird die Warteschlange vollständig geleert, alle laufenden Uploads " +
+                    "werden abgebrochen.\n\nMöchtest du das wirklich tun?"
+            },
+            opened,
+        )
+        assertEquals(listOf("clear UC1"), queue.calls.filter { it.startsWith("clear") })
     }
 }

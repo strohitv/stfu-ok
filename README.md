@@ -2138,6 +2138,28 @@ DEC Q1, Q56-Q59, Q215-Q223, W1, test list docs/test-lists/F10b.md; old W3 and W4
   a refusal shows its German text and keeps the dialog. "Abbrechen" or
   closing discards the drafts without asking.
 
+### "Details bearbeiten" and clearing the queue (step F10c)
+
+DEC Q216, Q217, W2, test list docs/test-lists/F10c.md; old W5 and W1 "x".
+
+- Core `QueuePort.clear(ClearQueue(accountId))` (CONTROL_QUEUE): removes every
+  entry of the account, all before the first QUEUE_ENTRY_REMOVED so the
+  upload routine starts none of them; a running upload is cancelled by the
+  routine. `QueueEntryView.videoUploaded` tells whether the video is on
+  YouTube already.
+- Queue "x" in the "Warteschlange" group (tooltip "Warteschlange leeren",
+  only with a channel) asks the old question "Warteschlange wirklich
+  leeren?" with "Ja" / "Nein".
+- Upload item menu "Details bearbeiten" in every state but "Erfolgreich
+  hochgeladen" opens "Hochzuladendes Video bearbeiten"
+  (`ink.stroh.stfuok.adapter.ui.editvideo`: `EditVideoModel`,
+  `EditVideoController`, `EditVideoDialogs`, edit-video.fxml) with the
+  details editor of F10a. The insert-only options show while the video is
+  not uploaded yet (deliberate refinement of the old "never in W5").
+  "Übernehmen" sends the details and notifications with the version read at
+  opening; a refusal (for example a version conflict) shows its German text
+  and keeps the dialog.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

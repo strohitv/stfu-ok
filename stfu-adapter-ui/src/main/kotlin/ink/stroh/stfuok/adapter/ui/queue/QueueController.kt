@@ -5,6 +5,7 @@ import javafx.fxml.FXML
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
 import javafx.scene.control.ListView
+import javafx.stage.Window
 
 /**
  * Controller of the queue view (DEC Q144), a Spring prototype: hands the ListView the list model's items and the
@@ -20,6 +21,7 @@ class QueueController(
             headerText = null
         }.show()
     },
+    private val editDetails: (Window?, Long) -> Unit = { _, _ -> },
 ) {
     @FXML
     lateinit var list: ListView<UploadItemViewModel>
@@ -29,6 +31,7 @@ class QueueController(
         list.items = model.items
         list.setCellFactory { UploadItemCell(messages.bundle, model::loadThumbnail, model::act, model::skip) }
         model.onError = showError
+        model.onEditDetails = { editDetails(list.scene?.window, it) }
         list.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
         model.start()
     }

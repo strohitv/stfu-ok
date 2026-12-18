@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.EndAction
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
+import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
@@ -27,6 +28,7 @@ class RunControlController(
     private val processes: (Window?, Set<Long>, (Set<Long>) -> Unit) -> Unit,
     private val showError: ((String) -> Unit)? = null,
     private val addVideos: (Window?) -> Unit = {},
+    private val confirm: ((String, String) -> Boolean)? = null,
 ) {
     @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var autoUploaderText: Label
@@ -36,6 +38,7 @@ class RunControlController(
     @FXML lateinit var stopAutoUploaderButton: Button
     @FXML lateinit var startQueueButton: Button
     @FXML lateinit var addVideosButton: Button
+    @FXML lateinit var clearQueueButton: Button
     @FXML lateinit var stopQueueButton: SplitMenuButton
     @FXML lateinit var finishItem: MenuItem
     @FXML lateinit var allButton: Button
@@ -77,6 +80,11 @@ class RunControlController(
         allButton.setOnAction { model.all() }
         addVideosButton.disableProperty().bind(model.signedIn.not())
         addVideosButton.setOnAction { addVideos(window()) }
+        clearQueueButton.disableProperty().bind(model.signedIn.not())
+        clearQueueButton.setOnAction {
+            val ask = confirm ?: ::ask
+            if (ask(resources.getString("run.queue.clear.title"), resources.getString("run.queue.clear.question"))) model.clearQueue()
+        }
         waitForProgramsBox.selectedProperty().bindBidirectional(model.waitForPrograms)
         programsButton.disableProperty().bind(model.waitForPrograms.not())
         waitForProgramsBox.setOnAction { if (waitForProgramsBox.isSelected) choosePrograms() }
@@ -85,6 +93,16 @@ class RunControlController(
         model.onError = showError ?: ::warn
         allButton.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
         model.start()
+    }
+
+    /** By default a warning dialog with "Ja" and "Nein" (old W1). */
+    private fun ask(title: String, text: String): Boolean {
+        val yes = ButtonType(resources.getString("run.queue.clear.yes"), ButtonBar.ButtonData.YES)
+        val no = ButtonType(resources.getString("run.queue.clear.no"), ButtonBar.ButtonData.NO)
+        return Alert(Alert.AlertType.WARNING, text, yes, no).apply {
+            this.title = title
+            headerText = null
+        }.showAndWait().orElse(no) == yes
     }
 
     /** By default a warning dialog titled like the queue group. */

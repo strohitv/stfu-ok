@@ -33,6 +33,10 @@ interface QueuePort {
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun execute(caller: CallerContext, command: ExecuteQueueCommand): UseCaseResult<QueueEntryView>
 
+    /** "x" (old W1, DEC Q216, W2): removes every entry of the account in queue order; a running upload stops. */
+    @RequiresPermission(Permission.CONTROL_QUEUE)
+    fun clear(caller: CallerContext, command: ClearQueue): UseCaseResult<Unit>
+
     /** Takes an entry off the queue ("Aus der Liste entfernen" in the old app, DEC Q22c). */
     @RequiresPermission(Permission.CONTROL_QUEUE)
     fun remove(caller: CallerContext, command: RemoveQueueEntry): UseCaseResult<Unit>
@@ -51,6 +55,9 @@ data class Enqueue(val videoFile: String, val templateId: TemplateId)
 
 /** Runs [command] on the entry if it still has [expectedVersion] (spec/09 rule 4). */
 data class ExecuteQueueCommand(val entryId: QueueEntryId, val expectedVersion: Long, val command: QueueCommand)
+
+/** Every entry of [accountId] (DEC W2). */
+data class ClearQueue(val accountId: AccountId)
 
 data class RemoveQueueEntry(val entryId: QueueEntryId, val expectedVersion: Long)
 
@@ -91,4 +98,6 @@ data class QueueEntryView(
     val commands: Set<QueueCommand> = emptySet(),
     /** The place in the queue order: a smaller position comes first (DEC N4). */
     val position: Long = 0,
+    /** The video is on YouTube already; insert-only options no longer apply (DEC W2). */
+    val videoUploaded: Boolean = false,
 )

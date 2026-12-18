@@ -10,4 +10,7 @@ enum class ItemAction {
     MOVE_UP,
     MOVE_DOWN,
     REMOVE,
+
+    /** "Details bearbeiten" (old C2, DEC W2): opens the edit dialog, no core command. */
+    EDIT_DETAILS,
 }

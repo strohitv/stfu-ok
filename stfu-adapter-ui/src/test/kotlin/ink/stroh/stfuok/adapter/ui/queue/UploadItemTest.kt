@@ -134,4 +134,22 @@ class UploadItemTest {
             UiBundle.current = before
         }
     }
+
+    /** DEC W2: "Details bearbeiten" shows with its action and hands it on. */
+    @Test
+    fun editingTheDetailsIsAMenuEntry() {
+        val chosen = mutableListOf<String>()
+        val shown = FxThread.run {
+            val item = UploadItem(bundle)
+            val model = model().apply { actions.addAll(listOf(ItemAction.EDIT_DETAILS, ItemAction.REMOVE)) }
+            item.onAction = { m, action -> chosen += "${m.entryId} $action" }
+            item.bind(model)
+            item.editItem.fire()
+            item.actions.items.filter { it.isVisible }.map { it.text }
+        }
+
+        assertEquals(listOf("Überspringen", "Details bearbeiten", "Aus der Liste entfernen"), shown)
+        assertEquals(1, chosen.size)
+        assertEquals(true, chosen.single().endsWith("EDIT_DETAILS"))
+    }
 }

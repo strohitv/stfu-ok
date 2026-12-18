@@ -33,6 +33,9 @@
                 <Button fx:id="addVideosButton" text="%run.queue.add">
                     <tooltip><Tooltip text="%run.queue.add.tooltip"/></tooltip>
                 </Button>
+                <Button fx:id="clearQueueButton" text="%run.queue.clear">
+                    <tooltip><Tooltip text="%run.queue.clear.tooltip"/></tooltip>
+                </Button>
                 <Button fx:id="startQueueButton" text="%run.queue.start"/>
                 <SplitMenuButton fx:id="stopQueueButton" text="%run.queue.stop">
                     <items>

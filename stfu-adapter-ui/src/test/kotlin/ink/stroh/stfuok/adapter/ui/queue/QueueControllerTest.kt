@@ -29,12 +29,13 @@ class QueueControllerTest {
     }
     private val now = Executor { it.run() }
     private val errors = mutableListOf<String>()
+    private val edited = mutableListOf<Long>()
     private val model = QueueListModel(queue, FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now)
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
             ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
-            else -> QueueController(model, messages) { errors += it }
+            else -> QueueController(model, messages, { errors += it }) { _, id -> edited += id }
         }
     }
 
@@ -68,5 +69,16 @@ class QueueControllerTest {
         model.onError("Der Eintrag wurde inzwischen geändert.")
 
         assertEquals(listOf("Der Eintrag wurde inzwischen geändert."), errors)
+    }
+
+    /** DEC W2: "Details bearbeiten" opens the edit dialog for the entry. */
+    @Test
+    fun editingTheDetailsOpensTheDialog() {
+        FxThread.run {
+            views.load("queue")
+            model.act(model.items.single(), ItemAction.EDIT_DETAILS)
+        }
+
+        assertEquals(listOf(1L), edited)
     }
 }
