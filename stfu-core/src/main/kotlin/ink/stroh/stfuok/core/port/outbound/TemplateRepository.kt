@@ -25,6 +25,9 @@ interface TemplateRepository {
     /** Moves a template to the recycle bin at [at], or back with null (DEC Q168, Q179); only here is [Template.removedAt] written. */
     fun saveRemovedAt(id: TemplateId, at: Instant?)
 
+    /** Deletes the template for good (DEC Q175); the caller clears the references of paths first. */
+    fun delete(id: TemplateId)
+
     /** Stores the next upload suggestion of the template [id], nothing else of it (DEC Q42d). */
     fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime)
 }

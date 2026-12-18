@@ -28,6 +28,7 @@
                     <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut" onAction="#signOutChannel"/>
                 </Menu>
                 <MenuItem fx:id="templatesItem" text="%menu.manage.templates" onAction="#openTemplates"/>
+                <MenuItem fx:id="templateBinItem" text="%menu.manage.templateBin" onAction="#openTemplateBin"/>
                 <MenuItem fx:id="pathsItem" text="%menu.manage.paths" onAction="#openPaths"/>
                 <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" onAction="#openPlaylists"/>
                 <Menu text="%menu.manage.mail">

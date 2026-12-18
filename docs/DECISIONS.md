@@ -1463,6 +1463,12 @@
   then every start is a desktop start. The instance folder is the folder of
   the database file (--stfu.database.file, the system property,
   STFU_DATABASE_FILE, else the default), found before Spring starts.
+- Z3 (F14) The bin is a port of its own (TemplateBinPort, TemplateBinService)
+  because final deletion touches paths, queue and archive. A restored
+  template announces TEMPLATE_ADDED, a deleted one the new TEMPLATE_DELETED;
+  changed paths and queue entries announce their usual change events.
+- Z4 (F14) The bin dialog handles one selected template at a time; "Papierkorb
+  leeren" covers the rest.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions

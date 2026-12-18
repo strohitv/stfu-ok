@@ -23,6 +23,17 @@ abstract class TemplateRepositoryContract {
     /** A repository that holds exactly [templates]. */
     protected abstract fun createRepository(vararg templates: Template): TemplateRepository
 
+    /** DEC Q175, F14: "Endgültig löschen" removes the template for good; the others stay. */
+    @Test
+    fun aDeletedTemplateIsGone() {
+        val repository = createRepository(Template(TemplateId(1), TestAccounts.A.id, name = "eins"), Template(TemplateId(2), TestAccounts.A.id, name = "zwei"))
+
+        repository.delete(TemplateId(1))
+
+        kotlin.test.assertNull(repository.find(TemplateId(1)))
+        assertEquals(listOf("zwei"), repository.findByAccount(TestAccounts.A.id).map { it.name })
+    }
+
     @Test
     fun aTemplateIsFoundByItsIdAndAnUnknownIdFindsNothing() {
         val a = Template(TemplateId(1), TestAccounts.A.id)

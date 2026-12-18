@@ -3,6 +3,10 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinController
+import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinDialogs
+import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinModel
+import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
 import ink.stroh.stfuok.adapter.ui.host.BackgroundHint
 import ink.stroh.stfuok.startup.ShowRequests
@@ -134,6 +138,7 @@ class UiConfiguration {
         pathsDialogs: PathsDialogs,
         templatesDialogs: TemplatesDialogs,
         playlistsDialogs: PlaylistsDialogs,
+        templateBinDialogs: TemplateBinDialogs,
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
         updateDialogs: UpdateDialogs,
@@ -148,6 +153,7 @@ class UiConfiguration {
         settings = settingsDialogs::open,
         paths = pathsDialogs::open,
         templates = templatesDialogs::open,
+        templateBin = templateBinDialogs::open,
         playlists = playlistsDialogs::open,
         releaseNotes = releaseNotesDialogs::onDemand,
         started = {
@@ -157,6 +163,21 @@ class UiConfiguration {
         quitting = QuitModel(runs, core, FxExecutor()),
         logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )
+
+    /** Owner request, DEC Q175, Q237, Q238: one model per template recycle bin dialog. */
+    @Bean
+    fun templateBinDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        bin: TemplateBinPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): TemplateBinDialogs = TemplateBinDialogs(views, messages, { TemplateBinModel(accounts, bin, messages, clock.zone, core, FxExecutor()) })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun templateBinController(): TemplateBinController = TemplateBinController()
 
     /** The folder of the app's log file (DEC Q112). */
     private fun logsFolder(environment: org.springframework.core.env.Environment): java.nio.file.Path =
