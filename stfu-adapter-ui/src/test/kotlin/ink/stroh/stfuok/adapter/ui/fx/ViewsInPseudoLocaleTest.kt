@@ -110,6 +110,27 @@ class ViewsInPseudoLocaleTest {
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 
+    /**
+     * DEC Q256: every window and dialog keeps 10 px to its edges (the old layout, docs/analysis/11); the main window's
+     * menu bar spans the whole width and its tabs keep the distance instead.
+     */
+    @Test
+    fun everyViewKeepsItsDistanceToTheEdges() {
+        // Parts of the main window's tabs get their distance from the tab's border instead (checked with the templates window).
+        val parts = setOf("queue", "paths", "archive", "run-control", "speed-limit")
+        val paddings = FxThread.run {
+            (names - parts).associateWith { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root)
+                root.applyCss()
+                val distance = if (name == "main") root.lookup(".tab-pane") as javafx.scene.layout.Region else root as javafx.scene.layout.Region
+                distance.padding
+            }
+        }
+
+        assertEquals(emptyMap(), paddings.filterValues { it != javafx.geometry.Insets(10.0) })
+    }
+
     /** The fx:root components under ui/components, made the way FXML makes them (no arguments, the app's bundle). */
     @Test
     fun everyComponentLoadsWithOnlyBundleTexts() {

@@ -15,13 +15,24 @@ class FxmlViews(
     private val root: String = "/ui/",
     private val controllers: (Class<*>) -> Any,
 ) {
-    fun load(view: String): Parent = loader(view).load()
+    fun load(view: String): Parent = styled(loader(view).load())
 
     /** Loads [view] and returns its root with the controller the factory made for it. */
     fun <C> loadWithController(view: String): Pair<Parent, C> {
         val loader = loader(view)
-        val root = loader.load<Parent>()
+        val root = styled(loader.load<Parent>())
         return root to loader.getController()
+    }
+
+    /** Every view gets the app's stylesheet and its distances (DEC Q256). */
+    private fun styled(view: Parent): Parent = view.apply {
+        stylesheets += STYLESHEET
+        styleClass += "stfu-view"
+    }
+
+    companion object {
+        /** The one stylesheet of all views (DEC Q256). */
+        val STYLESHEET: String = requireNotNull(FxmlViews::class.java.getResource("/ui/stfu.css")).toExternalForm()
     }
 
     private fun loader(view: String): FXMLLoader {
