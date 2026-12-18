@@ -49,15 +49,18 @@ class ArchiveServiceTest {
     private val transactions = FakeTransactions()
     private val service = ArchiveService(queue, archive, events, clock, transactions, testVideoQueuing(queue, events))
 
-    /** SC7: a successful upload is archived right when it finishes, not when the app closes. */
+    /**
+     * SC7, DEC Q253: a successful upload is archived right when it finishes, not when the app closes, and stays in the
+     * queue, so it can still be edited (replaces "moves from the queue").
+     */
     @Test
-    fun aSuccessfulEntryMovesFromTheQueueToTheArchive() {
+    fun aSuccessfulEntryIsArchivedAndStaysInTheQueue() {
         val entry = queued("/videos/clip.mp4", JobState.SUCCESSFUL)
 
         val archived = service.archiveSuccessful(entry.id).orFail()
 
         assertEquals(ArchiveEntryView(archived.id, TestAccounts.B.id, "/videos/clip.mp4", TemplateId(2), clock.instant()), archived)
-        assertNull(queue.find(entry.id))
+        assertEquals(entry, queue.find(entry.id))
         assertEquals(listOf(archived.id), archive.query(null, PageRequest(0, 10)).items.map { it.id })
     }
 
@@ -94,8 +97,9 @@ class ArchiveServiceTest {
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.QUEUE_ENTRY_NOT_FOUND, listOf("99"))), result)
     }
 
+    /** DEC Q253: the entry stays in the queue, so only the archive announces it. */
     @Test
-    fun archivingAnnouncesTheEntryLeavingTheQueueAndEnteringTheArchive() {
+    fun archivingAnnouncesTheEntryEnteringTheArchive() {
         val entry = queued("/videos/clip.mp4", JobState.SUCCESSFUL)
         val received = subscribe()
 
@@ -103,7 +107,6 @@ class ArchiveServiceTest {
 
         assertEquals(
             listOf(
-                "QUEUE_ENTRY_REMOVED queueEntry:${entry.id.value} account-b",
                 "ARCHIVE_ENTRY_ADDED archiveEntry:${archived.id.value} account-b {videoFile=/videos/clip.mp4}",
             ),
             received.map { if (it.type == EventType.QUEUE_ENTRY_REMOVED) "${it.type} ${it.entityId} ${it.accountId?.value}" else "${it.type} ${it.entityId} ${it.accountId?.value} ${it.data}" },
@@ -163,7 +166,7 @@ class ArchiveServiceTest {
     /** DEC N1: an entry moved back goes to the end of the queue, even if it was first before. */
     @Test
     fun anEntryMovedBackGoesToTheEndOfTheQueue() {
-        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val archived = archivedAndRemovedFromTheQueue("/videos/clip.mp4")
         queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/other.mp4"))
 
         service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
@@ -175,7 +178,7 @@ class ArchiveServiceTest {
     @Test
     fun anEntryMovedBackIsQueuedAgainFromTheStart() {
         queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/other.mp4"))
-        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val archived = archivedAndRemovedFromTheQueue("/videos/clip.mp4")
 
         val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
 
@@ -187,7 +190,7 @@ class ArchiveServiceTest {
 
     @Test
     fun movingBackAPathThatIsQueuedAlreadyReturnsTheQueuedEntryAndLeavesTheArchive() {
-        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val archived = archivedAndRemovedFromTheQueue("/videos/clip.mp4")
         val alreadyQueued = queued("/videos/clip.mp4", JobState.PAUSED)
 
         val result = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
@@ -206,7 +209,7 @@ class ArchiveServiceTest {
 
     @Test
     fun movingBackAnnouncesTheEntryLeavingTheArchiveAndEnteringTheQueue() {
-        val archived = service.archiveSuccessful(queued("/videos/clip.mp4", JobState.SUCCESSFUL).id).orFail()
+        val archived = archivedAndRemovedFromTheQueue("/videos/clip.mp4")
         val received = subscribe()
 
         val requeued = service.moveBack(caller, MoveBackToQueue(archived.id)).orFail()
@@ -339,22 +342,31 @@ class ArchiveServiceTest {
         return queue.update(added.copy(state = state, resumeData = resumeData))!!
     }
 
+    /** A successful upload the user then removed from the queue with "x" (DEC Q253). */
+    private fun archivedAndRemovedFromTheQueue(videoFile: String): ArchiveEntryView {
+        val entry = queued(videoFile, JobState.SUCCESSFUL)
+        return service.archiveSuccessful(entry.id).orFail().also { queue.remove(entry.id) }
+    }
+
     private fun subscribe(): List<Event> {
         val received = mutableListOf<Event>()
         events.subscribe(caller) { received += it }
         return received
     }
 
-    /** spec/11, DEC Q71: leaving the queue and entering the archive happen in one transaction. */
+    /**
+     * DEC Q253, Q254: archiving is one write now (it no longer leaves the queue, Q71's transaction is gone); an edited
+     * upload that finishes again keeps its one archive entry.
+     */
     @Test
-    fun archivingASuccessfulUploadIsOneTransaction() {
+    fun aSecondSuccessKeepsTheOneArchiveEntry() {
         val entry = queue.add(QueueEntry(TestAccounts.A.id, TemplateId(1), "/videos/a.mp4", state = JobState.SUCCESSFUL))
-        val atTheEnd = mutableListOf<Pair<Boolean, Int>>()
-        transactions.atEnd = { atTheEnd += (queue.find(entry.id) == null) to archive.query(null, PageRequest(0, 10)).total }
+        val first = service.archiveSuccessful(entry.id).orFail()
 
-        service.archiveSuccessful(entry.id).orFail()
+        val second = service.archiveSuccessful(entry.id).orFail()
 
-        assertEquals(listOf(true to 1), atTheEnd)
+        assertEquals(first, second)
+        assertEquals(1, archive.query(null, PageRequest(0, 10)).total)
     }
 
     /** spec/11, DEC Q71: leaving the archive and entering the queue happen in one transaction. */

@@ -69,14 +69,16 @@ class ArchiveService(
         return UseCaseResult.Success(added.map { it.toView() })
     }
 
-    /** Moves a successful upload into the archive right away (SC7). Called by the upload routine (C7), so not on a port. */
+    /**
+     * Adds a successful upload to the archive right away (SC7); it stays in the queue, so it can still be edited
+     * (DEC Q253). Called by the upload routine (C7), so not on a port.
+     */
     fun archiveSuccessful(entryId: QueueEntryId): UseCaseResult<ArchiveEntryView> {
         val entry = queue.find(entryId) ?: return failure(ErrorCode.QUEUE_ENTRY_NOT_FOUND, entryId.value)
         if (entry.state != JobState.SUCCESSFUL) return failure(ErrorCode.COMMAND_NOT_ALLOWED, "ARCHIVE", entry.state)
-        val archived = transactions.inTransaction {
-            archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant(), title = entry.details.title.ifBlank { null })).also { queue.remove(entry.id) }
-        }
-        events.publishQueueEntry(EventType.QUEUE_ENTRY_REMOVED, entry)
+        // An edited upload that finishes again (DEC Q254) keeps its one archive entry.
+        archive.findByVideoFile(entry.videoFile)?.let { return UseCaseResult.Success(it.toView()) }
+        val archived = archive.add(ArchiveEntry(entry.accountId, entry.videoFile, entry.templateId, clock.instant(), title = entry.details.title.ifBlank { null }))
         publish(EventType.ARCHIVE_ENTRY_ADDED, archived)
         return UseCaseResult.Success(archived.toView())
     }

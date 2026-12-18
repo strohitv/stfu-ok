@@ -92,7 +92,7 @@ class UploadRoutineTest {
         repeat(3) { uploads.finish(StepOutcome.Succeeded()) }
 
         assertEquals(listOf("VIDEO", "THUMBNAIL", "DETAILS", "PLAYLIST"), uploads.requests.map { it.step.name })
-        assertNull(queue.find(entry.id))
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)?.state) // stays in the queue (DEC Q253)
         assertEquals(listOf("/videos/a.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
     }
 
@@ -178,7 +178,7 @@ class UploadRoutineTest {
         uploads.finish(StepOutcome.Succeeded())
 
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
-        assertNull(queue.find(entry.id))
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)?.state) // stays in the queue (DEC Q253)
     }
 
     /** analysis/04 1.5: the same step runs again after 90 s; the pipeline does not start over. */
@@ -497,7 +497,7 @@ class UploadRoutineTest {
         uploads.finish(StepOutcome.Succeeded("vid-b"))
         uploads.finish(StepOutcome.Succeeded())
 
-        assertNull(queue.find(b.id))
+        assertEquals(JobState.SUCCESSFUL, queue.find(b.id)?.state) // stays in the queue (DEC Q253)
         assertEquals(listOf("/videos/b.mp4"), archive.query(null, PageRequest(0, 10)).items.map { it.videoFile })
     }
 
@@ -521,7 +521,7 @@ class UploadRoutineTest {
             listOf("VIDEO", "THUMBNAIL", "DETAILS", "PLAYLIST PL2", "THUMBNAIL", "DETAILS New"),
             uploads.requests.map { "${it.step} ${if (it.step == UploadStep.PLAYLIST) it.details.playlistId else ""}${if (it.step == UploadStep.DETAILS) it.details.title else ""}".trim() },
         )
-        assertNull(queue.find(entry.id))
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)?.state) // stays in the queue (DEC Q253)
     }
 
     /** analysis/04 1.7: the old app ran only the edited step of an unstarted job; now the edit changes only its data. */
@@ -721,7 +721,7 @@ class UploadRoutineTest {
         uploads.finish(StepOutcome.Succeeded())
 
         assertEquals(listOf("VIDEO session-1 null", "DETAILS null vid-1"), uploads.requests.map { "${it.step} ${it.resumeHandle} ${it.videoId}" })
-        assertNull(queue.find(a.id))
+        assertEquals(JobState.SUCCESSFUL, queue.find(a.id)?.state) // stays in the queue (DEC Q253)
     }
 
     /** DEC Q34h: a cancelled job that is reset uploads anew; the old session is never resumed. */
@@ -895,7 +895,7 @@ class UploadRoutineTest {
             listOf("VIDEO", "DETAILS", "PLAYLIST PL1", "PLAYLIST PL2", "PLAYLIST PL1"),
             uploads.requests.map { "${it.step} ${if (it.step == UploadStep.PLAYLIST) it.details.playlistId else ""}".trim() },
         )
-        assertNull(queue.find(entry.id))
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)?.state) // stays in the queue (DEC Q253)
     }
 
     /** ADD 6, DEC Q52: the playlist-service step stays skipped in version 1, even when the template asks for it. */
