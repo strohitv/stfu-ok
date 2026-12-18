@@ -100,6 +100,50 @@ class AddVideosModel(
         shown = draft.id
     }
 
+    /** "↑": each selected row one up, unless the row above is selected and cannot move. JavaFX thread. */
+    fun moveUp(selected: List<Int>) {
+        val moving = selected.toMutableSet()
+        for (index in selected.sorted()) {
+            if (index > 0 && index - 1 !in moving) {
+                swap(index - 1, index)
+                moving -= index
+                moving += index - 1
+            }
+        }
+    }
+
+    /** "↓": each selected row one down, unless the row below is selected and cannot move. JavaFX thread. */
+    fun moveDown(selected: List<Int>) {
+        val moving = selected.toMutableSet()
+        for (index in selected.sortedDescending()) {
+            if (index < drafts.size - 1 && index + 1 !in moving) {
+                swap(index, index + 1)
+                moving -= index
+                moving += index + 1
+            }
+        }
+    }
+
+    /** "-": the selected drafts are discarded, without their cleanup script (DEC Q56). JavaFX thread. */
+    fun remove(selected: List<Int>) {
+        val gone = selected.sorted().mapNotNull { drafts.getOrNull(it) }
+        if (gone.isEmpty()) return
+        val ids = gone.map { it.id }
+        drafts.removeAll(gone)
+        rows.removeAll { row -> ids.any { it.value == row.id } }
+        ids.forEach { edits.remove(it) }
+        if (shown in ids) shown = null
+        core.execute { manual.discard(caller, ids) }
+    }
+
+    /** "x": every draft is discarded. JavaFX thread. */
+    fun clear() = remove(drafts.indices.toList())
+
+    private fun swap(first: Int, second: Int) {
+        drafts[first] = drafts[second].also { drafts[second] = drafts[first] }
+        rows[first] = rows[second].also { rows[second] = rows[first] }
+    }
+
     private fun keepEdits() {
         shown?.let { edits[it] = editor.details() to editor.notificationSettings() }
     }

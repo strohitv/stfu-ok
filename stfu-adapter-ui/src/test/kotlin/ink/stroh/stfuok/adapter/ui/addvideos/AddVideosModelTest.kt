@@ -106,4 +106,31 @@ class AddVideosModelTest {
         assertEquals("b.mp4", second)
         assertEquals("Mein Titel", model.editor.title.get())
     }
+
+    private fun names() = model.rows.map { it.text }
+
+    /** Old W3 buttons: "↑" and "↓" move the selected rows, "-" discards them, "x" discards all. */
+    @Test
+    fun rowsAreMovedAndDiscarded() {
+        opened()
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4", "/videos/c.mp4", "/videos/d.mp4"))
+        runCore()
+        manual.calls.clear()
+
+        model.moveUp(listOf(2, 3))
+        val up = names()
+        model.moveDown(listOf(0))
+        val down = names()
+        model.remove(listOf(0, 3))
+        runCore()
+        val removed = names()
+        model.clear()
+        runCore()
+
+        assertEquals(listOf("a.mp4", "c.mp4", "d.mp4", "b.mp4"), up)
+        assertEquals(listOf("c.mp4", "a.mp4", "d.mp4", "b.mp4"), down)
+        assertEquals(listOf("a.mp4", "d.mp4"), removed)
+        assertEquals(emptyList(), names())
+        assertEquals(listOf("discard [3, 2]", "discard [1, 4]"), manual.calls)
+    }
 }
