@@ -112,9 +112,13 @@ import java.util.concurrent.ExecutorService
 @Configuration(proxyBeanMethods = false)
 class UiConfiguration {
 
-    /** The one place of the UI language, German until a second language exists (DEC Q3, Q137). */
+    /**
+     * The one place of the app's language, chosen at start from the setting or the system (DEC X3, Q241); a change
+     * applies after a restart (Q137). Desktop notifications follow it, too.
+     */
     @Bean
-    fun uiLanguage(): UiLanguage = UiLanguage("de")
+    fun uiLanguage(ui: ink.stroh.stfuok.core.port.outbound.UiSettingsRepository): UiLanguage =
+        UiLanguage.atStart(ui.load().language, java.util.Locale.getDefault()).also { ink.stroh.stfuok.adapter.desktop.DesktopTexts.language = it.locale }
 
     /** Also the bundle of components that FXML creates without arguments (UiBundle). */
     @Bean
