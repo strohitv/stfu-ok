@@ -44,6 +44,9 @@ class AddVideosModel(
     val busy: BooleanProperty = SimpleBooleanProperty(false)
     val busyText: StringProperty = SimpleStringProperty("")
 
+    /** Shows a German text; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
     private val drafts = mutableListOf<VideoDraft>()
     private var channel: AccountId? = null
 
@@ -62,6 +65,7 @@ class AddVideosModel(
             fx.execute {
                 prepared?.let { append(it.drafts) }
                 done()
+                prepared?.missing?.takeIf { it.isNotEmpty() }?.let { onError(messages.text("addVideos.missing", it.joinToString("\n"))) }
             }
         }
     }

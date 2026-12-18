@@ -59,4 +59,18 @@ class AddVideosModelTest {
         assertEquals(listOf("a.mp4", "b.mp4"), model.rows.map { it.text })
         assertEquals(listOf("prepare UC1 [/videos/a.mp4, /videos/b.mp4]"), manual.calls)
     }
+
+    /** DEC Q218: files that do not exist are listed in one message. */
+    @Test
+    fun missingFilesAreListedInOneMessage() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += "$where $it" }
+        opened()
+
+        model.add(listOf("/missing/a.mp4", "/videos/b.mp4", "/missing/c.mp4"))
+        runCore()
+
+        assertEquals(listOf("b.mp4"), model.rows.map { it.text })
+        assertEquals(listOf("fx " + messages.text("addVideos.missing", "/missing/a.mp4\n/missing/c.mp4")), errors)
+    }
 }
