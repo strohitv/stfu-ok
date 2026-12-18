@@ -1747,3 +1747,44 @@ box without account); ProcessForm (W10 "Prozesse wählen").
 - [x] Q214 (F9) Split. Options: (a) one step with the test list in
   docs/test-lists/F9.md; (b) F9a buttons and states, F9c end action,
   programs and shutdown. Recommendation: (a).
+
+## Open questions from F10 (manual upload: add-videos dialog)
+Context: DEC Q1 replaced the StandardUploader by the add-videos dialog (old
+W3) with W4 (template) from the queue "+"; ManualUploadPort (C17, Q56-Q59)
+prepares, re-templates, confirms and discards drafts. Missing in the UI:
+queue "+" and "x", "Details bearbeiten" (W5) and the details editor C3 that
+W3 and W5 share (analysis/02 W3-W5, C3, U11-U14, U22). QueuePort has
+editDetails and remove, but no clear.
+- [ ] Q215 (F10) Split. Options: (a) F10a details editor C3 as an fx:root
+  component with its model; F10b W3 + W4 + queue "+"; F10c W5 "Details
+  bearbeiten" + queue "x"; each with "Gate: test list"; (b) one step.
+  Recommendation: (a).
+- [ ] Q216 (F10) "x" clears the queue. Options: (a) new core
+  QueuePort.clear: removes every entry of the channel, interrupting the
+  running one, after the old confirmation "Warteschlange wirklich leeren?";
+  (b) the UI removes the entries one by one. Recommendation: (a).
+- [ ] Q217 (F10) Placement. Options: (a) "+" and "x" in the "Warteschlange"
+  group next to start and stop, with tooltips; disabled without a channel;
+  "+" prepares for the connected channel; (b) other. Recommendation: (a).
+- [ ] Q218 (F10) Preparing. Options: (a) prepare runs on the core executor
+  while W3 shows "Videos werden vorbereitet ..." and its buttons are
+  disabled; missing files are listed in one message; (b) other.
+  Recommendation: (a).
+- [ ] Q219 (F10) Duplicates (Q59). Options: (a) the list entry gets
+  "(bereits in der Warteschlange)" or "(bereits hochgeladen)"; nothing is
+  blocked; (b) a question before adding. Recommendation: (a).
+- [ ] Q220 (F10) "Abbrechen" or closing W3 discards the drafts (no cleanup
+  script) without asking, as in the old app. Options: (a) yes; (b) ask
+  first when drafts exist. Recommendation: (a).
+- [ ] Q221 (F10) C3 fields. Options: (a) the old C3 fields plus "Speziell
+  für Kinder" (B3); notify subscribers, auto levels and stabilize only for
+  new uploads (hidden in W5, EditVideoGrid.cs:78, :161, :218); privacy
+  wording as in the templates window; tabs "Benachrichtigungen" and
+  "Playlists" reuse the F7 components; length counters as in the old app;
+  (b) other. Recommendation: (a).
+- [ ] Q222 (F10) Thumbnail "[...]". Options: (a) file chooser with an image
+  filter (jpg, jpeg, png, gif, bmp) and "Alle Dateien"; (b) all files only.
+  Recommendation: (a).
+- [ ] Q223 (F10) German texts. Options: (a) the old W3, W4, W5 and C3 texts
+  plus the new ones above, reviewed by the owner in the diff; (b) new texts.
+  Recommendation: (a).

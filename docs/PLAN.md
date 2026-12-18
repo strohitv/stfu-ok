@@ -399,7 +399,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F9, E12b | Read: DEC Q114-Q121, I1-I8, Q207 | Gate: test list (docs/test-lists/F9b.md)
   - [x] both choices in "Am Ende:" and their settings (command line, script, close-the-app flags) in the settings dialog
 
-- [ ] **F10 Manual upload mode (StandardUploader)**
+- [!] **F10 Manual upload mode (StandardUploader)** (Q215-Q223)
   Depends: F2, C17 | Read: ADD section 9, analysis/02
   - [ ] the manual upload window(s) as decided in A9
 
