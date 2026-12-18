@@ -187,4 +187,24 @@ class AddVideosModelTest {
         assertEquals(emptyList(), refused)
         assertEquals(listOf("fx"), closed)
     }
+
+    /** DEC Q220: "Abbrechen" or closing discards every draft without asking; after "Hinzufügen" nothing is left to discard. */
+    @Test
+    fun cancellingDiscardsTheDrafts() {
+        opened()
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
+        runCore()
+        manual.calls.clear()
+
+        model.cancel()
+        runCore()
+        model.add(listOf("/videos/c.mp4"))
+        runCore()
+        model.confirm()
+        runCore()
+        model.cancel()
+        runCore()
+
+        assertEquals(listOf("discard [1, 2]", "prepare UC1 [/videos/c.mp4]", "confirm 3=c.mp4"), manual.calls)
+    }
 }

@@ -150,7 +150,13 @@ class AddVideosModel(
             fx.execute {
                 done()
                 when (result) {
-                    is UseCaseResult.Success -> onClose()
+                    is UseCaseResult.Success -> {
+                        drafts.clear()
+                        rows.clear()
+                        edits.clear()
+                        shown = null
+                        onClose()
+                    }
                     is UseCaseResult.Failure -> onError(messages.text(result.error.message))
                 }
             }
@@ -192,6 +198,9 @@ class AddVideosModel(
         if (shown in ids) shown = null
         core.execute { manual.discard(caller, ids) }
     }
+
+    /** "Abbrechen" or closing: every draft left is discarded without asking (DEC Q220). JavaFX thread. */
+    fun cancel() = clear()
 
     /** "x": every draft is discarded. JavaFX thread. */
     fun clear() = remove(drafts.indices.toList())
