@@ -13,6 +13,7 @@ import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.ApplyTemplate
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.core.port.inbound.ConfirmDraft
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
 import ink.stroh.stfuok.core.port.inbound.PrepareVideos
@@ -55,6 +56,9 @@ class AddVideosModel(
 
     /** Shows a German text; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
+
+    /** Closes the dialog; on the JavaFX thread. */
+    var onClose: () -> Unit = {}
 
     /** The details editor of the focused row (F10a). */
     val editor = VideoDetailsModel(messages, zone)
@@ -130,6 +134,26 @@ class AddVideosModel(
         if (shown == draft.id) {
             shown = null
             show(index)
+        }
+    }
+
+    /** "Hinzufügen": every draft in list order with its edits; success closes, a refusal keeps the dialog (DEC W1). */
+    fun confirm() {
+        keepEdits()
+        val confirmed = drafts.map { draft ->
+            val (details, notifications) = edits[draft.id] ?: (draft.details to draft.notifications)
+            ConfirmDraft(draft.id, details, notifications)
+        }
+        working()
+        core.execute {
+            val result = manual.confirm(caller, confirmed)
+            fx.execute {
+                done()
+                when (result) {
+                    is UseCaseResult.Success -> onClose()
+                    is UseCaseResult.Failure -> onError(messages.text(result.error.message))
+                }
+            }
         }
     }
 

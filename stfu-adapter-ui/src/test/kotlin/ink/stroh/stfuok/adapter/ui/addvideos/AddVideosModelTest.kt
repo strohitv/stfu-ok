@@ -157,4 +157,34 @@ class AddVideosModelTest {
         model.show(1)
         assertEquals("5:b.mp4", model.editor.title.get())
     }
+
+    /** DEC W1: "Hinzufügen" confirms every draft in list order with its edits; success closes, a refusal stays open. */
+    @Test
+    fun addingConfirmsTheDraftsInListOrder() {
+        val closed = mutableListOf<String>()
+        val errors = mutableListOf<String>()
+        model.onClose = { closed += where }
+        model.onError = { errors += it }
+        opened()
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
+        runCore()
+        model.show(0)
+        model.editor.title.set("Erstes")
+        model.moveDown(listOf(0))
+        val refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.NO_CHANNEL)
+        manual.confirmRefusal = refusal
+        manual.calls.clear()
+
+        model.confirm()
+        runCore()
+        val refused = closed.toList()
+        manual.confirmRefusal = null
+        model.confirm()
+        runCore()
+
+        assertEquals(listOf("confirm 2=b.mp4, 1=Erstes", "confirm 2=b.mp4, 1=Erstes"), manual.calls)
+        assertEquals(listOf(messages.text(refusal.message)), errors)
+        assertEquals(emptyList(), refused)
+        assertEquals(listOf("fx"), closed)
+    }
 }
