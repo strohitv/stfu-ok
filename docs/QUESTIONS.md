@@ -1976,7 +1976,8 @@ take a language tag. A change of language needs a restart (Q137).
   old XAML, documented in docs/analysis); (b) per view. Recommendation: (a).
 - [ ] Q257 (F18) Run controls. Options: (a) queue: only "Starten" or only
   "Stoppen"; AutoUploader: while it runs only "Stoppen" ("Starten" and
-  "Erweitert" hidden); the combined button stays as it is; (b) other.
+  "Erweitert" hidden), while it is stopped only "Starten" and "Erweitert"
+  ("Stoppen" hidden); the combined button stays as it is; (b) other.
   Recommendation: (a).
 - [ ] Q258 (F18) Templates window. Options: (a) the toolbar buttons (new,
   delete, ...) get one width, the widest; the tab content gets a border
