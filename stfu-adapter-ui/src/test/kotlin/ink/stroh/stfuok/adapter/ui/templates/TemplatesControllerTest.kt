@@ -67,6 +67,20 @@ class TemplatesControllerTest {
         assertEquals(1, widths.toSet().size, "widths: $widths")
     }
 
+    /** DEC Q258: the tabs' content has a border and keeps 10 px inside it. */
+    @Test
+    fun theTabContentHasABorder() {
+        val area = FxThread.run {
+            val root = views.load("templates")
+            javafx.scene.Scene(root, 1000.0, 680.0)
+            root.applyCss()
+            val area = root.lookup(".tab-pane > .tab-content-area") as javafx.scene.layout.Region
+            listOf(area.padding, area.border?.strokes?.isNotEmpty())
+        }
+
+        assertEquals(listOf(javafx.geometry.Insets(10.0), true), area)
+    }
+
     /** DEC Q171: selecting fills the fields; the scripting tab shows only in expert mode; scripts are in the editors. */
     @Test
     fun selectingFillsTheFieldsAndExpertModeShowsTheScripting() {
