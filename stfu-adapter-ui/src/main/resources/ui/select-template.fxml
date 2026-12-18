@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Old W4 "Template zum Einspielen auswählen" (DEC W1): the channel's templates, "Einspielen" and "Abbrechen". -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.addvideos.SelectTemplateController" spacing="8.0" prefWidth="420.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <Label fx:id="explanation" text="%selectTemplate.explanation" wrapText="true"/>
+    <ComboBox fx:id="templates" maxWidth="Infinity"/>
+    <HBox spacing="8.0" alignment="CENTER_RIGHT">
+        <Button fx:id="applyButton" text="%selectTemplate.apply" defaultButton="true"/>
+        <Button fx:id="cancelButton" text="%selectTemplate.cancel" cancelButton="true"/>
+    </HBox>
+</VBox>

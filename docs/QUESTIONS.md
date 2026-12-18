@@ -1788,3 +1788,10 @@ editDetails and remove, but no clear.
 - [x] Q223 (F10) German texts. Options: (a) the old W3, W4, W5 and C3 texts
   plus the new ones above, reviewed by the owner in the diff; (b) new texts.
   Recommendation: (a).
+
+## Open questions from F11 (Updater views)
+- [x] Q224 (F11) How to show the HTML release notes (J5; old W12 rich text
+  with links). Options: (a) JavaFX WebView (new dependency javafx-web,
+  about 70 MB in the packaged builds); (b) plain text from the HTML (tags
+  removed, paragraphs and list items kept) plus "Im Browser öffnen";
+  (c) only the button. Recommendation: (b). Owner: (a).

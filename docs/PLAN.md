@@ -403,16 +403,16 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F7 | Read: analysis/02 (C3), DEC Q215-Q223 | Gate: test list
   - [x] VideoDetailsEditor fx:root component with its model, for W3 and W5
 
-- [ ] **F10b Add-videos dialog (W3, W4) and queue "+"** (DEC Q1, Q56-Q59, Q215-Q223)
+- [x] **F10b Add-videos dialog (W3, W4) and queue "+"** (DEC Q1, Q56-Q59, Q215-Q223, test list docs/test-lists/F10b.md)
   Depends: F10a, C17 | Read: analysis/02 (W3, W4), DEC Q215-Q223 | Gate: test list
-  - [ ] the manual upload window as decided in A9 (Q1)
+  - [x] the manual upload window as decided in A9 (Q1)
 
-- [ ] **F10c "Details bearbeiten" (W5) and queue "x"** (DEC Q215-Q223)
+- [ ] **F10c "Details bearbeiten" (W5) and queue "x"** (DEC Q215-Q223, test list docs/test-lists/F10c.md)
   Depends: F10a | Read: analysis/02 (W5, C2), DEC Q215-Q223 | Gate: test list
   - [ ] edit dialog for queued videos, core clear and the "x" button
 
 - [ ] **F11 Updater views**
-  Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07
+  Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
   - [ ] update available and download progress views, release notes dialog after an update, settings for the Updater
 
 - [ ] **F12 Remaining windows**

@@ -26,6 +26,7 @@ class RunControlController(
     private val startTimes: (Window?, (StartChoices) -> Unit) -> Unit,
     private val processes: (Window?, Set<Long>, (Set<Long>) -> Unit) -> Unit,
     private val showError: ((String) -> Unit)? = null,
+    private val addVideos: (Window?) -> Unit = {},
 ) {
     @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var autoUploaderText: Label
@@ -34,6 +35,7 @@ class RunControlController(
     @FXML lateinit var advancedButton: Button
     @FXML lateinit var stopAutoUploaderButton: Button
     @FXML lateinit var startQueueButton: Button
+    @FXML lateinit var addVideosButton: Button
     @FXML lateinit var stopQueueButton: SplitMenuButton
     @FXML lateinit var finishItem: MenuItem
     @FXML lateinit var allButton: Button
@@ -73,6 +75,8 @@ class RunControlController(
         stopQueueButton.setOnAction { model.stopQueue() }
         finishItem.setOnAction { model.finishThenStop() }
         allButton.setOnAction { model.all() }
+        addVideosButton.disableProperty().bind(model.signedIn.not())
+        addVideosButton.setOnAction { addVideos(window()) }
         waitForProgramsBox.selectedProperty().bindBidirectional(model.waitForPrograms)
         programsButton.disableProperty().bind(model.waitForPrograms.not())
         waitForProgramsBox.setOnAction { if (waitForProgramsBox.isSelected) choosePrograms() }
