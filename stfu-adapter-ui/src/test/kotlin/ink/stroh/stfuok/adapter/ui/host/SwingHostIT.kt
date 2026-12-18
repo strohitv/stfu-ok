@@ -52,6 +52,20 @@ class SwingHostIT {
         assertSame(loaded.get(), FxThread.run { frame.panel!!.scene.root })
     }
 
+    /** DEC X5: a language switch gives the window a new title and new content in the same scene. */
+    @Test
+    fun replaceChangesTheTitleAndTheContent() {
+        show()
+        val replaced = CompletableFuture<Parent>()
+
+        frame.replace("stfu-ok new") { StackPane().also { replaced.complete(it) } }
+        replaced.get(10, TimeUnit.SECONDS)
+        SwingUtilities.invokeAndWait { }
+
+        assertEquals("stfu-ok new", frame.window!!.title)
+        assertSame(replaced.get(), FxThread.run { frame.panel!!.scene.root })
+    }
+
     /** On a small screen the app itself opens the window inside the usable area, not only the window manager. */
     @Test
     fun theInitialSizeIsLimitedToTheUsableScreenArea() {
