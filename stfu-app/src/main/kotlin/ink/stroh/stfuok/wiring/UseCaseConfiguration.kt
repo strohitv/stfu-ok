@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.application.TemplateBinService
+import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.export.JacksonExportWriter
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.core.application.ArchiveService
@@ -125,6 +127,19 @@ class UseCaseConfiguration {
     @Bean
     fun templatePort(templates: TemplateRepository, settings: TemplateSettingsRepository, events: EventPublisher, clock: Clock): TemplatePort =
         PermissionEnforcement.protect(TemplatePort::class.java, TemplateService(templates, settings, events, clock))
+
+    /** F14 (DEC Q175, Q237, Q238): the template recycle bin. */
+    @Bean
+    fun templateBinPort(
+        templates: TemplateRepository,
+        watchPaths: WatchPathRepository,
+        queue: QueueRepository,
+        archive: ArchiveRepository,
+        events: EventPublisher,
+        transactions: TransactionPort,
+    ): TemplateBinPort = PermissionEnforcement.protect(
+        TemplateBinPort::class.java, TemplateBinService(templates, watchPaths, queue, archive, events, transactions),
+    )
 
     @Bean
     fun playlistPort(source: PlaylistSourcePort, repository: PlaylistRepository): PlaylistPort =
