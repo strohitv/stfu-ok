@@ -2294,6 +2294,22 @@ Owner review, DEC X6, Q251-Q255, Z9, test list docs/test-lists/F17.md.
   bearbeiten" stays offered; an edit lets it wait for only the changed steps.
 - Categories and languages of every signed-in channel load again at start.
 
+### UI revamp (step F18)
+
+Owner review, DEC X6, Q256-Q259, Z10, test list docs/test-lists/F18.md,
+docs/analysis/11-layout-old.md.
+
+- `ui/stfu.css` is the one stylesheet; `FxmlViews` adds it and the class
+  `stfu-view` to every view: 10 px to every window edge (the main window's
+  menu bar spans the width), 10 px gaps in every form grid, tab content
+  inside a border with 10 px inside.
+- Run controls: start and stop are shown one at a time; a running
+  AutoUploader shows only "Stoppen"; button texts are never cut.
+- Templates window: the list buttons share one width (class `tool-column`,
+  also in the paths dialog); expert mode shows the script values in a table
+  and the built-in functions as read-only, highlighted Kotlin with comments.
+- Settings dialog: single controls of a group start at the left.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

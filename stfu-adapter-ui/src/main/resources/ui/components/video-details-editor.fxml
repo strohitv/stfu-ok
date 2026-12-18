@@ -40,7 +40,7 @@
                             </HBox>
                             <Label text="%videoDetails.privacy" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
                             <ComboBox fx:id="privacy" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
-                            <CheckBox fx:id="publishAtOn" text="%videoDetails.publishAt" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                            <CheckBox fx:id="publishAtOn" text="%videoDetails.publishAt" minWidth="-Infinity" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
                             <DateTimeField fx:id="publishAt" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
                         </GridPane>
                     </TitledPane>

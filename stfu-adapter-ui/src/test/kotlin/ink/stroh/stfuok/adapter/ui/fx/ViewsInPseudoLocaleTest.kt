@@ -110,6 +110,66 @@ class ViewsInPseudoLocaleTest {
         assertTrue(unmarked.values.all { it.isEmpty() }, "texts not from the bundle: $unmarked")
     }
 
+    /**
+     * DEC Q256: every window and dialog keeps 10 px to its edges (the old layout, docs/analysis/11); the main window's
+     * menu bar spans the whole width and its tabs keep the distance instead.
+     */
+    @Test
+    fun everyViewKeepsItsDistanceToTheEdges() {
+        // Parts of the main window's tabs get their distance from the tab's border instead (checked with the templates window).
+        val parts = setOf("queue", "paths", "archive", "run-control", "speed-limit")
+        val paddings = FxThread.run {
+            (names - parts).associateWith { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root)
+                root.applyCss()
+                val distance = if (name == "main") root.lookup(".tab-pane") as javafx.scene.layout.Region else root as javafx.scene.layout.Region
+                distance.padding
+            }
+        }
+
+        assertEquals(emptyMap(), paddings.filterValues { it != javafx.geometry.Insets(10.0) })
+    }
+
+    /** DEC Q258: the symbol buttons beside a list ("+", "↑", "↓", ...) have one width in every window that has them. */
+    @Test
+    fun symbolButtonColumnsHaveOneWidth() {
+        val columns = FxThread.run {
+            names.associateWith { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root, 1100.0, 760.0)
+                root.applyCss()
+                root.layout()
+                root.lookupAll(".tool-column").map { column -> (column as Parent).childrenUnmodifiable.map { (it as javafx.scene.layout.Region).width }.toSet().size }
+            }.filterValues { it.isNotEmpty() }
+        }
+
+        assertEquals(mapOf("paths-dialog" to listOf(1), "templates" to listOf(1)), columns)
+    }
+
+    /** All grids below [node], also inside tabs and titled panes. */
+    private fun grids(node: Node): List<javafx.scene.layout.GridPane> =
+        listOfNotNull(node as? javafx.scene.layout.GridPane) +
+            ((node as? TabPane)?.tabs?.mapNotNull { it.content }?.flatMap(::grids) ?: emptyList()) +
+            ((node as? TitledPane)?.content?.let(::grids) ?: emptyList()) +
+            ((node as? Parent)?.childrenUnmodifiable?.flatMap(::grids) ?: emptyList())
+
+    /** DEC Q256: every form grid has 10 px between its rows and columns. */
+    @Test
+    fun everyGridHasTheGaps() {
+        val gaps = FxThread.run {
+            names.flatMap { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root)
+                root.applyCss()
+                grids(root).map { "$name ${it.hgap} ${it.vgap}" }
+            }
+        }
+
+        assertTrue(gaps.isNotEmpty())
+        assertEquals(emptyList(), gaps.filterNot { it.endsWith(" 10.0 10.0") })
+    }
+
     /** The fx:root components under ui/components, made the way FXML makes them (no arguments, the app's bundle). */
     @Test
     fun everyComponentLoadsWithOnlyBundleTexts() {

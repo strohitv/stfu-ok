@@ -1493,6 +1493,10 @@
 - Z6 (F13) The settings dialog shows the stored language, else the running
   one; saving without touching it keeps "nothing stored", so the app keeps
   following the system language until the user chooses.
+- Z10 (F18) Beyond Q258 the paths dialog's list buttons got one width too,
+  and the checkbox "Video geplant veröffentlichen" and the run buttons keep
+  their full text (they were cut at 1000 px). Existing FXML paddings and
+  gaps (8, 12 px) are replaced by the stylesheet's 10 px.
 - Z9 (F17) Q252 needed no new table: upload_resume already held the resume
   data; the version rose because it was saved through the versioned update.
   QueueRepository.saveResumeData now writes only that table. The progress

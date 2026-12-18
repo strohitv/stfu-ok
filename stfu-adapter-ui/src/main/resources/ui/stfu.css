@@ -1,0 +1,40 @@
+/*
+ * The one stylesheet of all views (DEC Q256): the distances of the old app (docs/analysis/11-layout-old.md).
+ * FxmlViews adds it and the class "stfu-view" to the root of every view it loads.
+ */
+
+/* 10 px from every window and dialog edge. */
+.stfu-view {
+    -fx-padding: 10;
+}
+
+/* The main window: the menu bar spans the whole width; the tabs and the status bar keep the distance. */
+.stfu-view.main-view {
+    -fx-padding: 0;
+}
+
+.main-view > .tab-pane {
+    -fx-padding: 10;
+}
+
+.main-view > .status-bar {
+    -fx-padding: 0 10 10 10;
+}
+
+/* Tab content inside a border, with 10 px inside (owner review: "a border around the content of the tab pane"). */
+.tab-pane > .tab-content-area {
+    -fx-padding: 10;
+    -fx-border-color: -fx-box-border;
+    -fx-border-width: 0 1 1 1;
+}
+
+/* 10 px between the rows and columns of every form grid. */
+.stfu-view GridPane {
+    -fx-hgap: 10;
+    -fx-vgap: 10;
+}
+
+/* The buttons of one column share one width, the widest (DEC Q258; the old TemplateForm anchored them left and right). */
+.tool-column > .button {
+    -fx-max-width: Infinity;
+}

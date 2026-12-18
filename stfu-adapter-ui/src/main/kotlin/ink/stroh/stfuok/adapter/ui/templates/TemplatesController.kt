@@ -99,11 +99,32 @@ class TemplatesController {
     lateinit var notificationSettings: NotificationSettingsEditor
         private set
 
+    /** Expert mode: the values of every script (DEC Q258): name, meaning, example. */
+    @FXML lateinit var variables: javafx.scene.control.TableView<ScriptVariable>
+
+    /** Expert mode: the built-in functions as read-only Kotlin, explained by comments (DEC Q258). */
+    @FXML lateinit var functions: ScriptArea
+
     @FXML fun initialize() {
         playlistTarget = PlaylistTargetEditor(resources)
         notificationSettings = NotificationSettingsEditor(resources)
         playlistBox.children.setAll(playlistTarget)
         notificationBox.children.setAll(notificationSettings)
+        showVariables()
+        functions.replaceText(resources.getString("templates.scripting.functions.code"))
+    }
+
+    private fun showVariables() {
+        val parts = listOf<(ScriptVariable) -> String>({ it.name }, { it.meaning }, { it.example })
+        variables.columns.zip(parts).forEach { (column, part) ->
+            @Suppress("UNCHECKED_CAST")
+            (column as javafx.scene.control.TableColumn<ScriptVariable, String>).setCellValueFactory { javafx.beans.property.SimpleStringProperty(part(it.value)) }
+        }
+        variables.items.setAll(
+            ScriptVariable.NAMES.map { name ->
+                ScriptVariable(name, resources.getString("templates.scripting.variable.$name.meaning"), resources.getString("templates.scripting.variable.$name.example"))
+            },
+        )
     }
     @FXML lateinit var plannedTab: Tab
     @FXML lateinit var plannedList: ListView<String>
@@ -313,4 +334,11 @@ class TemplatesController {
     @FXML fun removePlanned() = model.removePlanned(plannedList.selectionModel.selectedIndex)
 
     @FXML fun clearPlanned() = model.clearPlanned()
+}
+
+/** A value every script has (DEC Q258), shown in the expert mode's table. */
+data class ScriptVariable(val name: String, val meaning: String, val example: String) {
+    companion object {
+        val NAMES = listOf("file", "filename", "fileext", "filenameext", "folder", "foldername", "template")
+    }
 }

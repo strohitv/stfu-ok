@@ -93,6 +93,32 @@ class RunControlControllerTest {
         events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.RUN_STATE_CHANGED, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
     }
 
+    /** DEC Q257: start and stop are never shown together; a running AutoUploader hides "Starten" and "Erweitert...". */
+    @Test
+    fun startAndStopAreShownOneAtATime() {
+        connect()
+        val ids = listOf("startAutoUploaderButton", "advancedButton", "stopAutoUploaderButton", "startQueueButton", "stopQueueButton")
+
+        val shown = FxThread.run {
+            val root = views.load("run-control")
+            fun visible() = ids.filter { root.node(it).isVisible && root.node(it).isManaged }
+            val stopped = visible()
+            running(ink.stroh.stfuok.core.domain.RunState.AUTO_UPLOADER)
+            val both = visible()
+            running(ink.stroh.stfuok.core.domain.RunState.WATCHING)
+            listOf(stopped, both, visible())
+        }
+
+        assertEquals(
+            listOf(
+                listOf("startAutoUploaderButton", "advancedButton", "startQueueButton"),
+                listOf("stopAutoUploaderButton", "stopQueueButton"),
+                listOf("stopAutoUploaderButton", "startQueueButton"),
+            ),
+            shown,
+        )
+    }
+
     /** DEC U3-U5: each button calls its command; "Erweitert..." starts with the dialog's choices, none when cancelled. */
     @Test
     fun theButtonsRunTheirCommands() {

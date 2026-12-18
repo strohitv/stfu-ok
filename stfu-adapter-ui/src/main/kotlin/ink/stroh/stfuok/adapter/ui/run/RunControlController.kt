@@ -61,6 +61,11 @@ class RunControlController(
         stopQueueButton.disableProperty().bind(model.canStopQueue.not())
         finishItem.disableProperty().bind(model.canFinish.not())
         allButton.disableProperty().bind(model.canAll.not())
+        // DEC Q257: start and stop are shown one at a time; a running AutoUploader shows only "Stoppen".
+        showOnly(model.canStopAutoUploader.not(), startAutoUploaderButton, advancedButton)
+        showOnly(model.canStopAutoUploader, stopAutoUploaderButton)
+        showOnly(model.canStopQueue.not(), startQueueButton)
+        showOnly(model.canStopQueue, stopQueueButton)
         endActionBox.converter = object : StringConverter<EndAction>() {
             override fun toString(action: EndAction?) = action?.let(model::endActionName).orEmpty()
             override fun fromString(text: String?) = model.endActions.firstOrNull { model.endActionName(it) == text }
@@ -115,4 +120,9 @@ class RunControlController(
     private fun choosePrograms() = processes(window(), model.programs) { model.choosePrograms(it) }
 
     private fun window(): Window? = allButton.scene?.window
+
+    private fun showOnly(condition: javafx.beans.value.ObservableBooleanValue, vararg nodes: javafx.scene.Node) = nodes.forEach { node ->
+        node.visibleProperty().bind(condition)
+        node.managedProperty().bind(condition)
+    }
 }

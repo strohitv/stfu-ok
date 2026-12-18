@@ -52,6 +52,71 @@ class TemplatesControllerTest {
         block(controller)
     }
 
+    /** DEC Q258: the list's buttons ("+", "↑", "↓", "-", "x", "⁂") all have one width, the widest. */
+    @Test
+    fun theListButtonsHaveOneWidth() {
+        val widths = FxThread.run {
+            val root = views.load("templates")
+            javafx.scene.Scene(root, 1000.0, 680.0)
+            root.applyCss()
+            root.layout()
+            (root.lookup(".tool-column") as javafx.scene.Parent).childrenUnmodifiable.map { (it as javafx.scene.control.Button).width }
+        }
+
+        assertEquals(6, widths.size)
+        assertEquals(1, widths.toSet().size, "widths: $widths")
+    }
+
+    /** DEC Q258: expert mode lists the values of every script in a table: name, meaning, example. */
+    @Test
+    fun theVariablesAreATable() {
+        val rows = withWindow { controller ->
+            val table = controller.variables
+            table.items.map { row -> table.columns.joinToString(" | ") { it.getCellData(row).toString() } } + table.columns.map { it.text }
+        }
+
+        assertEquals(
+            listOf(
+                "file | der ganze Pfad | C:\\video\\test.mp4",
+                "filename | der Name ohne Endung | test",
+                "fileext | die Endung mit Punkt | .mp4",
+                "filenameext | der Name mit Endung | test.mp4",
+                "folder | der Ordner | C:\\video",
+                "foldername | der Name des Ordners | video",
+                "template | der Name des Templates | Let's Play",
+                "Name", "Bedeutung", "Beispiel für C:\\video\\test.mp4",
+            ),
+            rows,
+        )
+    }
+
+    /** DEC Q258: the built-in functions are Kotlin in a read-only, highlighted editor, explained by comments. */
+    @Test
+    fun theFunctionsAreReadOnlyKotlin() {
+        val (editable, lines) = withWindow { controller -> controller.functions.isEditable to controller.functions.text.lines() }
+
+        assertEquals(false, editable)
+        assertEquals(
+            listOf("fun ReadFile(path: String): String", "fun FindNumber(input: String, numberToFind: Int = 1): String", "fun RemoveLeadingZeros(input: String): String"),
+            lines.filter { it.startsWith("fun ") },
+        )
+        assertEquals(true, lines.filter { it.isNotBlank() }.all { it.startsWith("//") || it.startsWith("fun ") })
+    }
+
+    /** DEC Q258: the tabs' content has a border and keeps 10 px inside it. */
+    @Test
+    fun theTabContentHasABorder() {
+        val area = FxThread.run {
+            val root = views.load("templates")
+            javafx.scene.Scene(root, 1000.0, 680.0)
+            root.applyCss()
+            val area = root.lookup(".tab-pane > .tab-content-area") as javafx.scene.layout.Region
+            listOf(area.padding, area.border?.strokes?.isNotEmpty())
+        }
+
+        assertEquals(listOf(javafx.geometry.Insets(10.0), true), area)
+    }
+
     /** DEC Q171: selecting fills the fields; the scripting tab shows only in expert mode; scripts are in the editors. */
     @Test
     fun selectingFillsTheFieldsAndExpertModeShowsTheScripting() {
