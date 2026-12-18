@@ -1438,6 +1438,17 @@
 - X3 English is the second language (replaces "not planned yet" of Q153);
   F13a translates, F13 lets the user choose. Details: Q239-Q245.
 
+## Answers before F12-F15 (owner 2026-12-18: no split for F12 and F13, everything else accepted)
+- Q225 F12 is not split: one step does the close question, "Logverzeichnis
+  öffnen", the single instance and running in the background.
+- Q226-Q232 (a) as asked; Q237, Q238 (a); Q233-Q236 (a).
+- Q239 F13 is not split: one step translates and adds the selection.
+- Q240-Q245 (a) "for now"; the owner asked whether a live change of the
+  language would be possible (answered in the report).
+- Y1 The owner is away and delegated open details of F12-F15 to Opus
+  ("make a decision to your best judgement"); such decisions are listed as
+  Z-items below with "(Opus)".
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
