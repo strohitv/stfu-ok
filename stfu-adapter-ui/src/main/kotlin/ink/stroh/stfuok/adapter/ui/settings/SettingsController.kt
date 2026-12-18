@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
+import javafx.scene.control.ComboBox
+import javafx.util.StringConverter
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import java.util.ResourceBundle
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
@@ -29,6 +32,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     @FXML lateinit var chooseScriptButton: Button
     @FXML lateinit var showReleaseNotes: CheckBox
     @FXML lateinit var includePreReleases: CheckBox
+    @FXML lateinit var language: ComboBox<String>
 
     private var model: SettingsModel? = null
 
@@ -50,6 +54,12 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
         closeAppWhenScriptStarts.selectedProperty().bindBidirectional(model.closeAppWhenScriptStarts)
         showReleaseNotes.selectedProperty().bindBidirectional(model.showReleaseNotes)
         includePreReleases.selectedProperty().bindBidirectional(model.includePreReleases)
+        language.items.setAll(UiLanguage.SUPPORTED)
+        language.converter = object : StringConverter<String>() {
+            override fun toString(tag: String?): String = tag?.let { resources.getString("settings.language.$it") }.orEmpty()
+            override fun fromString(text: String?): String? = UiLanguage.SUPPORTED.firstOrNull { toString(it) == text }
+        }
+        language.valueProperty().bindBidirectional(model.language)
     }
 
     private fun spinner(spinner: Spinner<Int>, minimum: Int, value: IntegerProperty) {

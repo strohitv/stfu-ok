@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
@@ -56,6 +57,9 @@
             <CheckBox fx:id="showReleaseNotes" text="%settings.showReleaseNotes"/>
             <CheckBox fx:id="includePreReleases" text="%settings.includePreReleases"/>
         </VBox>
+    </TitledPane>
+    <TitledPane text="%settings.group.language" collapsible="false">
+        <ComboBox fx:id="language"/>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
         <Button text="%settings.save" defaultButton="true" onAction="#save"/>
