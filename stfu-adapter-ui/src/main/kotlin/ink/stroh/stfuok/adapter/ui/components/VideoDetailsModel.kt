@@ -61,6 +61,9 @@ class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
     private var categories: List<VideoCategory> = emptyList()
     private var languages: List<VideoLanguage> = emptyList()
 
+    /** What was filled: fields left at "nothing chosen" keep its value (like the templates window). */
+    private var stored = VideoDetails()
+
     fun fill(
         details: VideoDetails,
         notifications: NotificationSettings,
@@ -70,6 +73,7 @@ class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
         mailLogin: Boolean,
         newUpload: Boolean,
     ) {
+        stored = details
         this.categories = categories
         this.languages = languages
         categoryChoices.setAll(categories.map { it.title })
@@ -91,6 +95,27 @@ class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
         stabilize.set(details.stabilize)
         madeForKids.set(details.madeForKids)
     }
+
+    /** The edited details; tags split at ",", trimmed, empty ones dropped (DEC Q39b). */
+    fun details(): VideoDetails = stored.copy(
+        title = title.get(),
+        description = description.get(),
+        tags = tags.get().split(",").map { it.trim() }.filter { it.isNotEmpty() },
+        thumbnail = thumbnail.get().ifEmpty { null },
+        privacy = PRIVACIES.getOrNull(privacy.get()) ?: stored.privacy,
+        category = categories.getOrNull(category.get())?.id ?: stored.category,
+        language = languages.getOrNull(language.get())?.id ?: stored.language,
+        license = License.entries.getOrNull(license.get()) ?: stored.license,
+        embeddable = switch(stored.embeddable, embeddable.get()),
+        publicStats = switch(stored.publicStats, publicStats.get()),
+        notifySubscribers = notifySubscribers.get(),
+        autoLevels = autoLevels.get(),
+        stabilize = stabilize.get(),
+        madeForKids = madeForKids.get(),
+    )
+
+    /** An unset switch that was not ticked stays unset. */
+    private fun switch(stored: Boolean?, shown: Boolean): Boolean? = if (stored == null && !shown) null else shown
 
     private companion object {
         val PRIVACIES = listOf(Privacy.PUBLIC, Privacy.UNLISTED, Privacy.PRIVATE)

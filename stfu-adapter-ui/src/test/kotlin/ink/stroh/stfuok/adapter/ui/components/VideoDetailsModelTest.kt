@@ -50,4 +50,44 @@ class VideoDetailsModelTest {
         assertEquals(listOf("Gaming", "Menschen & Blogs"), model.categoryChoices.toList())
         assertEquals(listOf("Deutsch", "Englisch"), model.languageChoices.toList())
     }
+
+    /** Unchanged, the details come back as they were filled. */
+    @Test
+    fun unchangedDetailsComeBackAsFilled() {
+        fill()
+
+        assertEquals(details, model.details())
+    }
+
+    /** DEC Q39b: tags split at ",", trimmed, empty ones dropped; edits reach the details. */
+    @Test
+    fun editedFieldsAreReadBack() {
+        fill()
+        model.title.set("Folge 2")
+        model.tags.set(" lp , ,neu,")
+        model.privacy.set(0)
+        model.category.set(0)
+        model.language.set(0)
+        model.license.set(0)
+        model.embeddable.set(false)
+        model.madeForKids.set(false)
+
+        val read = model.details()
+
+        assertEquals(
+            details.copy(
+                title = "Folge 2", tags = listOf("lp", "neu"), privacy = Privacy.PUBLIC, category = "20", language = "de",
+                license = License.YOUTUBE, embeddable = false, madeForKids = false,
+            ),
+            read,
+        )
+    }
+
+    /** Like the templates window: nothing chosen keeps the stored value; an untouched unset switch stays unset. */
+    @Test
+    fun unknownAndUnsetValuesAreKept() {
+        fill(VideoDetails(category = "99", language = "xx", embeddable = null, publicStats = null))
+
+        assertEquals(VideoDetails(category = "99", language = "xx", embeddable = null, publicStats = null), model.details())
+    }
 }
