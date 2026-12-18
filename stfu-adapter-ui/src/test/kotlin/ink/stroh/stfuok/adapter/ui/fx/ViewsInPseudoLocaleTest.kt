@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.ui.fx
 import ink.stroh.stfuok.adapter.ui.components.DateTimeField
 import ink.stroh.stfuok.adapter.ui.components.NotificationSettingsEditor
 import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
+import ink.stroh.stfuok.adapter.ui.components.VideoDetailsEditor
 import ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings
 import ink.stroh.stfuok.adapter.ui.templates.ScriptArea
 import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
@@ -116,9 +117,9 @@ class ViewsInPseudoLocaleTest {
         val before = UiBundle.current
         UiBundle.current = pseudo
         try {
-            val unmarked = FxThread.run { (texts(DateTimeField()) + texts(NotificationSettingsEditor()) + texts(PlaylistTargetEditor()) + texts(StartTimeSettings()) + texts(UploadItem()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
+            val unmarked = FxThread.run { (texts(DateTimeField()) + texts(NotificationSettingsEditor()) + texts(PlaylistTargetEditor()) + texts(StartTimeSettings()) + texts(UploadItem()) + texts(VideoDetailsEditor()) + texts(WatchPathItem())).filterNot { it.startsWith("[[") } }
 
-            assertEquals(listOf("date-time-field", "notification-settings-editor", "playlist-target-editor", "start-time-settings", "upload-item", "watch-path-item"), components)
+            assertEquals(listOf("date-time-field", "notification-settings-editor", "playlist-target-editor", "start-time-settings", "upload-item", "video-details-editor", "watch-path-item"), components)
             assertEquals(emptyList(), unmarked)
         } finally {
             UiBundle.current = before

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import ink.stroh.stfuok.adapter.ui.components.DateTimeField?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The video details editor (old C3 EditVideoGrid, DEC Q221) of the add-videos and edit-video dialogs; the Kotlin class
+     ink.stroh.stfuok.adapter.ui.components.VideoDetailsEditor puts the notification and playlist editors into their tabs. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1">
+    <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="%videoDetails.tab.general">
+            <ScrollPane fitToWidth="true">
+                <VBox spacing="8.0">
+                    <TitledPane text="%videoDetails.group.main" collapsible="false">
+                        <GridPane hgap="8.0" vgap="6.0">
+                            <Label text="%videoDetails.title" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                            <TextField fx:id="title" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
+                            <Label fx:id="titleCount" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                            <Label text="%videoDetails.description" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                            <TextArea fx:id="description" prefRowCount="5" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                            <Label fx:id="descriptionCount" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                            <Label text="%videoDetails.tags" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                            <TextField fx:id="tags" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                            <Label fx:id="tagsCount" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                            <Label text="%videoDetails.thumbnail" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                            <HBox spacing="8.0" GridPane.rowIndex="6" GridPane.columnIndex="1">
+                                <TextField fx:id="thumbnail" HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="chooseThumbnail" text="%videoDetails.thumbnail.choose"/>
+                            </HBox>
+                            <Label text="%videoDetails.privacy" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                            <ComboBox fx:id="privacy" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+                            <CheckBox fx:id="publishAtOn" text="%videoDetails.publishAt" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                            <DateTimeField fx:id="publishAt" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+                        </GridPane>
+                    </TitledPane>
+                    <TitledPane text="%videoDetails.group.other" collapsible="false">
+                        <GridPane hgap="8.0" vgap="6.0">
+                            <Label text="%videoDetails.category" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                            <ComboBox fx:id="category" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                            <Label text="%videoDetails.language" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                            <ComboBox fx:id="language" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                            <Label text="%videoDetails.license" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                            <ComboBox fx:id="license" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                            <CheckBox fx:id="embeddable" text="%videoDetails.embeddable" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+                            <CheckBox fx:id="publicStats" text="%videoDetails.publicStats" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+                            <CheckBox fx:id="madeForKids" text="%videoDetails.madeForKids" GridPane.rowIndex="5" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+                            <CheckBox fx:id="notifySubscribers" text="%videoDetails.notifySubscribers" GridPane.rowIndex="6" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+                            <CheckBox fx:id="autoLevels" text="%videoDetails.autoLevels" GridPane.rowIndex="7" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+                            <CheckBox fx:id="stabilize" text="%videoDetails.stabilize" GridPane.rowIndex="8" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
+                        </GridPane>
+                    </TitledPane>
+                </VBox>
+            </ScrollPane>
+        </Tab>
+        <Tab fx:id="notificationsTab" text="%videoDetails.tab.notifications"/>
+        <Tab fx:id="playlistsTab" text="%videoDetails.tab.playlists"/>
+    </TabPane>
+</fx:root>

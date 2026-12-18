@@ -1380,6 +1380,26 @@
 - V3 "Am Ende:" lists all five end actions.
 - V4 New German texts, reviewed by the owner in the diff.
 
+## Answers after F10 was blocked (owner: all recommendations (a), F10a test list accepted)
+- Q215 (a) F10 is split: F10a details editor C3, F10b add-videos dialog W3
+  with W4 and queue "+", F10c "Details bearbeiten" W5 and queue "x"; each
+  with "Gate: test list".
+- Q216 (a) New core QueuePort.clear for "x", after "Warteschlange wirklich
+  leeren?".
+- Q217 (a) "+" and "x" in the "Warteschlange" group with tooltips, disabled
+  without a channel.
+- Q218 (a) Preparing on the core executor with "Videos werden vorbereitet
+  ..."; missing files in one message.
+- Q219 (a) Duplicates get "(bereits in der Warteschlange)" or "(bereits
+  hochgeladen)"; nothing is blocked.
+- Q220 (a) "Abbrechen" or closing W3 discards the drafts without asking.
+- Q221 (a) Old C3 fields plus "Speziell für Kinder"; notify subscribers,
+  auto levels and stabilize only for new uploads; privacy wording as in the
+  templates window; F7 components for notifications and playlists; old C3
+  length counters.
+- Q222 (a) Thumbnail chooser with an image filter and "Alle Dateien".
+- Q223 (a) Old texts plus the new ones, reviewed by the owner in the diff.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
