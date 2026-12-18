@@ -1,15 +1,14 @@
 # Progress
-Last session: 2026-12-18: F12-F16 merged (tags step-F12..F16); F16 live language change.
-The F phase is complete; next step G1 (Windows build). H1 also writes the AI guide (X4).
-F12: quit question, logs folder, single instance (instance.sock), runs on after window close.
-F14: TemplateBinPort/Service, templatebin/ dialog, menu "Verwalten > Template-Papierkorb...".
-F15: completion/ ScriptCompletion + CompletionPopup in the templates window.
-F13: *_en bundles for every module; setting ui.language (both DBs, export); UiLanguage.atStart
-(stored, else German on a German system, else English); settings group "Sprache".
-F16: UiMessages.switchTo at "Speichern"; main view rebuilt in place (same tab), StartSteps
-once; adapters read the current language; release notes close, update offer reopens (Z8).
-Opus decisions to review: Z1-Z8 in DECISIONS.md. DesktopUiIT now checks Q241, not "German only".
-Owner reviews: all *_en.properties texts, README glossary (F13).
-CI glitches (one rerun each): inotify race, Maven Central POM, macOS runner cancelled.
-Schema version 12. Main and tags step-F6..F16 not pushed. OWNER (E13a): release key,
+Last session: 2026-12-19: F17 and F18 merged (tags step-F17, step-F18), from the owner review.
+Next step G1 (Windows build). H1 also writes the AI guide (X4).
+F17: progress within a chunk (GoogleUploadPort streams 64 KiB pieces, at most every 500 ms);
+QueueRepository.saveResumeData keeps the version (Z9: upload_resume already existed);
+successful uploads stay in the queue and are archived (Q253 replaces SC7); an edit after
+success reopens only the changed steps (Q254); categories/languages reload at start (Q255).
+F18: ui/stfu.css via FxmlViews (10 px edges, grid gaps, bordered tab content), run buttons
+exclusive (Q257), tool-column buttons one width, variables table, functions as read-only Kotlin,
+settings groups left-aligned (Z10). Analysis: docs/analysis/11-layout-old.md.
+Owner reviews: screenshots of every window, new texts templates.scripting.*, Z9, Z10.
+CI glitch (one rerun): inotify race in NativeDirectoryChangeSourceIT (F17).
+Schema version 12. Main and tags step-F6..F18 not pushed. OWNER (E13a): release key,
 release-notes-de.html and release-notes-en.html (Q245).
