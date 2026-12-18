@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-18: step F9 run controls (tag step-F9), CI green on all four jobs.
-Next: F9b end actions "Befehl ausführen"/"Skript ausführen" in the UI (Q207), then F10.
-F9 core: RunState.WATCHING, StartAutoUploader.startQueue, stopAutoUploader, stopQueue,
-changeEndAction (DEC U1-U6). UI: run/ RunControlModel + RunControlController
-(run-control.fxml above the queue list: AutoUploader start/Erweitert.../stop, queue
-start/stop with "Nach dem aktuellen Upload beenden", "Alles starten/stoppen", Am Ende,
-Programmenden abwarten, shutdown row), ProcessesModel/ProcessesDialogs (processes.fxml).
-Owner reviews the layout (design by Opus, DEC U1-U6); German texts run.*, processes.*.
+Last session: 2026-12-18: step F9b (tag step-F9b), CI green on all four jobs.
+F10 blocked [!] with Q215-Q223 on branch step/f10-manual-upload (not pushed).
+F9b: SettingsView/EditSettings.endActions (EndActionSettings), SettingsService saves
+them; settings dialog group "Aktion am Ende" (ScriptFiles seam for "..."); "Am Ende:"
+lists all five end actions (DEC V1-V4).
+F9: RunState.WATCHING, separate AutoUploader/queue start and stop, changeEndAction,
+run-control.fxml above the queue, "Prozesse wählen" (DEC U1-U6).
+Owner reviews the F9 layout and the texts run.*, processes.*, settings.* (end actions).
 Schema version 12 (BackupBeforeMigrationTest and HeadlessStartupIT pin it).
-UI tests: views containing a controller need its fake (fakeRunControlController,
-fakeArchiveController, fakePathsController) in the test factories; new FXML files go
-into ViewsInPseudoLocaleTest and I18nQualityTest.
-Main and tags step-F6..F9 not pushed. OWNER (E13a): release key, release-notes-de.html.
+UI tests: views containing a controller need its fake in the test factories; new FXML
+files go into ViewsInPseudoLocaleTest and I18nQualityTest.
+Main and tags step-F6..F9b not pushed. OWNER (E13a): release key, release-notes-de.html.
