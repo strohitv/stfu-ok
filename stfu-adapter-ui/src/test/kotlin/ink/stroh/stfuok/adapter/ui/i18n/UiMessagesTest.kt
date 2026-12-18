@@ -34,4 +34,18 @@ class UiMessagesTest {
     fun aMessageOfTheCoreIsTranslatedWithItsParameters() {
         assertEquals("a.mp4 wurde nach Archiv verschoben.", messages("de").text(Message("moved", listOf("a.mp4", "Archiv"))))
     }
+
+    /** DEC X5, Q246: a switch changes the texts read afterwards and tells the listeners once; the same language does nothing. */
+    @Test
+    fun switchingTheLanguageChangesLaterTextsAndTellsTheListeners() {
+        val messages = messages("de")
+        val heard = mutableListOf<String>()
+        messages.onSwitch { heard += it.language }
+
+        messages.switchTo(UiLanguage("en"))
+        messages.switchTo(UiLanguage("en"))
+
+        assertEquals("There are 1,234.5 files in Videos.", messages.text("files", 1234.5, "Videos"))
+        assertEquals(listOf("en"), heard)
+    }
 }

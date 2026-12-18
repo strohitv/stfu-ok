@@ -12,7 +12,30 @@ import java.util.ResourceBundle
  * MessageFormat in the language's [locale], so placeholders may be reordered and numbers and dates are formatted for
  * the language; a single quote in a text is written ''.
  */
-class UiMessages(val bundle: ResourceBundle, val locale: Locale) {
+class UiMessages(bundle: ResourceBundle, locale: Locale, private val baseName: String = BASE_NAME) {
+    /** The current texts; they change with [switchTo] (DEC X5). */
+    @Volatile
+    var bundle: ResourceBundle = bundle
+        private set
+
+    @Volatile
+    var locale: Locale = locale
+        private set
+
+    private val listeners = java.util.concurrent.CopyOnWriteArrayList<(Locale) -> Unit>()
+
+    /** [listener] hears every switch to another language, on the caller's thread (the JavaFX thread in the app). */
+    fun onSwitch(listener: (Locale) -> Unit) {
+        listeners += listener
+    }
+
+    /** Uses [language] from now on (DEC X5, Q246); the language in use already changes nothing. */
+    fun switchTo(language: UiLanguage) {
+        if (language.locale == locale) return
+        bundle = ResourceBundle.getBundle(baseName, language.locale, NO_FALLBACK)
+        locale = language.locale
+        listeners.forEach { it(locale) }
+    }
 
     fun text(key: String, vararg arguments: Any): String = MessageFormat(bundle.getString(key), locale).format(arguments)
 
@@ -22,7 +45,7 @@ class UiMessages(val bundle: ResourceBundle, val locale: Locale) {
     companion object {
         const val BASE_NAME = "i18n/messages"
 
-        fun load(language: UiLanguage, baseName: String): UiMessages = UiMessages(ResourceBundle.getBundle(baseName, language.locale, NO_FALLBACK), language.locale)
+        fun load(language: UiLanguage, baseName: String): UiMessages = UiMessages(ResourceBundle.getBundle(baseName, language.locale, NO_FALLBACK), language.locale, baseName)
 
         private val NO_FALLBACK = ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)
     }
