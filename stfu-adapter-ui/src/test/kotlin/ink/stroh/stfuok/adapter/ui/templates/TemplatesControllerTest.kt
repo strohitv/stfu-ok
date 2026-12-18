@@ -67,6 +67,29 @@ class TemplatesControllerTest {
         assertEquals(1, widths.toSet().size, "widths: $widths")
     }
 
+    /** DEC Q258: expert mode lists the values of every script in a table: name, meaning, example. */
+    @Test
+    fun theVariablesAreATable() {
+        val rows = withWindow { controller ->
+            val table = controller.variables
+            table.items.map { row -> table.columns.joinToString(" | ") { it.getCellData(row).toString() } } + table.columns.map { it.text }
+        }
+
+        assertEquals(
+            listOf(
+                "file | der ganze Pfad | C:\\video\\test.mp4",
+                "filename | der Name ohne Endung | test",
+                "fileext | die Endung mit Punkt | .mp4",
+                "filenameext | der Name mit Endung | test.mp4",
+                "folder | der Ordner | C:\\video",
+                "foldername | der Name des Ordners | video",
+                "template | der Name des Templates | Let's Play",
+                "Name", "Bedeutung", "Beispiel für C:\\video\\test.mp4",
+            ),
+            rows,
+        )
+    }
+
     /** DEC Q258: the tabs' content has a border and keeps 10 px inside it. */
     @Test
     fun theTabContentHasABorder() {

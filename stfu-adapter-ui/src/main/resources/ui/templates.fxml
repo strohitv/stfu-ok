@@ -172,7 +172,17 @@
                             <TextArea editable="false" text="%templates.scripting.functions.text"/>
                         </Tab>
                         <Tab text="%templates.scripting.variables">
-                            <TextArea editable="false" text="%templates.scripting.variables.text"/>
+                            <VBox spacing="10.0">
+                                <TableView fx:id="variables" VBox.vgrow="ALWAYS">
+                                    <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                    <columns>
+                                        <TableColumn text="%templates.scripting.variables.name"/>
+                                        <TableColumn text="%templates.scripting.variables.meaning"/>
+                                        <TableColumn text="%templates.scripting.variables.example"/>
+                                    </columns>
+                                </TableView>
+                                <Label text="%templates.scripting.variables.note" wrapText="true"/>
+                            </VBox>
                         </Tab>
                         <Tab text="%templates.scripting.jars">
                             <VBox spacing="4.0">
