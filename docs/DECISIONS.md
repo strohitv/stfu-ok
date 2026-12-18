@@ -1460,6 +1460,12 @@
   ("make a decision to your best judgement"); such decisions are listed as
   Z-items below with "(Opus)".
 
+## Answers before F17 and F18 (owner 2026-12-19)
+- Q251-Q259 (a) everywhere. Q253 replaces SC7 and Q22h "archived on
+  completion ... removed": a successful entry stays in the queue and is
+  archived as well. Q257: start and stop are exclusive for the queue and
+  the AutoUploader. F17 and F18 run one after another without a stop.
+
 ## Answers before F16 (owner 2026-12-18)
 - Q246-Q250 (a): everything with texts switches live at "Speichern", any
   time, without a question; the main view is built again in place; the
