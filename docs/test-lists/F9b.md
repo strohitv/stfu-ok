@@ -21,7 +21,7 @@ the start (I3, I4), the settings dialog (F3b) and the run controls (F9).
 
 ## Core
 - [x] 1 settings returns the stored end action settings with the others.
-- [ ] 2 saveSettings stores them; nothing is stored when a minimum is too
+- [x] 2 saveSettings stores them; nothing is stored when a minimum is too
       low (the existing rule refuses the whole save).
 - [ ] 3 Empty or blank values are stored as they are (no check on saving).
 

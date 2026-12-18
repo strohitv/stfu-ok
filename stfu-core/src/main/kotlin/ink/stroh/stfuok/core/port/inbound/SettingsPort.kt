@@ -31,4 +31,6 @@ data class EditSettings(
     val stabilityPeriod: Duration,
     val ignoredFiles: String,
     val madeForKidsDefault: Boolean,
+    /** Stored as given; checked only when a run starts with that end action (DEC Q120, I3, V1). */
+    val endActions: EndActionSettings = EndActionSettings(),
 )

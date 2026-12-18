@@ -82,6 +82,20 @@ class SettingsServiceTest {
         assertEquals(TemplateSettings(madeForKidsDefault = true), templates.load())
     }
 
+    /** DEC V1: the end action settings are saved with the rest; a value below a minimum refuses the whole save. */
+    @Test
+    fun theEndActionSettingsAreSavedWithTheRest() {
+        val endSettings = EndActionSettings("backup.sh", closeAppWhenCommandStarts = true, scriptPath = "/home/u/end.sh", closeAppWhenScriptStarts = true)
+        val tooLow = EditSettings(Duration.ofMillis(10), null, Duration.ofSeconds(5), "", false, EndActionSettings("other"))
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, endSettings)).orFail()
+        val refused = service.saveSettings(caller, tooLow)
+
+        assertEquals(true, refused is UseCaseResult.Failure)
+        assertEquals(endSettings, endActions.load())
+        assertEquals(endSettings, service.settings(caller).orFail().endActions)
+    }
+
     @Test
     fun aSafetyRescanSwitchedOffIsStoredAndReadAsOff() {
         service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", madeForKidsDefault = false))

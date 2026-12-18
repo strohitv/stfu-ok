@@ -29,6 +29,7 @@ class SettingsService(
             ),
         )
         templates.save(TemplateSettings(settings.madeForKidsDefault))
+        endActions.save(settings.endActions)
         return settings(caller)
     }
 
