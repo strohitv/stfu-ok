@@ -1795,3 +1795,29 @@ editDetails and remove, but no clear.
   about 70 MB in the packaged builds); (b) plain text from the HTML (tags
   removed, paragraphs and list items kept) plus "Im Browser öffnen";
   (c) only the button. Recommendation: (b). Owner: (a).
+
+## Open questions from F12 (remaining windows)
+Context: analysis/02 lists W1-W18. Built: W1-W13 (W7 as the planned videos
+of the templates window, F5). W14 is the installer helper of E13a (no
+window, A9). W15/W16 (playlist service) are design only, W17 (Twitter) is
+dropped, W18 (StandardUploader) is replaced by Q1. Left from W1 (U46-U48):
+the "Hilfe / Support" links (Q19: none for now), "Logverzeichnis öffnen"
+(U47) and the close question while uploading (U48, MainForm.cs:524-540:
+"Schließen bestätigen", "Aktuell werden Videos hochgeladen! Das Hochladen
+wird abgebrochen und kann beim nächsten Start des Programms fortgesetzt
+werden. Möchtest du das Programm wirklich schließen?", Ja/Nein). The app
+closes without asking today.
+- [ ] Q225 (F12) Split. Options: (a) one step F12a "Closing and the help
+  menu" (U47, U48) with "Gate: test list"; F12 itself is then done (its
+  only job was the split); (b) two steps. Recommendation: (a).
+- [ ] Q226 (F12a) Close question. Options: (a) as in the old app: closing
+  the window or "Datei" > "Beenden" while uploads run (queue uploading,
+  RunState QUEUE_ONLY, AUTO_UPLOADER or FINISHING) asks the old question;
+  "Nein" keeps the app open; never asked for the update hand-over (W3) or
+  the end action "Programm schließen"; (b) never ask. Recommendation: (a).
+- [ ] Q227 (F12a) "Logverzeichnis öffnen". Options: (a) in "Hilfe /
+  Support", opens the "logs" folder in the file manager (UI-local, the
+  folder path from the app); (b) leave it out like the other help entries
+  (Q19). Recommendation: (a), it is no web link.
+- [ ] Q228 (F12a) German texts: (a) the old texts above, reviewed by the
+  owner in the diff. Recommendation: (a).

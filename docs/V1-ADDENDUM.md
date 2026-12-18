@@ -45,6 +45,11 @@ Rules for all sections:
 - Script editor with syntax highlighting (decision QL16). Opus proposes
   options and checks maintenance, license, Scene Builder/FXML integration and
   jlink compatibility, and asks before adding a dependency.
+- Script editor autocompletion (owner request 2026-12-18): a basic
+  completion while editing the Kotlin scripts and code blocks, for example
+  the built-in functions and variables, the template's fields and Kotlin
+  keywords, filtered by what is typed. It does not have to be advanced; a
+  full Kotlin language server is not required.
 - Sandboxing: mark clearly what scripts can do, and describe the approach
   (see spec/04). Scripts never receive credentials.
 

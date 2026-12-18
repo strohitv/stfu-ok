@@ -1428,6 +1428,11 @@
   new dependency javafx-web (accepted by the owner, about 70 MB more in the
   packaged builds); links open in the system browser.
 
+## Owner request 2026-12-18
+- X1 Script editor autocompletion becomes a version 1 feature (ADD section 1,
+  plan step F15): basic completion is enough, no full language server. Its
+  details are asked before its test list.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template

@@ -415,9 +415,13 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
   - [x] update available and download progress views, release notes dialog after an update, settings for the Updater
 
-- [ ] **F12 Remaining windows**
+- [!] **F12 Remaining windows** (Q225-Q228)
   Depends: F2-F11 | Read: analysis/02
   - [ ] split into one step per window group in this file, then do them one at a time
+
+- [ ] **F15 Script editor autocompletion** (owner request 2026-12-18, ADD section 1)
+  Depends: F5 | Read: ADD section 1, DEC (F5 script editor, Q168-Q180) | Gate: test list
+  - [ ] basic completion in the script editor and the code blocks, as decided before the test list
 
 - [ ] **F13 Language selection** (DEC Q137, Q153)
   Depends: a second language (not planned yet) | Read: DEC Q137
