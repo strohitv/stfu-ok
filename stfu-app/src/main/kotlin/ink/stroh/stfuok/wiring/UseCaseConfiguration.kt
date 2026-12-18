@@ -142,8 +142,11 @@ class UseCaseConfiguration {
 
     /** DEC Q149-Q151: the settings dialog; the AutoUploader reads what it saves at its next start. */
     @Bean
-    fun settingsPort(autoUploaderSettings: AutoUploaderSettingsRepository, templateSettings: TemplateSettingsRepository): SettingsPort =
-        PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings))
+    fun settingsPort(
+        autoUploaderSettings: AutoUploaderSettingsRepository,
+        templateSettings: TemplateSettingsRepository,
+        endActionSettings: EndActionSettingsRepository,
+    ): SettingsPort = PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings, endActionSettings))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher, rules: PathRules, templates: TemplateRepository): WatchPathPort =

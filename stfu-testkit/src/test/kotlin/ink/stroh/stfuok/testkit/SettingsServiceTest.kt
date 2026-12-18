@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
@@ -24,7 +25,8 @@ class SettingsServiceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val autoUploader = InMemoryAutoUploaderSettingsRepository()
     private val templates = InMemoryTemplateSettingsRepository()
-    private val service = SettingsService(autoUploader, templates)
+    private val endActions = InMemoryEndActionSettingsRepository()
+    private val service = SettingsService(autoUploader, templates, endActions)
 
     @Test
     fun theDefaultsAreReadWhenNothingIsStored() {
@@ -53,6 +55,15 @@ class SettingsServiceTest {
 
         val expected = SettingsView(Duration.ofSeconds(30), null, Duration.ofSeconds(7), "*.part", madeForKidsDefault = true)
         assertEquals(UseCaseResult.Success(expected), service.settings(caller))
+    }
+
+    /** DEC V1: the command line and script of the end actions are read with the other settings. */
+    @Test
+    fun theEndActionSettingsAreRead() {
+        val stored = EndActionSettings("backup.sh --all", closeAppWhenCommandStarts = true, scriptPath = "/home/u/end.sh")
+        endActions.save(stored)
+
+        assertEquals(stored, service.settings(caller).orFail().endActions)
     }
 
     @Test
