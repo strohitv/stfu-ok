@@ -20,4 +20,23 @@ class ScriptCompletionTest {
             ),
         )
     }
+
+    private fun labels(text: String, fields: List<String> = emptyList()) =
+        completion.candidates(text.replace("|", ""), text.indexOf('|'), fields).map { it.label }
+
+    /**
+     * Built-ins (with parameters), constants and the template's fields first, then Kotlin keywords and the names of the
+     * same text, each alphabetical, filtered by the prefix ignoring case, without duplicates or the prefix itself.
+     */
+    @Test
+    fun theCandidatesStartWithTheScriptApi() {
+        assertEquals(
+            listOf("file", "fileext", "filename", "filenameext", "FindNumber(input, numberToFind)", "findNumber(input, numberToFind)", "folder", "foldername"),
+            labels("val a = f|").take(8),
+        )
+        assertEquals(listOf("false", "fertig", "finally", "finde", "for", "fun"), labels("val finde = 1\nfertig\nf|").drop(8))
+        assertEquals(listOf("spielname", "staffel"), labels("s|", listOf("staffel", "spielname")).filter { it in setOf("spielname", "staffel") })
+        assertEquals(emptyList(), labels("name.|"))
+        assertEquals(listOf("val", "var"), labels("va|"))
+    }
 }

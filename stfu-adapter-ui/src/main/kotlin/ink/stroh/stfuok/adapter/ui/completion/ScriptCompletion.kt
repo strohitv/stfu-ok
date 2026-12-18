@@ -15,6 +15,22 @@ class ScriptCompletion {
         return text.substring(start, caret)
     }
 
+    /**
+     * What completes the word before [caret]: the built-ins, the constants and the template's [fields] first, then
+     * Kotlin keywords and the names used in [text], each alphabetical ignoring case; empty where [prefixAt] is null.
+     */
+    fun candidates(text: String, caret: Int, fields: List<String>): List<Completion> {
+        val prefix = prefixAt(text, caret) ?: return emptyList()
+        fun matches(name: String) = name.startsWith(prefix, ignoreCase = true) && name != prefix
+        val api = (BUILT_INS + (CONSTANTS + fields).map { Completion(it, it) }).filter { matches(it.name) }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+        val apiNames = api.map { it.name }.toSet()
+        val used = WORD.findAll(text).map { it.value }.filter { it != prefix }.toSet()
+        val rest = (KEYWORDS + used).filter { matches(it) && it !in apiNames }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+            .map { Completion(it, it) }
+        return api + rest
+    }
+
     /** Whether the end of [line] is inside a string or after "//", outside strings. */
     private fun inStringOrComment(line: String): Boolean {
         var inString = false
@@ -32,4 +48,24 @@ class ScriptCompletion {
     }
 
     private fun Char.isWordPart() = isLetterOrDigit() || this == '_'
+
+    private companion object {
+        val WORD = Regex("[A-Za-z_][A-Za-z0-9_]*")
+        val BUILT_INS = listOf(
+            "ReadFile(path)", "readFile(path)", "FindNumber(input, numberToFind)", "findNumber(input, numberToFind)",
+            "RemoveLeadingZeros(input)", "removeLeadingZeros(input)",
+        ).map { label -> Completion(label, label.substringBefore('(') + "()", caretBack = 1) }
+        val CONSTANTS = listOf("file", "filename", "fileext", "filenameext", "folder", "foldername", "template")
+        val KEYWORDS = listOf(
+            "as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "is", "null", "object",
+            "return", "this", "true", "try", "catch", "finally", "throw", "val", "var", "when", "while",
+        )
+    }
 }
+
+/** One proposal: [label] in the list, [insert] replaces the typed word, then the caret goes [caretBack] characters back. */
+data class Completion(val label: String, val insert: String, val caretBack: Int = 0) {
+    /** The name the typed word is compared with. */
+    val name: String get() = insert.substringBefore('(')
+}
+
