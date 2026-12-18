@@ -76,7 +76,7 @@ class RunControlControllerTest {
                 "Der AutoUploader ist gestoppt", "Die Warteschlange ist gestoppt",
                 "AutoUploader starten=true, Erweitert...=true, AutoUploader stoppen=false, Warteschlange starten=true, " +
                     "Warteschlange stoppen=false, Alles starten=true",
-                listOf("Nichts tun", "Programm schließen", "Herunterfahren"), true, false,
+                listOf("Nichts tun", "Programm schließen", "Herunterfahren", "Befehl ausführen", "Skript ausführen"), true, false,
             ),
             shown,
         )

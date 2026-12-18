@@ -29,7 +29,7 @@ the start (I3, I4), the settings dialog (F3b) and the run controls (F9).
 - [x] 4 SettingsModel shows and saves the four values with the rest.
 - [x] 5 The "..." button fills the script path from the file chooser
       (seam like VideoFiles); cancelling keeps the field.
-- [ ] 6 RunControlModel lists five end actions with their German names; the
+- [x] 6 RunControlModel lists five end actions with their German names; the
       programs checkbox is enabled for the two new ones.
 - [ ] 7 Starting with "Befehl ausführen" without a command shows the German
       refusal (END_COMMAND_MISSING) in the warning dialog.
