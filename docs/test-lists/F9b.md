@@ -31,7 +31,7 @@ the start (I3, I4), the settings dialog (F3b) and the run controls (F9).
       (seam like VideoFiles); cancelling keeps the field.
 - [x] 6 RunControlModel lists five end actions with their German names; the
       programs checkbox is enabled for the two new ones.
-- [ ] 7 Starting with "Befehl ausführen" without a command shows the German
+- [x] 7 Starting with "Befehl ausführen" without a command shows the German
       refusal (END_COMMAND_MISSING) in the warning dialog.
 - [ ] 8 settings.fxml group, pseudo-locale and inventory checks, wiring
       (startup IT).

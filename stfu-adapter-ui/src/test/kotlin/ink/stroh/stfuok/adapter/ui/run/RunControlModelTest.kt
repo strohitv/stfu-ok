@@ -285,4 +285,20 @@ class RunControlModelTest {
         assertEquals(listOf("Nichts tun", "Programm schließen", "Herunterfahren", "Befehl ausführen", "Skript ausführen"), names)
         assertEquals(listOf(true, true), listOf(withCommand, model.canWaitForPrograms.get()))
     }
+
+    /** DEC Q120, I4: "Befehl ausführen" without a command line is refused with its German text. */
+    @Test
+    fun aMissingCommandIsRefusedInGerman() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += it }
+        connect()
+        model.start()
+        model.endAction.set(EndAction.RUN_COMMAND)
+        runs.refusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.END_COMMAND_MISSING)
+
+        model.startQueue()
+
+        assertEquals(listOf("startQueue RUN_COMMAND []"), runs.calls)
+        assertEquals(listOf("Für die Aktion am Ende ist keine Befehlszeile eingetragen."), errors)
+    }
 }
