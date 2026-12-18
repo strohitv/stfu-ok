@@ -7,6 +7,8 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
+import ink.stroh.stfuok.core.port.inbound.UpdatePort
+import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
 import ink.stroh.stfuok.core.port.inbound.SettingsView
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -22,6 +24,7 @@ import java.util.concurrent.Executor
 /** One settings dialog (DEC Q151, P6, P7): the fields in whole seconds and minutes; port calls on the core executor. */
 class SettingsModel(
     private val settings: SettingsPort,
+    private val updates: UpdatePort,
     private val messages: UiMessages,
     private val core: Executor,
     private val fx: Executor,
@@ -33,6 +36,10 @@ class SettingsModel(
     val stabilitySeconds: IntegerProperty = SimpleIntegerProperty()
     val ignoredFiles: StringProperty = SimpleStringProperty("")
     val madeForKidsDefault: BooleanProperty = SimpleBooleanProperty()
+
+    /** Group "Updates" (DEC W3): the Updater options, saved with "Speichern". */
+    val showReleaseNotes: BooleanProperty = SimpleBooleanProperty()
+    val includePreReleases: BooleanProperty = SimpleBooleanProperty()
 
     /** Group "Aktion am Ende" (DEC V1, V2). */
     val commandLine: StringProperty = SimpleStringProperty("")
@@ -51,9 +58,14 @@ class SettingsModel(
 
     /** Reads the stored settings, then fills the fields and opens. */
     fun open() = core.execute {
+        val options = (updates.options(caller) as? UseCaseResult.Success)?.value
         when (val read = settings.settings(caller)) {
             is UseCaseResult.Success -> fx.execute {
                 fill(read.value)
+                options?.let {
+                    showReleaseNotes.set(it.showReleaseNotes)
+                    includePreReleases.set(it.includePreReleases)
+                }
                 onOpen()
             }
             is UseCaseResult.Failure -> fx.execute { onError(text(read.error)) }
@@ -70,9 +82,13 @@ class SettingsModel(
             madeForKidsDefault = madeForKidsDefault.get(),
             endActions = EndActionSettings(commandLine.get(), closeAppWhenCommandStarts.get(), scriptPath.get(), closeAppWhenScriptStarts.get()),
         )
+        val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
         core.execute {
             when (val saved = settings.saveSettings(caller, edit)) {
-                is UseCaseResult.Success -> fx.execute { onClose() }
+                is UseCaseResult.Success -> {
+                    updates.changeOptions(caller, options)
+                    fx.execute { onClose() }
+                }
                 is UseCaseResult.Failure -> fx.execute { onError(text(saved.error)) }
             }
         }

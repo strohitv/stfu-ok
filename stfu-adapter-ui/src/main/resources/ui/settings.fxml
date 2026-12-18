@@ -51,6 +51,12 @@
                       GridPane.columnIndex="0" GridPane.columnSpan="2"/>
         </GridPane>
     </TitledPane>
+    <TitledPane text="%settings.group.updates" collapsible="false">
+        <VBox spacing="8.0">
+            <CheckBox fx:id="showReleaseNotes" text="%settings.showReleaseNotes"/>
+            <CheckBox fx:id="includePreReleases" text="%settings.includePreReleases"/>
+        </VBox>
+    </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
         <Button text="%settings.save" defaultButton="true" onAction="#save"/>
         <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>

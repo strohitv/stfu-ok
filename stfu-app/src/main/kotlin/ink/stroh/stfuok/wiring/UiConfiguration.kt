@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoController
@@ -217,8 +218,9 @@ class UiConfiguration {
         views: FxmlViews,
         messages: UiMessages,
         settings: SettingsPort,
+        updates: UpdatePort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, messages, core, FxExecutor()) })
+    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, updates, messages, core, FxExecutor()) })
 
     /** The settings dialog's controller; the dialog hands it its model. */
     @Bean
