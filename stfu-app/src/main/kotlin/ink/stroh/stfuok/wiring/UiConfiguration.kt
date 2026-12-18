@@ -2,6 +2,9 @@ package ink.stroh.stfuok.wiring
 
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoController
+import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoDialogs
+import ink.stroh.stfuok.adapter.ui.editvideo.EditVideoModel
 import ink.stroh.stfuok.adapter.ui.addvideos.AddVideosController
 import ink.stroh.stfuok.adapter.ui.addvideos.AddVideosDialogs
 import ink.stroh.stfuok.adapter.ui.addvideos.AddVideosModel
@@ -235,9 +238,32 @@ class UiConfiguration {
         events: EventPort,
         messages: UiMessages,
         clock: Clock,
+        editVideoDialogs: EditVideoDialogs,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): QueueController =
-        QueueController(QueueListModel(queue, events, UploadItemPresenter(messages, clock), messages, core, FxExecutor()), messages)
+        QueueController(
+            QueueListModel(queue, events, UploadItemPresenter(messages, clock), messages, core, FxExecutor()), messages,
+            editDetails = editVideoDialogs::open,
+        )
+
+    /** DEC W2: one model per edit-video dialog, ports on the core executor. */
+    @Bean
+    fun editVideoDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        queue: QueuePort,
+        catalog: CategoryLanguagePort,
+        playlists: PlaylistPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): EditVideoDialogs = EditVideoDialogs(
+        views, messages, { EditVideoModel(accounts, queue, catalog, playlists, messages, clock.zone, core, FxExecutor()) },
+    )
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun editVideoController(): EditVideoController = EditVideoController()
 
     /** The speed limit row under the queue (DEC Q152, S1): the checked port, called on the core executor. */
     @Bean
