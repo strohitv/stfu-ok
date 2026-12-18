@@ -34,8 +34,8 @@ class UploadItemPresenter(private val messages: UiMessages, private val clock: C
         item.status.set(if (item.step != null) stepText(item) else stateText(view))
         item.progress.set(progressOf(item))
         if (item.firstProgress == null) item.detail.set(view.notice?.let { messages.text("queue.notice.${it.name}") } ?: "")
-        val actions = view.commands.mapNotNull { ACTIONS[it] }.toSet() + ItemAction.REMOVE +
-            listOfNotNull(ItemAction.EDIT_DETAILS.takeIf { view.state != JobState.SUCCESSFUL })
+        // DEC Q254: details can be edited in every state, also after the upload succeeded.
+        val actions = view.commands.mapNotNull { ACTIONS[it] }.toSet() + ItemAction.REMOVE + ItemAction.EDIT_DETAILS
         item.actions.retainAll(actions)
         item.actions.addAll(actions)
         item.skipped.set(view.skipped)
