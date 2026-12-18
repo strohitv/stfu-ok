@@ -427,6 +427,25 @@ class QueueServiceTest {
         assertEquals(setOf(DetailField.TITLE, DetailField.DESCRIPTION), repository.find(entry.id)!!.changedDetails)
     }
 
+    /**
+     * DEC Q254: editing a successful upload reopens only the affected steps and lets it wait again; the video step stays
+     * done. Saving without a change leaves it successful.
+     */
+    @Test
+    fun editingASuccessfulUploadLetsItWaitForTheChangedSteps() {
+        val done = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL, UploadStep.DETAILS, UploadStep.PLAYLIST)
+        val entry = repository.add(
+            QueueEntry(TestAccounts.A.id, templateOfA.id, "/videos/clip.mp4", JobState.SUCCESSFUL, details = VideoDetails(title = "Old"))
+                .copy(videoId = "vid-1", doneSteps = done),
+        )
+        val unchanged = service.editDetails(caller, EditDetails(entry.id, entry.version, VideoDetails(title = "Old"))).orFail()
+
+        service.editDetails(caller, EditDetails(entry.id, unchanged.version, VideoDetails(title = "Old", playlistId = "PL2"))).orFail()
+
+        assertEquals(JobState.SUCCESSFUL, unchanged.state)
+        assertEquals(JobState.NOT_STARTED to (done - UploadStep.PLAYLIST), repository.find(entry.id)!!.let { it.state to it.doneSteps })
+    }
+
     /** spec/05, DEC Q34f: the UI shows why an upload started over. */
     @Test
     fun theViewShowsWhyTheUploadStartedOver() {

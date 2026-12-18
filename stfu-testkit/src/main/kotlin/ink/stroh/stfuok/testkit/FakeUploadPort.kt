@@ -50,6 +50,11 @@ class FakeUploadPort : UploadPort {
         listener!!.progress(UploadProgress(confirmedBytes, resumeHandle))
     }
 
+    /** Reports bytes sent but not yet confirmed (DEC Q251). */
+    fun sent(sentBytes: Long) {
+        listener!!.progress(UploadProgress(0, null, sentBytes))
+    }
+
     /** Ends the running step with [outcome]. */
     fun finish(outcome: StepOutcome) {
         val current = listener!!

@@ -86,6 +86,21 @@ class GoogleUploadPort(
      * A running step: its file is read no faster than [limit] bytes per second (null for no limit); after [cancel]
      * its file reads fail and its listener hears nothing more.
      */
+    /** One chunk of the video, read from the file while it is sent, so the limit and the shown progress follow the network (DEC Q251). */
+    private class ChunkContent(
+        type: String,
+        private val file: Path,
+        private val from: Long,
+        private val length: Int,
+        private val step: Step,
+    ) : com.google.api.client.http.AbstractHttpContent(type) {
+        override fun getLength(): Long = length.toLong()
+
+        override fun retrySupported(): Boolean = true
+
+        override fun writeTo(out: java.io.OutputStream) = step.stream(file, from, length, out)
+    }
+
     private class Step(
         private val listener: StepListener,
         private val callbacks: Executor,
@@ -108,7 +123,19 @@ class GoogleUploadPort(
             windowBytes = 0
         }
 
-        fun progress(progress: UploadProgress) = tell { listener.progress(progress) }
+        fun progress(progress: UploadProgress) {
+            lastReport = clock.nanoTime()
+            tell { listener.progress(progress) }
+        }
+
+        /** When the last progress went out (nanoseconds of [clock]). */
+        @Volatile
+        private var lastReport = clock.nanoTime()
+
+        /** Bytes going out within a chunk: shown at most every [SENT_INTERVAL_NANOS], never stored (DEC Q251). */
+        private fun sent(sentBytes: Long, confirmedBytes: Long) {
+            if (clock.nanoTime() - lastReport >= SENT_INTERVAL_NANOS) progress(UploadProgress(confirmedBytes, null, sentBytes))
+        }
 
         fun finished(outcome: StepOutcome) = tell { listener.finished(outcome) }
 
@@ -118,21 +145,29 @@ class GoogleUploadPort(
         }
 
         /** [length] bytes of [file] from byte [from], read no faster than the limit; fails once the step is cancelled. */
-        fun chunk(file: Path, from: Long, length: Int): ByteArray {
-            val bytes = ByteArray(length)
+        fun chunk(file: Path, from: Long, length: Int): ByteArray =
+            java.io.ByteArrayOutputStream(length).also { stream(file, from, length, it, reportSent = false) }.toByteArray()
+
+        /**
+         * Writes [length] bytes of [file] from byte [from] to [out] in pieces of at most [PIECE] bytes, no faster than
+         * the limit; with [reportSent] the bytes sent so far are progress (DEC Q251). Fails once the step is cancelled.
+         */
+        fun stream(file: Path, from: Long, length: Int, out: java.io.OutputStream, reportSent: Boolean = true) {
+            val piece = ByteArray(minOf(length, PIECE))
             FileChannel.open(file).use { channel ->
                 channel.position(from)
                 var got = 0
                 while (got < length) {
                     if (cancelled) throw IOException("the upload was cancelled")
-                    val allowed = allow(length - got)
-                    val read = channel.read(ByteBuffer.wrap(bytes, got, allowed.bytes))
+                    val allowed = allow(minOf(length - got, piece.size))
+                    val read = channel.read(ByteBuffer.wrap(piece, 0, allowed.bytes))
                     count(allowed, read)
                     if (read < 0) throw EOFException("the video file ended before its size")
+                    out.write(piece, 0, read)
                     got += read
+                    if (reportSent) sent(from + got, from)
                 }
             }
-            return bytes
         }
 
         /** The bytes counted against the limit since [windowStart] (nanoseconds of [clock]). */
@@ -332,8 +367,7 @@ class GoogleUploadPort(
             var confirmed = from
             while (true) {
                 val length = minOf(chunkSize.toLong(), size - confirmed).toInt()
-                val chunk = step.chunk(file, confirmed, length)
-                val put = youTube.requestFactory.buildPutRequest(address, ByteArrayContent(mediaTypeOf(file), chunk))
+                val put = youTube.requestFactory.buildPutRequest(address, ChunkContent(mediaTypeOf(file), file, confirmed, length, step))
                 put.headers.contentRange = if (length == 0) "bytes */$size" else "bytes $confirmed-${confirmed + length - 1}/$size"
                 retryWithin(put, step) { retry -> asStatusQuery(retry) }
                 val state = try {
@@ -467,6 +501,12 @@ class GoogleUploadPort(
 
         /** The longest single wait of a step: between retries and after a Retry-After. */
         const val MAX_WAIT_MILLIS = 32_000L
+
+        /** The bytes read and sent at a time; also the step of the shown progress within a chunk (DEC Q251). */
+        const val PIECE = 64 * 1024
+
+        /** Bytes sent within a chunk are shown at most twice a second (DEC Q251). */
+        const val SENT_INTERVAL_NANOS = 500_000_000L
 
         /** "Resume Incomplete": YouTube has a part of the file. */
         const val RESUME_INCOMPLETE = 308

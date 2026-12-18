@@ -42,9 +42,13 @@ interface StepListener {
  * The server confirmed [confirmedBytes] of the file so far. The video step also reports the opaque
  * [resumeHandle] that continues its session (spec/05, DEC Q34a); the core never looks inside it.
  */
-data class UploadProgress(val confirmedBytes: Long, val resumeHandle: String? = null) {
+/**
+ * [confirmedBytes] YouTube has confirmed (with the [resumeHandle] to resume from there); [sentBytes] were sent so far,
+ * confirmed or not, and are only shown (DEC Q251).
+ */
+data class UploadProgress(val confirmedBytes: Long, val resumeHandle: String? = null, val sentBytes: Long = confirmedBytes) {
     /** Never shows the handle (spec/05). */
-    override fun toString() = "UploadProgress(confirmedBytes=$confirmedBytes)"
+    override fun toString() = "UploadProgress(confirmedBytes=$confirmedBytes, sentBytes=$sentBytes)"
 }
 
 sealed interface StepOutcome {

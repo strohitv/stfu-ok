@@ -115,6 +115,20 @@ class AccountServiceTest {
         assertEquals("ACCOUNT_SIGNED_IN account:UC-old UC-old {}", events().last())
     }
 
+    /** DEC Q255: at every start the categories and languages of each signed-in channel are loaded again; others are left alone. */
+    @Test
+    fun theStartLoadsTheCategoriesAndLanguagesOfTheSignedInChannels() {
+        signIn(SignedInChannel("UC-new", "New channel", "AT"))
+        accounts.save(Account(AccountId("UC-gone"), channelId = "UC-gone", title = "Signed out", region = "DE"))
+        categorySource.calls.clear()
+        categorySource.categories[AccountId("UC-new")] = listOf(VideoCategory("20", "Gaming"))
+
+        service.refreshAtStart(caller)
+
+        assertEquals(listOf("categories UC-new AT de", "languages UC-new de"), categorySource.calls)
+        assertEquals(listOf(VideoCategory("20", "Gaming")), categoriesAndLanguages.categories(AccountId("UC-new"), "de"))
+    }
+
     /** DEC Q106: after a sign-in the categories of the channel's region and the languages are loaded too. */
     @Test
     fun aChannelSignInLoadsTheCategoriesOfItsRegionAndTheLanguages() {

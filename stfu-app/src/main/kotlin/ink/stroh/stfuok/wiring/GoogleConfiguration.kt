@@ -96,12 +96,23 @@ class GoogleConfiguration {
         GoogleCategoryLanguageSource(authorization)
 
     @Bean
-    fun accountPort(
+    fun accountService(
         authorization: AuthorizationPort,
         accounts: AccountRepository,
         playlists: PlaylistPort,
         categoriesAndLanguages: CategoryLanguagePort,
         events: EventBus,
-    ): AccountPort =
-        PermissionEnforcement.protect(AccountPort::class.java, AccountService(authorization, accounts, playlists, categoriesAndLanguages, events))
+    ): AccountService = AccountService(authorization, accounts, playlists, categoriesAndLanguages, events)
+
+    /** The port with its permission checks; the service itself is a bean only for the start (it is an AccountPort too). */
+    @Bean
+    @org.springframework.context.annotation.Primary
+    fun accountPort(service: AccountService): AccountPort = PermissionEnforcement.protect(AccountPort::class.java, service)
+
+    /** DEC Q255: categories and languages are loaded again at every start, in the background (they call YouTube). */
+    @Bean
+    fun catalogsAtStart(service: AccountService): org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent> =
+        org.springframework.context.ApplicationListener {
+            Thread.ofVirtual().name("catalogs-at-start").start { service.refreshAtStart(ink.stroh.stfuok.core.port.inbound.CallerContext.LOCAL_DESKTOP) }
+        }
 }

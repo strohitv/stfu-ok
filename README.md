@@ -2281,6 +2281,19 @@ Owner request, DEC X5, Q246-Q250, Z8, test list docs/test-lists/F16.md.
 - The release notes window closes on a switch; the update offer opens again
   in the new language (Z8).
 
+### Upload and queue fixes (step F17)
+
+Owner review, DEC X6, Q251-Q255, Z9, test list docs/test-lists/F17.md.
+
+- The YouTube adapter streams each chunk from the file while sending and
+  shows the bytes sent at least twice a second; the resume point stays per
+  confirmed chunk.
+- Resume data is saved without a new version of the entry
+  (`QueueRepository.saveResumeData`), so edits during an upload work.
+- A successful upload stays in the queue and is archived at once; "Details
+  bearbeiten" stays offered; an edit lets it wait for only the changed steps.
+- Categories and languages of every signed-in channel load again at start.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

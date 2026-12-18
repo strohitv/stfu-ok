@@ -215,18 +215,17 @@ class UploadRoutine(
         val entry = queue.find(entryId) ?: return
         val data = mapOf(
             "videoFile" to entry.videoFile,
-            "confirmedBytes" to progress.confirmedBytes.toString(),
+            "confirmedBytes" to maxOf(progress.sentBytes, progress.confirmedBytes).toString(),
             "fileSize" to fingerprint.size.toString(),
         )
         events.publish(EventType.UPLOAD_PROGRESS, "queueEntry:${entry.id.value}", entry.accountId, data)
     }
 
-    /** Persists the handle after each confirmed chunk, so it survives a crash (spec/05, DEC Q34c). */
+    /** Persists the handle after each confirmed chunk, so it survives a crash (spec/05, DEC Q34c), without a new version (Q252). */
     private fun storeResumeData(entryId: QueueEntryId, progress: UploadProgress, fingerprint: Fingerprint) {
         val handle = progress.resumeHandle ?: return
-        val entry = queue.find(entryId) ?: return
         val data = ResumeData(handle, progress.confirmedBytes, fingerprint.size, fingerprint.modified, clock.instant())
-        queue.update(entry.copy(resumeData = data))
+        queue.saveResumeData(entryId, data)
     }
 
     /**
@@ -376,7 +375,7 @@ class UploadRoutine(
             if (fingerprint != null) {
                 storeResumeData(entryId, progress, fingerprint)
                 // A session that just started has no bytes yet; the taskbar stays "indeterminate" (DEC C3, Q54).
-                if (progress.confirmedBytes > 0) announce(entryId, progress, fingerprint)
+                if (maxOf(progress.sentBytes, progress.confirmedBytes) > 0) announce(entryId, progress, fingerprint)
             }
         }
 

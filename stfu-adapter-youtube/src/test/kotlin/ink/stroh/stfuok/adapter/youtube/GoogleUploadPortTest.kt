@@ -63,11 +63,11 @@ class GoogleUploadPortTest {
     private val sleeper = Sleeper { millis -> sleeps += millis; nanos.addAndGet(millis * 1_000_000) }
     private val port = GoogleUploadPort(authorization, callbacks = direct, clock = clock, sleeper = sleeper, jitter = 0.0, log = log)
 
-    /** "progress <bytes>" and "finished <outcome>", in the order the listener got them. */
+    /** "progress <bytes>", "sent <bytes>" (only sent, DEC Q251) and "finished <outcome>", in the order the listener got them. */
     private val events = LinkedBlockingQueue<String>()
     private val listener = object : StepListener {
         override fun progress(progress: UploadProgress) {
-            events += "progress ${progress.confirmedBytes}"
+            events += if (progress.resumeHandle == null && progress.sentBytes > progress.confirmedBytes) "sent ${progress.sentBytes}" else "progress ${progress.confirmedBytes}"
         }
 
         override fun finished(outcome: StepOutcome) {
@@ -613,6 +613,17 @@ class GoogleUploadPortTest {
         assertEquals((0 until 300_000).map { (it % 251).toByte() }, google.uploads.single().received.toByteArray().toList())
     }
 
+
+    /** DEC Q251: bytes going out within a chunk are reported every 500 ms at most; 64 KiB pieces at 100,000 B/s. */
+    @Test
+    fun bytesSentWithinAChunkAreReported() {
+        port.start(request(video("a.mp4", 300_000), limit = 100_000), listener)
+
+        val events = eventsUntilFinished()
+
+        assertEquals(listOf("sent 65536", "sent 131072", "sent 196608", "sent 262144"), events.filter { it.startsWith("sent") })
+        assertEquals(listOf("progress 300000", "finished Succeeded(videoId=vid-1)"), events.takeLast(2))
+    }
 
     /** DEC Q38: a new limit applies to the running upload at once and counts from the moment of the change. */
     @Test

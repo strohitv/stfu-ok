@@ -288,5 +288,20 @@ abstract class QueueRepositoryContract {
         assertEquals(updated, repository.find(added.id))
     }
 
+    /** DEC Q252: the resume data of an upload is saved and cleared on its own; the entry's version stays. */
+    @Test
+    fun resumeDataIsSavedWithoutANewVersion() {
+        val repository = createRepository()
+        val added = repository.add(entry(accountA, "/videos/1.mp4"))
+        val resume = ResumeData("session-1", 262_144, 5_000_000, Instant.parse("2026-01-01T09:00:00Z"), Instant.parse("2026-01-01T10:00:00Z"))
+
+        repository.saveResumeData(added.id, resume)
+        val saved = repository.find(added.id)
+        repository.saveResumeData(added.id, null)
+
+        assertEquals(added.copy(resumeData = resume), saved)
+        assertEquals(added, repository.find(added.id))
+    }
+
     protected fun entry(accountId: AccountId, videoFile: String) = QueueEntry(accountId, TemplateId(1), videoFile)
 }
