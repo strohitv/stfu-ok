@@ -42,6 +42,7 @@ class MainControllerTest {
     private val accounts = FakeAccountPort().apply {
         overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "Strohi"), authorized = true)), null)
     }
+    private val accountEvents = FakeEventPort()
     private val actions = mutableListOf<String>()
     private val starts = mutableListOf<String>()
     private var logsFail = false
@@ -57,7 +58,7 @@ class MainControllerTest {
                 messages,
             )
             else -> MainController(
-                AccountModel(accounts, FakeEventPort(), messages, now, now),
+                AccountModel(accounts, accountEvents, messages, now, now),
                 signIn = { kind, _ -> actions += "sign in $kind" },
                 browser = { address, _ -> actions += "browse $address" },
                 exit = { actions += "exit" },
@@ -179,5 +180,18 @@ class MainControllerTest {
         FxThread.run { }
 
         assertEquals(listOf("logs", "info Logverzeichnis"), actions)
+    }
+
+    /** DEC X5, Q247: a main view that leaves its scene (a language switch builds a new one) stops following the account events. */
+    @Test
+    fun aReplacedViewStopsFollowingTheAccount() {
+        val subscribed = FxThread.run {
+            val scene = javafx.scene.Scene(views.load("main"))
+            val before = accountEvents.subscribers.size
+            scene.root = javafx.scene.layout.Pane()
+            before
+        }
+
+        assertEquals(1 to 0, subscribed to accountEvents.subscribers.size)
     }
 }

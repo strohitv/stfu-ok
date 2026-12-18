@@ -122,13 +122,25 @@ class UiConfiguration {
 
     /** Also the bundle of components that FXML creates without arguments (UiBundle). */
     @Bean
-    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also { UiBundle.current = it.bundle }
+    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also { messages ->
+        UiBundle.follow(messages)
+        // Desktop notifications follow a switch, too (DEC X5, Q246).
+        messages.onSwitch { ink.stroh.stfuok.adapter.desktop.DesktopTexts.language = it }
+    }
 
     @Bean
     fun springControllers(beans: BeanFactory): SpringControllers = SpringControllers(beans)
 
     @Bean
     fun fxmlViews(messages: UiMessages, controllers: SpringControllers): FxmlViews = FxmlViews(messages, controllers = controllers)
+
+    /** DEC W3: release notes at start, then the update check; once, not again after a language switch (DEC X5). */
+    @Bean
+    fun startSteps(releaseNotesDialogs: ReleaseNotesDialogs, updateDialogs: UpdateDialogs): ink.stroh.stfuok.adapter.ui.StartSteps =
+        ink.stroh.stfuok.adapter.ui.StartSteps {
+            releaseNotesDialogs.atStart(null)
+            updateDialogs.start(null)
+        }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
@@ -145,7 +157,7 @@ class UiConfiguration {
         templateBinDialogs: TemplateBinDialogs,
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
-        updateDialogs: UpdateDialogs,
+        startSteps: ink.stroh.stfuok.adapter.ui.StartSteps,
         runs: RunControlPort,
         environment: org.springframework.core.env.Environment,
         @Qualifier("coreExecutor") core: ExecutorService,
@@ -160,10 +172,7 @@ class UiConfiguration {
         templateBin = templateBinDialogs::open,
         playlists = playlistsDialogs::open,
         releaseNotes = releaseNotesDialogs::onDemand,
-        started = {
-            releaseNotesDialogs.atStart(null)
-            updateDialogs.start(null)
-        },
+        started = startSteps::run,
         quitting = QuitModel(runs, core, FxExecutor()),
         logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )

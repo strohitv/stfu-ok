@@ -1918,23 +1918,23 @@ take a language tag. A change of language needs a restart (Q137).
   Recommendation: (a).
 
 ## F16 Live language change (owner request 2026-12-18, DEC X5)
-- [ ] Q246 (F16) What switches live. Options: (a) everything that follows the
+- [x] Q246 (F16) What switches live. Options: (a) everything that follows the
   language today (Q243): the UI, desktop notifications, mails, the sign-in
   page, release and update notes, YouTube category and language names; logs
   stay English; (b) only the UI, the rest after a restart. Recommendation: (a).
-- [ ] Q247 (F16) How the UI switches. Options: (a) after "Speichern" the main
+- [x] Q247 (F16) How the UI switches. Options: (a) after "Speichern" the main
   view is built again in the same window with the new texts; the queue, the
   run state and running uploads live in the core and stay as they are; the
   selected account and tab stay; the window title changes; the open release
   notes or update window (the only non-modal ones) closes and can be opened
   again from "Hilfe"; (b) the app restarts itself. Recommendation: (a).
-- [ ] Q248 (F16) When it may switch. Options: (a) any time, also while
+- [x] Q248 (F16) When it may switch. Options: (a) any time, also while
   uploads run (they are not touched); (b) only when nothing runs.
   Recommendation: (a).
-- [ ] Q249 (F16) Confirmation. Options: (a) none: "Speichern" applies it and
+- [x] Q249 (F16) Confirmation. Options: (a) none: "Speichern" applies it and
   the restart hint (Q242) is dropped; (b) a question "Sprache jetzt
   umstellen?". Recommendation: (a).
-- [ ] Q250 (F16) YouTube category and language names are stored per language.
+- [x] Q250 (F16) YouTube category and language names are stored per language.
   Options: (a) after a switch they behave like an account without names in
   that language today (the stored ones if there, else loaded the way they
   are loaded today); (b) loaded again at once for every account.

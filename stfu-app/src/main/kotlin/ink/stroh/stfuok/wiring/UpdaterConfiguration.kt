@@ -87,9 +87,9 @@ class UpdaterConfiguration {
         return HelperUpdateInstaller(platform, System.getProperty("jpackage.app-path"), database.sqliteFile.toAbsolutePath().parent.resolve("updates"), logs)
     }
 
-    /** In the app's language (DEC X3, Q243). */
+    /** In the app's current language (DEC X3, Q243, X5). */
     @Bean
-    fun resourceReleaseNotes(language: ink.stroh.stfuok.adapter.ui.i18n.UiLanguage): ResourceReleaseNotes = ResourceReleaseNotes(language.tag)
+    fun resourceReleaseNotes(messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages): ResourceReleaseNotes = ResourceReleaseNotes({ messages.locale.language })
 
     /** The built-in public key, or null. */
     class PublicKeyHolder(val key: PublicKey?)

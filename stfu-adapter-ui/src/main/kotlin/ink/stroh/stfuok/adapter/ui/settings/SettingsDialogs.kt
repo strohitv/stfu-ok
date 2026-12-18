@@ -23,13 +23,6 @@ class SettingsDialogs(
             headerText = null
         }.show()
     },
-    /** The restart hint after a new language (DEC Q242), titled with the app's name, which is the same in every language. */
-    private val showHint: (String) -> Unit = { text ->
-        Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
-            title = messages.text("main.title")
-            headerText = null
-        }.show()
-    },
     private val stages: () -> Stage = ::Stage,
 ) {
     fun open(owner: Window?) {
@@ -45,7 +38,6 @@ class SettingsDialogs(
         model.onOpen = stage::show
         model.onClose = stage::hide
         model.onError = showError
-        model.onRestartHint = showHint
         model.open()
     }
 }

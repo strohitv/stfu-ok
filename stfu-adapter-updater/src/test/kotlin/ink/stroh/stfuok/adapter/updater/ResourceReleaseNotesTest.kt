@@ -22,4 +22,15 @@ class ResourceReleaseNotesTest {
     fun theAppHasNoNotesYet() {
         assertNull(ResourceReleaseNotes("de").releaseNotes())
     }
+
+    /** DEC X5: the notes are read in the language the app has at that moment. */
+    @Test
+    fun theNotesFollowALanguageSwitch() {
+        var language = "en"
+        val notes = ResourceReleaseNotes({ language }, "switch-notes/")
+        val english = notes.releaseNotes()
+        language = "de"
+
+        assertEquals(listOf("<h1>New</h1>\n", "<h1>Neu</h1>\n"), listOf(english, notes.releaseNotes()))
+    }
 }

@@ -62,17 +62,26 @@ class UpdateModel(
 
     private var offer: UpdateOffer? = null
 
+    init {
+        // DEC X5: the texts of a shown offer follow a language switch (on the JavaFX thread, as the switch).
+        messages.onSwitch { offer?.let(::showTexts) }
+    }
+
     /** Checks for an update; nothing is shown without an offer or when the check fails (DEC Q66). */
     fun start() = core.execute {
         events.subscribe(caller, Duration.ZERO, ::onEvent)
         val found = (updates.check(caller) as? UseCaseResult.Success)?.value ?: return@execute
         fx.execute {
             offer = found
-            versionText.set(messages.text("update.available", found.version))
-            notes.set(found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
+            showTexts(found)
             installable.set(found.installable)
             onOffer()
         }
+    }
+
+    private fun showTexts(found: UpdateOffer) {
+        versionText.set(messages.text("update.available", found.version))
+        notes.set(found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
     }
 
     /** "Installieren" (and "Erneut versuchen"): now, or as answered while uploads run (DEC Q62). JavaFX thread. */

@@ -12,4 +12,10 @@ object UiBundle {
     var current: ResourceBundle = ResourceBundle.getBundle(
         UiMessages.BASE_NAME, Locale.ROOT, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES),
     )
+
+    /** Uses the texts of [messages] from now on and after each of its switches (DEC X5). */
+    fun follow(messages: UiMessages) {
+        current = messages.bundle
+        messages.onSwitch { current = messages.bundle }
+    }
 }

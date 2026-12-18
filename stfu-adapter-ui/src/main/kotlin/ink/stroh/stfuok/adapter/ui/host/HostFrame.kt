@@ -9,6 +9,9 @@ interface HostFrame {
 
     fun dispose()
 
+    /** Gives the shown window a new [title] and new content, made on the JavaFX Application Thread (DEC X5). */
+    fun replace(title: String, content: () -> Parent)
+
     /** Hides the window; the app goes on (DEC X2). */
     fun hide()
 

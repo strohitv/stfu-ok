@@ -23,6 +23,18 @@ class UpdateDialogs(
     private val askTiming: (() -> InstallTiming?)? = null,
     private val stages: () -> Stage = ::Stage,
 ) {
+    /** The shown offer and its owner; a language switch shows it again in the new language (DEC X5, Z8). */
+    private var shown: Pair<Stage, Window?>? = null
+
+    init {
+        messages.onSwitch {
+            shown?.let { (stage, owner) ->
+                stage.hide()
+                show(owner)
+            }
+        }
+    }
+
     fun start(owner: Window?) {
         model.onLink = browser
         model.onExit = exit
@@ -39,6 +51,8 @@ class UpdateDialogs(
             owner?.let(::initOwner)
         }
         controller.show(model, NotesView(browser), later = stage::hide)
+        shown = stage to owner
+        stage.setOnHidden { if (shown?.first === stage) shown = null }
         stage.show()
     }
 

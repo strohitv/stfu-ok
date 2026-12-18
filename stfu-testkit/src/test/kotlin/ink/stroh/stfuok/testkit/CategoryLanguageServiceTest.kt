@@ -32,6 +32,25 @@ class CategoryLanguageServiceTest {
         assertEquals(listOf("categories account-a AT de"), source.calls)
     }
 
+    /** DEC X5, Q250: each call uses the app's language at that moment; the names stored per language stay. */
+    @Test
+    fun eachCallUsesTheCurrentLanguage() {
+        var language = "de"
+        val switching = CategoryLanguageService(source, repository, accounts, { language }, log)
+        accounts.save(TestAccounts.A.copy(region = "AT"))
+        source.categories[TestAccounts.A.id] = categories
+        switching.refreshCategories(caller, TestAccounts.A.id)
+        language = "en"
+
+        val english = switching.categories(caller, TestAccounts.A.id)
+        switching.refreshCategories(caller, TestAccounts.A.id)
+        language = "de"
+
+        assertEquals(UseCaseResult.Success(emptyList()), english)
+        assertEquals(UseCaseResult.Success(categories), switching.categories(caller, TestAccounts.A.id))
+        assertEquals(listOf("categories account-a AT de", "categories account-a AT en"), source.calls)
+    }
+
     /** DEC Q106: "DE" when the channel's region is unknown (the old app: "de"). */
     @Test
     fun aChannelWithoutRegionGetsTheCategoriesOfGermany() {

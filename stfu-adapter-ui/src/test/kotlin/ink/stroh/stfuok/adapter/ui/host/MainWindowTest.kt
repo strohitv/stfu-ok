@@ -52,6 +52,11 @@ class MainWindowTest {
         override fun dispose() {
             disposed++
         }
+
+        override fun replace(title: String, content: () -> Parent) {
+            this.title = title
+            this.content = content
+        }
     }
 
     private val frame = FakeFrame()
@@ -128,5 +133,22 @@ class MainWindowTest {
 
         assertEquals(listOf("hide", "back"), frame.visibility)
         assertEquals(listOf("hidden"), hidden)
+    }
+
+    /** DEC X5, Q247: a language switch builds the main view again with the new texts and title; the selected tab stays. */
+    @Test
+    fun aLanguageSwitchBuildsTheViewAgainOnTheSameTab() {
+        window.open()
+        FxThread.run { (frame.content!!().lookup(".tab-pane") as TabPane).selectionModel.select(2) }
+
+        messages.switchTo(UiLanguage("en"))
+        val (tabs, selected) = FxThread.run {
+            val tabPane = frame.content!!().lookup(".tab-pane") as TabPane
+            tabPane.tabs.map { it.text } to tabPane.selectionModel.selectedIndex
+        }
+
+        assertEquals(messages.text("main.title"), frame.title)
+        assertEquals(listOf("Queue", "Watched paths", "Videos that should not be uploaded"), tabs)
+        assertEquals(2, selected)
     }
 }
