@@ -4,7 +4,10 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
 import ink.stroh.stfuok.adapter.ui.run.RecordingRunControl
+import ink.stroh.stfuok.core.domain.RunState
+import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import java.util.concurrent.Executor
@@ -54,5 +57,22 @@ class UpdateModelTest {
 
         assertEquals(false, installable)
         assertEquals(listOf("https://example.org/releases/1.3.0"), links)
+    }
+
+    /** DEC Q62: without a run it installs now; while uploads run it asks: now, after the uploads, or not at all. */
+    @Test
+    fun installingAsksWhileUploadsRun() {
+        updates.offer = UpdateOffer("1.3.0", emptyMap(), installable = true)
+        model.start()
+        val answers = ArrayDeque(listOf(InstallTiming.AFTER_UPLOADS, null))
+        model.askTiming = { opened += "ask $where"; answers.removeFirst() }
+
+        model.install()
+        runs.status = RunStatus(RunState.QUEUE_ONLY)
+        model.install()
+        model.install()
+
+        assertEquals(listOf("install 1.3.0 NOW", "install 1.3.0 AFTER_UPLOADS"), updates.calls.filter { it.startsWith("install") })
+        assertEquals(listOf("fx", "ask fx", "ask fx"), opened)
     }
 }

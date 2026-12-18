@@ -2,7 +2,10 @@ package ink.stroh.stfuok.adapter.ui.update
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.InstallTiming
+import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
@@ -38,6 +41,9 @@ class UpdateModel(
     /** Opens a link in the browser; on the JavaFX thread. */
     var onLink: (String) -> Unit = {}
 
+    /** Asks the Q62 question while uploads run; null cancels. On the JavaFX thread. */
+    var askTiming: () -> InstallTiming? = { null }
+
     /** Shows the offer dialog; on the JavaFX thread. */
     var onOffer: () -> Unit = {}
 
@@ -52,6 +58,18 @@ class UpdateModel(
             notes.set(found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
             installable.set(found.installable)
             onOffer()
+        }
+    }
+
+    /** "Installieren" (and "Erneut versuchen"): now, or as answered while uploads run (DEC Q62). JavaFX thread. */
+    fun install() {
+        val version = offer?.version ?: return
+        core.execute {
+            val running = (runs.status(caller) as? UseCaseResult.Success)?.value?.state.let { it != null && it != RunState.STOPPED }
+            fx.execute {
+                val timing = if (running) askTiming() ?: return@execute else InstallTiming.NOW
+                core.execute { updates.install(caller, InstallUpdate(version, timing)) }
+            }
         }
     }
 
