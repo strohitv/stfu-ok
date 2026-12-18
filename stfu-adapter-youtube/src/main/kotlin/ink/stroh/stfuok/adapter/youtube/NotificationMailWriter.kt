@@ -30,9 +30,11 @@ class NotificationMailWriter(
     private val logFolder: String,
     private val zone: ZoneId,
     /** The language of the app (DEC X3, Q243). */
-    private val locale: Locale = Locale.GERMAN,
+    private val language: () -> Locale = { Locale.GERMAN },
 ) {
-    private val bundle = ResourceBundle.getBundle("i18n/mail", locale, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
+    /** The language of the app at the moment of writing (DEC X5). */
+    private val locale: Locale get() = language()
+    private val bundle: ResourceBundle get() = ResourceBundle.getBundle("i18n/mail", locale, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
 
     fun write(notification: VideoNotification): NotificationMail {
         val details = notification.details

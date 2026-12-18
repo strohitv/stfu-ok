@@ -80,12 +80,12 @@ class GoogleConfiguration {
         accounts: AccountRepository,
         previews: ThumbnailPreviewPort,
         environment: Environment,
-        language: ink.stroh.stfuok.adapter.ui.i18n.UiLanguage,
+        messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages,
     ): GmailNotificationPort {
         val logFolder = environment.getProperty("logging.file.path")
             ?: environment.getProperty("logging.file.name")?.let { Path.of(it).toAbsolutePath().parent.toString() }
             ?: ""
-        val writer = NotificationMailWriter(accounts, previews, logFolder, ZoneId.systemDefault(), language.locale)
+        val writer = NotificationMailWriter(accounts, previews, logFolder, ZoneId.systemDefault(), { messages.locale })
         val thread = Thread.ofPlatform().name("mail-notifications").daemon(true).factory()
         return GmailNotificationPort(writer, GmailSender(authorization)::send, Executors.newSingleThreadExecutor(thread))
     }

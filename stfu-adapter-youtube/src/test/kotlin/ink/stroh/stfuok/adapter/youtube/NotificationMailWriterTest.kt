@@ -164,19 +164,25 @@ class NotificationMailWriterTest {
         }
     }
 
-    /** DEC X3, Q243: the mail follows the language of the app. */
+    /** DEC X3, Q243, X5: each mail is written in the language the app has at that moment. */
     @Test
     fun theMailFollowsTheLanguage() {
-        val english = NotificationMailWriter(
+        var language = java.util.Locale.ENGLISH
+        val switching = NotificationMailWriter(
             accounts,
             object : ThumbnailPreviewPort {
                 override fun preview(file: String, width: Int, height: Int): ByteArray? = null
             },
             "/data/stfu-ok/logs",
             ZoneId.of("Europe/Berlin"),
-            java.util.Locale.ENGLISH,
+            { language },
         )
+        val english = switching.write(notification(NotificationEvent.UPLOAD_FINISHED)).subject
+        language = java.util.Locale.GERMAN
 
-        assertEquals("Success: 'Folge 1' was uploaded successfully!", english.write(notification(NotificationEvent.UPLOAD_FINISHED)).subject)
+        val german = switching.write(notification(NotificationEvent.UPLOAD_FINISHED)).subject
+
+        assertEquals("Success: 'Folge 1' was uploaded successfully!", english)
+        assertEquals(writer.write(notification(NotificationEvent.UPLOAD_FINISHED)).subject, german)
     }
 }
