@@ -1493,6 +1493,11 @@
 - Z6 (F13) The settings dialog shows the stored language, else the running
   one; saving without touching it keeps "nothing stored", so the app keeps
   following the system language until the user chooses.
+- Z9 (F17) Q252 needed no new table: upload_resume already held the resume
+  data; the version rose because it was saved through the versioned update.
+  QueueRepository.saveResumeData now writes only that table. The progress
+  within a chunk comes from streaming the chunk while it is sent (pieces of
+  64 KiB), so it also holds with a bandwidth limit.
 - Z8 (F16) There is no "Hilfe" entry for the update offer, so a language
   switch does not just close it (Q247 would lose the offer until the next
   start): it closes and opens again with its texts in the new language.
