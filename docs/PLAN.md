@@ -407,9 +407,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F10a, C17 | Read: analysis/02 (W3, W4), DEC Q215-Q223 | Gate: test list
   - [x] the manual upload window as decided in A9 (Q1)
 
-- [ ] **F10c "Details bearbeiten" (W5) and queue "x"** (DEC Q215-Q223, test list docs/test-lists/F10c.md)
+- [x] **F10c "Details bearbeiten" (W5) and queue "x"** (DEC Q215-Q223, test list docs/test-lists/F10c.md)
   Depends: F10a | Read: analysis/02 (W5, C2), DEC Q215-Q223 | Gate: test list
-  - [ ] edit dialog for queued videos, core clear and the "x" button
+  - [x] edit dialog for queued videos, core clear and the "x" button
 
 - [ ] **F11 Updater views**
   Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
