@@ -52,6 +52,21 @@ class TemplatesControllerTest {
         block(controller)
     }
 
+    /** DEC Q258: the list's buttons ("+", "↑", "↓", "-", "x", "⁂") all have one width, the widest. */
+    @Test
+    fun theListButtonsHaveOneWidth() {
+        val widths = FxThread.run {
+            val root = views.load("templates")
+            javafx.scene.Scene(root, 1000.0, 680.0)
+            root.applyCss()
+            root.layout()
+            (root.lookup(".template-tools") as javafx.scene.Parent).childrenUnmodifiable.map { (it as javafx.scene.control.Button).width }
+        }
+
+        assertEquals(6, widths.size)
+        assertEquals(1, widths.toSet().size, "widths: $widths")
+    }
+
     /** DEC Q171: selecting fills the fields; the scripting tab shows only in expert mode; scripts are in the editors. */
     @Test
     fun selectingFillsTheFieldsAndExpertModeShowsTheScripting() {
