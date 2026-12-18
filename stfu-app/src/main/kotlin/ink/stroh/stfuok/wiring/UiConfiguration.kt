@@ -3,6 +3,14 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
+import ink.stroh.stfuok.adapter.ui.host.BackgroundHint
+import ink.stroh.stfuok.startup.ShowRequests
+import java.awt.Desktop
+import java.awt.desktop.AppReopenedListener
+import javafx.application.Platform
+import javafx.scene.control.Alert
+import javafx.scene.control.ButtonType
 import ink.stroh.stfuok.adapter.ui.SystemFolders
 import ink.stroh.stfuok.adapter.ui.QuitModel
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController
@@ -445,8 +453,23 @@ class UiConfiguration {
 
     /** Closing the main window closes the app; the shown window carries the taskbar progress on Windows (DEC G2). */
     @Bean(destroyMethod = "close")
-    fun mainWindow(messages: UiMessages, views: FxmlViews, start: DesktopUiStart, taskbar: SystemTaskbarProgress): MainWindow =
-        MainWindow(messages, views, SwingHostFrame(onShown = taskbar::attach), start::closeRequested)
+    fun mainWindow(messages: UiMessages, views: FxmlViews, taskbar: SystemTaskbarProgress, database: DatabaseSettings): MainWindow {
+        val hint = BackgroundHint(database.sqliteFile.toAbsolutePath().resolveSibling("background-hint-shown")) {
+            Platform.runLater {
+                Alert(Alert.AlertType.INFORMATION, messages.text("main.background.text"), ButtonType.OK).apply {
+                    title = messages.text("main.background.title")
+                    headerText = null
+                }.show()
+            }
+        }
+        return MainWindow(messages, views, SwingHostFrame(onShown = taskbar::attach), hint::windowHidden).also { window ->
+            // DEC Q229, Q230, X2: a new start and the macOS Dock bring the hidden window back.
+            ShowRequests.PROCESS.bind(window::bringBack)
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_EVENT_REOPENED)) {
+                Desktop.getDesktop().addAppEventListener(AppReopenedListener { window.bringBack() })
+            }
+        }
+    }
 
     @Bean
     fun desktopUiReady(start: DesktopUiStart): ApplicationListener<ApplicationReadyEvent> = ApplicationListener { start.ready() }
