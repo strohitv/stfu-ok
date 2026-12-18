@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
@@ -77,6 +78,22 @@ class SettingsModelTest {
             port.saved,
         )
         assertEquals(listOf("fx open", "fx close"), reported)
+    }
+
+    /** DEC V1: the command line, the script and their close options are shown and saved with the rest. */
+    @Test
+    fun theEndActionSettingsAreShownAndSaved() {
+        port.stored = port.stored.copy(endActions = EndActionSettings("backup.sh", closeAppWhenCommandStarts = true, scriptPath = "/home/u/end.sh"))
+        val model = model()
+        model.open()
+        val shown = listOf<Any>(model.commandLine.get(), model.closeAppWhenCommandStarts.get(), model.scriptPath.get(), model.closeAppWhenScriptStarts.get())
+        model.commandLine.set("echo fertig")
+        model.closeAppWhenScriptStarts.set(true)
+
+        model.save()
+
+        assertEquals(listOf<Any>("backup.sh", true, "/home/u/end.sh", false), shown)
+        assertEquals(EndActionSettings("echo fertig", true, "/home/u/end.sh", true), port.saved.single().endActions)
     }
 
     /** DEC Q31b, P6: a switched-off rescan is saved as no interval. */

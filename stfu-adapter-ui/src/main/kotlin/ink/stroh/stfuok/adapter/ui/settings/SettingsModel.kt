@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
+import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
@@ -33,6 +34,12 @@ class SettingsModel(
     val ignoredFiles: StringProperty = SimpleStringProperty("")
     val madeForKidsDefault: BooleanProperty = SimpleBooleanProperty()
 
+    /** Group "Aktion am Ende" (DEC V1, V2). */
+    val commandLine: StringProperty = SimpleStringProperty("")
+    val closeAppWhenCommandStarts: BooleanProperty = SimpleBooleanProperty()
+    val scriptPath: StringProperty = SimpleStringProperty("")
+    val closeAppWhenScriptStarts: BooleanProperty = SimpleBooleanProperty()
+
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}
 
@@ -61,6 +68,7 @@ class SettingsModel(
             stabilityPeriod = Duration.ofSeconds(stabilitySeconds.get().toLong()),
             ignoredFiles = ignoredFiles.get(),
             madeForKidsDefault = madeForKidsDefault.get(),
+            endActions = EndActionSettings(commandLine.get(), closeAppWhenCommandStarts.get(), scriptPath.get(), closeAppWhenScriptStarts.get()),
         )
         core.execute {
             when (val saved = settings.saveSettings(caller, edit)) {
@@ -84,6 +92,10 @@ class SettingsModel(
         stabilitySeconds.set(view.stabilityPeriod.toSeconds().toInt())
         ignoredFiles.set(view.ignoredFiles)
         madeForKidsDefault.set(view.madeForKidsDefault)
+        commandLine.set(view.endActions.commandLine)
+        closeAppWhenCommandStarts.set(view.endActions.closeAppWhenCommandStarts)
+        scriptPath.set(view.endActions.scriptPath)
+        closeAppWhenScriptStarts.set(view.endActions.closeAppWhenScriptStarts)
     }
 
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()

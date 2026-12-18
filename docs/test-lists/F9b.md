@@ -26,7 +26,7 @@ the start (I3, I4), the settings dialog (F3b) and the run controls (F9).
 - [x] 3 Empty or blank values are stored as they are (no check on saving).
 
 ## UI
-- [ ] 4 SettingsModel shows and saves the four values with the rest.
+- [x] 4 SettingsModel shows and saves the four values with the rest.
 - [ ] 5 The "..." button fills the script path from the file chooser
       (seam like VideoFiles); cancelling keeps the field.
 - [ ] 6 RunControlModel lists five end actions with their German names; the
