@@ -20,4 +20,16 @@ class UiLanguagesTest {
             Locale.setDefault(before)
         }
     }
+
+    /** DEC Q241: the stored language; without one German on a German system, else English. */
+    @Test
+    fun theStartLanguageIsTheStoredOneElseTheSystemsGermanOrEnglish() {
+        assertEquals(
+            listOf("en", "de", "de", "en", "de"),
+            listOf(
+                UiLanguage.atStart("en", Locale.GERMANY), UiLanguage.atStart("de", Locale.US), UiLanguage.atStart(null, Locale.GERMANY),
+                UiLanguage.atStart(null, Locale.FRANCE), UiLanguage.atStart("xx", Locale.GERMANY),
+            ).map { it.tag },
+        )
+    }
 }
