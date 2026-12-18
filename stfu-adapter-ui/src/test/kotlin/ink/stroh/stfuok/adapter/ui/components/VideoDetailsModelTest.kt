@@ -76,7 +76,7 @@ class VideoDetailsModelTest {
 
         assertEquals(
             details.copy(
-                title = "Folge 2", tags = listOf("lp", "neu"), privacy = Privacy.PUBLIC, category = "20", language = "de",
+                title = "Folge 2", tags = listOf("lp", "neu"), privacy = Privacy.PUBLIC, publishAt = null, category = "20", language = "de",
                 license = License.YOUTUBE, embeddable = false, madeForKids = false,
             ),
             read,
@@ -115,5 +115,20 @@ class VideoDetailsModelTest {
             model.tagsCount.get(),
         )
         assertEquals(true, model.tagsTooLong.get())
+    }
+
+    /** EditVideoGrid.cs:161, :311, DEC Q183: only "Privat" can be scheduled; other privacy unticks it; unticked has no date. */
+    @Test
+    fun onlyAPrivateVideoIsScheduled() {
+        fill()
+        val privateEnabled = model.publishAtEnabled.get()
+        model.publishAt.set(LocalDateTime.parse("2026-12-21T09:30"))
+        val scheduled = model.details().publishAt
+        model.privacy.set(0)
+
+        assertEquals(true, privateEnabled)
+        assertEquals(Instant.parse("2026-12-21T08:30:00Z"), scheduled)
+        assertEquals(listOf(false, false), listOf(model.publishAtEnabled.get(), model.publishAtOn.get()))
+        assertEquals(null, model.details().publishAt)
     }
 }

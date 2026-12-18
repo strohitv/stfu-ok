@@ -41,6 +41,9 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
     val publishAtOn: BooleanProperty = SimpleBooleanProperty(false)
     val publishAt: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(null)
 
+    /** Only "Privat" can be scheduled (EditVideoGrid.cs:161, :311). */
+    val publishAtEnabled: BooleanProperty = SimpleBooleanProperty(false)
+
     val categoryChoices: ObservableList<String> = FXCollections.observableArrayList()
     val category: IntegerProperty = SimpleIntegerProperty(-1)
     val languageChoices: ObservableList<String> = FXCollections.observableArrayList()
@@ -70,6 +73,10 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
         title.addListener { _, _, text -> count(text.length, MAX_TITLE, titleCount, titleTooLong) }
         description.addListener { _, _, text -> count(text.length, MAX_DESCRIPTION, descriptionCount, descriptionTooLong) }
         tags.addListener { _, _, text -> countTags(split(text)) }
+        privacy.addListener { _, _, index ->
+            publishAtEnabled.set(PRIVACIES.getOrNull(index.toInt()) == Privacy.PRIVATE)
+            if (!publishAtEnabled.get()) publishAtOn.set(false)
+        }
         count(0, MAX_TITLE, titleCount, titleTooLong)
         count(0, MAX_DESCRIPTION, descriptionCount, descriptionTooLong)
         countTags(emptyList())
@@ -143,6 +150,7 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
         tags = split(tags.get()),
         thumbnail = thumbnail.get().ifEmpty { null },
         privacy = PRIVACIES.getOrNull(privacy.get()) ?: stored.privacy,
+        publishAt = publishAt.get()?.takeIf { publishAtOn.get() }?.atZone(zone)?.toInstant(),
         category = categories.getOrNull(category.get())?.id ?: stored.category,
         language = languages.getOrNull(language.get())?.id ?: stored.language,
         license = License.entries.getOrNull(license.get()) ?: stored.license,
