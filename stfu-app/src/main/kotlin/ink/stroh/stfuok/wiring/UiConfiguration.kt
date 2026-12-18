@@ -1,6 +1,13 @@
 package ink.stroh.stfuok.wiring
 
+import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.addvideos.AddVideosController
+import ink.stroh.stfuok.adapter.ui.addvideos.AddVideosDialogs
+import ink.stroh.stfuok.adapter.ui.addvideos.AddVideosModel
+import ink.stroh.stfuok.adapter.ui.addvideos.SelectTemplateController
+import ink.stroh.stfuok.adapter.ui.addvideos.SelectTemplateDialogs
+import ink.stroh.stfuok.adapter.ui.archive.FxVideoFiles
 import ink.stroh.stfuok.adapter.ui.run.ProcessesController
 import ink.stroh.stfuok.adapter.ui.run.ProcessesDialogs
 import ink.stroh.stfuok.adapter.ui.run.ProcessesModel
@@ -281,12 +288,44 @@ class UiConfiguration {
         clock: Clock,
         startTimesDialogs: StartTimesDialogs,
         processesDialogs: ProcessesDialogs,
+        addVideosDialogs: AddVideosDialogs,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): RunControlController = RunControlController(
         RunControlModel(accounts, runs, events, messages, clock.zone, core, FxExecutor()),
         startTimes = startTimesDialogs::open,
         processes = processesDialogs::open,
+        addVideos = addVideosDialogs::open,
     )
+
+    /** DEC Q1, W1: one model per add-videos dialog, ports on the core executor; "T" opens the template choice (old W4). */
+    @Bean
+    fun addVideosDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        manualUploads: ManualUploadPort,
+        templates: TemplatePort,
+        catalog: CategoryLanguagePort,
+        playlists: PlaylistPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): AddVideosDialogs {
+        val selectTemplate = SelectTemplateDialogs(views, messages)
+        return AddVideosDialogs(
+            views, messages,
+            { AddVideosModel(accounts, manualUploads, templates, catalog, playlists, messages, clock.zone, core, FxExecutor()) },
+            FxVideoFiles(),
+            chooseTemplate = selectTemplate::open,
+        )
+    }
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun addVideosController(): AddVideosController = AddVideosController()
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun selectTemplateController(): SelectTemplateController = SelectTemplateController()
 
     /** The archive tab (DEC Q198-Q204): ports called on the core executor, dates in the clock's zone. */
     @Bean

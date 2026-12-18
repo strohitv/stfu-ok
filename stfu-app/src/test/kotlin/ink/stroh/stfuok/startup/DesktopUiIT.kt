@@ -94,6 +94,13 @@ class DesktopUiIT {
         assertNotSame(controllers(ProcessesController::class.java), controllers(ProcessesController::class.java))
     }
 
+    /** DEC W1: the add-videos dialog's and the template choice's controllers are prototypes from the context. */
+    @Test
+    fun theAddVideosControllersComeFromTheContext() {
+        assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.addvideos.AddVideosController::class.java), controllers(ink.stroh.stfuok.adapter.ui.addvideos.AddVideosController::class.java))
+        assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.addvideos.SelectTemplateController::class.java), controllers(ink.stroh.stfuok.adapter.ui.addvideos.SelectTemplateController::class.java))
+    }
+
     /** DEC Q198: the archive tab's controller is a prototype from the context. */
     @Test
     fun theArchiveControllerComesFromTheContext() {
