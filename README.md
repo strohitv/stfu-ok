@@ -2116,6 +2116,28 @@ DEC Q215, Q221-Q223, test list docs/test-lists/F10a.md; old C3 EditVideoGrid.
 - Thumbnail "[...]" with an image filter (jpg, jpeg, png, gif, bmp) and
   "Alle Dateien" (`ImageFiles` seam).
 
+### Add-videos dialog (step F10b)
+
+DEC Q1, Q56-Q59, Q215-Q223, W1, test list docs/test-lists/F10b.md; old W3 and W4.
+
+- Queue "+" in the "Warteschlange" group (tooltip "Videos hinzufügen", only
+  with a channel) opens "Videos in die Warteschlange einreihen"
+  (`ink.stroh.stfuok.adapter.ui.addvideos`: `AddVideosModel`,
+  `AddVideosController`, `AddVideosDialogs`, add-videos.fxml).
+- The drafts stay in the dialog until "Hinzufügen" (ManualUploadPort): "+"
+  ("Bitte die Videos zum Hinzufügen auswählen.") prepares the files on the
+  core executor while "Videos werden vorbereitet ..." shows and the buttons
+  are disabled; missing files come in one message; duplicates get "(bereits
+  in der Warteschlange)" or "(bereits hochgeladen)" and are not blocked.
+- Several rows can be selected; the details editor (F10a) shows the focused
+  row and keeps its edits per draft. "↑", "↓", "-" (discard), "x" (discard
+  all), "T" opens "Template zum Einspielen auswählen" (select-template.fxml,
+  the channel's templates without binned ones); "Einspielen" replaces the
+  selected drafts and their edits.
+- "Hinzufügen" queues every draft in list order with its edits and closes;
+  a refusal shows its German text and keeps the dialog. "Abbrechen" or
+  closing discards the drafts without asking.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
