@@ -22,6 +22,8 @@ data class SettingsView(
     val madeForKidsDefault: Boolean,
     /** The command line and script of the end actions (DEC I2, V1). */
     val endActions: EndActionSettings = EndActionSettings(),
+    /** The language of the user interface ("de", "en"), null until chosen (DEC Q242); a change counts from the next start. */
+    val language: String? = null,
 )
 
 /** The values to store, checked against the minimums (DEC P2); [safetyRescanInterval] null switches it off. */
@@ -33,4 +35,6 @@ data class EditSettings(
     val madeForKidsDefault: Boolean,
     /** Stored as given; checked only when a run starts with that end action (DEC Q120, I3, V1). */
     val endActions: EndActionSettings = EndActionSettings(),
+    /** The chosen language, null keeps it unchosen (DEC Q242). */
+    val language: String? = null,
 )

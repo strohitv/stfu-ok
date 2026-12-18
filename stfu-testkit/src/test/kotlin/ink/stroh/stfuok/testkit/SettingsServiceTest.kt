@@ -26,7 +26,8 @@ class SettingsServiceTest {
     private val autoUploader = InMemoryAutoUploaderSettingsRepository()
     private val templates = InMemoryTemplateSettingsRepository()
     private val endActions = InMemoryEndActionSettingsRepository()
-    private val service = SettingsService(autoUploader, templates, endActions)
+    private val ui = InMemoryUiSettingsRepository()
+    private val service = SettingsService(autoUploader, templates, endActions, ui)
 
     @Test
     fun theDefaultsAreReadWhenNothingIsStored() {
@@ -105,6 +106,16 @@ class SettingsServiceTest {
         service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, blank)).orFail()
 
         assertEquals(blank, endActions.load())
+    }
+
+    /** DEC Q242: the chosen language is read and saved with the rest; null means not chosen yet. */
+    @Test
+    fun theLanguageIsReadAndSavedWithTheRest() {
+        val before = service.settings(caller).orFail().language
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, language = "en")).orFail()
+
+        assertEquals(listOf(null, "en", "en"), listOf(before, ui.load().language, service.settings(caller).orFail().language))
     }
 
     @Test

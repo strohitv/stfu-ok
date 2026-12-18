@@ -43,6 +43,7 @@ import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.WatchPathPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
+import ink.stroh.stfuok.core.port.outbound.UiSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
@@ -161,7 +162,8 @@ class UseCaseConfiguration {
         autoUploaderSettings: AutoUploaderSettingsRepository,
         templateSettings: TemplateSettingsRepository,
         endActionSettings: EndActionSettingsRepository,
-    ): SettingsPort = PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings, endActionSettings))
+        uiSettings: UiSettingsRepository,
+    ): SettingsPort = PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings, endActionSettings, uiSettings))
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher, rules: PathRules, templates: TemplateRepository): WatchPathPort =
