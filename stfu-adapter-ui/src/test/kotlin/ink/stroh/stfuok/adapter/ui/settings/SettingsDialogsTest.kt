@@ -25,7 +25,6 @@ class SettingsDialogsTest {
         messages,
         { SettingsModel(port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), messages, now, now) },
         showError = { reported += "error $it" },
-        showHint = { reported += "hint $it" },
         stages = { Stage().also { stages += it } },
     )
 
@@ -76,20 +75,19 @@ class SettingsDialogsTest {
         assertEquals(listOf("error " + messages.text(port.readRefusal!!.message)), reported)
     }
 
-    /** DEC Q242: saving another language shows the restart hint in that language and closes. */
+    /** DEC X5, Q247: saving another language switches the texts and closes the dialog, with no hint. */
     @Test
-    fun savingAnotherLanguageShowsTheRestartHint() {
+    fun savingAnotherLanguageSwitchesAndCloses() {
         val showing = FxThread.run {
             dialogs.open(null)
-            (stages.single().scene.root.lookup("#language") as javafx.scene.control.ComboBox<*>).let {
-                @Suppress("UNCHECKED_CAST")
-                (it as javafx.scene.control.ComboBox<String>).value = "en"
-            }
+            @Suppress("UNCHECKED_CAST")
+            (stages.single().scene.root.lookup("#language") as javafx.scene.control.ComboBox<String>).value = "en"
             save(stages.single())
             stages.single().isShowing
         }
 
         assertEquals(false, showing)
-        assertEquals(listOf("hint The language will be applied at the next start."), reported)
+        assertEquals("File", messages.text("menu.file"))
+        assertEquals(emptyList(), reported)
     }
 }

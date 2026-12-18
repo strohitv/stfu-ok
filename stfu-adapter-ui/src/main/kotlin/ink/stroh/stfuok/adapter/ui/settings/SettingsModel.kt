@@ -48,7 +48,7 @@ class SettingsModel(
     val scriptPath: StringProperty = SimpleStringProperty("")
     val closeAppWhenScriptStarts: BooleanProperty = SimpleBooleanProperty()
 
-    /** Group "Sprache" (DEC Q242): the language tag ("de", "en"); a change counts from the next start. */
+    /** Group "Sprache" (DEC Q242): the language tag ("de", "en"); "Speichern" switches the app at once (DEC X5). */
     val language: StringProperty = SimpleStringProperty(messages.locale.language)
     private var storedLanguage: String? = null
 
@@ -57,9 +57,6 @@ class SettingsModel(
 
     /** Gets the German text of a refusal, on the JavaFX thread; the app shows a warning dialog (DEC P7). */
     var onError: (String) -> Unit = {}
-
-    /** Gets the restart hint in the newly chosen language, on the JavaFX thread; the app shows it (DEC Q242). */
-    var onRestartHint: (String) -> Unit = {}
 
     /** Called on the JavaFX thread when the dialog must close. */
     var onClose: () -> Unit = {}
@@ -98,7 +95,7 @@ class SettingsModel(
                 is UseCaseResult.Success -> {
                     updates.changeOptions(caller, options)
                     fx.execute {
-                        if (chosen != messages.locale.language) onRestartHint(UiMessages.load(UiLanguage(chosen), UiMessages.BASE_NAME).text("settings.language.restart"))
+                        messages.switchTo(UiLanguage(chosen))
                         onClose()
                     }
                 }

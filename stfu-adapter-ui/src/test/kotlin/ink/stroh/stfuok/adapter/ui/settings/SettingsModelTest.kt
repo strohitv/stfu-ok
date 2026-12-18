@@ -190,16 +190,27 @@ class SettingsModelTest {
         assertEquals(listOf(null, "en"), port.saved.map { it.language })
     }
 
-    /** DEC Q242: saving another language than the running one gives the restart hint in the new language, before closing. */
+    /**
+     * DEC X5, Q247, Q249: saving another language stores it, then switches the app's texts on the JavaFX thread before
+     * closing; a refused save does not switch.
+     */
     @Test
-    fun savingAnotherLanguageGivesTheRestartHintInIt() {
-        val model = model().apply { onRestartHint = { reported += "$where $it" } }
+    fun savingAnotherLanguageSwitchesTheApp() {
+        val switched = mutableListOf<String>()
+        messages.onSwitch { switched += "$where ${it.language}" }
+        val model = model()
         model.open()
-        model.save()
         model.language.set("en")
+        port.saveRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
+        model.save()
+        val afterRefusal = switched.toList()
+        port.saveRefusal = null
 
         model.save()
 
-        assertEquals(listOf("fx open", "fx close", "fx The language will be applied at the next start.", "fx close"), reported)
+        assertEquals(emptyList(), afterRefusal)
+        assertEquals(listOf("fx en"), switched)
+        assertEquals("fx close", reported.last())
+        assertEquals("File", messages.text("menu.file"))
     }
 }
