@@ -175,13 +175,15 @@ class QueueListModelTest {
         assertEquals(listOf("fx", "fx", "fx"), seen)
     }
 
-    /** DEC Q141, N3: each menu entry is one port call with the entry's id and the version shown. */
+    /** DEC Q141, N3, W2: each menu entry is one port call with the entry's id and the version shown; "Details bearbeiten" opens the dialog. */
     @Test
     fun menuActionsCallThePortWithTheShownVersion() {
         queue.put(view(1, "A", JobState.ERROR, version = 2))
         model.start()
         val item = model.items.single()
         val before = queue.calls.size
+        val edited = mutableListOf<String>()
+        model.onEditDetails = { edited += "$where $it" }
 
         ItemAction.entries.forEach { model.act(item, it) }
         model.skip(item, true)
@@ -192,6 +194,7 @@ class QueueListModelTest {
                 listOf("move 1 2 UP", "move 1 2 DOWN", "remove 1 2", "execute 1 2 SKIP", "execute 1 2 UNSKIP"),
             queue.calls.drop(before),
         )
+        assertEquals(listOf("fx 1"), edited)
     }
 
     /** DEC Q141: a refused command reads the entry again and reports the German error (shown in a dialog). */

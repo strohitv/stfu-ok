@@ -83,8 +83,12 @@ class QueueListModel(
     /** Gets the German text of a refused action, on the JavaFX thread; the controller shows it in a dialog. */
     var onError: (String) -> Unit = {}
 
+    /** "Details bearbeiten" (DEC W2): opens the edit dialog for the entry id; on the JavaFX thread. */
+    var onEditDetails: (Long) -> Unit = {}
+
     /** A menu entry of [item] (DEC Q141), with the version it shows. */
     fun act(item: UploadItemViewModel, action: ItemAction) {
+        if (action == ItemAction.EDIT_DETAILS) return fx.execute { onEditDetails(item.entryId) }
         val id = QueueEntryId(item.entryId)
         val version = item.version
         send(id) {

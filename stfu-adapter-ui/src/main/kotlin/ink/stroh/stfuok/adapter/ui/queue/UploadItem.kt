@@ -38,6 +38,7 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
     @FXML lateinit var moveUpItem: MenuItem
     @FXML lateinit var moveDownItem: MenuItem
     @FXML lateinit var removeItem: MenuItem
+    @FXML lateinit var editItem: MenuItem
 
     /** A menu entry was chosen for the bound view model. */
     var onAction: (UploadItemViewModel, ItemAction) -> Unit = { _, _ -> }
@@ -50,7 +51,7 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         mapOf(
             ItemAction.START to startItem, ItemAction.PAUSE to pauseItem, ItemAction.CONTINUE to continueItem,
             ItemAction.RESET to resetItem, ItemAction.CANCEL to cancelItem, ItemAction.MOVE_UP to moveUpItem,
-            ItemAction.MOVE_DOWN to moveDownItem, ItemAction.REMOVE to removeItem,
+            ItemAction.MOVE_DOWN to moveDownItem, ItemAction.REMOVE to removeItem, ItemAction.EDIT_DETAILS to editItem,
         )
     }
     private val actionsChanged = SetChangeListener<ItemAction> { showActions() }

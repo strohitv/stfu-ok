@@ -144,9 +144,18 @@ class UploadItemPresenterTest {
         val running = presenter.newItem(entry(JobState.RUNNING, commands = setOf(QueueCommand.PAUSE, QueueCommand.CANCEL)))
         val paused = presenter.newItem(entry(JobState.PAUSED, commands = setOf(QueueCommand.CONTINUE)))
 
-        assertEquals(setOf(ItemAction.START, ItemAction.CANCEL, ItemAction.RESET, ItemAction.REMOVE), error.actions.toSet())
-        assertEquals(setOf(ItemAction.PAUSE, ItemAction.CANCEL, ItemAction.REMOVE), running.actions.toSet())
-        assertEquals(setOf(ItemAction.CONTINUE, ItemAction.REMOVE), paused.actions.toSet())
+        assertEquals(setOf(ItemAction.START, ItemAction.CANCEL, ItemAction.RESET, ItemAction.REMOVE), error.actions.toSet() - ItemAction.EDIT_DETAILS)
+        assertEquals(setOf(ItemAction.PAUSE, ItemAction.CANCEL, ItemAction.REMOVE), running.actions.toSet() - ItemAction.EDIT_DETAILS)
+        assertEquals(setOf(ItemAction.CONTINUE, ItemAction.REMOVE), paused.actions.toSet() - ItemAction.EDIT_DETAILS)
+    }
+
+    /** DEC W2: "Details bearbeiten" in every state but SUCCESSFUL. */
+    @Test
+    fun detailsCanBeEditedUntilTheUploadSucceeded() {
+        val waiting = presenter.newItem(entry(JobState.NOT_STARTED, commands = setOf(QueueCommand.SKIP)))
+        val done = presenter.newItem(entry(JobState.SUCCESSFUL, commands = emptySet()))
+
+        assertEquals(listOf(true, false), listOf(ItemAction.EDIT_DETAILS in waiting.actions, ItemAction.EDIT_DETAILS in done.actions))
     }
 
     /** "Überspringen" is checked when the entry is skipped and can be used while the core accepts SKIP or UNSKIP. */
