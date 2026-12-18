@@ -131,4 +131,15 @@ class VideoDetailsModelTest {
         assertEquals(listOf(false, false), listOf(model.publishAtEnabled.get(), model.publishAtOn.get()))
         assertEquals(null, model.details().publishAt)
     }
+
+    /** EditVideoGrid.cs:78: notify subscribers, auto levels and stabilize only for a new upload. */
+    @Test
+    fun theInsertOptionsAreOnlyForANewUpload() {
+        fill(newUpload = true)
+        val forNew = model.newUpload.get()
+
+        fill(newUpload = false)
+
+        assertEquals(true to false, forNew to model.newUpload.get())
+    }
 }

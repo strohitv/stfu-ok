@@ -58,6 +58,9 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
     val stabilize: BooleanProperty = SimpleBooleanProperty(false)
     val madeForKids: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** Notify subscribers, auto levels and stabilize show only for a new upload (EditVideoGrid.cs:78). */
+    val newUpload: BooleanProperty = SimpleBooleanProperty(true)
+
     val notifications = NotificationSettingsModel(messages)
     val playlist = PlaylistTargetModel(messages)
 
@@ -121,6 +124,7 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
         newUpload: Boolean,
     ) {
         stored = details
+        this.newUpload.set(newUpload)
         this.categories = categories
         this.languages = languages
         categoryChoices.setAll(categories.map { it.title })
