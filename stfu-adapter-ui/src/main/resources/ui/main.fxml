@@ -38,6 +38,7 @@
             </Menu>
             <Menu text="%menu.help">
                 <MenuItem text="%menu.help.releaseNotes" onAction="#openReleaseNotes"/>
+                <MenuItem text="%menu.help.logs" onAction="#openLogs"/>
             </Menu>
         </MenuBar>
     </top>

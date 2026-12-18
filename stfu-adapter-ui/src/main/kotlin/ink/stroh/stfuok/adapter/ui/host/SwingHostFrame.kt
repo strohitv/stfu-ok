@@ -55,6 +55,19 @@ class SwingHostFrame(
         Platform.runLater { panel.scene = Scene(content()) }
     }
 
+    override fun hide() = SwingUtilities.invokeLater {
+        window?.isVisible = false
+    }
+
+    override fun bringBack() = SwingUtilities.invokeLater {
+        window?.apply {
+            isVisible = true
+            extendedState = extendedState and java.awt.Frame.ICONIFIED.inv()
+            toFront()
+            requestFocus()
+        }
+    }
+
     override fun dispose() = SwingUtilities.invokeLater {
         window?.dispose()
         window = null

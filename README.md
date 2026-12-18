@@ -2188,6 +2188,31 @@ ADD 10, DEC Q61-Q66, Q224, W3, test list docs/test-lists/F11.md; old W12 and W13
 - Settings dialog group "Updates": "Neue Funktionen beim Start anzeigen",
   "Vorabversionen anbieten", saved with "Speichern".
 
+### Closing, help menu, one instance, background (step F12)
+
+DEC Q225-Q232, X2, Z1, Z2, test list docs/test-lists/F12.md; ADD section 11.
+
+- Closing the main window hides it; uploads, the AutoUploader and
+  notifications go on. The first time an information dialog says so ("Der
+  Uploader läuft im Hintergrund weiter. Zum Beenden: Datei > Beenden.");
+  the marker file "background-hint-shown" beside the database remembers it.
+- "Datei" > "Beenden" ends the app; while the queue uploads it asks the old
+  question "Schließen bestätigen" (`QuitModel`). The end action "Programm
+  schließen" and the update hand-over end without asking.
+- One instance per data folder (the folder of the database file):
+  `InstanceLock` ("instance.lock", freed by the OS when the process ends)
+  and `InstanceChannel` (Unix domain socket "instance.sock", also on Windows
+  10+). A second start sends "show" before Spring starts and ends with exit
+  code 0; the running app brings its window back (`ShowRequests`,
+  `MainWindow.bringBack`). On macOS clicking the Dock icon does the same.
+- "Hilfe / Support" > "Logverzeichnis öffnen" opens the logs folder
+  (`SystemFolders`).
+- Manual checklist per OS (Windows, macOS, Linux): close the window during
+  an upload (it goes on, the hint shows once); start the app again (the
+  window comes back, no second window); "Beenden" during an upload asks;
+  kill the app and start again (the lock is free); macOS: click the Dock
+  icon while hidden.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

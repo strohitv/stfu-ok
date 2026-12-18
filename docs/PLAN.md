@@ -415,16 +415,23 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
   - [x] update available and download progress views, release notes dialog after an update, settings for the Updater
 
-- [ ] **F12 Remaining windows**
-  Depends: F2-F11 | Read: analysis/02
-  - [ ] split into one step per window group in this file, then do them one at a time
+- [x] **F12 Remaining windows: closing, help menu, one instance, background** (DEC Q225-Q232, X2, Y1)
+  Depends: F2-F11 | Read: analysis/02 (W1, U47, U48), ADD section 11, DEC Q225-Q232, X2 | Gate: test list (docs/test-lists/F12.md, accepted)
+  - [x] "Beenden" asks while uploads run, "Logverzeichnis öffnen"
+  - [x] one instance; a new start shows the running app
+  - [x] closing the window keeps the app running
 
-- [ ] **F13 Language selection** (DEC Q137, Q153)
-  Depends: a second language (not planned yet) | Read: DEC Q137
+- [ ] **F15 Script editor autocompletion** (owner request 2026-12-18, ADD section 1)
+  Depends: F5 | Read: ADD section 1, DEC X1, Q233-Q236 | Gate: test list (docs/test-lists/F15.md, accepted)
+  - [ ] basic completion in the script editor and the code blocks, as decided before the test list
+
+- [ ] **F13 English and the language selection** (DEC Q137, Q153, X3, Q239-Q245, Y1)
+  Depends: F11 | Read: DEC Q137, X3, Q239-Q245 | Gate: test list (docs/test-lists/F13.md, accepted)
+  - [ ] English bundles of every module, kept complete by the i18n checks
   - [ ] language selection stored in the settings
 
 - [ ] **F14 Template recycle bin** (owner request 2026-12-17, DEC Q168, Q175-Q180)
-  Depends: F5 | Read: DEC Q168, Q175-Q180 | Gate: test list
+  Depends: F5 | Read: DEC Q168, Q175-Q180, Q237-Q238 | Gate: test list (docs/test-lists/F14.md, accepted)
   - [ ] view of the removed templates, restore, and what Q175-Q180 decide for final deletion
 
 ## Phase G: Packaging and wrap-up
@@ -446,3 +453,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **H1 Documentation wrap-up** Depends: all | Read: spec/12 (contributor guide), spec/09 (rule 13)
   - [ ] README, how to add a language, how to add web, API or CLI adapters later
+  - [ ] AI/LLM-friendly user documentation (owner request 2026-12-18): one self-contained, linkable file (for
+        example docs/USER-GUIDE-FOR-AI.md, mirrored in the GitHub wiki) that describes every setting, window,
+        template feature, script function and their effects precisely, with goal-oriented recipes, so that a user can
+        give an AI the link plus how they want to use the uploader and get exact setup instructions
