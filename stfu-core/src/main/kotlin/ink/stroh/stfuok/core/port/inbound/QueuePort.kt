@@ -98,4 +98,6 @@ data class QueueEntryView(
     val commands: Set<QueueCommand> = emptySet(),
     /** The place in the queue order: a smaller position comes first (DEC N4). */
     val position: Long = 0,
+    /** The video is on YouTube already; insert-only options no longer apply (DEC W2). */
+    val videoUploaded: Boolean = false,
 )

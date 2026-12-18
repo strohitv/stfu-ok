@@ -382,6 +382,16 @@ class QueueServiceTest {
         assertEquals(denied, port.clear(reader, ClearQueue(TestAccounts.A.id)))
     }
 
+    /** DEC W2: the view tells whether the video is on YouTube already (then the insert-only options are gone). */
+    @Test
+    fun theViewTellsWhetherTheVideoIsUploaded() {
+        val waiting = service.enqueue(caller, Enqueue("/videos/1.mp4", templateOfA.id)).orFail()
+        val stored = repository.find(waiting.id)!!
+        repository.update(stored.copy(videoId = "vid-1"))
+
+        assertEquals(listOf(false, true), listOf(waiting.videoUploaded, service.entry(caller, waiting.id).orFail().videoUploaded))
+    }
+
     /** DEC W2: an empty queue is cleared without a word. */
     @Test
     fun anEmptyQueueIsClearedWithoutComplaint() {
