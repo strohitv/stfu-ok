@@ -3,6 +3,7 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.QuitModel
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesDialogs
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesModel
@@ -127,6 +128,7 @@ class UiConfiguration {
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
         updateDialogs: UpdateDialogs,
+        runs: RunControlPort,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
         AccountModel(accounts, events, messages, core, FxExecutor()),
@@ -142,6 +144,7 @@ class UiConfiguration {
             releaseNotesDialogs.atStart(null)
             updateDialogs.start(null)
         },
+        quitting = QuitModel(runs, core, FxExecutor()),
     )
 
     /** DEC W3, Q224: the release notes in a web view; links in the system browser. */

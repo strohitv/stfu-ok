@@ -5,7 +5,9 @@ import ink.stroh.stfuok.adapter.ui.account.Browser
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
+import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
+import java.util.ResourceBundle
 import javafx.scene.control.Hyperlink
 import javafx.scene.control.Label
 import javafx.scene.control.MenuBar
@@ -29,6 +31,9 @@ class MainController(
     private val releaseNotes: (Window?) -> Unit = {},
     /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
     private val started: () -> Unit = {},
+    /** Asks before "Beenden" while uploads run (DEC Q226); null ends at once. */
+    private val quitting: QuitModel? = null,
+    private val confirm: ((String, String) -> Boolean)? = null,
     private val showInfo: (String, String) -> Unit = { title, text ->
         Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
             this.title = title
@@ -36,6 +41,7 @@ class MainController(
         }.show()
     },
 ) {
+    @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var menuBar: MenuBar
     @FXML lateinit var channelSignInItem: MenuItem
     @FXML lateinit var channelSignOutItem: MenuItem
@@ -64,7 +70,21 @@ class MainController(
         started()
     }
 
-    @FXML fun quit() = exit()
+    @FXML fun quit() {
+        val model = quitting ?: return exit()
+        val ask = confirm ?: ::askToQuit
+        model.quit(ask = { ask(resources.getString("main.quit.title"), resources.getString("main.quit.question")) }, exit = exit)
+    }
+
+    /** By default a warning dialog with "Ja" and "Nein" (old W1). */
+    private fun askToQuit(title: String, text: String): Boolean {
+        val yes = ButtonType(resources.getString("main.quit.yes"), ButtonBar.ButtonData.YES)
+        val no = ButtonType(resources.getString("main.quit.no"), ButtonBar.ButtonData.NO)
+        return Alert(Alert.AlertType.WARNING, text, yes, no).apply {
+            this.title = title
+            headerText = null
+        }.showAndWait().orElse(no) == yes
+    }
 
     @FXML fun openSettings() = settings(menuBar.scene?.window)
 

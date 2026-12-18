@@ -44,6 +44,7 @@ class MainControllerTest {
     }
     private val actions = mutableListOf<String>()
     private val starts = mutableListOf<String>()
+    private val runs = ink.stroh.stfuok.adapter.ui.run.RecordingRunControl()
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
@@ -65,6 +66,8 @@ class MainControllerTest {
                 playlists = { actions += "playlists" },
                 releaseNotes = { actions += "releaseNotes" },
                 started = { starts += "started" },
+                quitting = QuitModel(runs, now, now),
+                confirm = { title, text -> actions += "confirm $title | $text"; false },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
@@ -146,5 +149,21 @@ class MainControllerTest {
         FxThread.run { views.load("main") }
 
         assertEquals(listOf("started"), starts)
+    }
+
+    /** U48, DEC Q226: "Beenden" while uploads run asks the old question; "Nein" keeps the app. */
+    @Test
+    fun quittingWhileUploadingAsksFirst() {
+        runs.status = ink.stroh.stfuok.core.domain.RunStatus(ink.stroh.stfuok.core.domain.RunState.QUEUE_ONLY)
+
+        FxThread.run { views.loadWithController<MainController>("main").second.quit() }
+
+        assertEquals(
+            listOf(
+                "confirm Schließen bestätigen | Aktuell werden Videos hochgeladen! Das Hochladen wird abgebrochen und kann beim " +
+                    "nächsten Start des Programms fortgesetzt werden.\n\nMöchtest du das Programm wirklich schließen?",
+            ),
+            actions,
+        )
     }
 }
