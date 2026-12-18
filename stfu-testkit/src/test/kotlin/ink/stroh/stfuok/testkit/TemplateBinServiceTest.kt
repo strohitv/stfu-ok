@@ -94,4 +94,33 @@ class TemplateBinServiceTest {
             service.deleteForever(caller, kept.id),
         )
     }
+
+    /** DEC Q238: "Papierkorb leeren" deletes every binned template of the account for good; others stay. */
+    @Test
+    fun emptyingTheBinDeletesAllOfTheAccount() {
+        binned("eins")
+        binned("zwei")
+        val otherAccount = binned("anderer", TestAccounts.B.id)
+        val inUse = templates.add(Template(TemplateId(0), accountA, name = "aktiv"))
+
+        val deleted = service.emptyBin(caller, accountA).orFail()
+
+        assertEquals(2, deleted)
+        assertEquals(listOf("aktiv"), templates.findByAccount(accountA).map { it.name })
+        assertEquals(listOf(otherAccount.id, inUse.id).map { true }, listOf(otherAccount, inUse).map { templates.find(it.id) != null })
+    }
+
+    /** Reading needs READ, changing needs CHANGE_CONFIGURATION. */
+    @Test
+    fun aReaderMaySeeTheBinButNotChangeIt() {
+        val port = ink.stroh.stfuok.core.application.PermissionEnforcement.protect(ink.stroh.stfuok.core.port.inbound.TemplateBinPort::class.java, service)
+        val reader = CallerContext(ink.stroh.stfuok.core.port.inbound.CallerKind.WEB_CLIENT, setOf(ink.stroh.stfuok.core.port.inbound.Permission.READ))
+        val gone = binned("weg")
+        val denied = ink.stroh.stfuok.core.port.inbound.UseCaseResult.Failure(
+            ink.stroh.stfuok.core.port.inbound.UseCaseError(ink.stroh.stfuok.core.port.inbound.ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION")),
+        )
+
+        assertEquals(1, port.binned(reader, accountA).orFail().size)
+        assertEquals(listOf(denied, denied, denied), listOf(port.restore(reader, gone.id), port.deleteForever(reader, gone.id), port.emptyBin(reader, accountA)))
+    }
 }

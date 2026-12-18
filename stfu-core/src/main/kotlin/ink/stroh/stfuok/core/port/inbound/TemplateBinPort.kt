@@ -20,6 +20,10 @@ interface TemplateBinPort {
      */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun deleteForever(caller: CallerContext, id: TemplateId): UseCaseResult<Unit>
+
+    /** "Papierkorb leeren" (DEC Q238): every binned template of the account, deleted for good; gives their number. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun emptyBin(caller: CallerContext, accountId: AccountId): UseCaseResult<Int>
 }
 
 /** A template in the bin with the time it was removed. */

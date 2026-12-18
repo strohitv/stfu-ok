@@ -56,6 +56,12 @@ class TemplateBinService(
         return UseCaseResult.Success(Unit)
     }
 
+    override fun emptyBin(caller: CallerContext, accountId: AccountId): UseCaseResult<Int> {
+        val binned = templates.findByAccount(accountId).filter { it.removedAt != null }
+        binned.forEach { deleteForever(caller, it.id) }
+        return UseCaseResult.Success(binned.size)
+    }
+
     private fun binnedTemplate(id: TemplateId): Template? = templates.find(id)?.takeIf { it.removedAt != null }
 
     private fun announce(type: EventType, template: Template) =
