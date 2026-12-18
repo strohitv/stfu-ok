@@ -44,6 +44,8 @@ class MainControllerTest {
     }
     private val actions = mutableListOf<String>()
     private val starts = mutableListOf<String>()
+    private var logsFail = false
+    private val runs = ink.stroh.stfuok.adapter.ui.run.RecordingRunControl()
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
@@ -65,6 +67,9 @@ class MainControllerTest {
                 playlists = { actions += "playlists" },
                 releaseNotes = { actions += "releaseNotes" },
                 started = { starts += "started" },
+                quitting = QuitModel(runs, now, now),
+                logs = { failed -> actions += "logs"; if (logsFail) failed() },
+                confirm = { title, text -> actions += "confirm $title | $text"; false },
                 showInfo = { title, _ -> actions += "info $title" },
             )
         }
@@ -89,7 +94,7 @@ class MainControllerTest {
                     "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Pfade...",
                     "Playlists...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
                 ),
-                "Hilfe / Support" to listOf("Neue Funktionen"),
+                "Hilfe / Support" to listOf("Neue Funktionen", "Logverzeichnis öffnen"),
             ),
             menus,
         )
@@ -106,7 +111,7 @@ class MainControllerTest {
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes"),
+            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes", "logs"),
             actions,
         )
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
@@ -146,5 +151,32 @@ class MainControllerTest {
         FxThread.run { views.load("main") }
 
         assertEquals(listOf("started"), starts)
+    }
+
+    /** U48, DEC Q226: "Beenden" while uploads run asks the old question; "Nein" keeps the app. */
+    @Test
+    fun quittingWhileUploadingAsksFirst() {
+        runs.status = ink.stroh.stfuok.core.domain.RunStatus(ink.stroh.stfuok.core.domain.RunState.QUEUE_ONLY)
+
+        FxThread.run { views.loadWithController<MainController>("main").second.quit() }
+
+        assertEquals(
+            listOf(
+                "confirm Schließen bestätigen | Aktuell werden Videos hochgeladen! Das Hochladen wird abgebrochen und kann beim " +
+                    "nächsten Start des Programms fortgesetzt werden.\n\nMöchtest du das Programm wirklich schließen?",
+            ),
+            actions,
+        )
+    }
+
+    /** U47, DEC Q227: a folder that cannot be opened is reported in German. */
+    @Test
+    fun aLogsFolderThatCannotBeOpenedIsReported() {
+        logsFail = true
+
+        FxThread.run { views.loadWithController<MainController>("main").second.openLogs() }
+        FxThread.run { }
+
+        assertEquals(listOf("logs", "info Logverzeichnis"), actions)
     }
 }

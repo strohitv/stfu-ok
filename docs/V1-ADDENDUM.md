@@ -45,6 +45,11 @@ Rules for all sections:
 - Script editor with syntax highlighting (decision QL16). Opus proposes
   options and checks maintenance, license, Scene Builder/FXML integration and
   jlink compatibility, and asks before adding a dependency.
+- Script editor autocompletion (owner request 2026-12-18): a basic
+  completion while editing the Kotlin scripts and code blocks, for example
+  the built-in functions and variables, the template's fields and Kotlin
+  keywords, filtered by what is typed. It does not have to be advanced; a
+  full Kotlin language server is not required.
 - Sandboxing: mark clearly what scripts can do, and describe the approach
   (see spec/04). Scripts never receive credentials.
 
@@ -174,3 +179,11 @@ Rules for all sections:
 - Release notes are shown after an update (message keys, German now).
 - Settings as in the old app (for example check at startup and an interval).
 - Packaging (spec/13) must stay compatible with the chosen update approach.
+
+## 11. Running in the background, one instance (owner request 2026-12-18)
+- Closing the main window does not end the app: uploads, the AutoUploader
+  and notifications go on. "Datei" > "Beenden" ends it, as do the end action
+  "Programm schließen" and the Updater hand-over.
+- Only one instance runs per user. Starting the app again while it runs
+  shows the window of the running app and the new start ends at once.
+

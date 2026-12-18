@@ -1795,3 +1795,125 @@ editDetails and remove, but no clear.
   about 70 MB in the packaged builds); (b) plain text from the HTML (tags
   removed, paragraphs and list items kept) plus "Im Browser öffnen";
   (c) only the button. Recommendation: (b). Owner: (a).
+
+## Open questions from F12 (remaining windows)
+Context: analysis/02 lists W1-W18. Built: W1-W13 (W7 as the planned videos
+of the templates window, F5). W14 is the installer helper of E13a (no
+window, A9). W15/W16 (playlist service) are design only, W17 (Twitter) is
+dropped, W18 (StandardUploader) is replaced by Q1. Left from W1 (U46-U48):
+the "Hilfe / Support" links (Q19: none for now), "Logverzeichnis öffnen"
+(U47) and the close question while uploading (U48, MainForm.cs:524-540:
+"Schließen bestätigen", "Aktuell werden Videos hochgeladen! Das Hochladen
+wird abgebrochen und kann beim nächsten Start des Programms fortgesetzt
+werden. Möchtest du das Programm wirklich schließen?", Ja/Nein). The app
+closes without asking today.
+- [x] Q225 (F12) Split (with the owner's request X2). Options: (a) F12a
+  "Closing and the help menu" (U47, U48), F12b "One instance", F12c "Keep
+  running when the window is closed", each with "Gate: test list"; F12 is
+  done with the split; (b) other split. Recommendation: (a).
+- [x] Q226 (F12a) Close question, now that closing the window only hides it
+  (X2). Options: (a) only "Datei" > "Beenden" (and the tray "Beenden" if
+  Q230 says so) while uploads run (RunState QUEUE_ONLY, AUTO_UPLOADER or
+  FINISHING) asks the old question; "Nein" keeps the app running; never
+  asked for the update hand-over or the end action "Programm schließen";
+  (b) never ask. Recommendation: (a).
+- [x] Q227 (F12a) "Logverzeichnis öffnen". Options: (a) in "Hilfe /
+  Support", opens the "logs" folder in the file manager (UI-local, the
+  folder path from the app); (b) leave it out like the other help entries
+  (Q19). Recommendation: (a), it is no web link.
+- [x] Q228 (F12a) German texts: (a) the old texts above, reviewed by the
+  owner in the diff. Recommendation: (a).
+- [x] Q229 (F12b) How a new start finds the running app. Options: (a) a
+  lock file "instance.lock" in the app data folder (FileChannel.tryLock,
+  released by the OS when the process dies) plus a Unix domain socket
+  "instance.sock" next to it (Java 16+, also Windows 10+); the new start
+  sends "show" and ends with exit code 0; this happens in main() before
+  Spring starts; headless run modes refuse to start next to a running app
+  with a clear message; (b) a loopback TCP port with a token file.
+  Recommendation: (a), only the same user can reach the folder.
+- [x] Q230 (F12c) Tray icon. Options: (a) not now: the window comes back by
+  starting the app again (and on macOS by clicking the Dock icon); a tray
+  icon with "Öffnen"/"Beenden" may follow later; (b) a tray icon now where
+  the OS supports it (Windows, macOS; Linux varies). Recommendation: (a).
+- [x] Q231 (F12c) Hint when the window is closed while the app goes on.
+  Options: (a) the first time only, a desktop notification "Der Uploader
+  läuft im Hintergrund weiter. Zum Beenden: Datei > Beenden."; (b) every
+  time; (c) never. Recommendation: (a).
+- [x] Q232 (F12c) Start hidden. Options: (a) no, every start shows the
+  window (a hidden start, for example with the computer's start, may come
+  later); (b) a command-line switch --hidden now. Recommendation: (a).
+
+## Open questions from F14 (template recycle bin)
+Context: DEC Q168, Q175-Q180 decide the behavior; the core has remove and
+removeAll (to the bin) but no list of binned templates, restore or final
+deletion yet.
+- [x] Q237 (F14) Where. Options: (a) a third list "Papierkorb" in the
+  templates window, switched by a toggle "Papierkorb anzeigen" above the
+  template list, with "Wiederherstellen" and "Endgültig löschen" (the
+  editor is read-only there); (b) a dialog of its own from "Verwalten" >
+  "Template-Papierkorb...". Recommendation: (b), the templates window is
+  full already.
+- [x] Q238 (F14) Final deletion asks first: "Das Template <name> wird
+  endgültig gelöscht. Pfade, die es verwenden, nutzen danach das leere
+  Standardtemplate. Fortfahren?" (Ja/Nein); "Papierkorb leeren" for all at
+  once with the same kind of question. Options: (a) both; (b) only single
+  deletion. Recommendation: (a).
+
+## Open questions from F15 (script editor autocompletion, DEC X1)
+Context: ScriptArea (RichTextFX CodeArea, F5) edits the preparation and
+cleanup scripts; template text fields hold <<< ... >>> code blocks. The
+script API has the built-ins ReadFile/FindNumber/RemoveLeadingZeros (and
+their lowercase forms) and the constants file, filename, fileext,
+filenameext, folder, foldername, template.
+- [x] Q233 (F15) Where. Options: (a) in the script editors (preparation,
+  cleanup) and in the template text fields while the caret is inside a
+  <<< ... >>> block; (b) only the script editors. Recommendation: (a).
+- [x] Q234 (F15) What is offered. Options: (a) the built-in functions with
+  their parameters, the constants, the template's custom field names,
+  Kotlin keywords and the names already used in the same script, filtered
+  by the typed prefix (case-insensitive), built-ins first; (b) also members
+  after "." for common types (String, List, File). Recommendation: (a), (b)
+  later if wanted.
+- [x] Q235 (F15) How it opens. Options: (a) Ctrl+Space, and by itself after
+  two typed letters; a popup list, Enter or Tab inserts, Esc closes, arrow
+  keys move; (b) only Ctrl+Space. Recommendation: (a).
+- [x] Q236 (F15) No new dependency: the popup is a ListView in a Popup next
+  to the caret of the CodeArea/TextField. Options: (a) yes; (b) look for a
+  library. Recommendation: (a).
+
+## Open questions from F13 (English as the second language, DEC X3)
+Context: German texts live in five bundles: UI messages (455 keys),
+desktop notifications (8), mails (28), YouTube (2), persistence (8). The
+language is one bean UiLanguage("de") (Q137); the YouTube category and
+language names and the release notes (release-notes-<lang>.html) already
+take a language tag. A change of language needs a restart (Q137).
+- [x] Q239 (F13) Split. Options: (a) F13a "English translation" (all five
+  bundles in English, the checks extended), then F13 "Language selection",
+  each with "Gate: test list"; (b) one step. Recommendation: (a).
+- [x] Q240 (F13a) Who writes the English texts. Options: (a) Opus
+  translates every key, keeping names like "AutoUploader" and
+  "STFU"; the owner reviews them in the diff; (b) the owner writes them.
+  Recommendation: (a).
+- [x] Q241 (F13) Language at the first start (nothing stored yet). Options:
+  (a) German when the system language is German, else English; (b) always
+  German. Recommendation: (a).
+- [x] Q242 (F13) Where it is chosen. Options: (a) settings dialog group
+  "Sprache" with a choice "Deutsch" / "English" (each name in its own
+  language), stored with the other settings (new setting, both databases,
+  export); after "Speichern" with a new language the hint "Die Sprache wird
+  beim nächsten Start übernommen." in the new language; (b) a menu entry.
+  Recommendation: (a).
+- [x] Q243 (F13) What follows the language. Options: (a) everything with
+  texts: the UI, desktop notifications, mails, the YouTube category and
+  language names, the release notes (English notes, German when there are
+  none); logs stay English; (b) only the UI. Recommendation: (a).
+- [x] Q244 (F13a) Bundle files and checks. Options: (a) messages_en,
+  desktop_en, mail_en, youtube_en, persistence_en next to the German base
+  files; the i18n quality checks require the same keys and placeholders in
+  both languages; the pseudo-locale check stays; (b) other. Recommendation:
+  (a).
+- [x] Q245 (F13a) English release notes: release-notes-en.html is written
+  by the owner like the German one (E13a); until then English users see the
+  German notes. Options: (a) yes; (b) Opus writes a first English version.
+  Recommendation: (a).
+

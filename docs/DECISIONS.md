@@ -1428,6 +1428,42 @@
   new dependency javafx-web (accepted by the owner, about 70 MB more in the
   packaged builds); links open in the system browser.
 
+## Owner request 2026-12-18
+- X1 Script editor autocompletion becomes a version 1 feature (ADD section 1,
+  plan step F15): basic completion is enough, no full language server. Its
+  details are asked before its test list.
+- X2 The app keeps running when the main window is closed; starting it
+  again connects to the running app and shows its window (ADD section 11).
+  Details are asked in Q229-Q232.
+- X4 (owner request 2026-12-18) The documentation step H1 also writes an
+  AI/LLM-friendly user guide: one linkable, self-contained file with every
+  setting and feature and goal-oriented recipes, so an AI given the link
+  and the user's goal can tell them exactly how to set up the app.
+- X3 English is the second language (replaces "not planned yet" of Q153);
+  F13a translates, F13 lets the user choose. Details: Q239-Q245.
+
+## Answers before F12-F15 (owner 2026-12-18: no split for F12 and F13, everything else accepted)
+- Q225 F12 is not split: one step does the close question, "Logverzeichnis
+  öffnen", the single instance and running in the background.
+- Q226-Q232 (a) as asked; Q237, Q238 (a); Q233-Q236 (a).
+- Q239 F13 is not split: one step translates and adds the selection.
+- Q240-Q245 (a) "for now"; the owner asked whether a live change of the
+  language would be possible (answered in the report).
+- Y1 The owner is away and delegated open details of F12-F15 to Opus
+  ("make a decision to your best judgement"); such decisions are listed as
+  Z-items below with "(Opus)".
+
+## Decisions by Opus during F12-F15 (owner delegated, Y1)
+- Z1 (F12) The one-time hint after closing the window is an information
+  dialog, not a desktop notification: the notification port only knows
+  video events, and a plain-text kind would need new per-OS adapters. A
+  marker file "background-hint-shown" beside the database remembers it.
+- Z2 (F12) Only the desktop run mode exists, so "headless modes refuse next
+  to a running app" (Q229) applies once a headless mode is added; until
+  then every start is a desktop start. The instance folder is the folder of
+  the database file (--stfu.database.file, the system property,
+  STFU_DATABASE_FILE, else the default), found before Spring starts.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
