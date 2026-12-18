@@ -47,6 +47,20 @@ class UpdateModelTest {
         assertEquals(listOf("Version 1.3.0 ist verfügbar.", "<p>Neu</p>"), listOf(model.versionText.get(), model.notes.get()))
     }
 
+    /** DEC X3, Q243: the notes in the app's language, else the German ones. */
+    @Test
+    fun theNotesFollowTheLanguage() {
+        val english = UpdateModel(updates, runs, events, UiMessages.load(UiLanguage("en"), UiMessages.BASE_NAME), marking("core"), marking("fx"))
+        updates.offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>", "en" to "<p>New</p>"), installable = true)
+        english.start()
+        val withEnglish = english.notes.get()
+        updates.offer = UpdateOffer("1.3.1", mapOf("fr" to "<p>Nouveau</p>", "de" to "<p>Neu</p>"), installable = true)
+
+        english.start()
+
+        assertEquals(listOf("<p>New</p>", "<p>Neu</p>"), listOf(withEnglish, english.notes.get()))
+    }
+
     /** DEC J3, W3: a link-only offer cannot be installed; "Zur Download-Seite" hands its link to the browser. */
     @Test
     fun aLinkOnlyOfferPointsToTheDownloadPage() {
