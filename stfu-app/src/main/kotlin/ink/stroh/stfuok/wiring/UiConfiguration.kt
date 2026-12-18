@@ -3,6 +3,10 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinController
+import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinDialogs
+import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinModel
+import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesDialogs
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesModel
@@ -124,6 +128,7 @@ class UiConfiguration {
         pathsDialogs: PathsDialogs,
         templatesDialogs: TemplatesDialogs,
         playlistsDialogs: PlaylistsDialogs,
+        templateBinDialogs: TemplateBinDialogs,
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
         updateDialogs: UpdateDialogs,
@@ -136,6 +141,7 @@ class UiConfiguration {
         settings = settingsDialogs::open,
         paths = pathsDialogs::open,
         templates = templatesDialogs::open,
+        templateBin = templateBinDialogs::open,
         playlists = playlistsDialogs::open,
         releaseNotes = releaseNotesDialogs::onDemand,
         started = {
@@ -143,6 +149,21 @@ class UiConfiguration {
             updateDialogs.start(null)
         },
     )
+
+    /** Owner request, DEC Q175, Q237, Q238: one model per template recycle bin dialog. */
+    @Bean
+    fun templateBinDialogs(
+        views: FxmlViews,
+        messages: UiMessages,
+        accounts: AccountPort,
+        bin: TemplateBinPort,
+        clock: Clock,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): TemplateBinDialogs = TemplateBinDialogs(views, messages, { TemplateBinModel(accounts, bin, messages, clock.zone, core, FxExecutor()) })
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun templateBinController(): TemplateBinController = TemplateBinController()
 
     /** DEC W3, Q224: the release notes in a web view; links in the system browser. */
     @Bean
