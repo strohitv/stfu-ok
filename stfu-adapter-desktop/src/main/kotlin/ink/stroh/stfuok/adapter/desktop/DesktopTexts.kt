@@ -11,7 +11,7 @@ data class DesktopText(val title: String, val text: String)
 
 /** The German desktop texts from the bundle i18n/desktop (analysis/07 1.3, DEC E4). */
 object DesktopTexts {
-    private val bundle = ResourceBundle.getBundle("i18n/desktop", Locale.GERMAN)
+    private val bundle = ResourceBundle.getBundle("i18n/desktop", Locale.GERMAN, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
 
     fun of(notification: VideoNotification): DesktopText {
         val event = notification.event

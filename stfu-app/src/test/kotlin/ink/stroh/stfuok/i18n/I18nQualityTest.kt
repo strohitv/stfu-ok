@@ -83,6 +83,24 @@ class I18nQualityTest {
         assertEquals(emptyList(), mismatches)
     }
 
+    /** DEC X3, Q244: every bundle has an English file whose texts use the same placeholders as the German ones. */
+    @Test
+    fun everyBundleHasEnglishWithTheSamePlaceholders() {
+        val placeholder = Regex("\\{[^}]*}")
+        fun values(file: Path) = Properties().apply { file.reader().use { load(it) } }
+        val problems = modules.flatMap { bundles(it).values }.flatMap { files ->
+            val base = files.single { '_' !in it.name }
+            val english = files.singleOrNull { it.name.endsWith("_en.properties") } ?: return@flatMap listOf("${base.name}: no English file")
+            val de = values(base)
+            val en = values(english)
+            de.stringPropertyNames().filter { key ->
+                placeholder.findAll(de.getProperty(key)).map { it.value }.toSet() != placeholder.findAll(en.getProperty(key).orEmpty()).map { it.value }.toSet()
+            }.map { "${english.name}: $it" }
+        }
+
+        assertEquals(emptyList(), problems)
+    }
+
     @Test
     fun theChecksSeeTheBundlesAndViews() {
         assertEquals(setOf("desktop", "mail", "messages", "persistence", "youtube"), modules.flatMap { bundles(it).keys }.toSet())

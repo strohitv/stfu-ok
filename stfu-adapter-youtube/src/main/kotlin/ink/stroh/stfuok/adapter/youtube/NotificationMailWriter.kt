@@ -30,7 +30,7 @@ class NotificationMailWriter(
     private val logFolder: String,
     private val zone: ZoneId,
 ) {
-    private val bundle = ResourceBundle.getBundle("i18n/mail", Locale.GERMAN)
+    private val bundle = ResourceBundle.getBundle("i18n/mail", Locale.GERMAN, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
 
     fun write(notification: VideoNotification): NotificationMail {
         val details = notification.details

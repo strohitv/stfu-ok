@@ -23,6 +23,9 @@ class DatabaseStartException(val problem: DatabaseProblem, val arguments: List<S
 object PersistenceMessages {
     const val BUNDLE = "i18n.persistence"
 
+    /** German is the base file: no detour through the JVM's default language (DEC X3). */
+    private val NO_FALLBACK = ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)
+
     fun format(key: String, arguments: List<String>, locale: Locale = Locale.GERMAN): String =
-        MessageFormat(ResourceBundle.getBundle(BUNDLE, locale).getString(key), locale).format(arguments.toTypedArray())
+        MessageFormat(ResourceBundle.getBundle(BUNDLE, locale, NO_FALLBACK).getString(key), locale).format(arguments.toTypedArray())
 }
