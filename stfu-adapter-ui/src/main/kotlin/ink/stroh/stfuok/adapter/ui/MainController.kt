@@ -27,6 +27,8 @@ class MainController(
     private val templates: (Window?) -> Unit = {},
     private val playlists: (Window?) -> Unit = {},
     private val releaseNotes: (Window?) -> Unit = {},
+    /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
+    private val started: () -> Unit = {},
     private val showInfo: (String, String) -> Unit = { title, text ->
         Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
             this.title = title
@@ -59,6 +61,7 @@ class MainController(
         mailStatus.textProperty().bind(account.mailText)
         account.onInfo = showInfo
         account.start()
+        started()
     }
 
     @FXML fun quit() = exit()
