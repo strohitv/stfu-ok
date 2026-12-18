@@ -73,6 +73,8 @@ class MainController(
         mailStatus.textProperty().bind(account.mailText)
         account.onInfo = showInfo
         account.start()
+        // A language switch builds a new main view (DEC X5); the old one stops following the events.
+        menuBar.sceneProperty().addListener { _, _, scene -> if (scene == null) account.stop() }
         started()
     }
 
