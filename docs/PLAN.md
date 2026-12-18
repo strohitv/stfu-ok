@@ -415,11 +415,11 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
   - [x] update available and download progress views, release notes dialog after an update, settings for the Updater
 
-- [ ] **F12 Remaining windows: closing, help menu, one instance, background** (DEC Q225-Q232, X2, Y1)
+- [x] **F12 Remaining windows: closing, help menu, one instance, background** (DEC Q225-Q232, X2, Y1)
   Depends: F2-F11 | Read: analysis/02 (W1, U47, U48), ADD section 11, DEC Q225-Q232, X2 | Gate: test list (docs/test-lists/F12.md, accepted)
-  - [ ] "Beenden" asks while uploads run, "Logverzeichnis öffnen"
-  - [ ] one instance; a new start shows the running app
-  - [ ] closing the window keeps the app running
+  - [x] "Beenden" asks while uploads run, "Logverzeichnis öffnen"
+  - [x] one instance; a new start shows the running app
+  - [x] closing the window keeps the app running
 
 - [ ] **F15 Script editor autocompletion** (owner request 2026-12-18, ADD section 1)
   Depends: F5 | Read: ADD section 1, DEC X1, Q233-Q236 | Gate: test list (docs/test-lists/F15.md, accepted)
