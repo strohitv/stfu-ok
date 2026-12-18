@@ -131,6 +131,22 @@ class ViewsInPseudoLocaleTest {
         assertEquals(emptyMap(), paddings.filterValues { it != javafx.geometry.Insets(10.0) })
     }
 
+    /** DEC Q258: the symbol buttons beside a list ("+", "↑", "↓", ...) have one width in every window that has them. */
+    @Test
+    fun symbolButtonColumnsHaveOneWidth() {
+        val columns = FxThread.run {
+            names.associateWith { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root, 1100.0, 760.0)
+                root.applyCss()
+                root.layout()
+                root.lookupAll(".tool-column").map { column -> (column as Parent).childrenUnmodifiable.map { (it as javafx.scene.layout.Region).width }.toSet().size }
+            }.filterValues { it.isNotEmpty() }
+        }
+
+        assertEquals(mapOf("paths-dialog" to listOf(1), "templates" to listOf(1)), columns)
+    }
+
     /** All grids below [node], also inside tabs and titled panes. */
     private fun grids(node: Node): List<javafx.scene.layout.GridPane> =
         listOfNotNull(node as? javafx.scene.layout.GridPane) +

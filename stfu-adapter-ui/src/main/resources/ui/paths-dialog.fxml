@@ -24,7 +24,7 @@
     <Label text="%paths.dialog.list"/>
     <HBox spacing="8.0">
         <ListView fx:id="list" prefHeight="180.0" HBox.hgrow="ALWAYS"/>
-        <VBox spacing="4.0">
+        <VBox spacing="4.0" styleClass="tool-column">
             <Button fx:id="addButton" text="%paths.dialog.add.symbol" onAction="#addDirectory">
                 <tooltip><Tooltip text="%paths.dialog.add"/></tooltip>
             </Button>
