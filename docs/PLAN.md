@@ -453,3 +453,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [ ] **H1 Documentation wrap-up** Depends: all | Read: spec/12 (contributor guide), spec/09 (rule 13)
   - [ ] README, how to add a language, how to add web, API or CLI adapters later
+  - [ ] AI/LLM-friendly user documentation (owner request 2026-12-18): one self-contained, linkable file (for
+        example docs/USER-GUIDE-FOR-AI.md, mirrored in the GitHub wiki) that describes every setting, window,
+        template feature, script function and their effects precisely, with goal-oriented recipes, so that a user can
+        give an AI the link plus how they want to use the uploader and get exact setup instructions

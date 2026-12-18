@@ -1435,6 +1435,10 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X4 (owner request 2026-12-18) The documentation step H1 also writes an
+  AI/LLM-friendly user guide: one linkable, self-contained file with every
+  setting and feature and goal-oriented recipes, so an AI given the link
+  and the user's goal can tell them exactly how to set up the app.
 - X3 English is the second language (replaces "not planned yet" of Q153);
   F13a translates, F13 lets the user choose. Details: Q239-Q245.
 
