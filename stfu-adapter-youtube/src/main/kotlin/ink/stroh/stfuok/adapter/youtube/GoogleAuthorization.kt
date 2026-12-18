@@ -49,8 +49,8 @@ class GoogleAuthorization(
     private val random: SecureRandom = SecureRandom(),
     private val runInBackground: (Runnable) -> Unit = { Thread.ofVirtual().name("google-sign-in").start(it) },
     private val log: System.Logger = System.getLogger(GoogleAuthorization::class.java.name),
-    /** The language of the page the browser shows after sign-in (DEC X3, Q243). */
-    private val locale: java.util.Locale = java.util.Locale.GERMAN,
+    /** The language of the page the browser shows after sign-in, read at each sign-in (DEC X3, Q243, X5). */
+    private val language: () -> java.util.Locale = { java.util.Locale.GERMAN },
 ) : AuthorizationPort, AutoCloseable {
     private val channelTokens = CredentialDataStore.forChannels(credentials)
     private val mailTokens = CredentialDataStore.forMail(credentials)
@@ -64,7 +64,7 @@ class GoogleAuthorization(
             is ClientLookup.NotConfigured -> return SignInStart.NotConfigured(lookup.reason)
         }
         cancel()
-        val receiver = LoopbackReceiver(randomText(), locale)
+        val receiver = LoopbackReceiver(randomText(), language())
         val attempt = Attempt(kind, client, listener, receiver)
         val address = try {
             attempt.authorizationUrl()
@@ -281,8 +281,8 @@ class GoogleAuthorization(
          * The adapter on the network: the JDK's HttpURLConnection, which follows the JVM's proxy selector, so the
          * proxy settings of the operating system apply (spec/05 "Network", DEC Q99).
          */
-        fun onTheNetwork(clients: () -> ClientLookup, credentials: CredentialStore, timeouts: GoogleTimeouts, locale: java.util.Locale = java.util.Locale.GERMAN) =
-            GoogleAuthorization(clients, credentials, NetHttpTransport(), timeouts, locale = locale)
+        fun onTheNetwork(clients: () -> ClientLookup, credentials: CredentialStore, timeouts: GoogleTimeouts, language: () -> java.util.Locale = { java.util.Locale.GERMAN }) =
+            GoogleAuthorization(clients, credentials, NetHttpTransport(), timeouts, language = language)
 
         /** DEC Q98, Q100: one scope for a channel; sending only, plus the address, for the mail login. */
         fun scopesOf(kind: SignInKind): List<String> = when (kind) {

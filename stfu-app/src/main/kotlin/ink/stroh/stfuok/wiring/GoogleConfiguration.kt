@@ -55,8 +55,8 @@ class GoogleConfiguration {
         credentials: ChoosingCredentialStore,
         @Value("\${stfu.google.connect-timeout:20s}") connectTimeout: Duration,
         @Value("\${stfu.google.read-timeout:60s}") readTimeout: Duration,
-        language: ink.stroh.stfuok.adapter.ui.i18n.UiLanguage,
-    ): GoogleAuthorization = GoogleAuthorization.onTheNetwork(clients::lookup, credentials, GoogleTimeouts(connectTimeout, readTimeout), language.locale)
+        messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages,
+    ): GoogleAuthorization = GoogleAuthorization.onTheNetwork(clients::lookup, credentials, GoogleTimeouts(connectTimeout, readTimeout)) { messages.locale }
 
     /** E4a: the video upload in chunks of stfu.youtube.chunk-size; results go to the core's executor (DEC Q31h). */
     @Bean
