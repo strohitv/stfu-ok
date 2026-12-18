@@ -142,4 +142,11 @@ class VideoDetailsModelTest {
 
         assertEquals(true to false, forNew to model.newUpload.get())
     }
+
+    /** DEC Q221: the privacy and license texts of the templates window. */
+    @Test
+    fun thePrivacyAndLicenseChoicesUseTheTemplateTexts() {
+        assertEquals(listOf("Öffentlich", "Nicht sichtbar", "Privat"), model.privacyChoices)
+        assertEquals(listOf("Standard-Youtube-Lizenz", "Creative-Commons - Namensnennung"), model.licenseChoices)
+    }
 }
