@@ -25,6 +25,7 @@ class MainController(
     private val settings: (Window?) -> Unit,
     private val paths: (Window?) -> Unit = {},
     private val templates: (Window?) -> Unit = {},
+    private val templateBin: (Window?) -> Unit = {},
     private val playlists: (Window?) -> Unit = {},
     private val releaseNotes: (Window?) -> Unit = {},
     /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
@@ -39,6 +40,7 @@ class MainController(
     @FXML lateinit var menuBar: MenuBar
     @FXML lateinit var channelSignInItem: MenuItem
     @FXML lateinit var channelSignOutItem: MenuItem
+    @FXML lateinit var templateBinItem: MenuItem
     @FXML lateinit var templatesItem: MenuItem
     @FXML lateinit var pathsItem: MenuItem
     @FXML lateinit var playlistsItem: MenuItem
@@ -52,6 +54,7 @@ class MainController(
         channelSignInItem.disableProperty().bind(account.channelSignInEnabled.not())
         channelSignOutItem.disableProperty().bind(account.channelSignOutEnabled.not())
         templatesItem.disableProperty().bind(account.channelSignOutEnabled.not())
+        templateBinItem.disableProperty().bind(account.channelSignOutEnabled.not())
         pathsItem.disableProperty().bind(account.channelSignOutEnabled.not())
         playlistsItem.disableProperty().bind(account.channelSignOutEnabled.not())
         mailSignInItem.disableProperty().bind(account.mailSignInEnabled.not())
@@ -70,6 +73,9 @@ class MainController(
 
     /** "Verwalten" > "Templates..." (DEC Q171), only with a connected channel. */
     @FXML fun openTemplates() = templates(menuBar.scene?.window)
+
+    /** "Verwalten" > "Template-Papierkorb..." (owner request, DEC Q237). */
+    @FXML fun openTemplateBin() = templateBin(menuBar.scene?.window)
 
     /** "Hilfe" > "Neue Funktionen" (old W12, DEC W3). */
     @FXML fun openReleaseNotes() = releaseNotes(menuBar.scene?.window)

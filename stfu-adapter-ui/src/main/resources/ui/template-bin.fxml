@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- "Template-Papierkorb" (owner request, DEC Q175, Q237, Q238): the binned templates of the connected channel. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinController" spacing="8.0" prefWidth="560.0" prefHeight="420.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <Label text="%templateBin.explanation" wrapText="true"/>
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="nameColumn" text="%templateBin.column.name" prefWidth="320.0"/>
+            <TableColumn fx:id="removedColumn" text="%templateBin.column.removed" prefWidth="160.0"/>
+        </columns>
+    </TableView>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Button fx:id="restoreButton" text="%templateBin.restore"/>
+        <Button fx:id="deleteButton" text="%templateBin.delete"/>
+        <Button fx:id="emptyButton" text="%templateBin.empty"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="closeButton" text="%templateBin.close" cancelButton="true"/>
+    </HBox>
+</VBox>
