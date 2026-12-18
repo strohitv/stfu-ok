@@ -189,4 +189,17 @@ class SettingsModelTest {
         assertEquals("de", shown)
         assertEquals(listOf(null, "en"), port.saved.map { it.language })
     }
+
+    /** DEC Q242: saving another language than the running one gives the restart hint in the new language, before closing. */
+    @Test
+    fun savingAnotherLanguageGivesTheRestartHintInIt() {
+        val model = model().apply { onRestartHint = { reported += "$where $it" } }
+        model.open()
+        model.save()
+        model.language.set("en")
+
+        model.save()
+
+        assertEquals(listOf("fx open", "fx close", "fx The language will be applied at the next start.", "fx close"), reported)
+    }
 }
