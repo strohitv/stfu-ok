@@ -17,19 +17,28 @@ import java.util.Locale
 
 /**
  * The cached video categories and languages of each account and their refresh from YouTube (ADD 5, analysis/03 3.2,
- * DEC Q106); names come in [uiLanguage], the app's UI language.
+ * DEC Q106); names come in the app's UI language at the moment of the call (DEC X5), stored per language.
  */
 class CategoryLanguageService(
     private val source: CategoryLanguageSourcePort,
     private val repository: CategoryLanguageRepository,
     private val accounts: AccountRepository,
-    private val uiLanguage: String,
+    private val currentLanguage: () -> String,
     private val log: System.Logger = System.getLogger(CategoryLanguageService::class.java.name),
 ) : CategoryLanguagePort {
+    constructor(
+        source: CategoryLanguageSourcePort,
+        repository: CategoryLanguageRepository,
+        accounts: AccountRepository,
+        uiLanguage: String,
+        log: System.Logger = System.getLogger(CategoryLanguageService::class.java.name),
+    ) : this(source, repository, accounts, { uiLanguage }, log)
+
     override fun categories(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoCategory>> =
-        UseCaseResult.Success(repository.categories(accountId, uiLanguage))
+        UseCaseResult.Success(repository.categories(accountId, currentLanguage()))
 
     override fun refreshCategories(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoCategory>> {
+        val uiLanguage = currentLanguage()
         val region = accounts.find(accountId)?.region ?: UNKNOWN_REGION
         return refresh("Category", accountId, source.categories(accountId, region, uiLanguage), ErrorCode.CATEGORIES_NOT_LOADED) {
             repository.replaceCategories(accountId, uiLanguage, it)
@@ -38,14 +47,16 @@ class CategoryLanguageService(
     }
 
     override fun languages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> =
-        UseCaseResult.Success(repository.languages(accountId, uiLanguage))
+        UseCaseResult.Success(repository.languages(accountId, currentLanguage()))
 
     /** analysis/03 Y14: sorted by name as the UI language sorts (the old app: the UI culture's order). */
-    override fun refreshLanguages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> =
-        refresh("Language", accountId, source.languages(accountId, uiLanguage), ErrorCode.LANGUAGES_NOT_LOADED) { listed ->
+    override fun refreshLanguages(caller: CallerContext, accountId: AccountId): UseCaseResult<List<VideoLanguage>> {
+        val uiLanguage = currentLanguage()
+        return refresh("Language", accountId, source.languages(accountId, uiLanguage), ErrorCode.LANGUAGES_NOT_LOADED) { listed ->
             val collator = Collator.getInstance(Locale.forLanguageTag(uiLanguage))
             listed.sortedWith(compareBy(collator) { it.name }).also { repository.replaceLanguages(accountId, uiLanguage, it) }
         }
+    }
 
     /** DEC Q106: only a listing replaces the cache ([store] gives what was cached); a failure keeps it, is logged and has its code. */
     private fun <T> refresh(

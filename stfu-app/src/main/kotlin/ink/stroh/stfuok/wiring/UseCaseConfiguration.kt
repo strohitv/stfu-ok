@@ -3,7 +3,6 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.application.TemplateBinService
 import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.export.JacksonExportWriter
-import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
@@ -152,9 +151,9 @@ class UseCaseConfiguration {
         source: CategoryLanguageSourcePort,
         repository: CategoryLanguageRepository,
         accounts: AccountRepository,
-        language: UiLanguage,
+        messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages,
     ): CategoryLanguagePort =
-        PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, language.tag))
+        PermissionEnforcement.protect(CategoryLanguagePort::class.java, CategoryLanguageService(source, repository, accounts, { messages.locale.language }))
 
     /** DEC Q149-Q151: the settings dialog; the AutoUploader reads what it saves at its next start. */
     @Bean
