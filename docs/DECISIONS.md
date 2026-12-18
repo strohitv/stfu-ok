@@ -1453,6 +1453,17 @@
   ("make a decision to your best judgement"); such decisions are listed as
   Z-items below with "(Opus)".
 
+## Decisions by Opus during F12-F15 (owner delegated, Y1)
+- Z1 (F12) The one-time hint after closing the window is an information
+  dialog, not a desktop notification: the notification port only knows
+  video events, and a plain-text kind would need new per-OS adapters. A
+  marker file "background-hint-shown" beside the database remembers it.
+- Z2 (F12) Only the desktop run mode exists, so "headless modes refuse next
+  to a running app" (Q229) applies once a headless mode is added; until
+  then every start is a desktop start. The instance folder is the folder of
+  the database file (--stfu.database.file, the system property,
+  STFU_DATABASE_FILE, else the default), found before Spring starts.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
