@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-18: steps F9b (tag step-F9b) and F10a (tag step-F10a), CI green.
-Next: F10b add-videos dialog (W3, W4) and queue "+" (Gate: test list), then F10c.
-F10 answers: DEC Q215-Q223 (all (a)): split F10a/b/c, core QueuePort.clear for "x",
-"+"/"x" in the Warteschlange group, prepare in background, duplicate suffixes, cancel
-discards without asking, thumbnail image filter.
-F10a: components/VideoDetailsModel + VideoDetailsEditor (video-details-editor.fxml,
-ImageFiles seam), fill(details, notifications, categories, languages, playlists,
-mailLogin, newUpload), details(), notificationSettings().
-F9b: settings dialog group "Aktion am Ende", five end actions (DEC V1-V4).
-Owner reviews the F9 layout and texts run.*, processes.*, settings.*, videoDetails.*.
+Last session: 2026-12-18: F10b, F10c, F11 merged (tags step-F10b, step-F10c, step-F11).
+F12 blocked [!] with Q225-Q228 on branch step/f12-remaining-windows (not pushed); new
+step F15 script editor autocompletion (owner request, DEC X1, ADD section 1).
+F10b: addvideos/ AddVideosModel (drafts, editor per draft, W4 SelectTemplateDialogs).
+F10c: QueuePort.clear (all removed before the events), QueueEntryView.videoUploaded,
+"x" with the old question, item menu "Details bearbeiten", editvideo/ EditVideoDialogs.
+F11: javafx-web (WebView NotesView, links to the browser), update/ UpdateModel +
+UpdateDialogs, ReleaseNotesModel + ReleaseNotesDialogs, "Hilfe / Support" menu, settings
+group "Updates"; MainController.started runs release notes then the update check.
+CI glitches this session (one rerun each): inotify watcher race, Maven Central POM.
+Owner reviews texts: run.*, processes.*, settings.*, videoDetails.*, addVideos.*,
+selectTemplate.*, editVideo.*, update.*, releaseNotes.* (update.ask.text is new).
 Schema version 12 (BackupBeforeMigrationTest and HeadlessStartupIT pin it).
-UI tests: new FXML files and components go into ViewsInPseudoLocaleTest and
-I18nQualityTest; views containing a controller need its fake in the test factories.
-Main and tags step-F6..F10a not pushed. OWNER (E13a): release key, release-notes-de.html.
+Main and tags step-F6..F11 not pushed. OWNER (E13a): release key, release-notes-de.html.
