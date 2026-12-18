@@ -1424,9 +1424,9 @@
   UPDATE_HANDED_OVER closes the app like "Beenden" without the close
   question; release notes dialog at start and from "Hilfe" > "Neue
   Funktionen"; settings group "Updates"; new texts reviewed by the owner.
-- Q224 (b) Release notes as plain text from the HTML (tags removed,
-  paragraphs and list items kept, entities decoded) plus "Im Browser
-  öffnen"; no new dependency.
+- Q224 (a) (owner, changed from (b)) Release notes in a JavaFX WebView;
+  new dependency javafx-web (accepted by the owner, about 70 MB more in the
+  packaged builds); links open in the system browser.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions

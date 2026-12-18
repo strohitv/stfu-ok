@@ -1794,4 +1794,4 @@ editDetails and remove, but no clear.
   with links). Options: (a) JavaFX WebView (new dependency javafx-web,
   about 70 MB in the packaged builds); (b) plain text from the HTML (tags
   removed, paragraphs and list items kept) plus "Im Browser öffnen";
-  (c) only the button. Recommendation: (b).
+  (c) only the button. Recommendation: (b). Owner: (a).
