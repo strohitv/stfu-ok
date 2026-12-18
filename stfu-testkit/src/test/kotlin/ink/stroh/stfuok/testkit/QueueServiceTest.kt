@@ -379,6 +379,13 @@ class QueueServiceTest {
         assertEquals(denied, port.remove(reader, RemoveQueueEntry(entry.id, entry.version)))
         assertEquals(denied, port.editDetails(reader, EditDetails(entry.id, entry.version, VideoDetails(title = "New"))))
         assertEquals(denied, port.move(reader, MoveQueueEntry(entry.id, entry.version, MoveDirection.DOWN)))
+        assertEquals(denied, port.clear(reader, ClearQueue(TestAccounts.A.id)))
+    }
+
+    /** DEC W2: an empty queue is cleared without a word. */
+    @Test
+    fun anEmptyQueueIsClearedWithoutComplaint() {
+        assertEquals(UseCaseResult.Success(Unit), service.clear(caller, ClearQueue(TestAccounts.A.id)))
     }
 
     /** analysis/04 1.7, DEC Q33b: a changed title re-runs the finished details step, nothing else. */
