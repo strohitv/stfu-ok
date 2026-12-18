@@ -336,6 +336,26 @@ class HeadlessStartupIT {
         assertTrue(port.prepare(reader, PrepareVideos(TestAccounts.A.id, listOf("/manual/a.mp4"))) is UseCaseResult.Failure)
     }
 
+    /** DEC Q252, Q253: an edit during the upload succeeds (progress keeps the version) and the entry stays after success. */
+    @Test
+    fun anUploadCanBeEditedWhileItRunsAndStaysInTheQueue() {
+        val routine = assertNotNull(routines.ifAvailable, "no UploadRoutine in the application context")
+        (fileSystem as InMemoryFileSystem).file("/upload/edited.mp4")
+        val queued = queues.getObject().enqueue(caller, Enqueue("/upload/edited.mp4", FakeOutboundAdapters.TEMPLATE_OF_A.id)).orFail()
+        val uploads = uploadPort as FakeUploadPort
+
+        routine.start()
+        val version = queues.getObject().entry(caller, queued.id).orFail().version
+        uploads.progress(1024, "session-edited")
+        val edited = queues.getObject().editDetails(caller, ink.stroh.stfuok.core.port.inbound.EditDetails(queued.id, version, queued.details.copy(title = "Neu"))).orFail()
+        uploads.finish(StepOutcome.Succeeded("vid-edited"))
+        while (uploads.running?.videoFile == "/upload/edited.mp4") uploads.finish(StepOutcome.Succeeded())
+        routine.stop()
+
+        assertEquals("Neu", edited.details.title)
+        assertEquals(ink.stroh.stfuok.core.domain.JobState.SUCCESSFUL, queues.getObject().entry(caller, queued.id).orFail().state)
+    }
+
     @Test
     fun theUploadRoutineRunsAQueuedJobInTheContext() {
         val routine = assertNotNull(routines.ifAvailable, "no UploadRoutine in the application context")

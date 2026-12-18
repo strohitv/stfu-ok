@@ -104,7 +104,9 @@ class GoogleConfiguration {
         events: EventBus,
     ): AccountService = AccountService(authorization, accounts, playlists, categoriesAndLanguages, events)
 
+    /** The port with its permission checks; the service itself is a bean only for the start (it is an AccountPort too). */
     @Bean
+    @org.springframework.context.annotation.Primary
     fun accountPort(service: AccountService): AccountPort = PermissionEnforcement.protect(AccountPort::class.java, service)
 
     /** DEC Q255: categories and languages are loaded again at every start, in the background (they call YouTube). */
