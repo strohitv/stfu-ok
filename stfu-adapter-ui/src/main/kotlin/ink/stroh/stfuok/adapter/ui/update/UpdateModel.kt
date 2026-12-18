@@ -3,7 +3,10 @@ package ink.stroh.stfuok.adapter.ui.update
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.domain.RunState
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.Event
 import ink.stroh.stfuok.core.port.inbound.EventPort
+import ink.stroh.stfuok.core.port.inbound.EventType
 import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -14,6 +17,7 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import java.time.Duration
 import java.util.concurrent.Executor
 
 /**
@@ -38,6 +42,12 @@ class UpdateModel(
     /** False for an offer that only points to the release (DEC J3): "Zur Download-Seite" instead of "Installieren". */
     val installable: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** The download state (DEC W3): a text, and which buttons apply. */
+    val status: StringProperty = SimpleStringProperty("")
+    val downloading: BooleanProperty = SimpleBooleanProperty(false)
+    val pending: BooleanProperty = SimpleBooleanProperty(false)
+    val failed: BooleanProperty = SimpleBooleanProperty(false)
+
     /** Opens a link in the browser; on the JavaFX thread. */
     var onLink: (String) -> Unit = {}
 
@@ -51,6 +61,7 @@ class UpdateModel(
 
     /** Checks for an update; nothing is shown without an offer or when the check fails (DEC Q66). */
     fun start() = core.execute {
+        events.subscribe(caller, Duration.ZERO, ::onEvent)
         val found = (updates.check(caller) as? UseCaseResult.Success)?.value ?: return@execute
         fx.execute {
             offer = found
@@ -68,9 +79,35 @@ class UpdateModel(
             val running = (runs.status(caller) as? UseCaseResult.Success)?.value?.state.let { it != null && it != RunState.STOPPED }
             fx.execute {
                 val timing = if (running) askTiming() ?: return@execute else InstallTiming.NOW
+                show(messages.text("update.downloading"), downloading = true)
                 core.execute { updates.install(caller, InstallUpdate(version, timing)) }
             }
         }
+    }
+
+    /** "Installation abbrechen": the waiting update is dropped (DEC Q62). JavaFX thread. */
+    fun cancelPending() {
+        show("")
+        core.execute { updates.cancelPendingInstall(caller) }
+    }
+
+    /** On the core executor. */
+    private fun onEvent(event: Event) {
+        when (event.type) {
+            EventType.UPDATE_PENDING -> fx.execute { show(messages.text("update.pending"), pending = true) }
+            EventType.UPDATE_FAILED -> {
+                val code = ErrorCode.entries.firstOrNull { it.name == event.data["code"] } ?: ErrorCode.UPDATE_INSTALL_FAILED
+                fx.execute { show(messages.text(code.messageKey), failed = true) }
+            }
+            else -> {}
+        }
+    }
+
+    private fun show(text: String, downloading: Boolean = false, pending: Boolean = false, failed: Boolean = false) {
+        status.set(text)
+        this.downloading.set(downloading)
+        this.pending.set(pending)
+        this.failed.set(failed)
     }
 
     /** "Zur Download-Seite". JavaFX thread. */

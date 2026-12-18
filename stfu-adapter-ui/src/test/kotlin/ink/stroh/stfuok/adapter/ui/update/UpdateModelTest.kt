@@ -10,6 +10,9 @@ import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.Event
+import ink.stroh.stfuok.core.port.inbound.EventType
+import java.time.Instant
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,5 +77,31 @@ class UpdateModelTest {
 
         assertEquals(listOf("install 1.3.0 NOW", "install 1.3.0 AFTER_UPLOADS"), updates.calls.filter { it.startsWith("install") })
         assertEquals(listOf("fx", "ask fx", "ask fx"), opened)
+    }
+
+    private fun publish(type: EventType, data: Map<String, String> = emptyMap()) =
+        marking("core").execute { events.publish(Event(type, "update", null, 1, Instant.EPOCH, data)) }
+
+    private fun state() = "${model.status.get()} | downloading=${model.downloading.get()} pending=${model.pending.get()} failed=${model.failed.get()}"
+
+    /** DEC W3: the download, an install waiting for the uploads (which can be cancelled) and a failure with "Erneut versuchen". */
+    @Test
+    fun theDialogFollowsTheDownload() {
+        updates.offer = UpdateOffer("1.3.0", emptyMap(), installable = true)
+        model.start()
+        model.install()
+        val downloading = state()
+        publish(EventType.UPDATE_PENDING, mapOf("version" to "1.3.0"))
+        val pending = state()
+        model.cancelPending()
+        val cancelled = state()
+        model.install()
+        publish(EventType.UPDATE_FAILED, mapOf("version" to "1.3.0", "code" to "UPDATE_VERIFICATION_FAILED"))
+
+        assertEquals("Update wird heruntergeladen ... | downloading=true pending=false failed=false", downloading)
+        assertEquals("Das Update wird nach den Uploads installiert. | downloading=false pending=true failed=false", pending)
+        assertEquals(" | downloading=false pending=false failed=false", cancelled)
+        assertEquals("${messages.text("error.updateVerificationFailed")} | downloading=false pending=false failed=true", state())
+        assertEquals(listOf("install 1.3.0 NOW", "cancelPendingInstall", "install 1.3.0 NOW"), updates.calls.filter { it != "check" })
     }
 }
