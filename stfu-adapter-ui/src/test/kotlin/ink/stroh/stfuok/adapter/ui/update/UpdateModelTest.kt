@@ -61,6 +61,17 @@ class UpdateModelTest {
         assertEquals(listOf("<p>New</p>", "<p>Neu</p>"), listOf(withEnglish, english.notes.get()))
     }
 
+    /** DEC X5: after a language switch the offer's version text and notes are in the new language. */
+    @Test
+    fun theOfferFollowsALanguageSwitch() {
+        updates.offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>", "en" to "<p>New</p>"), installable = true)
+        model.start()
+
+        messages.switchTo(UiLanguage("en"))
+
+        assertEquals(listOf("Version 1.3.0 is available.", "<p>New</p>"), listOf(model.versionText.get(), model.notes.get()))
+    }
+
     /** DEC J3, W3: a link-only offer cannot be installed; "Zur Download-Seite" hands its link to the browser. */
     @Test
     fun aLinkOnlyOfferPointsToTheDownloadPage() {
