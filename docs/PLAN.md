@@ -412,7 +412,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] edit dialog for queued videos, core clear and the "x" button
 
 - [ ] **F11 Updater views**
-  Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07
+  Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
   - [ ] update available and download progress views, release notes dialog after an update, settings for the Updater
 
 - [ ] **F12 Remaining windows**
