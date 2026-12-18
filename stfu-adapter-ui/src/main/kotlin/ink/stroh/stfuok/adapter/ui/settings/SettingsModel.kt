@@ -47,6 +47,10 @@ class SettingsModel(
     val scriptPath: StringProperty = SimpleStringProperty("")
     val closeAppWhenScriptStarts: BooleanProperty = SimpleBooleanProperty()
 
+    /** Group "Sprache" (DEC Q242): the language tag ("de", "en"); a change counts from the next start. */
+    val language: StringProperty = SimpleStringProperty(messages.locale.language)
+    private var storedLanguage: String? = null
+
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}
 
@@ -81,6 +85,7 @@ class SettingsModel(
             ignoredFiles = ignoredFiles.get(),
             madeForKidsDefault = madeForKidsDefault.get(),
             endActions = EndActionSettings(commandLine.get(), closeAppWhenCommandStarts.get(), scriptPath.get(), closeAppWhenScriptStarts.get()),
+            language = language.get().takeUnless { storedLanguage == null && it == messages.locale.language },
         )
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
         core.execute {
@@ -112,6 +117,8 @@ class SettingsModel(
         closeAppWhenCommandStarts.set(view.endActions.closeAppWhenCommandStarts)
         scriptPath.set(view.endActions.scriptPath)
         closeAppWhenScriptStarts.set(view.endActions.closeAppWhenScriptStarts)
+        storedLanguage = view.language
+        language.set(view.language ?: messages.locale.language)
     }
 
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()

@@ -172,4 +172,21 @@ class SettingsModelTest {
         assertEquals(listOf(true, false), shown)
         assertEquals(listOf("options", "changeOptions true true"), updates.calls)
     }
+
+    /** DEC Q242: the stored language, else the one the app runs in; untouched, nothing stored stays nothing. */
+    @Test
+    fun theLanguageIsShownAndSavedOnlyWhenChosen() {
+        val model = model()
+        model.open()
+        val shown = model.language.get()
+        model.save()
+        port.stored = port.stored.copy(language = "de")
+        model.open()
+        model.language.set("en")
+
+        model.save()
+
+        assertEquals("de", shown)
+        assertEquals(listOf(null, "en"), port.saved.map { it.language })
+    }
 }
