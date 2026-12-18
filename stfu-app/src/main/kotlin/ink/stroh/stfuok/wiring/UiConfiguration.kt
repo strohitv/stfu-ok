@@ -3,6 +3,7 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
+import ink.stroh.stfuok.adapter.ui.SystemFolders
 import ink.stroh.stfuok.adapter.ui.QuitModel
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController
 import ink.stroh.stfuok.adapter.ui.update.ReleaseNotesDialogs
@@ -129,6 +130,7 @@ class UiConfiguration {
         releaseNotesDialogs: ReleaseNotesDialogs,
         updateDialogs: UpdateDialogs,
         runs: RunControlPort,
+        environment: org.springframework.core.env.Environment,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): MainController = MainController(
         AccountModel(accounts, events, messages, core, FxExecutor()),
@@ -145,7 +147,14 @@ class UiConfiguration {
             updateDialogs.start(null)
         },
         quitting = QuitModel(runs, core, FxExecutor()),
+        logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )
+
+    /** The folder of the app's log file (DEC Q112). */
+    private fun logsFolder(environment: org.springframework.core.env.Environment): java.nio.file.Path =
+        environment.getProperty("logging.file.path")?.let { java.nio.file.Path.of(it) }
+            ?: environment.getProperty("logging.file.name")?.let { java.nio.file.Path.of(it).toAbsolutePath().parent }
+            ?: java.nio.file.Path.of("logs").toAbsolutePath()
 
     /** DEC W3, Q224: the release notes in a web view; links in the system browser. */
     @Bean

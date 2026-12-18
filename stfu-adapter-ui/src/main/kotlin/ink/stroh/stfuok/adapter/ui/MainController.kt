@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.ui
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
 import ink.stroh.stfuok.core.domain.SignInKind
+import javafx.application.Platform
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonBar
@@ -34,6 +35,8 @@ class MainController(
     /** Asks before "Beenden" while uploads run (DEC Q226); null ends at once. */
     private val quitting: QuitModel? = null,
     private val confirm: ((String, String) -> Boolean)? = null,
+    /** Opens the logs folder (U47, DEC Q227); calls `failed` when it cannot. */
+    private val logs: (failed: () -> Unit) -> Unit = {},
     private val showInfo: (String, String) -> Unit = { title, text ->
         Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply {
             this.title = title
@@ -90,6 +93,9 @@ class MainController(
 
     /** "Verwalten" > "Templates..." (DEC Q171), only with a connected channel. */
     @FXML fun openTemplates() = templates(menuBar.scene?.window)
+
+    /** "Hilfe / Support" > "Logverzeichnis öffnen" (U47, DEC Q227). */
+    @FXML fun openLogs() = logs { Platform.runLater { showInfo(resources.getString("main.logs.title"), resources.getString("main.logs.failed")) } }
 
     /** "Hilfe" > "Neue Funktionen" (old W12, DEC W3). */
     @FXML fun openReleaseNotes() = releaseNotes(menuBar.scene?.window)
