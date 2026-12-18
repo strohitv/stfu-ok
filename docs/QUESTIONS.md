@@ -1807,17 +1807,77 @@ the "Hilfe / Support" links (Q19: none for now), "Logverzeichnis öffnen"
 wird abgebrochen und kann beim nächsten Start des Programms fortgesetzt
 werden. Möchtest du das Programm wirklich schließen?", Ja/Nein). The app
 closes without asking today.
-- [ ] Q225 (F12) Split. Options: (a) one step F12a "Closing and the help
-  menu" (U47, U48) with "Gate: test list"; F12 itself is then done (its
-  only job was the split); (b) two steps. Recommendation: (a).
-- [ ] Q226 (F12a) Close question. Options: (a) as in the old app: closing
-  the window or "Datei" > "Beenden" while uploads run (queue uploading,
-  RunState QUEUE_ONLY, AUTO_UPLOADER or FINISHING) asks the old question;
-  "Nein" keeps the app open; never asked for the update hand-over (W3) or
-  the end action "Programm schließen"; (b) never ask. Recommendation: (a).
+- [ ] Q225 (F12) Split (with the owner's request X2). Options: (a) F12a
+  "Closing and the help menu" (U47, U48), F12b "One instance", F12c "Keep
+  running when the window is closed", each with "Gate: test list"; F12 is
+  done with the split; (b) other split. Recommendation: (a).
+- [ ] Q226 (F12a) Close question, now that closing the window only hides it
+  (X2). Options: (a) only "Datei" > "Beenden" (and the tray "Beenden" if
+  Q230 says so) while uploads run (RunState QUEUE_ONLY, AUTO_UPLOADER or
+  FINISHING) asks the old question; "Nein" keeps the app running; never
+  asked for the update hand-over or the end action "Programm schließen";
+  (b) never ask. Recommendation: (a).
 - [ ] Q227 (F12a) "Logverzeichnis öffnen". Options: (a) in "Hilfe /
   Support", opens the "logs" folder in the file manager (UI-local, the
   folder path from the app); (b) leave it out like the other help entries
   (Q19). Recommendation: (a), it is no web link.
 - [ ] Q228 (F12a) German texts: (a) the old texts above, reviewed by the
   owner in the diff. Recommendation: (a).
+- [ ] Q229 (F12b) How a new start finds the running app. Options: (a) a
+  lock file "instance.lock" in the app data folder (FileChannel.tryLock,
+  released by the OS when the process dies) plus a Unix domain socket
+  "instance.sock" next to it (Java 16+, also Windows 10+); the new start
+  sends "show" and ends with exit code 0; this happens in main() before
+  Spring starts; headless run modes refuse to start next to a running app
+  with a clear message; (b) a loopback TCP port with a token file.
+  Recommendation: (a), only the same user can reach the folder.
+- [ ] Q230 (F12c) Tray icon. Options: (a) not now: the window comes back by
+  starting the app again (and on macOS by clicking the Dock icon); a tray
+  icon with "Öffnen"/"Beenden" may follow later; (b) a tray icon now where
+  the OS supports it (Windows, macOS; Linux varies). Recommendation: (a).
+- [ ] Q231 (F12c) Hint when the window is closed while the app goes on.
+  Options: (a) the first time only, a desktop notification "Der Uploader
+  läuft im Hintergrund weiter. Zum Beenden: Datei > Beenden."; (b) every
+  time; (c) never. Recommendation: (a).
+- [ ] Q232 (F12c) Start hidden. Options: (a) no, every start shows the
+  window (a hidden start, for example with the computer's start, may come
+  later); (b) a command-line switch --hidden now. Recommendation: (a).
+
+## Open questions from F14 (template recycle bin)
+Context: DEC Q168, Q175-Q180 decide the behavior; the core has remove and
+removeAll (to the bin) but no list of binned templates, restore or final
+deletion yet.
+- [ ] Q237 (F14) Where. Options: (a) a third list "Papierkorb" in the
+  templates window, switched by a toggle "Papierkorb anzeigen" above the
+  template list, with "Wiederherstellen" and "Endgültig löschen" (the
+  editor is read-only there); (b) a dialog of its own from "Verwalten" >
+  "Template-Papierkorb...". Recommendation: (b), the templates window is
+  full already.
+- [ ] Q238 (F14) Final deletion asks first: "Das Template <name> wird
+  endgültig gelöscht. Pfade, die es verwenden, nutzen danach das leere
+  Standardtemplate. Fortfahren?" (Ja/Nein); "Papierkorb leeren" for all at
+  once with the same kind of question. Options: (a) both; (b) only single
+  deletion. Recommendation: (a).
+
+## Open questions from F15 (script editor autocompletion, DEC X1)
+Context: ScriptArea (RichTextFX CodeArea, F5) edits the preparation and
+cleanup scripts; template text fields hold <<< ... >>> code blocks. The
+script API has the built-ins ReadFile/FindNumber/RemoveLeadingZeros (and
+their lowercase forms) and the constants file, filename, fileext,
+filenameext, folder, foldername, template.
+- [ ] Q233 (F15) Where. Options: (a) in the script editors (preparation,
+  cleanup) and in the template text fields while the caret is inside a
+  <<< ... >>> block; (b) only the script editors. Recommendation: (a).
+- [ ] Q234 (F15) What is offered. Options: (a) the built-in functions with
+  their parameters, the constants, the template's custom field names,
+  Kotlin keywords and the names already used in the same script, filtered
+  by the typed prefix (case-insensitive), built-ins first; (b) also members
+  after "." for common types (String, List, File). Recommendation: (a), (b)
+  later if wanted.
+- [ ] Q235 (F15) How it opens. Options: (a) Ctrl+Space, and by itself after
+  two typed letters; a popup list, Enter or Tab inserts, Esc closes, arrow
+  keys move; (b) only Ctrl+Space. Recommendation: (a).
+- [ ] Q236 (F15) No new dependency: the popup is a ListView in a Popup next
+  to the caret of the CodeArea/TextField. Options: (a) yes; (b) look for a
+  library. Recommendation: (a).
+

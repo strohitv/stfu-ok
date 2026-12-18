@@ -179,3 +179,11 @@ Rules for all sections:
 - Release notes are shown after an update (message keys, German now).
 - Settings as in the old app (for example check at startup and an interval).
 - Packaging (spec/13) must stay compatible with the chosen update approach.
+
+## 11. Running in the background, one instance (owner request 2026-12-18)
+- Closing the main window does not end the app: uploads, the AutoUploader
+  and notifications go on. "Datei" > "Beenden" ends it, as do the end action
+  "Programm schließen" and the Updater hand-over.
+- Only one instance runs per user. Starting the app again while it runs
+  shows the window of the running app and the new start ends at once.
+

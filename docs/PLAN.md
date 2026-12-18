@@ -415,12 +415,24 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F1, C18 | Read: ADD section 10, analysis/02, analysis/07 | Gate: test list (docs/test-lists/F11.md)
   - [x] update available and download progress views, release notes dialog after an update, settings for the Updater
 
-- [!] **F12 Remaining windows** (Q225-Q228)
+- [!] **F12 Remaining windows** (Q225-Q232)
   Depends: F2-F11 | Read: analysis/02
   - [ ] split into one step per window group in this file, then do them one at a time
 
+- [ ] **F12a Closing and the help menu** (proposed, Q225-Q228)
+  Depends: F12 | Read: analysis/02 (W1, U47, U48), DEC Q225-Q232 | Gate: test list (draft docs/test-lists/F12a.md)
+  - [ ] "Beenden" asks while uploads run, "Logverzeichnis öffnen"
+
+- [ ] **F12b One instance, a new start shows the running app** (owner request, DEC X2)
+  Depends: F12 | Read: ADD section 11, DEC X2, Q229-Q232 | Gate: test list (draft docs/test-lists/F12b.md)
+  - [ ] instance lock and local hand-over before Spring starts, per OS
+
+- [ ] **F12c Keep running when the window is closed** (owner request, DEC X2)
+  Depends: F12b | Read: ADD section 11, DEC X2, Q229-Q232 | Gate: test list (draft docs/test-lists/F12c.md)
+  - [ ] closing hides the window, "Beenden" ends, the window comes back
+
 - [ ] **F15 Script editor autocompletion** (owner request 2026-12-18, ADD section 1)
-  Depends: F5 | Read: ADD section 1, DEC (F5 script editor, Q168-Q180) | Gate: test list
+  Depends: F5 | Read: ADD section 1, DEC X1, Q233-Q236 | Gate: test list (draft docs/test-lists/F15.md)
   - [ ] basic completion in the script editor and the code blocks, as decided before the test list
 
 - [ ] **F13 Language selection** (DEC Q137, Q153)
@@ -428,7 +440,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] language selection stored in the settings
 
 - [ ] **F14 Template recycle bin** (owner request 2026-12-17, DEC Q168, Q175-Q180)
-  Depends: F5 | Read: DEC Q168, Q175-Q180 | Gate: test list
+  Depends: F5 | Read: DEC Q168, Q175-Q180, Q237-Q238 | Gate: test list (draft docs/test-lists/F14.md)
   - [ ] view of the removed templates, restore, and what Q175-Q180 decide for final deletion
 
 ## Phase G: Packaging and wrap-up

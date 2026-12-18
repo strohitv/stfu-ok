@@ -1432,6 +1432,9 @@
 - X1 Script editor autocompletion becomes a version 1 feature (ADD section 1,
   plan step F15): basic completion is enough, no full language server. Its
   details are asked before its test list.
+- X2 The app keeps running when the main window is closed; starting it
+  again connects to the running app and shows its window (ADD section 11).
+  Details are asked in Q229-Q232.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
