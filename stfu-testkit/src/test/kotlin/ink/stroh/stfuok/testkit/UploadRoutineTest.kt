@@ -939,6 +939,25 @@ class UploadRoutineTest {
         )
     }
 
+    /** DEC Q253, Q254: a finished upload edited later sends only the changed step, never the video again, and ends successful. */
+    @Test
+    fun anEditedSuccessfulUploadSendsOnlyTheChange() {
+        val entry = queued("/videos/a.mp4", VideoDetails(playlistId = "PL1"))
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        repeat(2) { uploads.finish(StepOutcome.Succeeded()) }
+        val successful = queue.find(entry.id)!!.state
+
+        queueService.editDetails(CallerContext.LOCAL_DESKTOP, EditDetails(entry.id, queue.find(entry.id)!!.version, VideoDetails(title = "Neu", playlistId = "PL1"))).orFail()
+        routine.start()
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(JobState.SUCCESSFUL, successful)
+        assertEquals(listOf("VIDEO", "DETAILS", "PLAYLIST", "DETAILS"), uploads.requests.map { it.step.name })
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)?.state)
+        assertEquals(1, archive.query(null, PageRequest(0, 10)).total)
+    }
+
     private fun queued(file: String, details: VideoDetails = VideoDetails(), account: AccountId = TestAccounts.A.id): QueueEntry {
         fs.file(file)
         return queue.add(QueueEntry(account, null, file, details = details))

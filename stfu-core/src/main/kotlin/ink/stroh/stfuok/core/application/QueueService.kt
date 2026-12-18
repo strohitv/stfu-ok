@@ -96,7 +96,9 @@ class QueueService(
             val reopened = entry.doneSteps - entry.details.stepsAffectedBy(command.details)
             val settings = command.notifications ?: entry.notifications
             val fields = entry.changedDetails + entry.details.changedFields(command.details)
-            val changed = queue.update(entry.copy(details = command.details, doneSteps = reopened, notifications = settings, changedDetails = fields))
+            // DEC Q254: a successful upload with reopened steps waits again; the routine sends only those.
+            val state = if (entry.state == JobState.SUCCESSFUL && reopened != entry.doneSteps) JobState.NOT_STARTED else entry.state
+            val changed = queue.update(entry.copy(state = state, details = command.details, doneSteps = reopened, notifications = settings, changedDetails = fields))
                 ?: return failure(ErrorCode.VERSION_CONFLICT, command.expectedVersion, queue.find(command.entryId)?.version ?: "")
             events.publishQueueEntry(EventType.QUEUE_ENTRY_CHANGED, changed)
             UseCaseResult.Success(changed.toView())
