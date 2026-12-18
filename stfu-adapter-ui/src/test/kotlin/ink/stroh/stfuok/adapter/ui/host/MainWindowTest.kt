@@ -33,6 +33,15 @@ class MainWindowTest {
         var content: (() -> Parent)? = null
         var closeRequest: (() -> Unit)? = null
         var disposed = 0
+        val visibility = mutableListOf<String>()
+
+        override fun hide() {
+            visibility += "hide"
+        }
+
+        override fun bringBack() {
+            visibility += "back"
+        }
 
         override fun show(title: String, content: () -> Parent, onCloseRequest: () -> Unit) {
             this.title = title
@@ -105,5 +114,19 @@ class MainWindowTest {
 
         assertEquals(1, frame.disposed)
         assertEquals(0, closed)
+    }
+
+    /** DEC X2, Q230: closing hides the window and tells the app; "show" brings it back. */
+    @Test
+    fun closingHidesTheWindowAndShowBringsItBack() {
+        val hidden = mutableListOf<String>()
+        val background = MainWindow(messages, views, frame) { hidden += "hidden" }
+        background.open()
+
+        frame.closeRequest!!()
+        background.bringBack()
+
+        assertEquals(listOf("hide", "back"), frame.visibility)
+        assertEquals(listOf("hidden"), hidden)
     }
 }
