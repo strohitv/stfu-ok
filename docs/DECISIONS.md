@@ -1435,6 +1435,9 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X5 (owner request 2026-12-18) New step F16: the language changes live,
+  without a restart (replaces "after a restart" of Q137 and Q242 once F16
+  is done). Details: Q246-Q250.
 - X4 (owner request 2026-12-18) The documentation step H1 also writes an
   AI/LLM-friendly user guide: one linkable, self-contained file with every
   setting and feature and goal-oriented recipes, so an AI given the link
