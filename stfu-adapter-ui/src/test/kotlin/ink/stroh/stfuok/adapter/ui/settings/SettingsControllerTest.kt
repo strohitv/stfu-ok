@@ -62,10 +62,25 @@ class SettingsControllerTest {
                 "Befehlszeile:", "Programm schließen, wenn der Befehl startet",
                 "Skript:", "...", "Programm schließen, wenn das Skript startet",
                 "Updates", "Neue Funktionen beim Start anzeigen", "Vorabversionen anbieten",
+                "Sprache",
                 "Speichern", "Abbrechen",
             ),
             texts,
         )
+    }
+
+    /** DEC Q242: group "Sprache" offers each language by its own name and sets the model's language. */
+    @Test
+    fun theLanguageIsChosenByItsOwnName() {
+        val (shown, chosen) = withView { _, controller ->
+            val combo = controller.language
+            val shown = combo.items.map { combo.converter.toString(it) } + combo.converter.toString(combo.value)
+            combo.value = "en"
+            shown to model.language.get()
+        }
+
+        assertEquals(listOf("Deutsch", "English", "Deutsch"), shown)
+        assertEquals("en", chosen)
     }
 
     /** DEC Q151, P6: the spinners start at the domain minimums and have no maximum besides the Int range. */

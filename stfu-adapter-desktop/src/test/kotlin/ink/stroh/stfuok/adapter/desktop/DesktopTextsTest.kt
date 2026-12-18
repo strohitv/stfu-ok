@@ -33,4 +33,12 @@ class DesktopTextsTest {
     fun aBlankTitleGivesTheFileName() {
         assertEquals("Das Video 'folge1.mp4' wird nun hochgeladen.", DesktopTexts.of(notification(NotificationEvent.UPLOAD_STARTED, " ")).text)
     }
+
+    /** DEC X3, Q243: in English when the app runs in English. */
+    @Test
+    fun theTextsFollowTheLanguage() {
+        val english = DesktopTexts.of(notification(NotificationEvent.UPLOAD_FINISHED, "Folge 1"), java.util.Locale.ENGLISH)
+
+        assertEquals(DesktopText("Upload finished!", "The video 'Folge 1' was uploaded successfully."), english)
+    }
 }

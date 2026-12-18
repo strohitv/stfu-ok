@@ -425,7 +425,7 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F5 | Read: ADD section 1, DEC X1, Q233-Q236 | Gate: test list (docs/test-lists/F15.md, accepted)
   - [x] basic completion in the script editor and the code blocks, as decided before the test list
 
-- [ ] **F13 English and the language selection** (DEC Q137, Q153, X3, Q239-Q245, Y1)
+- [x] **F13 English and the language selection** (DEC Q137, Q153, X3, Q239-Q245, Y1)
   Depends: F11 | Read: DEC Q137, X3, Q239-Q245 | Gate: test list (docs/test-lists/F13.md, accepted)
   - [ ] English bundles of every module, kept complete by the i18n checks
   - [ ] language selection stored in the settings

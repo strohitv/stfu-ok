@@ -2247,6 +2247,26 @@ Owner request, ADD section 1, DEC X1, Q233-Q236, test list docs/test-lists/F15.m
 - In the templates window: the preparation and cleanup scripts everywhere,
   title, description and tags only inside a <<< ... >>> block.
 
+### English and the language selection (step F13)
+
+DEC X3, Q239-Q245, Z5-Z7, test list docs/test-lists/F13.md.
+
+- Every bundle has an English file next to the German base file
+  (`messages_en`, `desktop_en`, `mail_en`, `youtube_en`, `persistence_en`);
+  the i18n checks require the same keys and placeholders in both.
+- The language is stored as the setting `ui.language` (both databases, the
+  export). Without it the app starts in German on a German system, else in
+  English (`UiLanguage.atStart`). The UI, desktop notifications, mails, the
+  sign-in page, YouTube's category and language names and the release notes
+  (`release-notes-en.html`, else the German ones) follow it; logs stay English.
+- Settings dialog, group "Sprache": "Deutsch" / "English". A new language
+  applies after a restart; saving shows the hint in the new language.
+
+Glossary of fixed terms (the same in both languages): STFU, AutoUploader,
+Template, Updater; German "Warteschlange" is "Queue", "Papierkorb" is
+"recycle bin", "Aktion am Ende" is "Action at the end", "Ordnerüberwachung" is
+"Folder watching".
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot

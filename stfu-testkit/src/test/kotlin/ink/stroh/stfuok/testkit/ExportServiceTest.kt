@@ -52,10 +52,11 @@ class ExportServiceTest {
     private val playlistServiceSettings = InMemoryPlaylistServiceSettingsRepository()
     private val endActionSettings = InMemoryEndActionSettingsRepository()
     private val templateSettings = InMemoryTemplateSettingsRepository()
+    private val uiSettings = InMemoryUiSettingsRepository()
     private val writer = RecordingExportWriter()
     private val service = ExportService(
         accounts, templates, watchPaths, queue, archive, autoUploaderSettings, updaterSettings, playlistServiceSettings,
-        endActionSettings, templateSettings, writer, clock, "1.2.3",
+        endActionSettings, templateSettings, writer, clock, "1.2.3", ui = uiSettings,
     )
 
     private fun watchPath(template: Template, directory: String) = watchPaths.add(
@@ -75,6 +76,7 @@ class ExportServiceTest {
         playlistServiceSettings.save(PlaylistServiceSettings(host = "playlists.local"))
         endActionSettings.save(EndActionSettings(scriptPath = "/home/me/after.sh", closeAppWhenScriptStarts = true))
         templateSettings.save(TemplateSettings(madeForKidsDefault = true))
+        uiSettings.save(ink.stroh.stfuok.core.domain.UiSettings("en"))
 
         val summary = service.exportAll(caller, ExportAll("/backup/stfu-ok.json")).orFail()
 
@@ -93,6 +95,7 @@ class ExportServiceTest {
                         PlaylistServiceSettings(host = "playlists.local"),
                         EndActionSettings(scriptPath = "/home/me/after.sh", closeAppWhenScriptStarts = true),
                         TemplateSettings(madeForKidsDefault = true),
+                        ink.stroh.stfuok.core.domain.UiSettings("en"),
                     ),
                 ),
             ),

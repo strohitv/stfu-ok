@@ -193,6 +193,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         set("playlistService", playlistService(settings.playlistService))
         set("endAction", endAction(settings.endAction))
         set("templates", mapper.createObjectNode().put("madeForKidsDefault", settings.templates.madeForKidsDefault))
+        set("ui", mapper.createObjectNode().put("language", settings.ui.language))
     }
 
     private fun autoUploader(settings: AutoUploaderSettings): ObjectNode = mapper.createObjectNode().apply {

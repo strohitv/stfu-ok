@@ -29,8 +29,10 @@ class NotificationMailWriter(
     private val previews: ThumbnailPreviewPort,
     private val logFolder: String,
     private val zone: ZoneId,
+    /** The language of the app (DEC X3, Q243). */
+    private val locale: Locale = Locale.GERMAN,
 ) {
-    private val bundle = ResourceBundle.getBundle("i18n/mail", Locale.GERMAN)
+    private val bundle = ResourceBundle.getBundle("i18n/mail", locale, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
 
     fun write(notification: VideoNotification): NotificationMail {
         val details = notification.details
@@ -86,7 +88,7 @@ class NotificationMailWriter(
         append("<tr><td>").append(text(labelKey)).append("</td><td>").append(value).append("</td></tr>")
     }
 
-    private fun text(key: String, vararg values: Any): String = MessageFormat(bundle.getString(key), Locale.GERMAN).format(values)
+    private fun text(key: String, vararg values: Any): String = MessageFormat(bundle.getString(key), locale).format(values)
 
     private companion object {
         /** analysis/07 1.4: the old header colors per event. */

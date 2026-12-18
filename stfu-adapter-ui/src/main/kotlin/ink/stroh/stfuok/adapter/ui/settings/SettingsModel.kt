@@ -18,6 +18,7 @@ import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import java.time.Duration
 import java.util.concurrent.Executor
 
@@ -47,11 +48,18 @@ class SettingsModel(
     val scriptPath: StringProperty = SimpleStringProperty("")
     val closeAppWhenScriptStarts: BooleanProperty = SimpleBooleanProperty()
 
+    /** Group "Sprache" (DEC Q242): the language tag ("de", "en"); a change counts from the next start. */
+    val language: StringProperty = SimpleStringProperty(messages.locale.language)
+    private var storedLanguage: String? = null
+
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}
 
     /** Gets the German text of a refusal, on the JavaFX thread; the app shows a warning dialog (DEC P7). */
     var onError: (String) -> Unit = {}
+
+    /** Gets the restart hint in the newly chosen language, on the JavaFX thread; the app shows it (DEC Q242). */
+    var onRestartHint: (String) -> Unit = {}
 
     /** Called on the JavaFX thread when the dialog must close. */
     var onClose: () -> Unit = {}
@@ -81,13 +89,18 @@ class SettingsModel(
             ignoredFiles = ignoredFiles.get(),
             madeForKidsDefault = madeForKidsDefault.get(),
             endActions = EndActionSettings(commandLine.get(), closeAppWhenCommandStarts.get(), scriptPath.get(), closeAppWhenScriptStarts.get()),
+            language = language.get().takeUnless { storedLanguage == null && it == messages.locale.language },
         )
+        val chosen = language.get()
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
         core.execute {
             when (val saved = settings.saveSettings(caller, edit)) {
                 is UseCaseResult.Success -> {
                     updates.changeOptions(caller, options)
-                    fx.execute { onClose() }
+                    fx.execute {
+                        if (chosen != messages.locale.language) onRestartHint(UiMessages.load(UiLanguage(chosen), UiMessages.BASE_NAME).text("settings.language.restart"))
+                        onClose()
+                    }
                 }
                 is UseCaseResult.Failure -> fx.execute { onError(text(saved.error)) }
             }
@@ -112,6 +125,8 @@ class SettingsModel(
         closeAppWhenCommandStarts.set(view.endActions.closeAppWhenCommandStarts)
         scriptPath.set(view.endActions.scriptPath)
         closeAppWhenScriptStarts.set(view.endActions.closeAppWhenScriptStarts)
+        storedLanguage = view.language
+        language.set(view.language ?: messages.locale.language)
     }
 
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()

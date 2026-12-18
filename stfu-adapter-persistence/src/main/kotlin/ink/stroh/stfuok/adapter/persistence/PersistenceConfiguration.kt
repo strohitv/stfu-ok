@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import com.zaxxer.hikari.HikariDataSource
+import ink.stroh.stfuok.core.port.outbound.UiSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.AccountRepository
 import ink.stroh.stfuok.core.port.outbound.ArchiveRepository
 import ink.stroh.stfuok.core.port.outbound.AutoUploaderSettingsRepository
@@ -93,6 +94,10 @@ class PersistenceConfiguration {
 
     @Bean
     fun endActionSettingsRepository(database: Database): EndActionSettingsRepository = JdbcEndActionSettingsRepository(database)
+
+    /** DEC X3, Q242: the chosen language. */
+    @Bean
+    fun uiSettingsRepository(database: Database): UiSettingsRepository = JdbcUiSettingsRepository(database)
 
     @Bean
     fun templateSettingsRepository(database: Database): TemplateSettingsRepository = JdbcTemplateSettingsRepository(database)

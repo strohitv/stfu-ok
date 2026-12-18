@@ -163,4 +163,20 @@ class NotificationMailWriterTest {
             assertTrue("Kein Thumbnail" in it.html && "<img" !in it.html, it.html)
         }
     }
+
+    /** DEC X3, Q243: the mail follows the language of the app. */
+    @Test
+    fun theMailFollowsTheLanguage() {
+        val english = NotificationMailWriter(
+            accounts,
+            object : ThumbnailPreviewPort {
+                override fun preview(file: String, width: Int, height: Int): ByteArray? = null
+            },
+            "/data/stfu-ok/logs",
+            ZoneId.of("Europe/Berlin"),
+            java.util.Locale.ENGLISH,
+        )
+
+        assertEquals("Success: 'Folge 1' was uploaded successfully!", english.write(notification(NotificationEvent.UPLOAD_FINISHED)).subject)
+    }
 }

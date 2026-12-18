@@ -69,7 +69,7 @@ class UpdateModel(
         fx.execute {
             offer = found
             versionText.set(messages.text("update.available", found.version))
-            notes.set(found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
+            notes.set(found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
             installable.set(found.installable)
             onOffer()
         }

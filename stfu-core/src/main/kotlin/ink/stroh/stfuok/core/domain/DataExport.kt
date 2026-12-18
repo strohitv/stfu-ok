@@ -38,4 +38,6 @@ data class SettingsData(
     val endAction: EndActionSettings,
     /** DEC P3: the "made for kids" value of new templates. */
     val templates: TemplateSettings,
+    /** DEC X3, Q242: the chosen language. */
+    val ui: UiSettings = UiSettings(),
 )

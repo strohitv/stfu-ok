@@ -50,9 +50,15 @@ class DesktopUiIT {
         assertNotSame(first, controllers(MainController::class.java))
     }
 
+    @Autowired
+    lateinit var uiSettings: ink.stroh.stfuok.core.port.outbound.UiSettingsRepository
+
+    /** DEC X3, Q241 (replaces German only, Q3): the stored language, else German on a German system, else English. */
     @Test
-    fun theUiSpeaksGerman() {
-        assertEquals("de", messages.locale.language)
+    fun theUiSpeaksTheLanguageChosenAtStart() {
+        val expected = ink.stroh.stfuok.adapter.ui.i18n.UiLanguage.atStart(uiSettings.load().language, java.util.Locale.getDefault())
+
+        assertEquals(expected.tag, messages.locale.language)
         assertEquals("Strohis Toolset For Uploads - On Kotlin", messages.text("main.title"))
     }
 

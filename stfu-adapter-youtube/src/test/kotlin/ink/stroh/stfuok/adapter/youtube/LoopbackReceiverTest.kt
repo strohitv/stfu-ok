@@ -98,4 +98,17 @@ class LoopbackReceiverTest {
 
         assertEquals(Redirect.Error("the pasted text is not an address"), receiver.await())
     }
+
+    /** DEC X3, Q243: the page in the browser follows the language of the app. */
+    @Test
+    fun thePageFollowsTheLanguage() {
+        val english = LoopbackReceiver("state-9", java.util.Locale.ENGLISH)
+        try {
+            val page = browser.send(HttpRequest.newBuilder(URI("${english.redirectUri}/?state=state-9&code=c")).build(), HttpResponse.BodyHandlers.ofString())
+
+            assertTrue("<html lang=\"en\">" in page.body() && "Google's answer has arrived." in page.body(), page.body())
+        } finally {
+            english.stop()
+        }
+    }
 }
