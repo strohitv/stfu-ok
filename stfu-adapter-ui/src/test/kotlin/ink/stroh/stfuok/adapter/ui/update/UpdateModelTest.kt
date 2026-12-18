@@ -40,4 +40,19 @@ class UpdateModelTest {
         assertEquals(listOf("fx"), opened)
         assertEquals(listOf("Version 1.3.0 ist verfügbar.", "<p>Neu</p>"), listOf(model.versionText.get(), model.notes.get()))
     }
+
+    /** DEC J3, W3: a link-only offer cannot be installed; "Zur Download-Seite" hands its link to the browser. */
+    @Test
+    fun aLinkOnlyOfferPointsToTheDownloadPage() {
+        val links = mutableListOf<String>()
+        model.onLink = { links += it }
+        updates.offer = UpdateOffer("1.3.0", emptyMap(), installable = false, link = "https://example.org/releases/1.3.0")
+        model.start()
+        val installable = model.installable.get()
+
+        model.openDownloadPage()
+
+        assertEquals(false, installable)
+        assertEquals(listOf("https://example.org/releases/1.3.0"), links)
+    }
 }

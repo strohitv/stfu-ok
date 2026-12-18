@@ -7,6 +7,8 @@ import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.UpdateOffer
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import java.util.concurrent.Executor
@@ -30,6 +32,12 @@ class UpdateModel(
     /** The release notes of the offer (HTML), German if published, else the first ones. */
     val notes: StringProperty = SimpleStringProperty("")
 
+    /** False for an offer that only points to the release (DEC J3): "Zur Download-Seite" instead of "Installieren". */
+    val installable: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** Opens a link in the browser; on the JavaFX thread. */
+    var onLink: (String) -> Unit = {}
+
     /** Shows the offer dialog; on the JavaFX thread. */
     var onOffer: () -> Unit = {}
 
@@ -42,7 +50,13 @@ class UpdateModel(
             offer = found
             versionText.set(messages.text("update.available", found.version))
             notes.set(found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
+            installable.set(found.installable)
             onOffer()
         }
+    }
+
+    /** "Zur Download-Seite". JavaFX thread. */
+    fun openDownloadPage() {
+        offer?.link?.let(onLink)
     }
 }
