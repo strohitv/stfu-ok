@@ -1371,6 +1371,15 @@
 - U6 changeEndAction (Q208) works while the queue uploads (QUEUE_ONLY,
   AUTO_UPLOADER); in other states it is refused with COMMAND_NOT_ALLOWED.
 
+## Answers during F9b (test list accepted)
+- V1 The settings dialog edits the four end action settings with one
+  "Speichern" through SettingsPort; no check on saving (Q120, I3, I4).
+- V2 Group "Aktion am Ende": "Befehlszeile:", "Programm schließen, wenn der
+  Befehl startet", "Skript:" with "..." (file chooser "Skript wählen", all
+  files), "Programm schließen, wenn das Skript startet".
+- V3 "Am Ende:" lists all five end actions.
+- V4 New German texts, reviewed by the owner in the diff.
+
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions
   about candidate templates and "no template fits" are answered: one template
