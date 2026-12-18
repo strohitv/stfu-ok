@@ -45,7 +45,7 @@
             <Label text="%settings.scriptPath" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
             <HBox spacing="8.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
                 <TextField fx:id="scriptPath" HBox.hgrow="ALWAYS"/>
-                <Button fx:id="chooseScript" text="%settings.chooseScript" onAction="#chooseScript"/>
+                <Button fx:id="chooseScriptButton" text="%settings.chooseScript" onAction="#chooseScript"/>
             </HBox>
             <CheckBox fx:id="closeAppWhenScriptStarts" text="%settings.closeAppWhenScriptStarts" GridPane.rowIndex="3"
                       GridPane.columnIndex="0" GridPane.columnSpan="2"/>

@@ -27,7 +27,7 @@ the start (I3, I4), the settings dialog (F3b) and the run controls (F9).
 
 ## UI
 - [x] 4 SettingsModel shows and saves the four values with the rest.
-- [ ] 5 The "..." button fills the script path from the file chooser
+- [x] 5 The "..." button fills the script path from the file chooser
       (seam like VideoFiles); cancelling keeps the field.
 - [ ] 6 RunControlModel lists five end actions with their German names; the
       programs checkbox is enabled for the two new ones.

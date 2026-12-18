@@ -1,8 +1,10 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
+import java.util.ResourceBundle
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
 import javafx.fxml.FXML
+import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
 import javafx.scene.control.Spinner
 import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory
@@ -12,7 +14,8 @@ import javafx.scene.control.TextField
  * Controller of the settings dialog (DEC Q151, P6, P7), a Spring prototype without dependencies: the dialog that
  * opens it hands it the [SettingsModel] through [bind]. The spinners start at the domain minimums.
  */
-class SettingsController {
+class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
+    @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var pollingSeconds: Spinner<Int>
     @FXML lateinit var safetyRescanOn: CheckBox
     @FXML lateinit var safetyRescanMinutes: Spinner<Int>
@@ -23,6 +26,7 @@ class SettingsController {
     @FXML lateinit var closeAppWhenCommandStarts: CheckBox
     @FXML lateinit var scriptPath: TextField
     @FXML lateinit var closeAppWhenScriptStarts: CheckBox
+    @FXML lateinit var chooseScriptButton: Button
 
     private var model: SettingsModel? = null
 
@@ -66,8 +70,10 @@ class SettingsController {
         }
     }
 
-    /** "...": chooses the script (DEC V2); comes with the file chooser in the next step. */
-    @FXML fun chooseScript() {}
+    /** "...": chooses the script, starting at the current one; cancelling keeps it (DEC V2). */
+    @FXML fun chooseScript() {
+        scripts.choose(scriptPath.scene?.window, resources.getString("settings.chooseScript.title"), scriptPath.text)?.let { scriptPath.text = it }
+    }
 
     /** "Abbrechen": closes without saving. */
     @FXML fun cancel() {

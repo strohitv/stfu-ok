@@ -24,7 +24,9 @@ class SettingsControllerTest {
     private val now = Executor { it.run() }
     private val port = FakeSettingsPort()
     private val model = SettingsModel(port, messages, now, now)
-    private val views = FxmlViews(messages) { SettingsController() }
+    private val asked = mutableListOf<String>()
+    private var chosenScript: String? = "/home/u/neu.sh"
+    private val views = FxmlViews(messages) { SettingsController { _, title, initial -> asked += "$title | $initial"; chosenScript } }
 
     /** A spinner's editor is no child until a skin is applied, so its text is read directly. */
     private fun texts(node: Node): List<String> =
@@ -133,5 +135,22 @@ class SettingsControllerTest {
 
         assertEquals(listOf("backup.sh", "/home/u/end.sh"), shown)
         assertEquals(listOf(true, true, "echo fertig"), listOf(model.closeAppWhenCommandStarts.get(), model.closeAppWhenScriptStarts.get(), model.commandLine.get()))
+    }
+
+    /** DEC V2: "..." asks for the script, starting at the current one; cancelling keeps the field. */
+    @Test
+    fun theScriptIsChosenWithAFileChooser() {
+        port.stored = port.stored.copy(endActions = ink.stroh.stfuok.core.domain.EndActionSettings(scriptPath = "/home/u/end.sh"))
+
+        val paths = withView { _, controller ->
+            controller.chooseScriptButton.fire()
+            val chosen = controller.scriptPath.text
+            chosenScript = null
+            controller.chooseScriptButton.fire()
+            listOf(chosen, controller.scriptPath.text)
+        }
+
+        assertEquals(listOf("/home/u/neu.sh", "/home/u/neu.sh"), paths)
+        assertEquals(listOf("Skript wählen | /home/u/end.sh", "Skript wählen | /home/u/neu.sh"), asked)
     }
 }
