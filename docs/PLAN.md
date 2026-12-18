@@ -430,9 +430,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] English bundles of every module, kept complete by the i18n checks
   - [ ] language selection stored in the settings
 
-- [ ] **F14 Template recycle bin** (owner request 2026-12-17, DEC Q168, Q175-Q180)
+- [x] **F14 Template recycle bin** (owner request 2026-12-17, DEC Q168, Q175-Q180)
   Depends: F5 | Read: DEC Q168, Q175-Q180, Q237-Q238 | Gate: test list (docs/test-lists/F14.md, accepted)
-  - [ ] view of the removed templates, restore, and what Q175-Q180 decide for final deletion
+  - [x] view of the removed templates, restore, and what Q175-Q180 decide for final deletion
 
 ## Phase G: Packaging and wrap-up
 
