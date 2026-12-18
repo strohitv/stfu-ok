@@ -453,7 +453,47 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] templates window: same-size buttons, tab content with a border, variables as a table, system functions as read-only Kotlin
   - [x] settings dialog: distance to the edges, groups left-aligned
 
-## Phase G: Packaging and wrap-up
+## Phase PS: Playlist service (owner request 2026-12-19, DEC X7; placeholder)
+
+- [ ] **PS1 Playlist service** Depends: F18 | Read: DEC QL5, X7 (details follow) | Gate: stop
+  - [ ] placeholder: the owner gives the details of the playlist service when the phase starts; the step is then
+        planned and split like the others (today only the settings exist, PlaylistServiceSettings, disabled in v1)
+
+## Phase KB: Keyboard control and UI overhaul (owner request 2026-12-19, DEC X7)
+
+- [ ] **KB1 Shortcut concept** Depends: PS1 | Read: DEC X7, Q260-Q262 | Gate: test list (docs/test-lists/KB1.md)
+  - [ ] docs/analysis/12-shortcuts.md: one table of every command of every window with its shortcut, only keys a
+        terminal can deliver too (for the later CLI, the same keys); the owner accepts it before KB2
+- [ ] **KB2 Main window menu and shortcuts** Depends: KB1 | Read: DEC Q260-Q262, docs/analysis/12-shortcuts.md | Gate: test list
+  - [ ] the global menu reworked; every command of the main window reachable by its shortcut
+  - [ ] the run controls: "Am Ende" as a group of its own beside the start/stop groups (owner review)
+- [ ] **KB3 Keyboard control of every other window** Depends: KB2 | Read: docs/analysis/12-shortcuts.md | Gate: test list
+  - [ ] every dialog and window fully usable without a mouse: focus order, shortcuts, Enter and Esc, lists and tables
+- [ ] **KB4 Window details** Depends: KB2 | Read: DEC Q263 | Gate: test list
+  - [ ] the main window and the templates window start maximized
+  - [ ] the queue item: check whether the edit button sits lower than the status text, and align it
+  - [ ] the entry in the taskbar or tray while the window is hidden, where the desktop offers one (Q263)
+
+## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
+
+So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
+
+- [ ] **YT1 Requirements** Depends: KB4 | Read: DEC X7, Q264-Q266 | Gate: stop
+  - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
+        OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
+        needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited
+        projects stay private), quota, the user cap of unverified apps; a checklist of what the owner must do
+- [ ] **YT2 Website** Depends: YT1 | Read: DEC Q265 | Gate: test list
+  - [ ] GitHub Pages site: home page with the app's purpose, privacy policy, terms of use, data deletion, contact;
+        the domain verified for the consent screen
+- [ ] **YT3 App changes for the policies** Depends: YT1 | Read: docs/analysis/13 | Gate: test list
+  - [ ] what YT1 shows the app must do: links to the privacy policy and YouTube's terms, revoking access and
+        deleting stored Google data, the scopes reduced to what is needed, the client id shipped by the build
+- [ ] **YT4 Client and submission** Depends: YT2, YT3 | Read: docs/analysis/13 | Gate: stop
+  - [ ] step-by-step guide for the owner: Google Cloud project, OAuth client id and secret, consent screen,
+        verification and audit forms, demo video; the client id reaches the release build through a CI secret
+
+
 
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
@@ -466,9 +506,25 @@ Analysis steps verify and extend LF, they do not start from zero.
 - [ ] **G5 Packaged-build verification and CI packaging**
   Depends: G1-G4, E8, E11, E12, E13 | Read: spec/13-packaging.md
   - [ ] CI matrix builds per OS, verification checklist for packaged builds (script runtime with extra JARs, notifications, power actions, taskbar, Updater: check, download, install, release notes)
+- [ ] **G6 Two JARs** (owner request 2026-12-19, DEC X7) Depends: G5 | Read: DEC X7
+  - [ ] the app JAR built twice: stfu-ok.jar (without version, for debugging) and stfu-ok-<version>.jar (for the
+        GitHub release and wherever a versioned file is needed)
 - [ ] **E13b Updater in the packaged builds** (DEC Q122)
   Depends: E13a, G3 | Read: ADD section 10, spec/13-packaging.md
   - [ ] the whole update (check, download, verification, install, restart, release notes) verified in the packaged builds on Windows, macOS and Linux, fixes for what that shows
+
+## Phase LR: Linux package repositories (owner request 2026-12-19, DEC X7)
+
+- [ ] **LR1 Repository hosting** Depends: G2, G5 | Read: DEC X7, Q267-Q268 | Gate: stop
+  - [ ] docs/analysis/14-linux-repositories.md: .deb (apt) and .rpm (zypper, dnf) repositories, signing key,
+        hosting on GitHub Pages or the owner's server or the openSUSE Build Service, with a setup guide
+- [ ] **LR2 Publishing** Depends: LR1 | Read: docs/analysis/14 | Gate: test list
+  - [ ] CI publishes each release into the repositories; install instructions for users
+- [ ] **LR3 Updater for package installs** Depends: LR1, E13b | Read: DEC Q269 | Gate: test list
+  - [ ] the app knows whether the package manager installed it; then the update offer shows no download link
+        and installs nothing itself, it points to the package manager
+
+## Phase H: Documentation
 
 - [ ] **H1 Documentation wrap-up** Depends: all | Read: spec/12 (contributor guide), spec/09 (rule 13)
   - [ ] README, how to add a language, how to add web, API or CLI adapters later
@@ -476,3 +532,5 @@ Analysis steps verify and extend LF, they do not start from zero.
         example docs/USER-GUIDE-FOR-AI.md, mirrored in the GitHub wiki) that describes every setting, window,
         template feature, script function and their effects precisely, with goal-oriented recipes, so that a user can
         give an AI the link plus how they want to use the uploader and get exact setup instructions
+- [ ] **H2 Documentation comments** (owner request 2026-12-19, DEC X7) Depends: all | Read: DEC Q270
+  - [ ] a KDoc comment on every public class, function and property of every module, kept complete by a check

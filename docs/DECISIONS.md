@@ -1435,6 +1435,11 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X7 (owner request 2026-12-19) New phases and steps: PS (playlist service,
+  placeholder, right after F), KB (keyboard control and UI overhaul, after
+  PS), YT (official YouTube client, after KB and before G), G6 (two JARs),
+  LR (Linux package repositories, after G), H2 (documentation comments).
+  Order: F, PS, KB, YT, G, LR, H. Details: Q260-Q270.
 - X6 (owner review 2026-12-19) Two new steps: F17 fixes uploads and the
   queue (progress, versions, kept entries, categories at start), F18 revamps
   the UI (distances, run controls, templates window, settings dialog).

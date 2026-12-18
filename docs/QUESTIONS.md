@@ -1989,3 +1989,56 @@ take a language tag. A change of language needs a restart (Q137).
   everywhere (Q256), the "Templates" checkbox and the language choice
   left-aligned like the other groups; (b) other. Recommendation: (a).
 
+## New phases (owner request 2026-12-19, DEC X7); answered when the phase starts
+- [ ] Q260 (KB1) Kind of shortcuts. Terminals cannot deliver every key
+  (Ctrl+C, Ctrl+Z, Ctrl+S, Ctrl+Q are taken by the terminal; Alt and the Cmd
+  key are unreliable; Ctrl+Shift is not told apart). Options: (a) commands
+  by single letters and F-keys in the main views (like a TUI: "s" start
+  queue, "a" AutoUploader, F2 edit, Del remove), Ctrl only with letters the
+  terminal leaves free, Esc and Enter as usual; (b) Ctrl combinations like a
+  desktop app. Recommendation: (a), because only it works the same in a CLI.
+- [ ] Q261 (KB1) Text fields take letters. Options: (a) single-letter keys
+  act only when no text field has the focus; Esc leaves a text field;
+  (b) other. Recommendation: (a).
+- [ ] Q262 (KB2) The menu. Options: (a) every menu entry shows its shortcut
+  and the menu bar gets F10 / Alt as usual; the menu is regrouped by task
+  (Uploads, Templates, Channel, Settings, Help) in the concept of KB1;
+  (b) only shortcuts, the menu stays. Recommendation: (a).
+- [ ] Q263 (KB4) "Taskbar entry". Options: (a) a tray icon (Windows, macOS,
+  Linux desktops with a tray) while the app runs in the background (X2):
+  show the window, start/stop, quit; (b) the window's own taskbar button
+  even when hidden. Recommendation: (a); please say which you meant.
+- [ ] Q264 (YT1) Mail notifications use gmail.send, a restricted scope:
+  verification then needs a yearly paid security assessment. Options:
+  (a) keep Gmail and do the assessment; (b) send the mails over SMTP with
+  the user's own mail server instead and drop the scope; (c) drop mail
+  notifications. Recommendation: decide after YT1 shows the cost; (b) is
+  the likely way.
+- [ ] Q265 (YT2) Domain. Google needs a domain the owner verifies. Options:
+  (a) <user>.github.io (verifiable through Search Console); (b) an own
+  domain pointing to GitHub Pages. Recommendation: (b) if you have one,
+  else (a).
+- [ ] Q266 (YT4) The client secret of a desktop app is not secret (Google
+  says so for installed apps). Options: (a) shipped in the release build
+  from a CI secret, never in the repository; self-built copies use their
+  own client; (b) other. Recommendation: (a).
+- [ ] Q267 (LR1) Hosting. GitHub can do it: a signed apt repository and an
+  rpm repository are static files, so GitHub Pages (or a branch served by
+  Pages) can host both, with the packages either in Pages (limit about
+  1 GB per site, 100 MB per file) or downloaded from the GitHub release.
+  Options: (a) GitHub Pages; (b) your server (aptly or reprepro for apt,
+  createrepo_c for rpm, any web server); (c) the openSUSE Build Service,
+  which builds and hosts apt and zypper repositories for free.
+  Recommendation: (a), because it needs no server and CI can publish it;
+  (b) if the files outgrow Pages.
+- [ ] Q268 (LR1) Package formats. Options: (a) .deb (Debian, Ubuntu) and
+  .rpm (openSUSE, Fedora); (b) also Flatpak or AppImage. Recommendation: (a).
+- [ ] Q269 (LR3) How the app knows it came from a package. Options: (a) the
+  package build writes a marker into the installed files (for example
+  install-source=package next to the JAR); (b) the app asks dpkg or rpm.
+  Recommendation: (a).
+- [ ] Q270 (H2) Checking the comments. Options: (a) detekt with its rule for
+  undocumented public functions and classes in the build (a new dependency);
+  (b) an own architecture-style test that reads the sources. Recommendation:
+  (a); Dokka can then make HTML from the same comments.
+
