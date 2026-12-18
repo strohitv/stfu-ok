@@ -28,6 +28,10 @@ class InMemoryTemplateRepository(vararg templates: Template) : TemplateRepositor
 
     override fun find(id: TemplateId): Template? = templates.find { it.id == id }
 
+    override fun delete(id: TemplateId) {
+        templates.removeAll { it.id == id }
+    }
+
     override fun findByAccount(accountId: AccountId): List<Template> = templates.filter { it.accountId == accountId }
 
     override fun swapOrder(first: TemplateId, second: TemplateId) {

@@ -159,6 +159,11 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
         jdbc.sql("UPDATE template SET removed_at = :at WHERE id = :id").param("at", at?.toEpochMilli()).param("id", id.value).update()
     }
 
+    /** Child rows go with ON DELETE CASCADE, queue and archive references with ON DELETE SET NULL. */
+    override fun delete(id: TemplateId) {
+        jdbc.sql("DELETE FROM template WHERE id = ?").param(id.value).update()
+    }
+
     override fun saveNextUploadSuggestion(id: TemplateId, suggestion: LocalDateTime) {
         jdbc.sql("UPDATE template SET next_upload_suggestion = ? WHERE id = ?").params(suggestion.toString(), id.value).update()
     }

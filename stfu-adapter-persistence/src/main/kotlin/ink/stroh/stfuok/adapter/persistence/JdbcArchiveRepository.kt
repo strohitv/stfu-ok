@@ -30,6 +30,10 @@ class JdbcArchiveRepository(private val database: Database) : ArchiveRepository 
     override fun find(id: ArchiveEntryId): ArchiveEntry? =
         jdbc.sql("$SELECT WHERE id = ?").param(id.value).query { rs, _ -> rs.toEntry() }.optional().orElse(null)
 
+    override fun forgetTemplate(templateId: TemplateId) {
+        jdbc.sql("UPDATE archive_entry SET template_id = NULL WHERE template_id = ?").param(templateId.value).update()
+    }
+
     override fun remove(id: ArchiveEntryId) {
         jdbc.sql("DELETE FROM archive_entry WHERE id = ?").param(id.value).update()
     }

@@ -129,6 +129,19 @@ abstract class ArchiveRepositoryContract {
         assertEquals(listOf("Mein Video", null), repository.query(accountA, PageRequest(0, 10)).items.map { it.title })
     }
 
+    /** DEC Q175, F14: entries of a deleted template keep no reference to it; others keep theirs. */
+    @Test
+    fun forgettingATemplateClearsItsReferences() {
+        val repository = createRepository()
+        val entry = repository.add(entry(accountA, "/videos/1.mp4", TemplateId(1)))
+
+        repository.forgetTemplate(TemplateId(99))
+        val otherForgotten = repository.find(entry.id)?.templateId
+        repository.forgetTemplate(TemplateId(1))
+
+        assertEquals(listOf(TemplateId(1), null), listOf(otherForgotten, repository.find(entry.id)?.templateId))
+    }
+
     private fun entry(accountId: AccountId, videoFile: String, templateId: TemplateId? = TemplateId(1)) =
         ArchiveEntry(accountId, videoFile, templateId, Instant.parse("2026-01-02T03:04:05Z"))
 }
