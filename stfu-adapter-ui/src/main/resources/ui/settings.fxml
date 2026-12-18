@@ -35,7 +35,9 @@
         </GridPane>
     </TitledPane>
     <TitledPane text="%settings.group.templates" collapsible="false">
-        <CheckBox fx:id="madeForKidsDefault" text="%settings.madeForKidsDefault"/>
+        <VBox>
+            <CheckBox fx:id="madeForKidsDefault" text="%settings.madeForKidsDefault"/>
+        </VBox>
     </TitledPane>
     <TitledPane text="%settings.group.endActions" collapsible="false">
         <GridPane hgap="8.0" vgap="8.0">
@@ -59,7 +61,9 @@
         </VBox>
     </TitledPane>
     <TitledPane text="%settings.group.language" collapsible="false">
-        <ComboBox fx:id="language"/>
+        <VBox>
+            <ComboBox fx:id="language"/>
+        </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
         <Button text="%settings.save" defaultButton="true" onAction="#save"/>

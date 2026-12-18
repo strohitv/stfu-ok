@@ -69,6 +69,19 @@ class SettingsControllerTest {
         )
     }
 
+    /** DEC Q259: the "Templates" checkbox and the language choice start at the left like the other groups' content. */
+    @Test
+    fun theSingleControlsOfAGroupAreLeftAligned() {
+        val lefts = withView { root, controller ->
+            javafx.scene.Scene(root, 600.0, 750.0)
+            root.applyCss()
+            root.layout()
+            listOf(controller.madeForKidsDefault, controller.language, controller.showReleaseNotes).map { it.localToScene(0.0, 0.0).x }
+        }
+
+        assertEquals(1, lefts.toSet().size, "left edges: $lefts")
+    }
+
     /** DEC Q242: group "Sprache" offers each language by its own name and sets the model's language. */
     @Test
     fun theLanguageIsChosenByItsOwnName() {
