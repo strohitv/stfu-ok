@@ -35,4 +35,4 @@ the start (I3, I4), the settings dialog (F3b) and the run controls (F9).
       refusal (END_COMMAND_MISSING) in the warning dialog.
 - [x] 8 settings.fxml group, pseudo-locale and inventory checks, wiring
       (startup IT).
-- [ ] 9 README section.
+- [x] 9 README section.

@@ -2078,6 +2078,21 @@ DEC Q205-Q214, U1-U6, ADD section 8, test list docs/test-lists/F9.md.
 - A waiting shutdown shows "Der Computer wird um HH:mm:ss heruntergefahren."
   with "Herunterfahren abbrechen" (Q209).
 
+### End actions "Befehl ausführen" and "Skript ausführen" in the UI (step F9b)
+
+DEC Q207, Q114-Q121, I1-I8, V1-V4, test list docs/test-lists/F9b.md.
+
+- `SettingsView` / `EditSettings` carry `endActions: EndActionSettings`; the
+  settings dialog saves them with the rest (one "Speichern"). Saving checks
+  nothing; an empty command line or a missing script refuses only the start
+  of a run with that end action (END_COMMAND_MISSING, END_SCRIPT_MISSING).
+- Settings dialog group "Aktion am Ende": "Befehlszeile:", "Programm
+  schließen, wenn der Befehl startet", "Skript:" with "..." (file chooser
+  "Skript wählen", all files, starting in the current script's folder;
+  `ScriptFiles` seam), "Programm schließen, wenn das Skript startet".
+- "Am Ende:" in the run controls lists all five end actions; "Programmenden
+  abwarten" works with every one but "Nichts tun".
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
