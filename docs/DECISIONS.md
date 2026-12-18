@@ -1456,6 +1456,11 @@
   ("make a decision to your best judgement"); such decisions are listed as
   Z-items below with "(Opus)".
 
+## Answers before F16 (owner 2026-12-18)
+- Q246-Q250 (a): everything with texts switches live at "Speichern", any
+  time, without a question; the main view is built again in place; the
+  restart hint is dropped; YouTube names per language as today.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
