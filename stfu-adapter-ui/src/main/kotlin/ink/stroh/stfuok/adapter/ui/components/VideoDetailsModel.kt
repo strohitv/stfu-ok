@@ -25,7 +25,7 @@ import java.time.ZoneId
  * one video, its notification settings and its playlist. The dialogs fill it and read the edited values back.
  * JavaFX thread only.
  */
-class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
+class VideoDetailsModel(private val messages: UiMessages, private val zone: ZoneId) {
     val title: StringProperty = SimpleStringProperty("")
     val description: StringProperty = SimpleStringProperty("")
 
@@ -57,6 +57,46 @@ class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
 
     val notifications = NotificationSettingsModel(messages)
     val playlist = PlaylistTargetModel(messages)
+
+    /** The old C3 counters (EditVideoGrid.cs:194-282), flagged red when too long. */
+    val titleCount: StringProperty = SimpleStringProperty("")
+    val titleTooLong: BooleanProperty = SimpleBooleanProperty(false)
+    val descriptionCount: StringProperty = SimpleStringProperty("")
+    val descriptionTooLong: BooleanProperty = SimpleBooleanProperty(false)
+    val tagsCount: StringProperty = SimpleStringProperty("")
+    val tagsTooLong: BooleanProperty = SimpleBooleanProperty(false)
+
+    init {
+        title.addListener { _, _, text -> count(text.length, MAX_TITLE, titleCount, titleTooLong) }
+        description.addListener { _, _, text -> count(text.length, MAX_DESCRIPTION, descriptionCount, descriptionTooLong) }
+        tags.addListener { _, _, text -> countTags(split(text)) }
+        count(0, MAX_TITLE, titleCount, titleTooLong)
+        count(0, MAX_DESCRIPTION, descriptionCount, descriptionTooLong)
+        countTags(emptyList())
+    }
+
+    private fun count(length: Int, maximum: Int, text: StringProperty, tooLong: BooleanProperty) {
+        text.set(used(length, maximum))
+        tooLong.set(length > maximum)
+    }
+
+    private fun used(length: Int, maximum: Int) = messages.text("videoDetails.count", length, maximum, maximum - length)
+
+    /** Tags longer than 100 are named, with the count of the valid ones (EditVideoGrid.cs:263-282). */
+    private fun countTags(tags: List<String>) {
+        val all = tags.joinToString(",")
+        val invalid = tags.filter { it.length > MAX_TAG }
+        val lines = mutableListOf(used(all.length, MAX_TAGS))
+        if (invalid.isNotEmpty()) {
+            lines += messages.text("videoDetails.count.invalidTags", MAX_TAG, invalid.joinToString(","))
+            val valid = (tags - invalid.toSet()).joinToString(",").length
+            lines += messages.text("videoDetails.count.validTags", valid, MAX_TAGS, MAX_TAGS - valid)
+        }
+        tagsCount.set(lines.joinToString("\n"))
+        tagsTooLong.set(all.length > MAX_TAGS || invalid.isNotEmpty())
+    }
+
+    private fun split(text: String) = text.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
     private var categories: List<VideoCategory> = emptyList()
     private var languages: List<VideoLanguage> = emptyList()
@@ -100,7 +140,7 @@ class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
     fun details(): VideoDetails = stored.copy(
         title = title.get(),
         description = description.get(),
-        tags = tags.get().split(",").map { it.trim() }.filter { it.isNotEmpty() },
+        tags = split(tags.get()),
         thumbnail = thumbnail.get().ifEmpty { null },
         privacy = PRIVACIES.getOrNull(privacy.get()) ?: stored.privacy,
         category = categories.getOrNull(category.get())?.id ?: stored.category,
@@ -119,5 +159,9 @@ class VideoDetailsModel(messages: UiMessages, private val zone: ZoneId) {
 
     private companion object {
         val PRIVACIES = listOf(Privacy.PUBLIC, Privacy.UNLISTED, Privacy.PRIVATE)
+        const val MAX_TITLE = 100
+        const val MAX_DESCRIPTION = 5000
+        const val MAX_TAGS = 500
+        const val MAX_TAG = 100
     }
 }

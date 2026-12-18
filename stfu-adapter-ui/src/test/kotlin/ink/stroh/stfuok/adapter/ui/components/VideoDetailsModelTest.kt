@@ -90,4 +90,30 @@ class VideoDetailsModelTest {
 
         assertEquals(VideoDetails(category = "99", language = "xx", embeddable = null, publicStats = null), model.details())
     }
+
+    /** EditVideoGrid.cs:194-282: used and left characters, flagged when too long; tags joined with ",". */
+    @Test
+    fun theCountersShowUsedAndLeftCharacters() {
+        fill()
+        val short = listOf(model.titleCount.get(), model.descriptionCount.get(), model.tagsCount.get(), model.titleTooLong.get(), model.tagsTooLong.get())
+        model.title.set("x".repeat(101))
+        model.tags.set("lp," + "t".repeat(101))
+
+        assertEquals(
+            listOf<Any>(
+                "Zeichen vergeben: 7 von 100. Übrig: 93 Zeichen", "Zeichen vergeben: 5 von 5000. Übrig: 4995 Zeichen",
+                "Zeichen vergeben: 9 von 500. Übrig: 491 Zeichen", false, false,
+            ),
+            short,
+        )
+        assertEquals("Zeichen vergeben: 101 von 100. Übrig: -1 Zeichen", model.titleCount.get())
+        assertEquals(true, model.titleTooLong.get())
+        assertEquals(
+            "Zeichen vergeben: 104 von 500. Übrig: 396 Zeichen\n" +
+                "Folgende Tags überschreiten die Maximallänge von 100 Zeichen: ${"t".repeat(101)}\n" +
+                "Zeichen vergeben (nur gültige Tags): 2 von 500. Übrig: 498 Zeichen",
+            model.tagsCount.get(),
+        )
+        assertEquals(true, model.tagsTooLong.get())
+    }
 }
