@@ -9,14 +9,14 @@ import kotlin.test.assertEquals
 class SystemFoldersTest {
     @Test
     fun theFolderIsOpenedOrTheFailureReported() {
-        val opened = mutableListOf<String>()
+        val opened = mutableListOf<Path>()
         var failures = 0
         val now = Executor { it.run() }
 
-        SystemFolders(open = { opened += it.toString() }, worker = now).open(Path.of("/data/logs")) { failures++ }
+        SystemFolders(open = { opened.add(it) }, worker = now).open(Path.of("/data/logs")) { failures++ }
         SystemFolders(open = { error("no desktop") }, worker = now).open(Path.of("/data/logs")) { failures++ }
 
-        assertEquals(listOf("/data/logs"), opened)
+        assertEquals(listOf(Path.of("/data/logs")), opened)
         assertEquals(1, failures)
     }
 }
