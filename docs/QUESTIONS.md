@@ -2004,11 +2004,16 @@ take a language tag. A change of language needs a restart (Q137).
   and the menu bar gets F10 / Alt as usual; the menu is regrouped by task
   (Uploads, Templates, Channel, Settings, Help) in the concept of KB1;
   (b) only shortcuts, the menu stays. Recommendation: (a).
-- [ ] Q263 (KB4) "Taskbar entry". Options: (a) a tray icon (Windows, macOS,
-  Linux desktops with a tray) while the app runs in the background (X2):
-  show the window, start/stop, quit; (b) the window's own taskbar button
-  even when hidden. Recommendation: (a); please say which you meant.
-- [ ] Q264 (YT1) Mail notifications use gmail.send, a restricted scope:
+- [x] Q263 (KB4) "Taskbar entry": a tray icon (answered, DEC X8).
+- [ ] Q271 (KB4) Telling whether a tray icon can be seen. Java only says
+  whether the desktop supports a tray (SystemTray.isSupported); some
+  desktops (GNOME without an AppIndicator extension) report support but show
+  nothing. Options: (a) trust isSupported, plus a setting "Kein Tray-Symbol
+  sichtbar" the user can tick, which makes closing the window ask as below;
+  (b) only isSupported. Recommendation: (a); KB4 checks first whether a
+  better test exists on Linux (for example the StatusNotifierWatcher on
+  D-Bus).
+- [ ] Q264 (YT1, see also YT5) Mail notifications use gmail.send, a restricted scope:
   verification then needs a yearly paid security assessment. Options:
   (a) keep Gmail and do the assessment; (b) send the mails over SMTP with
   the user's own mail server instead and drop the scope; (c) drop mail

@@ -469,10 +469,12 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [ ] the run controls: "Am Ende" as a group of its own beside the start/stop groups (owner review)
 - [ ] **KB3 Keyboard control of every other window** Depends: KB2 | Read: docs/analysis/12-shortcuts.md | Gate: test list
   - [ ] every dialog and window fully usable without a mouse: focus order, shortcuts, Enter and Esc, lists and tables
-- [ ] **KB4 Window details** Depends: KB2 | Read: DEC Q263 | Gate: test list
+- [ ] **KB4 Window details** Depends: KB2 | Read: DEC Q263, X8, Q271 | Gate: test list
   - [ ] the main window and the templates window start maximized
   - [ ] the queue item: check whether the edit button sits lower than the status text, and align it
-  - [ ] the entry in the taskbar or tray while the window is hidden, where the desktop offers one (Q263)
+  - [ ] a tray icon while the app runs in the background (X8): show the window, start/stop, quit
+  - [ ] where no tray icon can be seen, closing the window (except "Datei > Beenden") asks: run on in the
+        background or quit (X8, Q271)
 
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
 
@@ -492,6 +494,9 @@ So that the app is a verified Google OAuth client without the "unverified app" w
 - [ ] **YT4 Client and submission** Depends: YT2, YT3 | Read: docs/analysis/13 | Gate: stop
   - [ ] step-by-step guide for the owner: Google Cloud project, OAuth client id and secret, consent screen,
         verification and audit forms, demo video; the client id reaches the release build through a CI secret
+- [ ] **YT5 Mail notifications without a paid assessment** Depends: YT1 | Read: DEC X8, Q264 | Gate: stop
+  - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
+        (for example SMTP with the user's own mail server) and plan it here
 
 
 

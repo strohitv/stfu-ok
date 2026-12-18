@@ -1435,6 +1435,12 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X8 (owner 2026-12-19) Q263: the "taskbar entry" is a tray icon while the
+  app runs in the background. Where no tray icon can be shown (desktop or
+  its settings), closing the window in any way other than "Datei >
+  Beenden" asks whether the app goes on in the background or quits. If
+  Google wants money for gmail.send, mail notifications get another way:
+  step YT5, decided later.
 - X7 (owner request 2026-12-19) New phases and steps: PS (playlist service,
   placeholder, right after F), KB (keyboard control and UI overhaul, after
   PS), YT (official YouTube client, after KB and before G), G6 (two JARs),
