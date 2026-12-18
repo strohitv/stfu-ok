@@ -2213,6 +2213,22 @@ DEC Q225-Q232, X2, Z1, Z2, test list docs/test-lists/F12.md; ADD section 11.
   kill the app and start again (the lock is free); macOS: click the Dock
   icon while hidden.
 
+### Template recycle bin (step F14)
+
+Owner request, DEC Q168, Q175-Q180, Q237, Q238, Z3, Z4, test list docs/test-lists/F14.md.
+
+- Core `TemplateBinPort` (`TemplateBinService`): `binned` (newest removal
+  first), `restore` (back in use at its kept place, TEMPLATE_ADDED),
+  `deleteForever` (its paths switch to the empty default template, queue and
+  archive entries lose the reference, then the template is deleted;
+  TEMPLATE_DELETED) and `emptyBin`. Only templates in the bin; changes need
+  CHANGE_CONFIGURATION. `TemplateRepository.delete` and
+  `ArchiveRepository.forgetTemplate` on both databases.
+- Dialog "Template-Papierkorb" from "Verwalten" > "Template-Papierkorb..."
+  (only with a channel, `ink.stroh.stfuok.adapter.ui.templatebin`): Name,
+  Entfernt am, "Wiederherstellen", "Endgültig löschen" and "Papierkorb
+  leeren" (both ask first), "Schließen".
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
