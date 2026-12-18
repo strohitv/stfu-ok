@@ -439,6 +439,20 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] a new language applies at "Speichern" without a restart
   - [x] every adapter with texts reads the current language
 
+- [ ] **F17 Upload and queue fixes** (owner review 2026-12-19, DEC X6)
+  Depends: F16 | Read: DEC SC7, Q22h, Q34c, Q106, X6, Q251-Q254 | Gate: test list (docs/test-lists/F17.md)
+  - [ ] upload progress at least once per second
+  - [ ] resume data in its own table: progress never changes the entry's version
+  - [ ] a successful upload stays in the queue and can still be edited
+  - [ ] categories and languages reloaded at every start
+
+- [ ] **F18 UI revamp** (owner review 2026-12-19, DEC X6)
+  Depends: F17 | Read: DEC X6, Q255-Q259, legacy-csharp/ XAML layouts | Gate: test list (docs/test-lists/F18.md)
+  - [ ] one stylesheet: distance to the window edges and fixed gaps everywhere, as in the old app
+  - [ ] run controls: start and stop exclusive
+  - [ ] templates window: same-size buttons, tab content with a border, variables as a table, system functions as read-only Kotlin
+  - [ ] settings dialog: distance to the edges, groups left-aligned
+
 ## Phase G: Packaging and wrap-up
 
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md

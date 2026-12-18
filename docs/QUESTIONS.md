@@ -1940,3 +1940,51 @@ take a language tag. A change of language needs a restart (Q137).
   are loaded today); (b) loaded again at once for every account.
   Recommendation: (a).
 
+## F17 Upload and queue fixes (owner review 2026-12-19, DEC X6)
+- [ ] Q251 (F17) Progress at least once per second. Today the progress comes
+  only with each confirmed 10 MB chunk (about every 5 s). Options: (a) the
+  YouTube adapter reports the bytes sent within a chunk, at most every
+  500 ms; the resume point stays per confirmed chunk; (b) smaller chunks
+  (1 MB), which means many more requests. Recommendation: (a).
+- [ ] Q252 (F17) Resume data. Today each confirmed chunk saves the resume data
+  into the queue entry, which raises its version, so any edit during an
+  upload fails with a version conflict. Options: (a) a table of its own
+  (upload_resume: entry, handle, confirmed bytes, size, file time, saved
+  at), both databases, the migration moves existing data; saving it never
+  touches the entry's version; still never exported (Q80); (b) same table,
+  saved without a new version. Recommendation: (a), as the owner suggested.
+- [ ] Q253 (F17) A successful upload leaves the queue at once today (SC7,
+  Q22h). Options: (a) it stays in the queue as "Erfolgreich" and goes into
+  the archive at once as well (duplicate protection as today); "x" or
+  clearing removes it from the queue, the archive entry stays; (b) it stays
+  and goes into the archive only when removed. Recommendation: (a).
+- [ ] Q254 (F17) Editing a successful upload. Options: (a) saving changed
+  details reopens only the affected steps (as for a running upload, Q33b)
+  and the entry waits again; the upload routine sends the changes (details,
+  thumbnail, playlist), never the video again, then it is successful
+  again; (b) other. Recommendation: (a).
+- [ ] Q255 (F17) Categories and languages. Today they load only at sign-in,
+  so a failure there leaves them empty. Options: (a) at every start, in the
+  background, for each signed-in channel (two cheap YouTube calls each);
+  a failure keeps the stored ones and is logged; (b) only when empty.
+  Recommendation: (a), as the owner suggested.
+
+## F18 UI revamp (owner review 2026-12-19, DEC X6)
+- [ ] Q256 (F18) Distances. Options: (a) one stylesheet for all views: every
+  window, dialog and tab content gets the old app's distance to the edges,
+  and forms use grids with fixed row and column gaps (values read from the
+  old XAML, documented in docs/analysis); (b) per view. Recommendation: (a).
+- [ ] Q257 (F18) Run controls. Options: (a) queue: only "Starten" or only
+  "Stoppen"; AutoUploader: while it runs only "Stoppen" ("Starten" and
+  "Erweitert" hidden); the combined button stays as it is; (b) other.
+  Recommendation: (a).
+- [ ] Q258 (F18) Templates window. Options: (a) the toolbar buttons (new,
+  delete, ...) get one width, the widest; the tab content gets a border
+  and inner distance; expert mode shows the variables in a table (name,
+  meaning) and the system functions in a read-only Kotlin editor with
+  highlighting, each explained by comments above its signature; (b) other.
+  Recommendation: (a).
+- [ ] Q259 (F18) Settings dialog. Options: (a) distance to the edges as
+  everywhere (Q256), the "Templates" checkbox and the language choice
+  left-aligned like the other groups; (b) other. Recommendation: (a).
+
