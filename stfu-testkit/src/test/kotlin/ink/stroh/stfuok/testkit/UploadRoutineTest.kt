@@ -552,6 +552,34 @@ class UploadRoutineTest {
         )
     }
 
+    /** DEC Q252: storing the resume data keeps the entry's version, so the user can edit it during the upload. */
+    @Test
+    fun progressKeepsTheVersionOfTheEntry() {
+        val a = queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000)
+        routine.start()
+        val before = queue.find(a.id)!!.version
+
+        uploads.progress(250, "session-1")
+
+        assertEquals(before, queue.find(a.id)!!.version)
+    }
+
+    /** DEC Q251: bytes sent but not yet confirmed are announced; they store nothing and are no progress of the attempt. */
+    @Test
+    fun sentBytesAreAnnouncedOnly() {
+        val a = queued("/videos/a.mp4")
+        fs.file("/videos/a.mp4", size = 1000)
+        val received = mutableListOf<Event>()
+        events.subscribe(CallerContext.LOCAL_DESKTOP) { received += it }
+        routine.start()
+
+        uploads.sent(600)
+
+        assertEquals("600", received.single { it.type == EventType.UPLOAD_PROGRESS }.data["confirmedBytes"])
+        assertNull(queue.find(a.id)!!.resumeData)
+    }
+
     /** DEC Q34d: progress is announced with bytes and file size, never with the handle (spec/05). */
     @Test
     fun progressIsAnnouncedWithoutTheHandle() {
