@@ -12,8 +12,9 @@ class ResourceReleaseNotesTest {
     }
 
     @Test
-    fun withoutNotesForTheLanguageThereAreNone() {
-        assertNull(ResourceReleaseNotes("fr", "test-notes/").releaseNotes())
+    fun anotherLanguageWithoutNotesGetsTheGermanOnes() {
+        // DEC Q243, Q245: English notes, the German ones while there are none.
+        assertEquals("<h1>Neu in 0.1.0</h1>\n", ResourceReleaseNotes("en", "test-notes/").releaseNotes())
     }
 
     /** J5: the app ships no notes yet; the owner writes them. */
