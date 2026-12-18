@@ -435,8 +435,12 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F5 | Read: ADD section 1, DEC X1, Q233-Q236 | Gate: test list (draft docs/test-lists/F15.md)
   - [ ] basic completion in the script editor and the code blocks, as decided before the test list
 
-- [ ] **F13 Language selection** (DEC Q137, Q153)
-  Depends: a second language (not planned yet) | Read: DEC Q137
+- [ ] **F13a English translation** (owner 2026-12-18: English is the second language, Q239-Q245)
+  Depends: F11 | Read: DEC Q137, Q153, Q239-Q245 | Gate: test list (draft docs/test-lists/F13a.md)
+  - [ ] English bundles of every module, kept complete by the i18n checks
+
+- [ ] **F13 Language selection** (DEC Q137, Q153, Q239-Q245)
+  Depends: F13a | Read: DEC Q137, Q239-Q245 | Gate: test list (draft docs/test-lists/F13.md)
   - [ ] language selection stored in the settings
 
 - [ ] **F14 Template recycle bin** (owner request 2026-12-17, DEC Q168, Q175-Q180)

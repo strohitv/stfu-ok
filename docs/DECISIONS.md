@@ -1435,6 +1435,8 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X3 English is the second language (replaces "not planned yet" of Q153);
+  F13a translates, F13 lets the user choose. Details: Q239-Q245.
 
 ## Overrides to docs/spec
 - spec/07 "Template selection": the rule is now fixed (QL13). The questions

@@ -1881,3 +1881,39 @@ filenameext, folder, foldername, template.
   to the caret of the CodeArea/TextField. Options: (a) yes; (b) look for a
   library. Recommendation: (a).
 
+## Open questions from F13 (English as the second language, DEC X3)
+Context: German texts live in five bundles: UI messages (455 keys),
+desktop notifications (8), mails (28), YouTube (2), persistence (8). The
+language is one bean UiLanguage("de") (Q137); the YouTube category and
+language names and the release notes (release-notes-<lang>.html) already
+take a language tag. A change of language needs a restart (Q137).
+- [ ] Q239 (F13) Split. Options: (a) F13a "English translation" (all five
+  bundles in English, the checks extended), then F13 "Language selection",
+  each with "Gate: test list"; (b) one step. Recommendation: (a).
+- [ ] Q240 (F13a) Who writes the English texts. Options: (a) Opus
+  translates every key, keeping names like "AutoUploader" and
+  "STFU"; the owner reviews them in the diff; (b) the owner writes them.
+  Recommendation: (a).
+- [ ] Q241 (F13) Language at the first start (nothing stored yet). Options:
+  (a) German when the system language is German, else English; (b) always
+  German. Recommendation: (a).
+- [ ] Q242 (F13) Where it is chosen. Options: (a) settings dialog group
+  "Sprache" with a choice "Deutsch" / "English" (each name in its own
+  language), stored with the other settings (new setting, both databases,
+  export); after "Speichern" with a new language the hint "Die Sprache wird
+  beim nächsten Start übernommen." in the new language; (b) a menu entry.
+  Recommendation: (a).
+- [ ] Q243 (F13) What follows the language. Options: (a) everything with
+  texts: the UI, desktop notifications, mails, the YouTube category and
+  language names, the release notes (English notes, German when there are
+  none); logs stay English; (b) only the UI. Recommendation: (a).
+- [ ] Q244 (F13a) Bundle files and checks. Options: (a) messages_en,
+  desktop_en, mail_en, youtube_en, persistence_en next to the German base
+  files; the i18n quality checks require the same keys and placeholders in
+  both languages; the pseudo-locale check stays; (b) other. Recommendation:
+  (a).
+- [ ] Q245 (F13a) English release notes: release-notes-en.html is written
+  by the owner like the German one (E13a); until then English users see the
+  German notes. Options: (a) yes; (b) Opus writes a first English version.
+  Recommendation: (a).
+
