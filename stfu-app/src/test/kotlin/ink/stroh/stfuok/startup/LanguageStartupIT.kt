@@ -24,10 +24,12 @@ class LanguageStartupIT {
     lateinit var directory: Path
 
     private val desktopBefore = DesktopTexts.language
+    private val componentsBefore = ink.stroh.stfuok.adapter.ui.i18n.UiBundle.current
 
     @AfterEach
     fun restore() {
         DesktopTexts.language = desktopBefore
+        ink.stroh.stfuok.adapter.ui.i18n.UiBundle.current = componentsBefore
     }
 
     private fun start(): ConfigurableApplicationContext =
@@ -48,5 +50,31 @@ class LanguageStartupIT {
         }
 
         assertEquals(listOf("File", "en", "en"), texts)
+    }
+
+    /** DEC X5, Q246, Q247: saving English in the settings of a running German app switches its texts at once and stores it. */
+    @Test
+    fun savingEnglishSwitchesTheRunningApp() {
+        start().use { it.getBean(UiSettingsRepository::class.java).save(UiSettings("de")) }
+
+        val (texts, stored) = start().use { context ->
+            val messages = context.getBean(UiMessages::class.java)
+            val now = java.util.concurrent.Executor { it.run() }
+            val settings = ink.stroh.stfuok.adapter.ui.settings.SettingsModel(
+                context.getBean(ink.stroh.stfuok.core.port.inbound.SettingsPort::class.java),
+                context.getBean(ink.stroh.stfuok.core.port.inbound.UpdatePort::class.java),
+                messages, now, now,
+            )
+            settings.open()
+            settings.language.set("en")
+            settings.save()
+            listOf(
+                messages.text("menu.file"),
+                context.getBean(ResourceReleaseNotes::class.java).language,
+                DesktopTexts.language.language,
+            ) to context.getBean(UiSettingsRepository::class.java).load().language
+        }
+
+        assertEquals(listOf("File", "en", "en") to "en", texts to stored)
     }
 }

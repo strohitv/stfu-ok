@@ -122,7 +122,11 @@ class UiConfiguration {
 
     /** Also the bundle of components that FXML creates without arguments (UiBundle). */
     @Bean
-    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also(UiBundle::follow)
+    fun uiMessages(language: UiLanguage): UiMessages = UiMessages.load(language, UiMessages.BASE_NAME).also { messages ->
+        UiBundle.follow(messages)
+        // Desktop notifications follow a switch, too (DEC X5, Q246).
+        messages.onSwitch { ink.stroh.stfuok.adapter.desktop.DesktopTexts.language = it }
+    }
 
     @Bean
     fun springControllers(beans: BeanFactory): SpringControllers = SpringControllers(beans)
