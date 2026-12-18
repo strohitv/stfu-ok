@@ -60,7 +60,7 @@ class TemplatesControllerTest {
             javafx.scene.Scene(root, 1000.0, 680.0)
             root.applyCss()
             root.layout()
-            (root.lookup(".template-tools") as javafx.scene.Parent).childrenUnmodifiable.map { (it as javafx.scene.control.Button).width }
+            (root.lookup(".tool-column") as javafx.scene.Parent).childrenUnmodifiable.map { (it as javafx.scene.control.Button).width }
         }
 
         assertEquals(6, widths.size)

@@ -35,6 +35,6 @@
 }
 
 /* The buttons of one column share one width, the widest (DEC Q258; the old TemplateForm anchored them left and right). */
-.template-tools > .button {
+.tool-column > .button {
     -fx-max-width: Infinity;
 }

@@ -34,7 +34,7 @@
         <HBox spacing="4.0">
             <padding><Insets right="12.0"/></padding>
             <ListView fx:id="list" prefWidth="220.0"/>
-            <VBox spacing="4.0" styleClass="template-tools">
+            <VBox spacing="4.0" styleClass="tool-column">
                 <Button text="%templates.add.symbol" onAction="#addTemplate"><tooltip><Tooltip text="%templates.add"/></tooltip></Button>
                 <Button fx:id="upButton" text="%templates.up.symbol" onAction="#moveUp"><tooltip><Tooltip text="%templates.up"/></tooltip></Button>
                 <Button fx:id="downButton" text="%templates.down.symbol" onAction="#moveDown"><tooltip><Tooltip text="%templates.down"/></tooltip></Button>
