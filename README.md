@@ -2093,6 +2093,29 @@ DEC Q207, Q114-Q121, I1-I8, V1-V4, test list docs/test-lists/F9b.md.
 - "Am Ende:" in the run controls lists all five end actions; "Programmenden
   abwarten" works with every one but "Nichts tun".
 
+### Video details editor (step F10a)
+
+DEC Q215, Q221-Q223, test list docs/test-lists/F10a.md; old C3 EditVideoGrid.
+
+- `ink.stroh.stfuok.adapter.ui.components.VideoDetailsModel` and the fx:root
+  component `VideoDetailsEditor` (video-details-editor.fxml) for the
+  add-videos dialog (F10b) and "Details bearbeiten" (F10c): tabs
+  "Allgemeine Daten", "Benachrichtigungen" and "Playlists" (the F7
+  components). The model works on `VideoDetails` and `NotificationSettings`;
+  `fill(...)` takes the category, language and playlist choices, the mail
+  login and whether it is a new upload; `details()` and
+  `notificationSettings()` give the edited values back.
+- Tags joined and split at "," (trimmed, empty ones dropped, Q39b); nothing
+  chosen keeps the stored category, language, license or privacy; an unset
+  "Einbetten" or statistics switch stays unset until ticked.
+- Old counters "Zeichen vergeben: n von 100. Übrig: m Zeichen" (title 100,
+  description 5000, tags 500 joined with ",", tags over 100 named).
+- "Video geplant veröffentlichen" only with "Privat" (other privacy unticks
+  it); the date in the system zone. Notify subscribers, auto levels and
+  stabilize only for a new upload. "Speziell für Kinder" added (B3).
+- Thumbnail "[...]" with an image filter (jpg, jpeg, png, gif, bmp) and
+  "Alle Dateien" (`ImageFiles` seam).
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
