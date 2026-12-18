@@ -104,4 +104,16 @@ class UpdateModelTest {
         assertEquals("${messages.text("error.updateVerificationFailed")} | downloading=false pending=false failed=true", state())
         assertEquals(listOf("install 1.3.0 NOW", "cancelPendingInstall", "install 1.3.0 NOW"), updates.calls.filter { it != "check" })
     }
+
+    /** DEC Q64, W3: once the installer has the update, the app closes like "Beenden". */
+    @Test
+    fun theAppClosesWhenTheInstallerHasTheUpdate() {
+        val exits = mutableListOf<String>()
+        model.onExit = { exits += where }
+        model.start()
+
+        publish(EventType.UPDATE_HANDED_OVER, mapOf("version" to "1.3.0"))
+
+        assertEquals(listOf("fx"), exits)
+    }
 }

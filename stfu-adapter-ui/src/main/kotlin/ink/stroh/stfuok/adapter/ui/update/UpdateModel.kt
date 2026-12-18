@@ -48,6 +48,9 @@ class UpdateModel(
     val pending: BooleanProperty = SimpleBooleanProperty(false)
     val failed: BooleanProperty = SimpleBooleanProperty(false)
 
+    /** Closes the app (like "Beenden"); on the JavaFX thread. */
+    var onExit: () -> Unit = {}
+
     /** Opens a link in the browser; on the JavaFX thread. */
     var onLink: (String) -> Unit = {}
 
@@ -94,6 +97,7 @@ class UpdateModel(
     /** On the core executor. */
     private fun onEvent(event: Event) {
         when (event.type) {
+            EventType.UPDATE_HANDED_OVER -> fx.execute { onExit() }
             EventType.UPDATE_PENDING -> fx.execute { show(messages.text("update.pending"), pending = true) }
             EventType.UPDATE_FAILED -> {
                 val code = ErrorCode.entries.firstOrNull { it.name == event.data["code"] } ?: ErrorCode.UPDATE_INSTALL_FAILED
