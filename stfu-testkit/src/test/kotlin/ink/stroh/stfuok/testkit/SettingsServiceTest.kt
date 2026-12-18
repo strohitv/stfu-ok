@@ -96,6 +96,17 @@ class SettingsServiceTest {
         assertEquals(endSettings, service.settings(caller).orFail().endActions)
     }
 
+    /** DEC Q120, V1: saving does not check the command or the script; a run with that end action does. */
+    @Test
+    fun blankEndActionValuesAreStoredAsTheyAre() {
+        endActions.save(EndActionSettings("backup.sh", scriptPath = "/home/u/end.sh"))
+        val blank = EndActionSettings("   ", scriptPath = "/does/not/exist.sh")
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, blank)).orFail()
+
+        assertEquals(blank, endActions.load())
+    }
+
     @Test
     fun aSafetyRescanSwitchedOffIsStoredAndReadAsOff() {
         service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", madeForKidsDefault = false))
