@@ -54,7 +54,8 @@ class RecordingRunControl(private val inCore: () -> Boolean = { true }) : RunCon
 /** The run controls' controller on fakes, for tests that load views containing it. */
 fun fakeRunControlController(messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages, now: java.util.concurrent.Executor) = RunControlController(
     RunControlModel(
-        ink.stroh.stfuok.adapter.ui.account.FakeAccountPort(), RecordingRunControl(), ink.stroh.stfuok.adapter.ui.queue.FakeEventPort(),
+        ink.stroh.stfuok.adapter.ui.account.FakeAccountPort(), RecordingRunControl(), ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort(),
+        ink.stroh.stfuok.adapter.ui.queue.FakeEventPort(),
         messages, java.time.ZoneOffset.UTC, now, now,
     ),
     startTimes = { _, _ -> },

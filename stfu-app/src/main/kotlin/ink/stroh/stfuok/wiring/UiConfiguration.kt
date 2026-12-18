@@ -283,6 +283,7 @@ class UiConfiguration {
     fun runControlController(
         accounts: AccountPort,
         runs: RunControlPort,
+        queue: QueuePort,
         events: EventPort,
         messages: UiMessages,
         clock: Clock,
@@ -291,7 +292,7 @@ class UiConfiguration {
         addVideosDialogs: AddVideosDialogs,
         @Qualifier("coreExecutor") core: ExecutorService,
     ): RunControlController = RunControlController(
-        RunControlModel(accounts, runs, events, messages, clock.zone, core, FxExecutor()),
+        RunControlModel(accounts, runs, queue, events, messages, clock.zone, core, FxExecutor()),
         startTimes = startTimesDialogs::open,
         processes = processesDialogs::open,
         addVideos = addVideosDialogs::open,

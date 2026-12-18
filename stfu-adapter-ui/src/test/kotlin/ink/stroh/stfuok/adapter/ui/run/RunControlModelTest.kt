@@ -33,7 +33,8 @@ class RunControlModelTest {
     private val accounts = FakeAccountPort { where == "core" }
     private val events = FakeEventPort { where == "core" }
     private val runs = RecordingRunControl { where == "core" }
-    private val model = RunControlModel(accounts, runs, events, messages, ZoneId.of("Europe/Berlin"), marking("core"), marking("fx"))
+    private val queue = ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort { where == "core" }
+    private val model = RunControlModel(accounts, runs, queue, events, messages, ZoneId.of("Europe/Berlin"), marking("core"), marking("fx"))
 
     private fun connect() {
         accounts.overview = AccountOverview(listOf(AccountState(Account(AccountId("UC1"), channelId = "UC1", title = "S"), authorized = true)), null)
@@ -300,5 +301,19 @@ class RunControlModelTest {
 
         assertEquals(listOf("startQueue RUN_COMMAND []"), runs.calls)
         assertEquals(listOf("Für die Aktion am Ende ist keine Befehlszeile eingetragen."), errors)
+    }
+
+    /** DEC Q216, W2: "x" clears the channel's queue; a refusal shows its text. */
+    @Test
+    fun clearingTheQueueClearsTheChannelsEntries() {
+        val errors = mutableListOf<String>()
+        model.onError = { errors += it }
+        connect()
+        model.start()
+
+        model.clearQueue()
+
+        assertEquals(listOf("clear UC1"), queue.calls.filter { it.startsWith("clear") })
+        assertEquals(emptyList(), errors)
     }
 }

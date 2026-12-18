@@ -8,8 +8,10 @@ import ink.stroh.stfuok.core.domain.RunStatus
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.ChangeEndAction
+import ink.stroh.stfuok.core.port.inbound.ClearQueue
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.EventType
+import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
 import ink.stroh.stfuok.core.port.inbound.StartAutoUploader
 import ink.stroh.stfuok.core.port.inbound.StartQueue
@@ -34,6 +36,7 @@ import java.util.concurrent.Executor
 class RunControlModel(
     private val accounts: AccountPort,
     private val runs: RunControlPort,
+    private val queue: QueuePort,
     private val events: EventPort,
     private val messages: UiMessages,
     zone: ZoneId,
@@ -167,6 +170,14 @@ class RunControlModel(
         in STOPS_ALL -> send { runs.stop(caller) }
         RunState.WATCHING -> startQueue()
         else -> sendWithEnd { end, pids -> runs.startAutoUploader(caller, StartAutoUploader(end, programs = pids)) }
+    }
+
+    /** "x" after the question (DEC Q216, W2): every entry of the connected channel leaves the queue. */
+    fun clearQueue() = core.execute {
+        val channel = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.firstOrNull { it.authorized }?.account?.id
+            ?: return@execute
+        val result = queue.clear(caller, ClearQueue(channel))
+        if (result is UseCaseResult.Failure) fx.execute { onError(messages.text(result.error.message)) }
     }
 
     /** "Herunterfahren abbrechen" (DEC Q47b). */
