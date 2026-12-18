@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -26,6 +27,11 @@ class InMemoryQueueRepository : QueueRepository {
         val stored = changed.copy(version = changed.version + 1, position = entries[index].position)
         entries[index] = stored
         return stored
+    }
+
+    override fun saveResumeData(id: QueueEntryId, resumeData: ResumeData?) {
+        val index = entries.indexOfFirst { it.id == id }
+        if (index >= 0) entries[index] = entries[index].copy(resumeData = resumeData)
     }
 
     override fun remove(id: QueueEntryId) {

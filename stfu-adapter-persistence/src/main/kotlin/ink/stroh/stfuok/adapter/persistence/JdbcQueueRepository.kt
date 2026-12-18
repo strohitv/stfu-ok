@@ -171,14 +171,25 @@ class JdbcQueueRepository(private val database: Database) : QueueRepository {
         entry.changedDetails.forEach { field ->
             jdbc.sql("INSERT INTO upload_job_changed_detail (job_id, field) VALUES (?, ?)").params(id, field.name).update()
         }
-        entry.resumeData?.let { resume ->
-            jdbc.sql(
-                """
-                INSERT INTO upload_resume (job_id, resume_handle, confirmed_bytes, file_size, file_modified, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-            ).params(id, resume.resumeHandle, resume.confirmedBytes, resume.fileSize, resume.fileModified.toEpochMilli(), resume.updatedAt.toEpochMilli())
-                .update()
+        entry.resumeData?.let { insertResume(id, it) }
+    }
+
+    private fun insertResume(id: Long, resume: ResumeData) {
+        jdbc.sql(
+            """
+            INSERT INTO upload_resume (job_id, resume_handle, confirmed_bytes, file_size, file_modified, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+        ).params(id, resume.resumeHandle, resume.confirmedBytes, resume.fileSize, resume.fileModified.toEpochMilli(), resume.updatedAt.toEpochMilli())
+            .update()
+    }
+
+    /** Only the table upload_resume; the job row and its version stay (DEC Q252). */
+    override fun saveResumeData(id: QueueEntryId, resumeData: ResumeData?) = database.inTransaction {
+        val exists = jdbc.sql("SELECT COUNT(*) FROM upload_job WHERE id = ?").param(id.value).query(Long::class.java).single() > 0
+        if (exists) {
+            jdbc.sql("DELETE FROM upload_resume WHERE job_id = ?").param(id.value).update()
+            resumeData?.let { insertResume(id.value, it) }
         }
     }
 

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.port.outbound
 
+import ink.stroh.stfuok.core.domain.ResumeData
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry
@@ -20,6 +21,12 @@ interface QueueRepository {
     fun update(changed: QueueEntry): QueueEntry?
 
     fun remove(id: QueueEntryId)
+
+    /**
+     * Saves the resume data of the entry [id] (null clears it) without a new version, so a running upload never
+     * blocks an edit of the entry (DEC Q252). Nothing happens for an unknown id.
+     */
+    fun saveResumeData(id: QueueEntryId, resumeData: ResumeData?)
 
     /** The entry right before ([up]) or after the entry [id] in the order of the whole queue; null at the end or for an unknown id (DEC N2). */
     fun neighbour(id: QueueEntryId, up: Boolean): QueueEntry?
