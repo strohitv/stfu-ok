@@ -86,4 +86,24 @@ class AddVideosModelTest {
 
         assertEquals(listOf("a.mp4 (bereits in der Warteschlange)", "b.mp4 (bereits hochgeladen)", "c.mp4"), model.rows.map { it.text })
     }
+
+    /** DEC W1: showing a row fills the editor for a new upload with the channel's choices; edits stay with their draft. */
+    @Test
+    fun theEditorShowsTheFocusedDraftAndKeepsItsEdits() {
+        playlists.cached[AccountId("UC1")] = listOf(ink.stroh.stfuok.core.domain.Playlist("PL1", "LP", null))
+        opened()
+        model.add(listOf("/videos/a.mp4", "/videos/b.mp4"))
+        runCore()
+
+        model.show(0)
+        val first = listOf(model.editor.title.get(), model.editor.newUpload.get(), model.editor.categoryChoices.toList(), model.editor.notifications.mailEnabled.get(), model.editor.playlist.choices.toList())
+        model.editor.title.set("Mein Titel")
+        model.show(1)
+        val second = model.editor.title.get()
+        model.show(0)
+
+        assertEquals(listOf("a.mp4", true, listOf("Gaming", "Menschen & Blogs"), true, listOf("LP")), first)
+        assertEquals("b.mp4", second)
+        assertEquals("Mein Titel", model.editor.title.get())
+    }
 }

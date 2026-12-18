@@ -1,7 +1,14 @@
 package ink.stroh.stfuok.adapter.ui.addvideos
 
+import ink.stroh.stfuok.adapter.ui.components.PlaylistChoice
+import ink.stroh.stfuok.adapter.ui.components.VideoDetailsModel
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.AccountId
+import ink.stroh.stfuok.core.domain.DraftId
+import ink.stroh.stfuok.core.domain.NotificationSettings
+import ink.stroh.stfuok.core.domain.VideoCategory
+import ink.stroh.stfuok.core.domain.VideoDetails
+import ink.stroh.stfuok.core.domain.VideoLanguage
 import ink.stroh.stfuok.core.port.inbound.AccountPort
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
@@ -47,13 +54,54 @@ class AddVideosModel(
     /** Shows a German text; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
-    private val drafts = mutableListOf<VideoDraft>()
-    private var channel: AccountId? = null
+    /** The details editor of the focused row (F10a). */
+    val editor = VideoDetailsModel(messages, zone)
 
-    /** Reads the channel; JavaFX thread. */
+    private val drafts = mutableListOf<VideoDraft>()
+
+    /** The edited values of drafts that were shown, by draft (DEC W1). */
+    private val edits = mutableMapOf<DraftId, Pair<VideoDetails, NotificationSettings>>()
+    private var shown: DraftId? = null
+    private var channel: AccountId? = null
+    private var choices = Choices()
+
+    /** What the editor offers, read once when the dialog opens. */
+    private data class Choices(
+        val categories: List<VideoCategory> = emptyList(),
+        val languages: List<VideoLanguage> = emptyList(),
+        val playlists: List<PlaylistChoice> = emptyList(),
+        val mailLogin: Boolean = false,
+    )
+
+    /** Reads the channel and the editor's choices; JavaFX thread. */
     fun open() = core.execute {
-        val connected = (accounts.accounts(caller) as? UseCaseResult.Success)?.value?.accounts?.firstOrNull { it.authorized }?.account?.id
-        fx.execute { channel = connected }
+        val overview = (accounts.accounts(caller) as? UseCaseResult.Success)?.value
+        val connected = overview?.accounts?.firstOrNull { it.authorized }?.account?.id
+        val read = connected?.let { account ->
+            Choices(
+                (catalog.categories(caller, account) as? UseCaseResult.Success)?.value.orEmpty(),
+                (catalog.languages(caller, account) as? UseCaseResult.Success)?.value.orEmpty(),
+                (playlists.playlists(caller, account) as? UseCaseResult.Success)?.value.orEmpty().map { PlaylistChoice(it.id, it.title) },
+                overview.mailLogin != null,
+            )
+        } ?: Choices()
+        fx.execute {
+            channel = connected
+            choices = read
+        }
+    }
+
+    /** Shows the draft of row [index] in the editor; the shown one keeps its edits (DEC W1). JavaFX thread. */
+    fun show(index: Int) {
+        keepEdits()
+        val draft = drafts.getOrNull(index) ?: return
+        val (details, notifications) = edits[draft.id] ?: (draft.details to draft.notifications)
+        editor.fill(details, notifications, choices.categories, choices.languages, choices.playlists, choices.mailLogin, newUpload = true)
+        shown = draft.id
+    }
+
+    private fun keepEdits() {
+        shown?.let { edits[it] = editor.details() to editor.notificationSettings() }
     }
 
     /** "+": prepares [files] for the channel and appends the drafts. JavaFX thread. */
