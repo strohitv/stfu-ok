@@ -114,6 +114,12 @@ class DesktopUiIT {
         assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController::class.java), controllers(ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController::class.java))
     }
 
+    /** DEC Q237: the template recycle bin's controller is a prototype from the context. */
+    @Test
+    fun theTemplateBinControllerComesFromTheContext() {
+        assertNotSame(controllers(ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinController::class.java), controllers(ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinController::class.java))
+    }
+
     /** DEC Q198: the archive tab's controller is a prototype from the context. */
     @Test
     fun theArchiveControllerComesFromTheContext() {

@@ -212,6 +212,23 @@ class HeadlessStartupIT {
         assertTrue(port.list(caller, TestAccounts.B.id).orFail().none { it.id == created.id })
     }
 
+    /** DEC Q175, F14: a binned template is deleted for good through the database; its path falls back to the empty template. */
+    @Test
+    fun aBinnedTemplateIsDeletedForGoodInTheContext() {
+        val port = assertNotNull(templates.ifAvailable, "no TemplatePort in the application context")
+        val bin = context.getBean(ink.stroh.stfuok.core.port.inbound.TemplateBinPort::class.java)
+        val created = port.create(caller, ink.stroh.stfuok.core.port.inbound.CreateTemplate(TestAccounts.B.id, "Wegwerf")).orFail()
+        val path = watchPaths.getObject().add(caller, AddWatchPath(TestAccounts.B.id, "/videos/wegwerf", created.id)).orFail()
+        port.remove(caller, created.id).orFail()
+
+        val listed = bin.binned(caller, TestAccounts.B.id).orFail().map { it.name }
+        bin.deleteForever(caller, created.id).orFail()
+
+        assertTrue("Wegwerf" in listed)
+        assertTrue(port.template(caller, created.id) is UseCaseResult.Failure)
+        assertEquals(TemplateId(0), watchPaths.getObject().list(caller, TestAccounts.B.id).orFail().single { it.id == path.id }.templateId)
+    }
+
     @Test
     fun theQueueCanBeUsedInTheContext() {
         val port = assertNotNull(queues.ifAvailable, "no QueuePort in the application context")

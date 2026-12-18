@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
 import ink.stroh.stfuok.core.domain.Page
 import ink.stroh.stfuok.core.domain.PageRequest
+import ink.stroh.stfuok.core.domain.TemplateId
 
 /** Outbound port: storage of the archive, in archive order. */
 interface ArchiveRepository {
@@ -25,4 +26,7 @@ interface ArchiveRepository {
      * Q26); one lookup for many files (DEC Q29i). Returns them as given.
      */
     fun findVideoFiles(videoFiles: Collection<String>, caseSensitive: Boolean): Set<String>
+
+    /** The entries of a deleted template keep no reference to it (DEC Q175). */
+    fun forgetTemplate(templateId: TemplateId)
 }

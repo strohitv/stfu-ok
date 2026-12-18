@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.TemplateId
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.ArchiveEntryId
@@ -19,6 +20,10 @@ class InMemoryArchiveRepository : ArchiveRepository {
     }
 
     override fun find(id: ArchiveEntryId): ArchiveEntry? = entries.find { it.id == id }
+
+    override fun forgetTemplate(templateId: TemplateId) {
+        entries.replaceAll { if (it.templateId == templateId) it.copy(templateId = null) else it }
+    }
 
     override fun remove(id: ArchiveEntryId) {
         entries.removeIf { it.id == id }
