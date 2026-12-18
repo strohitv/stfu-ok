@@ -79,6 +79,17 @@ class AccountService(
         events.publish(EventType.ACCOUNT_SIGNED_IN, "account:${account.id.value}", account.id)
     }
 
+    /**
+     * DEC Q255: at every start the categories and languages of each signed-in channel are loaded again; a failure keeps
+     * the stored ones and is logged by the refresh. Called by the app at start, so not on the port.
+     */
+    fun refreshAtStart(caller: CallerContext) {
+        accounts.list().filter { authorization.isAuthorized(it.id) }.forEach { account ->
+            categoriesAndLanguages.refreshCategories(caller, account.id)
+            categoriesAndLanguages.refreshLanguages(caller, account.id)
+        }
+    }
+
     override fun finishSignIn(caller: CallerContext, redirectUrl: String): UseCaseResult<Unit> {
         authorization.finish(redirectUrl)
         return UseCaseResult.Success(Unit)
