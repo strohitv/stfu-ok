@@ -399,9 +399,9 @@ Analysis steps verify and extend LF, they do not start from zero.
   Depends: F9, E12b | Read: DEC Q114-Q121, I1-I8, Q207 | Gate: test list (docs/test-lists/F9b.md)
   - [x] both choices in "Am Ende:" and their settings (command line, script, close-the-app flags) in the settings dialog
 
-- [ ] **F10a Video details editor (C3)** (DEC Q215, Q221-Q223, test list docs/test-lists/F10a.md)
+- [x] **F10a Video details editor (C3)** (DEC Q215, Q221-Q223, test list docs/test-lists/F10a.md)
   Depends: F7 | Read: analysis/02 (C3), DEC Q215-Q223 | Gate: test list
-  - [ ] VideoDetailsEditor fx:root component with its model, for W3 and W5
+  - [x] VideoDetailsEditor fx:root component with its model, for W3 and W5
 
 - [ ] **F10b Add-videos dialog (W3, W4) and queue "+"** (DEC Q1, Q56-Q59, Q215-Q223)
   Depends: F10a, C17 | Read: analysis/02 (W3, W4), DEC Q215-Q223 | Gate: test list
