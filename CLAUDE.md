@@ -27,7 +27,10 @@ in legacy-csharp/ as a read-only reference.
 - docs/V1-ADDENDUM.md describes version 1 features beyond the spec. Read only
   the section named in the step. docs/DECISIONS.md overrides the spec.
 
-## Legacy source (legacy-csharp/)
+## Legacy source (legacy-csharp/, legacy-playlistservice/)
+- legacy-csharp/ is the old C# app, legacy-playlistservice/ the old Java
+  playlist service (phase PS). Every rule of this section applies to both
+  (all legacy-* folders are git-ignored).
 - Read-only. Never modify, build, run or commit it (it is git-ignored), and
   never copy code from it. Port behavior, not code.
 - Use it to document behavior in docs/analysis/ and to write
@@ -35,9 +38,15 @@ in legacy-csharp/ as a read-only reference.
   ask.
 - docs/analysis/00-legacy-findings.md is a first reading of the source. Use
   it as a starting point, verify every item in the code, correct it, extend
-  it. Credentials were removed from the source. Never print or copy secrets
-  (report file:line only), and never log tokens, passwords or client secrets.
-- Source files are UTF-8 with BOM and CRLF. Strip \r when grepping.
+  it. Credentials were removed from the C# source. legacy-playlistservice/
+  still holds a Google API key (utils/ServiceUpdater.java:28, also in its
+  built JARs); search for secrets before printing a file and redact them.
+  Never print or copy secrets (report file:line only), and never log
+  tokens, passwords or client secrets.
+- docs/analysis/15-playlistservice-old.md is the reading of
+  legacy-playlistservice/.
+- C# source files are UTF-8 with BOM and CRLF, the Java files of
+  legacy-playlistservice/ CRLF. Strip \r when grepping.
 - Naming: call the update feature "Updater" or "Automatic Update", never "auto-updater" (confusable with the AutoUploader).
 
 ## Fixed technical decisions
@@ -97,6 +106,8 @@ in legacy-csharp/ as a read-only reference.
   instead of a code change. After three failed fix attempts, or when a
   fix needs a decision of mine (secrets, a new dependency, other
   behavior), stop and ask.
+- Exception: a branch that changes only Markdown files is NOT run in CI
+  and NOT waited for. Push it and merge it right away (owner 2026-12-21).
 - Only when every job of the branch's latest run is green: merge into
   main WITHOUT squashing, then tag it step-<id> (steps only). Do not push
   main or tags. Never add remotes, never rewrite pushed or merged history
@@ -106,7 +117,8 @@ in legacy-csharp/ as a read-only reference.
 ## Done when (every step)
 - All tests of the step pass (unit, plus integration where relevant), the
   architecture tests pass, no test is disabled, README updated, PLAN.md
-  ticked, the pushed branch's CI run is green on every job, branch merged
+  ticked, the pushed branch's CI run is green on every job (not for
+  Markdown-only branches), branch merged
   and tagged.
 
 ## Gates

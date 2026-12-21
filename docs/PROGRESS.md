@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-19: F17 and F18 merged (tags step-F17, step-F18), from the owner review.
-Next step G1 (Windows build). H1 also writes the AI guide (X4).
-F17: progress within a chunk (GoogleUploadPort streams 64 KiB pieces, at most every 500 ms);
-QueueRepository.saveResumeData keeps the version (Z9: upload_resume already existed);
-successful uploads stay in the queue and are archived (Q253 replaces SC7); an edit after
-success reopens only the changed steps (Q254); categories/languages reload at start (Q255).
-F18: ui/stfu.css via FxmlViews (10 px edges, grid gaps, bordered tab content), run buttons
-exclusive (Q257), tool-column buttons one width, variables table, functions as read-only Kotlin,
-settings groups left-aligned (Z10). Analysis: docs/analysis/11-layout-old.md.
-Owner reviews: screenshots of every window, new texts templates.scripting.*, Z9, Z10.
-CI glitch (one rerun): inotify race in NativeDirectoryChangeSourceIT (F17).
-Schema version 12. Main and tags step-F6..F18 not pushed. OWNER (E13a): release key,
-release-notes-de.html and release-notes-en.html (Q245).
+Last session: 2026-12-21: PS1 done (analysis and questions; tag step-PS1 after green CI).
+Owner answers: DEC "Answers in PS1" and X9 (the service runs on ANY machine, a Pi was only
+one example). Three parts (Q302): headless service stfu-ok-playlistservice, window in stfu-ok,
+control program "STFU-OK Playlistservice"; HTTP with JSON, HTTPS, access key; user or system
+service with an admin prompt (Q304, Q310), run as the user who set it up (Q311).
+Analysis: docs/analysis/15-playlistservice-old.md. CLAUDE.md covers legacy-playlistservice/.
+PLAN.md: PS2-PS10 planned (core, persistence, YouTube, service app, client, window, stfu-ok
+integration, control program, upload step, service setup, delivery and server guide).
+Next step: PS2 Service core (Gate: test list, docs/test-lists/PS2.md). KB1 now depends on PS10.
+OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
+Still open from before: Q260-Q271 (KB, YT, LR, H2), E13a release key and release notes (Q245).
+Schema version 12. Main and tags step-F6..F18 not pushed.

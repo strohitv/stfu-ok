@@ -2047,3 +2047,309 @@ take a language tag. A change of language needs a restart (Q137).
   (b) an own architecture-style test that reads the sources. Recommendation:
   (a); Dokka can then make HTML from the same comments.
 
+## PS Playlist service (owner request 2026-12-21, docs/analysis/15-playlistservice-old.md)
+Owner's frame: a program of its own (not part of stfu-ok, each starts
+without the other), one instance, runs in the background, may run 24/7 on
+any machine suitable to run a service (Windows, macOS, Linux, a home
+server, a vServer on the internet; DEC X9, a Pi is only one example);
+stfu-ok gets a menu entry that opens the playlist service's main window.
+Answers: DEC "Answers in PS1". The step numbers
+PS2-PS9 refer to the draft split in Q301.
+- [x] Q272 (PS7) Where the main window runs. A server often has no screen, so
+  the window has to reach the service over the network anyway. Options:
+  (a) the window is a client of the service's API in every case; it lives in
+  a module both programs use: the playlist service shows it in desktop mode,
+  and stfu-ok's menu entry opens the same window inside stfu-ok, connected to
+  the configured service (local or on another machine); (b) the menu entry starts (or
+  brings to the front) the separate playlist service program on this PC,
+  which then connects to the configured service; (c) a web page served by
+  the service, the menu entry opens the browser. Recommendation: (a): one
+  window, works locally and remotely, stfu-ok starts no second program.
+- [x] Q273 (PS5) Run modes of the playlist service. Options: (a) "headless"
+  (no window, no tray, no JavaFX; for servers, started by the OS or by hand)
+  and "desktop" (service plus window and tray icon; closing the window keeps
+  it running like stfu-ok, DEC X8); chosen by a start argument, headless
+  also when no display exists; (b) headless only, the window exists only in
+  stfu-ok. Recommendation: (a). Owner 2026-12-21: rather always an OS
+  service (systemd or an alternative), the window in stfu-ok and a small
+  separate program for the desktop use; asked again in Q302-Q309.
+- [x] Q274 (PS5) One instance. Options: (a) like stfu-ok (Z2): one running
+  service per instance folder; a second start brings the window to the
+  front (desktop) or ends with a message (headless); its own default
+  instance folder, never stfu-ok's; a taken port gives a clear error;
+  (b) other. Recommendation: (a).
+- [x] Q275 (PS5) Protocol between window/stfu-ok and the service. Options:
+  (a) HTTP with JSON like the old service, but a new versioned API
+  (/api/v1/...), not compatible with the old C# client; (b) the old API
+  unchanged; (c) gRPC. Recommendation: (a).
+  Owner 2026-12-21 asked what gRPC is and whether it is safer or better.
+  Explained in the session: gRPC is a call framework from Google on HTTP/2
+  with a binary format (Protocol Buffers) and code generated from .proto
+  files. Not safer: both are as safe as their TLS (Q277). Better only for
+  high volume or streaming, which this service does not need; it costs
+  more dependencies, code generation in the build, and no curl or browser
+  access, and the later web frontend (spec/09) would need a proxy
+  (gRPC-Web). Still open: (a) or (c).
+- [x] Q276 (PS5) HTTP server library, a new dependency used only by the
+  service's app module (the core stays free of it; the client side uses the
+  JDK's java.net.http, no new dependency). Options: (a) Spring Boot web
+  (spring-boot-starter-web, embedded Tomcat), same stack as today, runs on
+  small machines too; (b) Ktor server; (c) the JDK's built-in HttpServer, no
+  dependency but more hand work (routing, JSON errors). Recommendation: (a).
+- [x] Q277 (PS5) Transport security. The service holds the YouTube refresh
+  tokens of the linked channels. Options: (a) HTTPS with a self-signed
+  certificate the service creates on its first start; on the first
+  connection the client shows the fingerprint and remembers it (trust on
+  first use), a changed certificate is refused with a warning; (b) plain
+  HTTP like the old service, LAN only; Recommendation: (a), because the
+  access key (Q278) would otherwise travel in clear text.
+- [x] Q278 (PS5) Who may use the service. Options: (a) the service creates a
+  random access key on its first start and writes it to a file in its
+  instance folder (owner-readable only, never logged); the user copies it
+  into stfu-ok's settings (stored in the credential store, DEC Q11); the
+  service can create a new key; (b) user name and password in the service's
+  settings, basic auth like the old service. Listening: headless on all
+  interfaces, desktop mode on localhost only unless "im Netzwerk erreichbar"
+  is ticked. Recommendation: (a).
+- [x] Q279 (PS4) How the service gets YouTube access without receiving the
+  client secret (ADD 6). Options: (a) the user signs in from the window on
+  the desktop (browser, loopback redirect, PKCE, as stfu-ok does); the
+  window sends only the authorization code, the PKCE verifier and the
+  redirect URI to the service, which redeems them with its OWN copy of the
+  app's OAuth client (built in like in stfu-ok, Q266) and keeps the tokens;
+  (b) Google's device flow ("go to google.com/device and enter ABCD-EFGH"),
+  shown in the window or the headless console; needs a second OAuth client
+  of the type "TVs and limited input devices" and its own verification;
+  (c) stfu-ok hands its refresh token to the service. Recommendation: (a);
+  nothing secret travels, and it works for every machine without a
+  browser because the browser runs on the desktop.
+- [x] Q280 (PS4) Google permission of the service. Options: (a) only the
+  "youtube" scope (needed to read the status of private videos and to add
+  to playlists), no upload and no Gmail; (b) other. This adds the service's
+  sign-in to what phase YT has to get verified. Recommendation: (a).
+- [x] Q281 (PS8) Which service account a template uses. The old template
+  chose a service account by id. Options: (a) automatically the service
+  account with the same channel id as the template's stfu-ok account; the
+  template field playlistServiceAccountId is dropped; a channel that is not
+  linked in the service makes the step fail with a clear message; (b) chosen
+  per template as before. Recommendation: (a).
+- [x] Q282 (PS2) When a video counts as published. The old service adds when
+  the video is not private, OR has no publishAt, OR publishAt has passed
+  (analysis/15 6.5), so a private video without a schedule is added at
+  once. "Whenever it goes public" includes videos you publish by hand later.
+  Options: (a) add only when the privacy status is "public"; a scheduled
+  video is checked again at publishAt + 10 s, any other private or unlisted
+  video every 30 minutes; after 30 days without publication the task is
+  Failed ("nicht veröffentlicht"); (b) as the old service; (c) public or
+  unlisted counts. Recommendation: (a) (each check costs 1 quota unit).
+- [x] Q283 (PS2) Errors and retries. Old: 13 attempts 5 minutes apart for
+  every failed add, missing video or playlist fails at once, network errors
+  fail at once or leave the task stuck (analysis/15 6.6-6.8). Options:
+  (a) temporary errors (network, HTTP 5xx) are retried after 1, 5, 15, 60
+  minutes and then hourly for at most 7 days; quota exceeded waits for the
+  quota reset (midnight America/Los_Angeles plus a random delay, as in
+  stfu-ok); permanent errors (video or playlist gone, 403 forbidden) fail at
+  once; a revoked sign-in marks the channel "Anmeldung erforderlich" and its
+  tasks wait until it is signed in again; (b) as the old service.
+  Recommendation: (a).
+- [x] Q284 (PS2) Video already in the playlist. The old service adds it
+  again (YouTube allows duplicates). Options: (a) check first (1 quota
+  unit); if it is there the task is Done; (b) as the old service.
+  Recommendation: (a).
+- [x] Q285 (PS7) Finished tasks. Options: (a) as the old service: Done and
+  Failed tasks stay until the user deletes them (single, or all of a
+  channel); (b) deleted automatically after a time. Recommendation: (a).
+- [x] Q286 (PS2) Trying a failed task again. Old: saving an edited task sets
+  it Open but keeps the attempt count. Options: (a) "Erneut versuchen" and
+  saving an edited task set it Open and reset the attempts; (b) as the old
+  service. Recommendation: (a).
+- [x] Q287 (PS7) Contents of the main window (old W15/W16, analysis/07 3.3).
+  Options: (a) a status line (connected service, version, connection
+  state); tab "Kanäle": linked channels, link (sign-in, Q279), unlink;
+  tab "Aufgaben": filters (channel, state, text in video or playlist title,
+  time range), a table (video, playlist, time, state, attempts, last
+  error), new / edit / delete / try again; in the task dialog the video as
+  link or id and the playlist chosen from the channel's playlists (loaded
+  through the service) or entered as link or id; the service's own
+  settings (port, network access, new access key, log level) only in
+  desktop mode on the same PC; (b) only the old functions without the
+  playlist selection and the last error. Recommendation: (a).
+- [x] Q288 (PS8) The upload step in stfu-ok (PLAYLIST_SERVICE, today always
+  skipped). The old template had a direct playlist add and, separately,
+  "send to the playlist service". Options: (a) per template one playlist and
+  a choice "direkt nach dem Upload" or "über den Playlistservice, sobald das
+  Video öffentlich ist"; the service step creates the task (time = publishAt
+  if scheduled, else now), keeps the task id with the queue entry, and a
+  later change of playlist or publication time updates the task (the Q254
+  rule reopens the step); an unreachable service makes the step fail and
+  retry like every other step; (b) both independently as in the old app.
+  Recommendation: (a).
+- [x] Q289 (PS7) Settings in stfu-ok. Options: (a) a group "Playlistservice"
+  in the settings dialog: use it (on/off), address (host and port, default
+  localhost:10800), access key (credential store), remembered certificate
+  (Q277, with "vergessen"), "Verbindung testen"; the menu entry is always
+  there and the window says "nicht eingerichtet" with a button to the
+  settings when it is off; (b) other. Recommendation: (a).
+- [x] Q290 (PS3) Database of the service. Options: (a) its own database,
+  SQLite in its instance folder by default, PostgreSQL optional, Flyway
+  with one folder per vendor (the fixed decisions of stfu-ok); (b) SQLite
+  only. Recommendation: (a).
+- [x] Q291 (PS3) Where the service keeps the YouTube tokens. The spec puts
+  tokens in the OS credential store, but a headless Linux server usually
+  has none (Secret Service needs a desktop session). Options: (a) the credential
+  store where one is available, else a token file readable only by the
+  service's user, documented as such; (b) always that file; (c) the file
+  encrypted with a password entered at every start (no unattended restart).
+  Recommendation: (a).
+- [x] Q292 (PS2) Code organisation. Options: (a) same repository and Maven
+  build, new modules: a playlist service core (rules and ports, no
+  framework), a shared API module (JSON types and the HTTP client used by
+  stfu-ok and the window), the service app (Spring Boot, HTTP server,
+  scheduler, persistence, YouTube); the window as an FXML component in a
+  module both programs use; YouTube and persistence code shared with the
+  existing adapters where it fits; architecture tests cover the new
+  modules; (b) a separate repository. Recommendation: (a).
+- [x] Q293 (PS9) Delivery on any machine (X9). Options: (a) a second JAR
+  (stfu-ok-playlistservice.jar, Q298) in the same release and in every desktop package
+  with its own start entry; for servers the plain JAR plus service files
+  and a short guide (needs Java 25); later .deb/.rpm for amd64 and arm64
+  in phase LR; (b) a native arm64 image built in CI (needs an ARM runner).
+  Recommendation: (a).
+- [x] Q294 (PS9) Updates of the service. The old service updated itself
+  unattended (daily at 04:xx, from Google Drive, no verification).
+  Options: (a) desktop mode uses the same Automatic Update as stfu-ok;
+  headless only reports a new version (log and window), installing goes
+  through the package manager (LR) or by hand; (b) headless also installs
+  unattended at night and restarts (needs systemd to restart it); (c) no
+  updates for the service. Recommendation: (a).
+- [x] Q295 (PS5) Versions. Options: (a) same version number and same GitHub
+  release as stfu-ok; the client checks the API version and shows
+  "Version des Playlistservice passt nicht" when they do not fit; (b)
+  versioned on its own. Recommendation: (a).
+- [x] Q296 (PS3) Data of the old service (Derby, ./data). Options: (a) no
+  import: its tokens belong to the old OAuth client and its tasks are past;
+  (b) import accounts and open tasks. Recommendation: (a).
+- [x] Q297 (PS2) Telling the user about failed tasks. The old service only
+  logged. Options: (a) as before: the window shows failed tasks, nothing
+  else; (b) a desktop notification in desktop mode; (c) mail (depends on
+  YT5). Recommendation: (a) for now.
+- [x] Q298 (PS7) Name. Options: (a) "STFU Playlistservice" in texts,
+  playlistservice.jar, instance folder "stfu-playlistservice" next to
+  stfu-ok's; (b) other. Recommendation: (a).
+- [x] Q299 (PS1) Rules for legacy-playlistservice/. CLAUDE.md names only
+  legacy-csharp/. Options: (a) the same rules apply (read-only, ignored,
+  never copy code, never print secrets); you add that to CLAUDE.md or allow
+  me to. Note: utils/ServiceUpdater.java:28 still holds a Google API key
+  (also in the built JARs under target/); please revoke it in the Google
+  Cloud console. Recommendation: (a).
+- [x] Q300 (PS5) Timing. The old service starts one thread per task. Options:
+  (a) one scheduler with an injected clock that wakes for the next due
+  task; on start every open task that is due runs at once (also tasks that
+  became due while the service was off); (b) other. Recommendation: (a).
+- [x] Q301 (PS1) Draft split, final after the answers, each with Gate: test
+  list: PS2 core (task model, publication rule, retries, quota wait,
+  duplicates; fakes, characterization tests from analysis/15); PS3
+  persistence (schema, accounts, tasks, token storage); PS4 YouTube adapter
+  (video status, playlists, add, duplicate check, code exchange, refresh);
+  PS5 service app (run modes, one instance, API, security, scheduler);
+  PS6 client (HTTP client adapter, contract tests against the real
+  server); PS7 window and stfu-ok menu entry and settings; PS8 stfu-ok
+  upload step and template option; PS9 delivery, systemd unit, updates.
+  Options: (a) as drafted; (b) other. Recommendation: (a).
+### Follow-ups (owner answers 2026-12-21, Q273 and X9: any machine)
+- [x] Q302 (PS5) Shape of the programs (Q273, owner's proposal). Options:
+  (a) three parts: 1. the service stfu-ok-playlistservice, always headless
+  (no window, no tray, no JavaFX), the same program on every machine, kept
+  running by whatever the machine uses (Q304); 2. the window as a client
+  component that stfu-ok's menu entry opens inside stfu-ok; 3. a small
+  desktop program "STFU-OK Playlistservice" that shows the same window
+  without stfu-ok and controls a service on this computer (state, start,
+  stop, set up or remove the user service, open the log folder); the
+  service never needs it to run; (b) parts 1 and 2 only, the control
+  functions sit in stfu-ok's window when the service runs on the same
+  computer; (c) Q273 (a), one program with a headless and a desktop mode.
+  Recommendation: (a): the service stays small and identical everywhere,
+  every UI is only a client, and people without stfu-ok still get a window.
+- [x] Q303 (PS7) Who shows the desktop notification of a failed task (Q297
+  (b)); the service has no desktop. Options: (a) the control program of
+  Q302, which can stay in the tray and start with the login (setting);
+  (b) the control program and stfu-ok while it runs and is connected (a
+  failure may then appear twice); (c) only stfu-ok. Recommendation: (a).
+- [x] Q304 (PS9) Running as a service on each OS (X9). Facts: a Java program
+  cannot be a Windows service on its own, and not every Linux has systemd.
+  Linux with systemd: user service (no root; runs without a login only with
+  "loginctl enable-linger", which may ask for an admin password) or system
+  service (root). Linux without systemd: OpenRC (Alpine, Gentoo), runit
+  (Void), s6, dinit (Artix, Chimera), SysV init (Devuan, Slackware), with no
+  common user-service idea. FreeBSD: rc.d. macOS: LaunchAgent (per user,
+  while logged in) or LaunchDaemon (root, from boot). Windows: a Task
+  Scheduler task at log-on (per user, no admin, while logged in) or a real
+  Windows service through a wrapper such as WinSW (new dependency, admin).
+  Containers (Docker, Podman): the runtime restarts the program, no init
+  system inside. Options: (a) the service never puts itself in the
+  background, it runs in the foreground and the OS keeps it running;
+  automatic setup (Q293, Q306) for systemd user services (with the lingering
+  offer), macOS LaunchAgents and the Windows Task Scheduler; for everything
+  else (system services, OpenRC, runit, s6, dinit, SysV, rc.d, WinSW,
+  containers) the guide gives ready-to-copy files and commands; (b) also
+  automatic system-service setup when started with admin rights; (c) systemd
+  only. Recommendation: (a).
+- [x] Q305 (PS9) Container image for servers. Options: (a) a Dockerfile and a
+  guide in the repository, everyone builds the image; (b) an image for amd64
+  and arm64 published with every release in the GitHub Container Registry;
+  (c) none. Recommendation: (a) now, (b) as a later step if wanted.
+- [x] Q306 (PS5) The question "als Benutzerdienst einrichten?" (Q293) when the
+  service has no window. Options: (a) asked where the user is: in the
+  terminal when the service was started by hand in a terminal and no user
+  service exists for this instance ("[j]a / [n]ein / [N]icht mehr fragen");
+  never without a terminal or when a service manager started it; also by the
+  control program and stfu-ok's window when they connect to a service on the
+  same computer that is not set up; "Nicht mehr fragen" is stored in the
+  service's settings and holds for all three; (b) only in the terminal;
+  (c) only in the control program. Recommendation: (a).
+- [x] Q307 (PS5) Certificates for a service on the internet (X9, Q277).
+  Options: (a) the client accepts a certificate its system trusts (for
+  example Let's Encrypt, directly or behind a reverse proxy such as nginx or
+  Caddy); the service can load a given certificate (PEM files or a keystore
+  in its settings); only otherwise its self-signed certificate with trust on
+  first use (Q277); (b) only the self-signed certificate.
+  Recommendation: (a).
+- [x] Q308 (PS5) Listening address (replaces the desktop-mode part of Q278).
+  Options: (a) only this computer (localhost) by default; the first-start
+  question, the control program and the guide offer "von anderen Computern
+  erreichbar" (all interfaces, protected by TLS and the access key; the OS
+  firewall may ask); (b) all interfaces by default. Recommendation: (a).
+- [x] Q309 (PS5) Settings of a service without a window (replaces the
+  desktop-mode part of Q287). Options: (a) a settings file in the instance
+  folder, overridable by start arguments and environment variables (usual
+  for services and containers); what is needed at start (address, port,
+  database, certificate) only there; the rest (log level, new access key,
+  "Nicht mehr fragen") also from the window through the API with the access
+  key; the control program on the same computer may edit the file and
+  restart the service; (b) only the file, edited by hand.
+  Recommendation: (a).
+### Follow-ups to Q304 (owner 2026-12-21: user chooses user or system service, admin prompt for a system service)
+- [x] Q310 (PS9) Admin prompt and system service per OS. Options: (a) Linux
+  with systemd: pkexec (the desktop's polkit password dialog; in a terminal,
+  for example over SSH, it asks there, else sudo), unit in
+  /etc/systemd/system; macOS: the system's password dialog (osascript "with
+  administrator privileges"), LaunchDaemon in /Library/LaunchDaemons;
+  Windows: the UAC prompt, the system service is a Task Scheduler task "at
+  system start" that runs without a login and restarts after a failure (no
+  new dependency); (b) as (a), but Windows gets a real Windows service
+  through the WinSW wrapper (new dependency, shows in services.msc). In both
+  cases Linux without systemd, FreeBSD and containers keep the guide of
+  Q304; the control program can switch between user and system service and
+  remove it, and changing or removing a system service asks for admin
+  rights again. Recommendation: (a).
+- [x] Q311 (PS9) Which account runs a system service. Options: (a) the user
+  who set it up: same instance folder, settings and tokens as a user
+  service, so switching needs no move; where that account's credential
+  store cannot be reached without a login (Windows tasks without a stored
+  password, Linux without a session) the token file of Q291 is used;
+  (b) a dedicated account "stfu-ok-playlistservice" created during setup,
+  data in the system's folder for services (/var/lib, C:\ProgramData,
+  /Library/Application Support): more isolated and usual on servers, but
+  setup creates an OS account, switching moves the data, and editing its
+  settings file needs admin rights. Recommendation: (a), (b) described in
+  the guide for servers.

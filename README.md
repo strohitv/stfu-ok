@@ -3,7 +3,10 @@
 Kotlin rewrite of "Strohis Toolset Für Uploads", a desktop YouTube uploader
 with a template engine for user scripts and an AutoUploader that watches
 directories. The old C#/.NET source is kept locally as a read-only reference
-(`legacy-csharp/`, not in git).
+(`legacy-csharp/`, not in git), and so is the old Java playlist service
+(`legacy-playlistservice/`, not in git), which phase PS of
+[docs/PLAN.md](docs/PLAN.md) rebuilds as "STFU-OK Playlistservice": a headless
+service for any machine that adds videos to playlists once they are public.
 
 Status: walking skeleton, architecture tests and CI (steps B2 to B4 of
 [docs/PLAN.md](docs/PLAN.md)): one trivial use case (register and list watch
