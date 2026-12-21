@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.playlistservice.core.application
 
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.Privacy
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ScheduledTask
@@ -46,11 +47,18 @@ class TaskEngine(
         val video = (youTube.video(task.channel, task.videoId) as YouTubeResult.Ok).value!!
         val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value!!
         val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
+        val now = clock.instant()
+        if (video.privacy != Privacy.PUBLIC && video.publishAt?.isAfter(now) == true) {
+            return titled.copy(dueAt = video.publishAt.plus(AFTER_PUBLICATION))
+        }
         val present = (youTube.contains(task.channel, task.playlistId, task.videoId) as YouTubeResult.Ok).value
         if (!present) youTube.add(task.channel, task.playlistId, task.videoId)
         return titled.copy(state = TaskState.DONE)
     }
 }
+
+/** A scheduled video is checked again this long after its publication time (as the old service). */
+private val AFTER_PUBLICATION: Duration = Duration.ofSeconds(10)
 
 /** Told whenever tasks changed, so that the timer points at the next due task. */
 fun interface DueTasks {

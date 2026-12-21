@@ -75,6 +75,24 @@ class TaskEngineTest {
         assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
     }
 
+    @Test
+    fun aPrivateVideoWithAFuturePublicationTimeIsDueTenSecondsAfterIt() {
+        val publishAt = at(Duration.ofDays(2))
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Minecraft #12", Privacy.PRIVATE, publishAt))
+        val task = create(Duration.ofMinutes(1))
+
+        scheduler.advance(Duration.ofMinutes(1))
+
+        assertEquals(emptyList(), youTube.adds)
+        assertEquals(TaskState.OPEN, tasks.find(task.id)?.state)
+        assertEquals(publishAt.plusSeconds(10), tasks.find(task.id)?.dueAt)
+
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Minecraft #12", Privacy.PUBLIC, publishAt))
+        scheduler.advance(Duration.between(clock.instant(), publishAt.plusSeconds(10)))
+        assertEquals(listOf(playlist to video), youTube.adds)
+        assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =
