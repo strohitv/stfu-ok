@@ -1,4 +1,4 @@
-# PS3 Service persistence: test list (DEC Q290, Q291, Q296, Q311, X9; owner: not yet accepted)
+# PS3 Service persistence: test list (DEC Q290, Q291, Q296, Q311, X9; owner: accepted)
 
 The service's own database (SQLite default, PostgreSQL optional, Flyway per vendor) behind the
 ChannelRepository and TaskRepository ports, and the TokenStore (OS credential store where the
