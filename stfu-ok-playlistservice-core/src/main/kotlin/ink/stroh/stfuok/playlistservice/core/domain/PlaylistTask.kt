@@ -26,6 +26,8 @@ data class PlaylistTask(
     val attempts: Int = 0,
     val version: Long = 1,
     val changedAt: Instant,
+    val videoTitle: String? = null,
+    val playlistTitle: String? = null,
 )
 
 /** What a user gives for a new task: the video and playlist as an id or a link (PS2 P8); no time means now. */

@@ -120,6 +120,27 @@ class TaskServiceTest {
         assertEquals(UseCaseResult.Success(listOf(early, middle, late)), service.list(TaskFilter()))
     }
 
+    @Test
+    fun everySetFilterNarrowsTheList() {
+        val other = channels.add("Other", "UC-2")
+        val a = created(Duration.ofHours(1)).copy(videoTitle = "Minecraft #12", playlistTitle = "Let's Play").also { tasks.update(it) }
+        val b = created(Duration.ofHours(2)).copy(state = TaskState.FAILED, playlistTitle = "SHORTS").also { tasks.update(it) }
+        val c = (service.create(TaskInput(other.id, video, playlist, clock.instant().plus(Duration.ofHours(3)))) as UseCaseResult.Success).value
+        val before = clock.instant()
+        clock.advance(Duration.ofMinutes(5))
+        val d = created(Duration.ofHours(4)).copy(state = TaskState.DONE, changedAt = clock.instant()).also { tasks.update(it) }
+
+        fun listed(filter: TaskFilter) = (service.list(filter) as UseCaseResult.Success).value
+        assertEquals(listOf(c), listed(TaskFilter(channel = other.id)))
+        assertEquals(listOf(b, d), listed(TaskFilter(states = setOf(TaskState.FAILED, TaskState.DONE))))
+        assertEquals(listOf(a), listed(TaskFilter(text = "minecraft")))
+        assertEquals(listOf(a, b), listed(TaskFilter(text = "s")))
+        assertEquals(listOf(b, c), listed(TaskFilter(from = b.dueAt, to = c.dueAt)))
+        assertEquals(listOf(a, d), listed(TaskFilter(ids = setOf(d.id, a.id))))
+        assertEquals(listOf(d), listed(TaskFilter(changedAfter = before)))
+        assertEquals(listOf(b), listed(TaskFilter(channel = channel.id, states = setOf(TaskState.FAILED), text = "short")))
+    }
+
     private fun created(after: Duration): PlaylistTask =
         (service.create(TaskInput(channel.id, video, playlist, clock.instant().plus(after))) as UseCaseResult.Success).value
 

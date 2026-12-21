@@ -86,7 +86,7 @@ class TaskService(
     }
 
     override fun list(filter: TaskFilter): UseCaseResult<List<PlaylistTask>> =
-        UseCaseResult.Success(tasks.list().sortedWith(compareBy({ it.dueAt }, { it.id.value })))
+        UseCaseResult.Success(tasks.list().filter(filter::matches).sortedWith(compareBy({ it.dueAt }, { it.id.value })))
 
     /** The task [id] if a user's change based on [version] may change it (PS2 P5). */
     private fun current(id: TaskId, version: Long): UseCaseResult<PlaylistTask> {
