@@ -6,7 +6,6 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TaskRepository
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.Environment
 import java.nio.file.Path
 import java.time.Clock
@@ -15,8 +14,10 @@ import java.time.Clock
  * PS3 P11: the service's persistence for PS5 to import (no auto-configuration): the instance folder, the database
  * chosen by the stfu.playlistservice.database.* keys (command line, environment, then database.properties in the
  * folder), opened and migrated once at start, and the repositories.
+ *
+ * Deliberately no @Configuration: stfu-ok scans ink.stroh.stfuok and must never pick it up; PS5 brings it in with
+ * @Import, which still runs its @Bean methods.
  */
-@Configuration(proxyBeanMethods = false)
 class ServicePersistenceConfiguration {
 
     /** The instance folder (PS3 P4); the token store lives in it too. */

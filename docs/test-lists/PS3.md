@@ -79,7 +79,7 @@ against every real implementation. The service app itself (wiring into a running
       stfu-adapter-credentials uses them; its unit tests and OsCredentialStoreIT stay green.
 
 ## Modules and architecture
-- [ ] 1 Both service modules build in the reactor; the architecture rules cover them (P1: no
+- [x] 1 Both service modules build in the reactor; the architecture rules cover them (P1: no
       stfu-core, no stfu-ok adapter; no secrets in toString).
 
 ## Location and settings (P4, P5)

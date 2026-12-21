@@ -3,7 +3,6 @@ package ink.stroh.stfuok.playlistservice.adapter.credentials
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TokenStore
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Configuration
 import java.nio.file.Path
 import java.time.Clock
 
@@ -15,8 +14,10 @@ fun interface OsTokenStoreOpener {
 /**
  * PS3 P11: the service's token store for PS5 to import (no auto-configuration): the OS store when it opens at
  * start, else the owner-only tokens.properties in the instance folder (bean "playlistServiceFolder").
+ *
+ * Deliberately no @Configuration: stfu-ok scans ink.stroh.stfuok and must never pick it up; PS5 brings it in with
+ * @Import, which still runs its @Bean methods.
  */
-@Configuration(proxyBeanMethods = false)
 class ServiceCredentialsConfiguration {
 
     @Bean
