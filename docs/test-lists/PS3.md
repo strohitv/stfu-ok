@@ -95,7 +95,7 @@ against every real implementation. The service app itself (wiring into a running
 ## SQLite
 - [x] 6 A new file migrates to V1 with both tables; foreign keys are enforced; the data source is
       a file, never in memory (PersistenceCheck).
-- [ ] 7 Backup before a migration of a non-empty file with the playlistservice- prefix, newest 10
+- [x] 7 Backup before a migration of a non-empty file with the playlistservice- prefix, newest 10
       kept, none for an empty file (test-only migration V1000 as in stfu-ok).
 - [ ] 8 SqliteChannelRepositoryTest runs ChannelRepositoryContract.
 - [ ] 9 SqliteTaskRepositoryTest runs TaskRepositoryContract.
