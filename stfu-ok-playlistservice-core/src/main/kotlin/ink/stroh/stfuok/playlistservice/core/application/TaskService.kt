@@ -25,33 +25,26 @@ class TaskService(
         if (channels.find(input.channel) == null) {
             return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${input.channel.value}")
         }
-        val videoId = YouTubeInput.videoId(input.video)
-            ?: return UseCaseResult.Failure(ErrorCode.INVALID_VIDEO, input.video)
-        val playlistId = YouTubeInput.playlistId(input.playlist)
-            ?: return UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, input.playlist)
         val now = clock.instant()
-        val task = PlaylistTask(
-            id = TaskId.NEW,
-            channel = input.channel,
-            videoId = videoId,
-            playlistId = playlistId,
-            dueAt = notBefore(input.dueAt ?: now, now),
-            changedAt = now,
-        )
+        val target = when (val read = read(input.video, input.playlist, input.dueAt, now)) {
+            is UseCaseResult.Success -> read.value
+            is UseCaseResult.Failure -> return read
+        }
+        val task = PlaylistTask(TaskId.NEW, input.channel, target.videoId, target.playlistId, target.dueAt, changedAt = now)
         return UseCaseResult.Success(tasks.add(task))
     }
 
     override fun edit(id: TaskId, version: Long, edit: TaskEdit): UseCaseResult<PlaylistTask> {
         val task = tasks.find(id)!!
-        val videoId = YouTubeInput.videoId(edit.video)
-            ?: return UseCaseResult.Failure(ErrorCode.INVALID_VIDEO, edit.video)
-        val playlistId = YouTubeInput.playlistId(edit.playlist)
-            ?: return UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, edit.playlist)
         val now = clock.instant()
+        val target = when (val read = read(edit.video, edit.playlist, edit.dueAt, now)) {
+            is UseCaseResult.Success -> read.value
+            is UseCaseResult.Failure -> return read
+        }
         val edited = task.copy(
-            videoId = videoId,
-            playlistId = playlistId,
-            dueAt = notBefore(edit.dueAt ?: now, now),
+            videoId = target.videoId,
+            playlistId = target.playlistId,
+            dueAt = target.dueAt,
             state = TaskState.OPEN,
             attempts = 0,
             version = task.version + 1,
@@ -59,6 +52,16 @@ class TaskService(
         )
         tasks.update(edited)
         return UseCaseResult.Success(edited)
+    }
+
+    /** What a task adds where and when, read from the user's input. */
+    private class Target(val videoId: String, val playlistId: String, val dueAt: Instant)
+
+    private fun read(video: String, playlist: String, dueAt: Instant?, now: Instant): UseCaseResult<Target> {
+        val videoId = YouTubeInput.videoId(video) ?: return UseCaseResult.Failure(ErrorCode.INVALID_VIDEO, video)
+        val playlistId = YouTubeInput.playlistId(playlist)
+            ?: return UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, playlist)
+        return UseCaseResult.Success(Target(videoId, playlistId, notBefore(dueAt ?: now, now)))
     }
 
     /** A time in the past means due at once (the old service used now + 10 s, analysis/15 5). */
