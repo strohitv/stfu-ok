@@ -310,6 +310,22 @@ class TaskEngineTest {
         assertEquals(1, scheduler.pendingTasks)
     }
 
+    @Test
+    fun severalDueTasksRunOneAfterAnotherInTimeOrder() {
+        for ((id, ago) in listOf("ccccccccccc" to 1L, "aaaaaaaaaaa" to 3L, "bbbbbbbbbbb" to 2L)) {
+            youTube.videos[id] = YouTubeResult.Ok(VideoInfo(id, Privacy.PUBLIC, null))
+            stored(id, at(Duration.ofHours(-ago)))
+        }
+
+        engine.start()
+        scheduler.advance(Duration.ZERO)
+
+        assertEquals(listOf("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"), youTube.adds.map { it.second })
+    }
+
+    private fun stored(videoId: String, dueAt: Instant, error: TaskError? = null): PlaylistTask =
+        tasks.add(PlaylistTask(TaskId.NEW, channel.id, videoId, playlist, dueAt, changedAt = dueAt, lastError = error))
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =
