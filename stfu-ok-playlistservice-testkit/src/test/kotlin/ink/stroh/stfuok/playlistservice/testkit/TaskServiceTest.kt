@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.core.application.TaskService
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
@@ -109,6 +110,18 @@ class TaskServiceTest {
         assertEquals(listOf(foreign), tasks.list())
         assertEquals(UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "99"), service.deleteAll(ChannelId(99)))
     }
+
+    @Test
+    fun withoutFilterEveryTaskIsListedOldestTimeFirst() {
+        val late = created(Duration.ofHours(5)).copy(state = TaskState.DONE).also { tasks.update(it) }
+        val early = created(Duration.ofHours(1)).copy(state = TaskState.FAILED).also { tasks.update(it) }
+        val middle = created(Duration.ofHours(3))
+
+        assertEquals(UseCaseResult.Success(listOf(early, middle, late)), service.list(TaskFilter()))
+    }
+
+    private fun created(after: Duration): PlaylistTask =
+        (service.create(TaskInput(channel.id, video, playlist, clock.instant().plus(after))) as UseCaseResult.Success).value
 
     private fun created(): PlaylistTask =
         (service.create(TaskInput(channel.id, video, playlist)) as UseCaseResult.Success).value

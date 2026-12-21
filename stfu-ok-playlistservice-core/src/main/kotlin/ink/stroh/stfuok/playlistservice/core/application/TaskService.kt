@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.domain.YouTubeInput
@@ -83,6 +84,9 @@ class TaskService(
         tasks.deleteByChannel(channel)
         return UseCaseResult.Success(Unit)
     }
+
+    override fun list(filter: TaskFilter): UseCaseResult<List<PlaylistTask>> =
+        UseCaseResult.Success(tasks.list().sortedWith(compareBy({ it.dueAt }, { it.id.value })))
 
     /** The task [id] if a user's change based on [version] may change it (PS2 P5). */
     private fun current(id: TaskId, version: Long): UseCaseResult<PlaylistTask> {

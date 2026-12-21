@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.core.port.inbound
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 
@@ -21,4 +22,7 @@ interface TaskPort {
 
     /** "Alle löschen": deletes every task of [channel] (DEC Q285). */
     fun deleteAll(channel: ChannelId): UseCaseResult<Unit>
+
+    /** The tasks [filter] lets through, oldest time first; Done and Failed stay until deleted (DEC Q285). */
+    fun list(filter: TaskFilter): UseCaseResult<List<PlaylistTask>>
 }
