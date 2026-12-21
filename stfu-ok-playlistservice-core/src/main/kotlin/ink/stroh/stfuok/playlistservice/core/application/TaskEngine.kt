@@ -101,25 +101,27 @@ class TaskEngine(
      * until it is linked again. A temporary error is retried after 1, 5, 15 and 60 minutes, then hourly; after 7 days of errors in a row
      * (any answer from YouTube ends the series) the task fails (DEC Q283, PS2 P9).
      */
-    private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask {
-        val now = clock.instant()
-        if (failure.kind == YouTubeResult.Kind.QUOTA) {
-            return copy(dueAt = quotaReset(now), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.reason))
-        }
-        if (failure.kind == YouTubeResult.Kind.PERMANENT) return failed(TaskErrorCode.YOUTUBE_REFUSED, failure.reason)
-        if (failure.kind == YouTubeResult.Kind.REVOKED) {
+    private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask = when (failure.kind) {
+        YouTubeResult.Kind.QUOTA ->
+            copy(dueAt = quotaReset(clock.instant()), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.reason))
+        YouTubeResult.Kind.PERMANENT -> failed(TaskErrorCode.YOUTUBE_REFUSED, failure.reason)
+        YouTubeResult.Kind.REVOKED -> {
             channels.find(channel)?.let { channels.update(it.copy(needsSignIn = true)) }
-            return copy(attempts = attempts - 1, lastError = TaskError(TaskErrorCode.SIGN_IN_REQUIRED, failure.reason))
+            copy(attempts = attempts - 1, lastError = TaskError(TaskErrorCode.SIGN_IN_REQUIRED, failure.reason))
         }
-        check(failure.kind == YouTubeResult.Kind.TEMPORARY) { "not handled yet: ${failure.kind}" }
+        YouTubeResult.Kind.TEMPORARY -> afterTemporary(failure.reason)
+    }
+
+    private fun PlaylistTask.afterTemporary(reason: String): PlaylistTask {
+        val now = clock.instant()
         val since = failingSince ?: now
-        if (Duration.between(since, now) >= FAILING_LIMIT) return failed(TaskErrorCode.YOUTUBE_UNAVAILABLE, failure.reason)
+        if (Duration.between(since, now) >= FAILING_LIMIT) return failed(TaskErrorCode.YOUTUBE_UNAVAILABLE, reason)
         val failures = temporaryFailures + 1
         return copy(
             dueAt = now.plus(RETRY_WAITS[minOf(failures, RETRY_WAITS.size) - 1]),
             temporaryFailures = failures,
             failingSince = since,
-            lastError = TaskError(TaskErrorCode.YOUTUBE_UNAVAILABLE, failure.reason),
+            lastError = TaskError(TaskErrorCode.YOUTUBE_UNAVAILABLE, reason),
         )
     }
 
