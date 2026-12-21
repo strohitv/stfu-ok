@@ -103,13 +103,13 @@ class TaskEngine(
      */
     private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask = when (failure.kind) {
         YouTubeResult.Kind.QUOTA ->
-            copy(dueAt = quotaReset(clock.instant()), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.reason))
-        YouTubeResult.Kind.PERMANENT -> failed(TaskErrorCode.YOUTUBE_REFUSED, failure.reason)
+            copy(dueAt = quotaReset(clock.instant()), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.safeReason))
+        YouTubeResult.Kind.PERMANENT -> failed(TaskErrorCode.YOUTUBE_REFUSED, failure.safeReason)
         YouTubeResult.Kind.REVOKED -> {
             channels.find(channel)?.let { channels.update(it.copy(needsSignIn = true)) }
-            copy(attempts = attempts - 1, lastError = TaskError(TaskErrorCode.SIGN_IN_REQUIRED, failure.reason))
+            copy(attempts = attempts - 1, lastError = TaskError(TaskErrorCode.SIGN_IN_REQUIRED, failure.safeReason))
         }
-        YouTubeResult.Kind.TEMPORARY -> afterTemporary(failure.reason)
+        YouTubeResult.Kind.TEMPORARY -> afterTemporary(failure.safeReason)
     }
 
     private fun PlaylistTask.afterTemporary(reason: String): PlaylistTask {

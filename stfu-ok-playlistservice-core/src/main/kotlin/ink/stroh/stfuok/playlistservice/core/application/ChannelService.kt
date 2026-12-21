@@ -25,7 +25,7 @@ class ChannelService(
     override fun link(request: LinkRequest): UseCaseResult<Channel> {
         val linked = when (val answer = youTube.link(request)) {
             is YouTubeResult.Ok -> answer.value
-            is YouTubeResult.Failed -> return UseCaseResult.Failure(answer.errorCode(), answer.reason)
+            is YouTubeResult.Failed -> return UseCaseResult.Failure(answer.errorCode(), answer.safeReason)
         }
         val known = channels.findByYouTubeChannelId(linked.youTubeChannelId)
         val channel = if (known == null) {
@@ -44,7 +44,7 @@ class ChannelService(
         if (channels.find(channel) == null) return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${channel.value}")
         return when (val answer = youTube.playlists(channel)) {
             is YouTubeResult.Ok -> UseCaseResult.Success(answer.value)
-            is YouTubeResult.Failed -> UseCaseResult.Failure(answer.errorCode(), answer.reason)
+            is YouTubeResult.Failed -> UseCaseResult.Failure(answer.errorCode(), answer.safeReason)
         }
     }
 

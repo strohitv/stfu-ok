@@ -262,6 +262,23 @@ class TaskEngineTest {
         assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
     }
 
+    @Test
+    fun errorTextsNeverContainATokenEvenWhenYouTubesAnswerHasOne() {
+        val leaky = "401 for Authorization: Bearer ya29.a0AfB_byC-secret.part refresh_token=1//0gSecret-Refresh_token"
+        youTube.outage = YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, leaky)
+        youTube.linkAnswer = YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, leaky)
+        val task = create(Duration.ofMinutes(1))
+
+        scheduler.advance(Duration.ofMinutes(1))
+        val linked = channelService.link(LinkRequest("code", "verifier", "http://127.0.0.1:1/"))
+
+        val texts = listOf(tasks.find(task.id)!!.lastError!!.detail, (linked as UseCaseResult.Failure).detail)
+        for (text in texts) {
+            assertEquals(false, "ya29." in text || "1//" in text || "secret" in text.lowercase(), text)
+            assertEquals(true, text.startsWith("401 for Authorization:"), text)
+        }
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =

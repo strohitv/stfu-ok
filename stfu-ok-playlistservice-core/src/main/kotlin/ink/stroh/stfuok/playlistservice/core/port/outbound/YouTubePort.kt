@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.core.port.outbound
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
+import ink.stroh.stfuok.playlistservice.core.domain.SecretText
 import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
 
 /** Outbound port: the YouTube calls of the playlist service (PS4). */
@@ -35,8 +36,10 @@ class LinkedChannel(val youTubeChannelId: String, val title: String, val credent
 sealed interface YouTubeResult<out T> {
     data class Ok<out T>(val value: T) : YouTubeResult<T>
 
-    /** [reason] is for the log and the task; it never contains a token. */
-    data class Failed(val kind: Kind, val reason: String) : YouTubeResult<Nothing>
+    /** [reason] is for the log and the task; it never contains a token. The core stores only [safeReason]. */
+    data class Failed(val kind: Kind, val reason: String) : YouTubeResult<Nothing> {
+        val safeReason: String get() = SecretText.redact(reason)
+    }
 
     enum class Kind { TEMPORARY, QUOTA, PERMANENT, REVOKED }
 }
