@@ -62,4 +62,13 @@ class ChannelServiceTest {
         }
         assertEquals(emptyList(), channels.list())
     }
+
+    @Test
+    fun channelsAreListedWithTheirSignInState() {
+        val ok = channels.add("Strohi", "UC-1")
+        val revoked = channels.add("Second", "UC-2").copy(needsSignIn = true).also { channels.update(it) }
+
+        assertEquals(UseCaseResult.Success(listOf(ok, revoked)), service.channels())
+        assertEquals(false, ok.needsSignIn)
+    }
 }

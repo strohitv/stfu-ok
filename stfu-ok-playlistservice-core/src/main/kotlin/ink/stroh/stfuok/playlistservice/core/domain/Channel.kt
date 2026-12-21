@@ -4,11 +4,15 @@ package ink.stroh.stfuok.playlistservice.core.domain
 @JvmInline
 value class ChannelId(val value: Long)
 
-/** A YouTube channel the service holds its own sign-in for (DEC Q279). */
+/**
+ * A YouTube channel the service holds its own sign-in for (DEC Q279). [needsSignIn]: YouTube revoked the sign-in
+ * ("Anmeldung erforderlich"); the channel's tasks wait until it is linked again (DEC Q283).
+ */
 data class Channel(
     val id: ChannelId,
     val title: String,
     val youTubeChannelId: String,
+    val needsSignIn: Boolean = false,
 )
 
 /**

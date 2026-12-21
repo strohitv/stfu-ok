@@ -32,6 +32,8 @@ class ChannelService(
         return UseCaseResult.Success(channel)
     }
 
+    override fun channels(): UseCaseResult<List<Channel>> = UseCaseResult.Success(channels.list())
+
     private fun YouTubeResult.Failed.errorCode(): ErrorCode = when (kind) {
         YouTubeResult.Kind.TEMPORARY -> ErrorCode.YOUTUBE_UNAVAILABLE
         YouTubeResult.Kind.QUOTA -> ErrorCode.QUOTA_EXCEEDED

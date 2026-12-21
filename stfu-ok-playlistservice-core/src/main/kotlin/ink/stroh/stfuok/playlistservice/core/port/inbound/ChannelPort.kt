@@ -7,4 +7,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 interface ChannelPort {
     /** Links the channel the user signed in with. */
     fun link(request: LinkRequest): UseCaseResult<Channel>
+
+    /** The linked channels with their sign-in state. */
+    fun channels(): UseCaseResult<List<Channel>>
 }
