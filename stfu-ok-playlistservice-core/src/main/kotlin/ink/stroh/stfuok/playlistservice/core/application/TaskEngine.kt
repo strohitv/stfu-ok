@@ -2,6 +2,8 @@ package ink.stroh.stfuok.playlistservice.core.application
 
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.Privacy
+import ink.stroh.stfuok.playlistservice.core.domain.TaskError
+import ink.stroh.stfuok.playlistservice.core.domain.TaskErrorCode
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ScheduledTask
@@ -11,6 +13,7 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubePort
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 /**
  * Runs the due tasks with one timer for the next one (DEC Q300). Expects one call at a time (PS2 P7): the service
@@ -48,13 +51,25 @@ class TaskEngine(
         val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value!!
         val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
         val now = clock.instant()
-        if (video.privacy != Privacy.PUBLIC) {
-            val publishAt = video.publishAt?.takeIf { it.isAfter(now) }
-            return titled.copy(dueAt = publishAt?.plus(AFTER_PUBLICATION) ?: now.plus(NOT_PUBLIC_CHECK))
-        }
+        if (video.privacy != Privacy.PUBLIC) return waitForPublication(titled, video.publishAt, now)
         val present = (youTube.contains(task.channel, task.playlistId, task.videoId) as YouTubeResult.Ok).value
         if (!present) youTube.add(task.channel, task.playlistId, task.videoId)
         return titled.copy(state = TaskState.DONE)
+    }
+
+    /**
+     * A future publication time: due 10 s after it. Otherwise checked every hour, and Failed after 30 days in a
+     * row without being public or getting a future time (DEC Q282, PS2 P9).
+     */
+    private fun waitForPublication(task: PlaylistTask, publishAt: Instant?, now: Instant): PlaylistTask {
+        if (publishAt != null && publishAt.isAfter(now)) {
+            return task.copy(dueAt = publishAt.plus(AFTER_PUBLICATION), notPublicSince = null)
+        }
+        val since = task.notPublicSince ?: now
+        if (Duration.between(since, now) >= NOT_PUBLIC_LIMIT) {
+            return task.copy(state = TaskState.FAILED, lastError = TaskError(TaskErrorCode.NOT_PUBLISHED, "not public since $since"))
+        }
+        return task.copy(dueAt = now.plus(NOT_PUBLIC_CHECK), notPublicSince = since)
     }
 }
 
@@ -66,6 +81,9 @@ private val AFTER_PUBLICATION: Duration = Duration.ofSeconds(10)
  * "public" counts; the old service added such a video at once).
  */
 private val NOT_PUBLIC_CHECK: Duration = Duration.ofHours(1)
+
+/** After this long without being public (and without a future publication time) a task fails (DEC Q282). */
+private val NOT_PUBLIC_LIMIT: Duration = Duration.ofDays(30)
 
 /** Told whenever tasks changed, so that the timer points at the next due task. */
 fun interface DueTasks {

@@ -6,6 +6,8 @@ import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.Privacy
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskError
+import ink.stroh.stfuok.playlistservice.core.domain.TaskErrorCode
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
@@ -111,6 +113,30 @@ class TaskEngineTest {
             assertEquals(at(Duration.ofHours(1)), tasks.find(task.id)?.dueAt, info.title)
             service.delete(task.id, task.version)
         }
+    }
+
+    @Test
+    fun aVideoNotPublicForThirtyDaysInARowFailsAndAFuturePublicationTimeStartsTheDaysAgain() {
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Private", Privacy.PRIVATE, null))
+        val task = create(Duration.ofMinutes(1))
+        scheduler.advance(Duration.ofMinutes(1))
+        scheduler.advance(Duration.ofDays(10))
+        val publishAt = at(Duration.ofDays(5))
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Private", Privacy.PRIVATE, publishAt))
+        scheduler.advance(Duration.ofHours(1))
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Private", Privacy.PRIVATE, null))
+        scheduler.advance(Duration.between(clock.instant(), publishAt.plusSeconds(10)))
+        val since = clock.instant()
+
+        scheduler.advance(Duration.ofDays(30).minusHours(1))
+        assertEquals(TaskState.OPEN, tasks.find(task.id)?.state)
+
+        scheduler.advance(Duration.ofHours(1))
+        val failed = tasks.find(task.id)!!
+        assertEquals(TaskState.FAILED, failed.state)
+        assertEquals(TaskError(TaskErrorCode.NOT_PUBLISHED, "not public since $since"), failed.lastError)
+        assertEquals(emptyList(), youTube.adds)
+        assertEquals(0, scheduler.pendingTasks)
     }
 
     private fun at(after: Duration): Instant = clock.instant().plus(after)

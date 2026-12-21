@@ -28,7 +28,17 @@ data class PlaylistTask(
     val changedAt: Instant,
     val videoTitle: String? = null,
     val playlistTitle: String? = null,
+    val lastError: TaskError? = null,
+    val notPublicSince: Instant? = null,
 )
+
+/** Why the last run did not finish the task: a stable [code] the window translates, and a [detail] for the log. */
+data class TaskError(val code: TaskErrorCode, val detail: String)
+
+/** Stable codes of [TaskError]: never rename. */
+enum class TaskErrorCode {
+    NOT_PUBLISHED,
+}
 
 /** What a user gives for a new task: the video and playlist as an id or a link (PS2 P8); no time means now. */
 data class TaskInput(
