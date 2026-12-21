@@ -17,6 +17,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** PS3 P9, DEC Q291: the owner-only token file in the instance folder. */
@@ -75,4 +77,46 @@ class TokenFileStoreTest : TokenStoreContract() {
         assertEquals("one", store.load(ChannelId(1)))
         assertEquals(listOf("WARNING The token file $file could be read by other users; now only its owner can read it"), log.entries)
     }
+
+    @Test
+    fun aStoreOpenedAgainReadsTheSavedTokens() {
+        createStore().apply {
+            save(ChannelId(1), "{\"refresh\":\"one\"}")
+            save(ChannelId(22), "two=with:special chars\nand a line")
+        }
+
+        val reopened = createStore()
+
+        assertEquals(listOf("{\"refresh\":\"one\"}", "two=with:special chars\nand a line"), listOf(reopened.load(ChannelId(1)), reopened.load(ChannelId(22))))
+    }
+
+    @Test
+    fun anUnreadableFileIsSetAsideAndTheStoreStartsEmptyWithoutShowingAToken() {
+        Files.writeString(file, "channel.1=secret-token-one\nchannel.2=\\uZZZZsecret-token-two\n")
+        val setAside = folder.resolve("tokens.properties.unreadable-20260101T100000Z")
+
+        val store = createStore()
+
+        assertNull(store.load(ChannelId(1)))
+        assertTrue(Files.exists(setAside) && !Files.exists(file), "the file was not set aside")
+        val warning = unreadableWarnings().single()
+        assertTrue(warning.startsWith("WARNING The token file $file cannot be read ("), warning)
+        assertTrue(warning.endsWith("); it was renamed to $setAside and its channels need a new sign-in"), warning)
+        assertFalse(log.entries.any { "secret-token" in it }, log.entries.toString())
+    }
+
+    @Test
+    fun anEntryThatIsNoChannelMakesTheFileUnreadable() {
+        Files.writeString(file, "channel.1=secret-token-one\nsomething=secret-token-two\n")
+
+        assertNull(createStore().load(ChannelId(1)))
+        assertEquals(
+            "WARNING The token file $file cannot be read (unknown entry 'something'); " +
+                "it was renamed to ${folder.resolve("tokens.properties.unreadable-20260101T100000Z")} and its channels need a new sign-in",
+            unreadableWarnings().single(),
+        )
+    }
+
+    /** The file written by the test is not owner-only, so its narrowing is logged as well. */
+    private fun unreadableWarnings() = log.entries.filter { "cannot be read" in it }
 }
