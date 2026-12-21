@@ -151,6 +151,11 @@ object ArchitectureRules {
             .and().resideOutsideOfPackages("$root..adapter.persistence..", "$root.jdbc..")
             .should().dependOnClassesThat(persistence.`as`("database technology"))
 
+    /** PS3 P1: the playlist service is its own program; it uses neither stfu-core nor stfu-ok's adapters. */
+    fun playlistServiceIndependentOfStfuOk(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.playlistservice..")
+            .should().dependOnClassesThat().resideInAnyPackage("$root.core..", "$root.adapter..")
+
     /** The Kotlin compiler and scripting libraries appear only in the script adapter (spec/04 Scripting, DEC Q83). */
     fun scriptingOnlyInTheScriptAdapter(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")

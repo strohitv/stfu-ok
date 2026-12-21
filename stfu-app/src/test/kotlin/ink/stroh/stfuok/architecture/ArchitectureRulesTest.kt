@@ -72,6 +72,18 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "adapter.persistence.FixtureJdbcAdapter")
     }
 
+    /** PS3 P1: the playlist service is its own program; it uses neither stfu-core nor stfu-ok's adapters. */
+    @Test
+    fun playlistServiceRuleReportsUsesOfStfuOk() {
+        val rule = ArchitectureRules.playlistServiceIndependentOfStfuOk(root)
+        assertReported(
+            rule,
+            "playlistservice.adapter.persistence.ServiceAdapterUsingStfuCore",
+            "playlistservice.adapter.persistence.ServiceAdapterUsingStfuAdapter",
+        )
+        assertNotReported(rule, "playlistservice.adapter.persistence.CompliantServiceAdapter")
+    }
+
     @Test
     fun scriptingRuleReportsTheKotlinCompilerOutsideTheScriptAdapter() {
         val rule = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root)
