@@ -1522,6 +1522,11 @@
   question (Q293, Q306) therefore offers "Benutzerdienst", "Systemdienst",
   "Nein", "Nicht mehr fragen". How the prompt and the system service work
   per OS: Q310, Q311.
+- Q310 (a): pkexec/sudo and /etc/systemd/system on Linux, the password
+  dialog and a LaunchDaemon on macOS, UAC and a Task Scheduler task "at
+  system start" on Windows (no WinSW). Q311 (a): the system service runs as
+  the user who set it up; the server guide also describes a dedicated
+  account "stfu-ok-playlistservice" (owner: "good idea").
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information

@@ -2329,7 +2329,7 @@ PS2-PS9 refer to the draft split in Q301.
   restart the service; (b) only the file, edited by hand.
   Recommendation: (a).
 ### Follow-ups to Q304 (owner 2026-12-21: user chooses user or system service, admin prompt for a system service)
-- [ ] Q310 (PS9) Admin prompt and system service per OS. Options: (a) Linux
+- [x] Q310 (PS9) Admin prompt and system service per OS. Options: (a) Linux
   with systemd: pkexec (the desktop's polkit password dialog; in a terminal,
   for example over SSH, it asks there, else sudo), unit in
   /etc/systemd/system; macOS: the system's password dialog (osascript "with
@@ -2342,7 +2342,7 @@ PS2-PS9 refer to the draft split in Q301.
   Q304; the control program can switch between user and system service and
   remove it, and changing or removing a system service asks for admin
   rights again. Recommendation: (a).
-- [ ] Q311 (PS9) Which account runs a system service. Options: (a) the user
+- [x] Q311 (PS9) Which account runs a system service. Options: (a) the user
   who set it up: same instance folder, settings and tokens as a user
   service, so switching needs no move; where that account's credential
   store cannot be reached without a login (Windows tasks without a stored

@@ -453,20 +453,89 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] templates window: same-size buttons, tab content with a border, variables as a table, system functions as read-only Kotlin
   - [x] settings dialog: distance to the edges, groups left-aligned
 
-## Phase PS: Playlist service (owner request 2026-12-19, DEC X7; placeholder)
+## Phase PS: Playlist service (owner request 2026-12-19, DEC X7, X9; answers: DEC "Answers in PS1")
 
-- [!] **PS1 Analysis and questions** Depends: F18 | Read: DEC QL5, X7, legacy-playlistservice/ | Gate: stop
+Three parts (Q302): the headless service stfu-ok-playlistservice (any machine that can run a service, X9), the
+window as a client component (opened by stfu-ok's menu entry), and the small control program "STFU-OK
+Playlistservice". The draft split of Q301 is kept; PS7 is split in three for the control program (Q302) and the
+service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
+
+- [x] **PS1 Analysis and questions** Depends: F18 | Read: DEC QL5, X7, legacy-playlistservice/ | Gate: stop
   - [x] docs/analysis/15-playlistservice-old.md: what the old service does, its API, task run, defects
-  - [x] questions Q272-Q301 (owner frame 2026-12-21: own program, one instance, background, runs 24/7 on any
-        machine suitable for a service (DEC X9), stfu-ok menu entry opens its main window); answered except Q273, Q275
-  - [x] follow-ups Q302-Q309 and Q275 answered (three parts, HTTP with JSON, user or system service)
-  - [!] Q310-Q311 (admin prompt and system service per OS, account of a system service)
-  - [ ] after the answers: PS2-PS9 planned here as drafted in Q301 (core, persistence, YouTube, service app,
-        client, window and stfu-ok settings, upload step, delivery)
+  - [x] questions Q272-Q311 answered (DEC "Answers in PS1", X9); CLAUDE.md covers legacy-playlistservice/ (Q299)
+  - [x] PS2-PS10 planned
+- [ ] **PS2 Service core** Depends: PS1 | Read: analysis/15, DEC "Answers in PS1" | Gate: test list (docs/test-lists/PS2.md)
+  - [ ] new module stfu-ok-playlistservice-core (no framework, Q292), covered by the architecture tests
+  - [ ] channels and tasks (video, playlist, time, state Open/Done/Failed, attempts, last error); ports for
+        YouTube, repositories, token store, clock and failure events (Q297)
+  - [ ] publication rule (Q282: only "public" counts; scheduled: publishAt + 10 s; else every hour; Failed after
+        30 days), duplicates count as done (Q284)
+  - [ ] errors (Q283: temporary 1, 5, 15, 60 min then hourly up to 7 days; quota waits for the reset; permanent
+        fails at once; revoked sign-in: channel needs sign-in, its tasks wait); "Erneut versuchen" and saving an
+        edit reset the attempts (Q286)
+  - [ ] scheduling with an injected clock: the next due task, due tasks at start (Q300)
+  - [ ] use cases for the API: channels (link with code + PKCE verifier, unlink), tasks (list with filters,
+        create, edit, delete, retry; Q285), playlists of a channel (Q287)
+  - [ ] characterization tests from analysis/15, every deliberate difference flagged
+- [ ] **PS3 Service persistence** Depends: PS2 | Read: DEC Q290, Q291, Q296, Q311 | Gate: test list
+  - [ ] own database in the instance folder: SQLite default, PostgreSQL optional, Flyway per vendor (Q290);
+        repository contract tests
+  - [ ] token store: the OS credential store where the running account can reach it, else an owner-only token
+        file (Q291, Q311); no import of the old Derby data (Q296)
+- [ ] **PS4 Service YouTube adapter** Depends: PS2 | Read: DEC Q279, Q280, Q283, Q284 | Gate: test list
+  - [ ] video status, playlist and the channel's playlists, duplicate check, add to playlist; errors classified
+        as temporary, quota, permanent, revoked (Q283)
+  - [ ] code exchange (code, PKCE verifier, redirect URI) and refresh with the service's own client data, scope
+        "youtube" only (Q279, Q280); tokens never logged
+- [ ] **PS5 Service app and API** Depends: PS3, PS4 | Read: DEC Q274-Q278, Q295, Q298, Q300, Q302, Q307-Q309 | Gate: test list
+  - [ ] module stfu-ok-playlistservice-app: headless Spring Boot web app (Q276), never a window or tray (Q302),
+        runs in the foreground (Q304); one instance per instance folder (Q274); logs in the instance folder
+  - [ ] settings file in the instance folder, overridden by start arguments and environment variables (Q309);
+        listens on localhost by default, "von anderen Computern erreichbar" opt-in (Q308)
+  - [ ] HTTP API /api/v1 with JSON (Q275) for the PS2 use cases, plus version (Q295) and the settings that may
+        change while running (Q309)
+  - [ ] HTTPS: own certificate when given (PEM or keystore), else a self-signed one created at first start (Q277,
+        Q307); access key created at first start in an owner-only file, never logged, renewable (Q278)
+- [ ] **PS6 Client** Depends: PS5 | Read: DEC Q275, Q277, Q278, Q292, Q295, Q307 | Gate: test list
+  - [ ] shared module (API types and an HTTP client on java.net.http, Q292) behind a client port
+  - [ ] trust: a certificate the system trusts, else trust on first use with the remembered fingerprint, a
+        changed certificate refused with a warning (Q277, Q307); access key; API version check (Q295)
+  - [ ] contract tests of the client port against the real server
+- [ ] **PS7a Playlist service window** Depends: PS6 | Read: DEC Q272, Q279, Q285-Q287, Q309 | Gate: test list
+  - [ ] fx:root component in FXML, texts from bundles (German, English): status line, tab "Kanäle" (sign-in from
+        the desktop, Q279; unlink), tab "Aufgaben" (filters, table, new, edit, delete, retry), task dialog with the
+        channel's playlists or a link/id, service settings through the API (Q309)
+- [ ] **PS7b stfu-ok integration** Depends: PS7a | Read: DEC Q272, Q289, Q306 | Gate: test list
+  - [ ] menu entry that opens the window inside stfu-ok; settings group "Playlistservice" (on/off, address,
+        access key in the credential store, remembered certificate, "Verbindung testen"); "nicht eingerichtet"
+        state with a button to the settings (Q289); the service-setup question for a local service (Q306)
+- [ ] **PS7c Control program** Depends: PS7a | Read: DEC Q298, Q302, Q303, Q306, X8 | Gate: test list
+  - [ ] "STFU-OK Playlistservice": one instance, the window, tray icon, start with the login (setting), desktop
+        notification of failed tasks (Q303), state, start and stop of a service on this computer, log folder
+- [ ] **PS8 Upload step in stfu-ok** Depends: PS6, PS7b | Read: DEC Q281, Q288, Q254 | Gate: test list
+  - [ ] per template one playlist and "direkt nach dem Upload" or "über den Playlistservice" (Q288); the
+        service account found by channel id, playlistServiceAccountId dropped by a migration (Q281)
+  - [ ] the PLAYLIST_SERVICE step creates the task (publishAt or now), keeps its id with the queue entry,
+        updates it when playlist or publication time change (Q254), fails and retries like every step
+  - [ ] the old PlaylistScheduleService port and PlaylistServiceSettings replaced by the PS6 client port
+- [ ] **PS9 Service setup** Depends: PS5, PS7c | Read: DEC Q293, Q304, Q306, Q310, Q311 | Gate: test list
+  - [ ] "Benutzerdienst", "Systemdienst", "Nein", "Nicht mehr fragen" (Q304, Q306): in the terminal of a service
+        started by hand, in the control program and in stfu-ok's window; the answer stored in the service settings
+  - [ ] user service: systemd user unit with the lingering offer, macOS LaunchAgent, Windows Task Scheduler task
+        at log-on; system service with an admin prompt (Q310): pkexec or sudo and /etc/systemd/system, the
+        macOS password dialog and a LaunchDaemon, UAC and a task at system start; runs as the user who set it
+        up (Q311); switch and remove from the control program
+- [ ] **PS10 Delivery and server guide** Depends: PS9 | Read: DEC Q293-Q295, Q304, Q305, Q311 | Gate: test list
+  - [ ] stfu-ok-playlistservice.jar built and released with stfu-ok (same version, Q295), and the control
+        program's start entry in the desktop packages (Q293)
+  - [ ] server guide: the JAR on any machine with Java 25, other init systems (OpenRC, runit, s6, dinit, SysV,
+        FreeBSD rc.d) with ready files, a dedicated account "stfu-ok-playlistservice" (Q311), certificates and
+        reverse proxies (Q307), a Dockerfile (Q305)
+  - [ ] updates: the control program uses the Automatic Update, the service only reports a new version (Q294)
 
 ## Phase KB: Keyboard control and UI overhaul (owner request 2026-12-19, DEC X7)
 
-- [ ] **KB1 Shortcut concept** Depends: PS1 | Read: DEC X7, Q260-Q262 | Gate: test list (docs/test-lists/KB1.md)
+- [ ] **KB1 Shortcut concept** Depends: PS10 | Read: DEC X7, Q260-Q262 | Gate: test list (docs/test-lists/KB1.md)
   - [ ] docs/analysis/12-shortcuts.md: one table of every command of every window with its shortcut, only keys a
         terminal can deliver too (for the later CLI, the same keys); the owner accepts it before KB2
 - [ ] **KB2 Main window menu and shortcuts** Depends: KB1 | Read: DEC Q260-Q262, docs/analysis/12-shortcuts.md | Gate: test list
@@ -485,7 +554,7 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
 
-- [ ] **YT1 Requirements** Depends: KB4 | Read: DEC X7, Q264-Q266 | Gate: stop
+- [ ] **YT1 Requirements** Depends: KB4 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited
