@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.YouTubeInput
+import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.TaskPort
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
@@ -19,12 +20,19 @@ class TaskService(
 ) : TaskPort {
 
     override fun create(input: TaskInput): UseCaseResult<PlaylistTask> {
+        if (channels.find(input.channel) == null) {
+            return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${input.channel.value}")
+        }
+        val videoId = YouTubeInput.videoId(input.video)
+            ?: return UseCaseResult.Failure(ErrorCode.INVALID_VIDEO, input.video)
+        val playlistId = YouTubeInput.playlistId(input.playlist)
+            ?: return UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, input.playlist)
         val now = clock.instant()
         val task = PlaylistTask(
             id = TaskId.NEW,
             channel = input.channel,
-            videoId = YouTubeInput.videoId(input.video)!!,
-            playlistId = YouTubeInput.playlistId(input.playlist)!!,
+            videoId = videoId,
+            playlistId = playlistId,
             dueAt = notBefore(input.dueAt ?: now, now),
             changedAt = now,
         )

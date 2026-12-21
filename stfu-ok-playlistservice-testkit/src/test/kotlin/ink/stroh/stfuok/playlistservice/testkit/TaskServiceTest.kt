@@ -1,9 +1,11 @@
 package ink.stroh.stfuok.playlistservice.testkit
 
 import ink.stroh.stfuok.playlistservice.core.application.TaskService
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
+import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
 import java.time.Duration
 import kotlin.test.Test
@@ -35,5 +37,13 @@ class TaskServiceTest {
         assertEquals(clock.instant(), now.dueAt)
         assertEquals(clock.instant(), past.dueAt)
         assertEquals(listOf(planned, now, past), tasks.list())
+    }
+
+    @Test
+    fun aTaskNeedsALinkedChannelAVideoAndAPlaylist() {
+        assertEquals(UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "99"), service.create(TaskInput(ChannelId(99), video, playlist)))
+        assertEquals(UseCaseResult.Failure(ErrorCode.INVALID_VIDEO, "no video"), service.create(TaskInput(channel.id, "no video", playlist)))
+        assertEquals(UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, video), service.create(TaskInput(channel.id, video, video)))
+        assertEquals(emptyList(), tasks.list())
     }
 }
