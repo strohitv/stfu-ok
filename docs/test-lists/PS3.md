@@ -106,7 +106,7 @@ against every real implementation. The service app itself (wiring into a running
 - [x] 11 Channels and tasks survive closing and opening the file again.
 
 ## PostgreSQL (ITs, Testcontainers postgres:18-alpine, Q73)
-- [ ] 12 Migration IT: V1 on an empty database, the same tables as SQLite.
+- [x] 12 Migration IT: V1 on an empty database, the same tables as SQLite.
 - [ ] 13 PostgresChannelRepositoryIT and PostgresTaskRepositoryIT run the contracts and test 10.
 - [ ] 14 A failed connection ends the start with the kind of problem (unreachable, sign-in
       refused, database missing) and never logs the password.
