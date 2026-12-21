@@ -323,6 +323,23 @@ class TaskEngineTest {
         assertEquals(listOf("aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"), youTube.adds.map { it.second })
     }
 
+    @Test
+    fun atStartAChannelThatNeedsASignInAndAQuotaPauseAreRespected() {
+        val revoked = channels.add("Revoked", "UC-2").copy(needsSignIn = true).also { channels.update(it) }
+        tasks.add(PlaylistTask(TaskId.NEW, revoked.id, video, playlist, at(Duration.ofHours(-1)), changedAt = clock.instant()))
+        val reset = at(Duration.ofHours(6))
+        stored("aaaaaaaaaaa", reset, TaskError(TaskErrorCode.QUOTA_EXCEEDED, "quotaExceeded"))
+        stored(video, at(Duration.ofHours(-2)))
+
+        engine.start()
+        scheduler.advance(Duration.ofHours(6).minusSeconds(1))
+        assertEquals(0, youTube.calls)
+
+        youTube.videos["aaaaaaaaaaa"] = YouTubeResult.Ok(VideoInfo("A", Privacy.PUBLIC, null))
+        scheduler.advance(Duration.ofSeconds(1))
+        assertEquals(listOf(playlist to video, playlist to "aaaaaaaaaaa"), youTube.adds)
+    }
+
     private fun stored(videoId: String, dueAt: Instant, error: TaskError? = null): PlaylistTask =
         tasks.add(PlaylistTask(TaskId.NEW, channel.id, videoId, playlist, dueAt, changedAt = dueAt, lastError = error))
 
