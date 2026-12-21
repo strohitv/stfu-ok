@@ -93,6 +93,26 @@ class TaskEngineTest {
         assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
     }
 
+    @Test
+    fun aVideoThatIsNotPublicWithoutAFutureTimeIsCheckedAgainInAnHour() {
+        val waiting = listOf(
+            VideoInfo("Unlisted", Privacy.UNLISTED, null),
+            VideoInfo("Private", Privacy.PRIVATE, null),
+            VideoInfo("Late", Privacy.PRIVATE, at(Duration.ofMinutes(-5))),
+        )
+        for (info in waiting) {
+            youTube.videos[video] = YouTubeResult.Ok(info)
+            val task = create(Duration.ofMinutes(1))
+
+            scheduler.advance(Duration.ofMinutes(1))
+
+            assertEquals(emptyList(), youTube.adds, info.title)
+            assertEquals(TaskState.OPEN, tasks.find(task.id)?.state, info.title)
+            assertEquals(at(Duration.ofHours(1)), tasks.find(task.id)?.dueAt, info.title)
+            service.delete(task.id, task.version)
+        }
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =

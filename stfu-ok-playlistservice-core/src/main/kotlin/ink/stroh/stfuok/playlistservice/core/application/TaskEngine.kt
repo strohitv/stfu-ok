@@ -48,8 +48,9 @@ class TaskEngine(
         val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value!!
         val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
         val now = clock.instant()
-        if (video.privacy != Privacy.PUBLIC && video.publishAt?.isAfter(now) == true) {
-            return titled.copy(dueAt = video.publishAt.plus(AFTER_PUBLICATION))
+        if (video.privacy != Privacy.PUBLIC) {
+            val publishAt = video.publishAt?.takeIf { it.isAfter(now) }
+            return titled.copy(dueAt = publishAt?.plus(AFTER_PUBLICATION) ?: now.plus(NOT_PUBLIC_CHECK))
         }
         val present = (youTube.contains(task.channel, task.playlistId, task.videoId) as YouTubeResult.Ok).value
         if (!present) youTube.add(task.channel, task.playlistId, task.videoId)
@@ -59,6 +60,12 @@ class TaskEngine(
 
 /** A scheduled video is checked again this long after its publication time (as the old service). */
 private val AFTER_PUBLICATION: Duration = Duration.ofSeconds(10)
+
+/**
+ * A video that is not public and has no future publication time is checked again this often (DEC Q282: only
+ * "public" counts; the old service added such a video at once).
+ */
+private val NOT_PUBLIC_CHECK: Duration = Duration.ofHours(1)
 
 /** Told whenever tasks changed, so that the timer points at the next due task. */
 fun interface DueTasks {
