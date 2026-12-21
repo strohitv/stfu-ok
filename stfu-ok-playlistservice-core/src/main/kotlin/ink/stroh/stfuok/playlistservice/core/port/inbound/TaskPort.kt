@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.core.port.inbound
 
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
@@ -14,4 +15,10 @@ interface TaskPort {
 
     /** "Erneut versuchen": the task of [version] is Open again, without attempts, due now (DEC Q286). */
     fun retry(id: TaskId, version: Long): UseCaseResult<PlaylistTask>
+
+    /** Deletes the task of [version]. */
+    fun delete(id: TaskId, version: Long): UseCaseResult<Unit>
+
+    /** "Alle löschen": deletes every task of [channel] (DEC Q285). */
+    fun deleteAll(channel: ChannelId): UseCaseResult<Unit>
 }

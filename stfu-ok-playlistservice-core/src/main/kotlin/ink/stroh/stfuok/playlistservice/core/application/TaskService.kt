@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.core.application
 
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
@@ -66,6 +67,21 @@ class TaskService(
         val retried = task.copy(dueAt = now, state = TaskState.OPEN, attempts = 0, version = task.version + 1, changedAt = now)
         tasks.update(retried)
         return UseCaseResult.Success(retried)
+    }
+
+    override fun delete(id: TaskId, version: Long): UseCaseResult<Unit> {
+        val task = when (val found = current(id, version)) {
+            is UseCaseResult.Success -> found.value
+            is UseCaseResult.Failure -> return found
+        }
+        tasks.delete(task.id)
+        return UseCaseResult.Success(Unit)
+    }
+
+    override fun deleteAll(channel: ChannelId): UseCaseResult<Unit> {
+        if (channels.find(channel) == null) return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${channel.value}")
+        tasks.deleteByChannel(channel)
+        return UseCaseResult.Success(Unit)
     }
 
     /** The task [id] if a user's change based on [version] may change it (PS2 P5). */

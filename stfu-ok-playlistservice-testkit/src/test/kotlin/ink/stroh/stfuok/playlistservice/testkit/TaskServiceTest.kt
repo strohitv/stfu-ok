@@ -93,6 +93,23 @@ class TaskServiceTest {
         assertEquals(UseCaseResult.Failure(ErrorCode.TASK_NOT_FOUND, "99"), service.retry(TaskId(99), 1))
     }
 
+    @Test
+    fun aTaskIsDeletedInItsCurrentVersionAndAllTasksOfAChannelAtOnce() {
+        val first = created()
+        val second = created()
+        val other = channels.add("Other", "UC-2")
+        val foreign = (service.create(TaskInput(other.id, video, playlist)) as UseCaseResult.Success).value
+
+        assertEquals(UseCaseResult.Failure(ErrorCode.VERSION_CONFLICT, "7"), service.delete(first.id, 7))
+        assertEquals(UseCaseResult.Success(Unit), service.delete(first.id, first.version))
+        assertEquals(listOf(second, foreign), tasks.list())
+        assertEquals(UseCaseResult.Failure(ErrorCode.TASK_NOT_FOUND, "${first.id.value}"), service.delete(first.id, first.version))
+
+        assertEquals(UseCaseResult.Success(Unit), service.deleteAll(channel.id))
+        assertEquals(listOf(foreign), tasks.list())
+        assertEquals(UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "99"), service.deleteAll(ChannelId(99)))
+    }
+
     private fun created(): PlaylistTask =
         (service.create(TaskInput(channel.id, video, playlist)) as UseCaseResult.Success).value
 }
