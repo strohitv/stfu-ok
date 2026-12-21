@@ -1,11 +1,13 @@
 package ink.stroh.stfuok.playlistservice.core.application
 
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.playlistservice.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TaskRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubePort
+import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import java.time.Clock
 import java.time.Duration
 
@@ -33,11 +35,18 @@ class TaskEngine(
 
     private fun runDue() {
         val now = clock.instant()
-        tasks.list().filter { it.state == TaskState.OPEN && !it.dueAt.isAfter(now) }.forEach { task ->
-            youTube.add(task.channel, task.playlistId, task.videoId)
-            tasks.update(task.copy(state = TaskState.DONE, changedAt = now))
-        }
+        tasks.list().filter { it.state == TaskState.OPEN && !it.dueAt.isAfter(now) }.forEach { tasks.update(run(it)) }
         changed()
+    }
+
+    /** One attempt of [task]: loads video and playlist, refreshes their titles, then adds (analysis/15 6). */
+    private fun run(task: PlaylistTask): PlaylistTask {
+        val attempt = task.copy(attempts = task.attempts + 1, changedAt = clock.instant())
+        val video = (youTube.video(task.channel, task.videoId) as YouTubeResult.Ok).value!!
+        val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value!!
+        val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
+        youTube.add(task.channel, task.playlistId, task.videoId)
+        return titled.copy(state = TaskState.DONE)
     }
 }
 
