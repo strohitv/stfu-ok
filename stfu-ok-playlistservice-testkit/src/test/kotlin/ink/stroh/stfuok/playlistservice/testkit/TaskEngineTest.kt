@@ -221,6 +221,19 @@ class TaskEngineTest {
         assertEquals(TaskState.DONE, tasks.find(second.id)?.state)
     }
 
+    @Test
+    fun aPermanentErrorFailsTheTaskAtOnce() {
+        youTube.addFailure = YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "playlistOperationUnsupported")
+        val task = create(Duration.ofMinutes(1))
+
+        scheduler.advance(Duration.ofMinutes(1))
+
+        val failed = tasks.find(task.id)!!
+        assertEquals(TaskState.FAILED, failed.state)
+        assertEquals(TaskError(TaskErrorCode.YOUTUBE_REFUSED, "playlistOperationUnsupported"), failed.lastError)
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =

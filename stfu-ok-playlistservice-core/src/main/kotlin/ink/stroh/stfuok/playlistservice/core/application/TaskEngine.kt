@@ -91,7 +91,7 @@ class TaskEngine(
     }
 
     /**
-     * A temporary error is retried after 1, 5, 15 and 60 minutes, then hourly; after 7 days of errors in a row
+     * A permanent error fails the task at once. A temporary error is retried after 1, 5, 15 and 60 minutes, then hourly; after 7 days of errors in a row
      * (any answer from YouTube ends the series) the task fails (DEC Q283, PS2 P9).
      */
     private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask {
@@ -99,6 +99,7 @@ class TaskEngine(
         if (failure.kind == YouTubeResult.Kind.QUOTA) {
             return copy(dueAt = quotaReset(now), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.reason))
         }
+        if (failure.kind == YouTubeResult.Kind.PERMANENT) return failed(TaskErrorCode.YOUTUBE_REFUSED, failure.reason)
         check(failure.kind == YouTubeResult.Kind.TEMPORARY) { "not handled yet: ${failure.kind}" }
         val since = failingSince ?: now
         if (Duration.between(since, now) >= FAILING_LIMIT) return failed(TaskErrorCode.YOUTUBE_UNAVAILABLE, failure.reason)
