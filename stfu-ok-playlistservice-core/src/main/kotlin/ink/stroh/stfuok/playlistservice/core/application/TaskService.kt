@@ -54,6 +54,14 @@ class TaskService(
         return UseCaseResult.Success(edited)
     }
 
+    override fun retry(id: TaskId, version: Long): UseCaseResult<PlaylistTask> {
+        val task = tasks.find(id)!!
+        val now = clock.instant()
+        val retried = task.copy(dueAt = now, state = TaskState.OPEN, attempts = 0, version = task.version + 1, changedAt = now)
+        tasks.update(retried)
+        return UseCaseResult.Success(retried)
+    }
+
     /** What a task adds where and when, read from the user's input. */
     private class Target(val videoId: String, val playlistId: String, val dueAt: Instant)
 

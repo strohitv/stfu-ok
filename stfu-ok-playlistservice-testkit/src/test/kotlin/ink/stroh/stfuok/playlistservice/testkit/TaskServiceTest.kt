@@ -64,6 +64,21 @@ class TaskServiceTest {
         assertEquals(expected, tasks.find(task.id))
     }
 
+    @Test
+    fun tryingAgainMakesAFinishedTaskOpenWithoutAttemptsAndDueNow() {
+        for (state in listOf(TaskState.FAILED, TaskState.DONE)) {
+            val task = created().copy(dueAt = clock.instant().plus(Duration.ofDays(2)), state = state, attempts = 13)
+            tasks.update(task)
+            clock.advance(Duration.ofMinutes(1))
+
+            val retried = service.retry(task.id, task.version)
+
+            val expected = task.copy(dueAt = clock.instant(), state = TaskState.OPEN, attempts = 0, version = 2, changedAt = clock.instant())
+            assertEquals(UseCaseResult.Success(expected), retried)
+            assertEquals(expected, tasks.find(task.id))
+        }
+    }
+
     private fun created(): PlaylistTask =
         (service.create(TaskInput(channel.id, video, playlist)) as UseCaseResult.Success).value
 }

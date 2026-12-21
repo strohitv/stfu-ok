@@ -11,4 +11,7 @@ interface TaskPort {
 
     /** Changes the task of [version]; it starts again: Open, no attempts (DEC Q286). */
     fun edit(id: TaskId, version: Long, edit: TaskEdit): UseCaseResult<PlaylistTask>
+
+    /** "Erneut versuchen": the task of [version] is Open again, without attempts, due now (DEC Q286). */
+    fun retry(id: TaskId, version: Long): UseCaseResult<PlaylistTask>
 }
