@@ -1,7 +1,9 @@
 package ink.stroh.stfuok.playlistservice.core.application
 
 import ink.stroh.stfuok.playlistservice.core.domain.Channel
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ChannelPort
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
@@ -33,6 +35,14 @@ class ChannelService(
     }
 
     override fun channels(): UseCaseResult<List<Channel>> = UseCaseResult.Success(channels.list())
+
+    override fun playlists(channel: ChannelId): UseCaseResult<List<PlaylistInfo>> {
+        if (channels.find(channel) == null) return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${channel.value}")
+        return when (val answer = youTube.playlists(channel)) {
+            is YouTubeResult.Ok -> UseCaseResult.Success(answer.value)
+            is YouTubeResult.Failed -> UseCaseResult.Failure(answer.errorCode(), answer.reason)
+        }
+    }
 
     private fun YouTubeResult.Failed.errorCode(): ErrorCode = when (kind) {
         YouTubeResult.Kind.TEMPORARY -> ErrorCode.YOUTUBE_UNAVAILABLE

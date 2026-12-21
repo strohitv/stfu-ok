@@ -20,6 +20,7 @@ enum class ResultCategory {
 
 /** Stable error codes: the name is the code and never changes. */
 enum class ErrorCode(val category: ResultCategory) {
+    CHANNEL_NOT_FOUND(ResultCategory.NOT_FOUND),
     SIGN_IN_FAILED(ResultCategory.AUTHORIZATION_REQUIRED),
     QUOTA_EXCEEDED(ResultCategory.QUOTA),
     YOUTUBE_UNAVAILABLE(ResultCategory.TEMPORARY_FAILURE),

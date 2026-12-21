@@ -2,6 +2,8 @@ package ink.stroh.stfuok.playlistservice.testkit
 
 import ink.stroh.stfuok.playlistservice.core.application.ChannelService
 import ink.stroh.stfuok.playlistservice.core.domain.Channel
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
@@ -70,5 +72,19 @@ class ChannelServiceTest {
 
         assertEquals(UseCaseResult.Success(listOf(ok, revoked)), service.channels())
         assertEquals(false, ok.needsSignIn)
+    }
+
+    @Test
+    fun thePlaylistsOfAChannelComeFromYouTubeInItsOrderOrTheFailureIsReported() {
+        val channel = channels.add("Strohi", "UC-1")
+        val listed = listOf(PlaylistInfo("PL-b", "Shorts"), PlaylistInfo("PL-a", "Let's Play"))
+        youTube.playlists[channel.id] = YouTubeResult.Ok(listed)
+
+        assertEquals(UseCaseResult.Success(listed), service.playlists(channel.id))
+
+        youTube.playlists[channel.id] = YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "timeout")
+
+        assertEquals(UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "99"), service.playlists(ChannelId(99)))
+        assertEquals(UseCaseResult.Failure(ErrorCode.YOUTUBE_UNAVAILABLE, "timeout"), service.playlists(channel.id))
     }
 }
