@@ -23,6 +23,7 @@
         <module>stfu-jdbc-support</module>
         <module>stfu-os-secrets</module>
         <module>stfu-ok-playlistservice-persistence</module>
+        <module>stfu-ok-playlistservice-credentials</module>
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
         <module>stfu-adapter-image</module>
@@ -96,6 +97,11 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-ok-playlistservice-persistence</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ok-playlistservice-credentials</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
