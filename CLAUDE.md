@@ -106,6 +106,8 @@ in legacy-csharp/ as a read-only reference.
   instead of a code change. After three failed fix attempts, or when a
   fix needs a decision of mine (secrets, a new dependency, other
   behavior), stop and ask.
+- Exception: a branch that changes only Markdown files is NOT run in CI
+  and NOT waited for. Push it and merge it right away (owner 2026-12-21).
 - Only when every job of the branch's latest run is green: merge into
   main WITHOUT squashing, then tag it step-<id> (steps only). Do not push
   main or tags. Never add remotes, never rewrite pushed or merged history
@@ -115,7 +117,8 @@ in legacy-csharp/ as a read-only reference.
 ## Done when (every step)
 - All tests of the step pass (unit, plus integration where relevant), the
   architecture tests pass, no test is disabled, README updated, PLAN.md
-  ticked, the pushed branch's CI run is green on every job, branch merged
+  ticked, the pushed branch's CI run is green on every job (not for
+  Markdown-only branches), branch merged
   and tagged.
 
 ## Gates
