@@ -46,9 +46,9 @@ jobs:
         run: mvn -v
       - name: unit tests
         run: mvn -B --no-transfer-progress test
-      - name: credential store integration tests (Credential Manager, Keychain)
+      - name: credential and playlist service token store integration tests (Credential Manager, Keychain)
         if: runner.os != 'Linux'
-        run: mvn -B --no-transfer-progress verify -pl stfu-adapter-credentials -am
+        run: mvn -B --no-transfer-progress verify -pl stfu-adapter-credentials,stfu-ok-playlistservice-credentials -am
       - name: file system and directory monitoring integration tests (real temporary directories)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-filesystem -am

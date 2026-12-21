@@ -126,7 +126,7 @@ against every real implementation. The service app itself (wiring into a running
 ## Wiring and docs
 - [x] 20 The two @Configuration classes give working beans in a small context with SQLite in a
       temporary instance folder (token file when the OS store fake fails).
-- [ ] 21 CI: the token store IT also runs in the Windows and macOS jobs (like the credential store
+- [x] 21 CI: the token store IT also runs in the Windows and macOS jobs (like the credential store
       ITs).
 - [ ] 22 README: the service's instance folder, database.properties keys, password sources, token
       storage and the owner-only file (Q291), the system service note (Q311), no import of the old
