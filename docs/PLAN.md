@@ -459,8 +459,8 @@ Analysis steps verify and extend LF, they do not start from zero.
   - [x] docs/analysis/15-playlistservice-old.md: what the old service does, its API, task run, defects
   - [x] questions Q272-Q301 (owner frame 2026-12-21: own program, one instance, background, runs 24/7 on any
         machine suitable for a service (DEC X9), stfu-ok menu entry opens its main window); answered except Q273, Q275
-  - [!] follow-ups Q302-Q309 (shape of the programs, OS services, containers, certificates, listening, settings)
-        and Q275 (HTTP or gRPC)
+  - [x] follow-ups Q302-Q309 and Q275 answered (three parts, HTTP with JSON, user or system service)
+  - [!] Q310-Q311 (admin prompt and system service per OS, account of a system service)
   - [ ] after the answers: PS2-PS9 planned here as drafted in Q301 (core, persistence, YouTube, service app,
         client, window and stfu-ok settings, upload step, delivery)
 

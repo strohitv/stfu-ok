@@ -2065,7 +2065,7 @@ PS2-PS9 refer to the draft split in Q301.
   which then connects to the configured service; (c) a web page served by
   the service, the menu entry opens the browser. Recommendation: (a): one
   window, works locally and remotely, stfu-ok starts no second program.
-- [ ] Q273 (PS5) Run modes of the playlist service. Options: (a) "headless"
+- [x] Q273 (PS5) Run modes of the playlist service. Options: (a) "headless"
   (no window, no tray, no JavaFX; for servers, started by the OS or by hand)
   and "desktop" (service plus window and tray icon; closing the window keeps
   it running like stfu-ok, DEC X8); chosen by a start argument, headless
@@ -2078,7 +2078,7 @@ PS2-PS9 refer to the draft split in Q301.
   front (desktop) or ends with a message (headless); its own default
   instance folder, never stfu-ok's; a taken port gives a clear error;
   (b) other. Recommendation: (a).
-- [ ] Q275 (PS5) Protocol between window/stfu-ok and the service. Options:
+- [x] Q275 (PS5) Protocol between window/stfu-ok and the service. Options:
   (a) HTTP with JSON like the old service, but a new versioned API
   (/api/v1/...), not compatible with the old C# client; (b) the old API
   unchanged; (c) gRPC. Recommendation: (a).
@@ -2257,7 +2257,7 @@ PS2-PS9 refer to the draft split in Q301.
   upload step and template option; PS9 delivery, systemd unit, updates.
   Options: (a) as drafted; (b) other. Recommendation: (a).
 ### Follow-ups (owner answers 2026-12-21, Q273 and X9: any machine)
-- [ ] Q302 (PS5) Shape of the programs (Q273, owner's proposal). Options:
+- [x] Q302 (PS5) Shape of the programs (Q273, owner's proposal). Options:
   (a) three parts: 1. the service stfu-ok-playlistservice, always headless
   (no window, no tray, no JavaFX), the same program on every machine, kept
   running by whatever the machine uses (Q304); 2. the window as a client
@@ -2270,12 +2270,12 @@ PS2-PS9 refer to the draft split in Q301.
   computer; (c) Q273 (a), one program with a headless and a desktop mode.
   Recommendation: (a): the service stays small and identical everywhere,
   every UI is only a client, and people without stfu-ok still get a window.
-- [ ] Q303 (PS7) Who shows the desktop notification of a failed task (Q297
+- [x] Q303 (PS7) Who shows the desktop notification of a failed task (Q297
   (b)); the service has no desktop. Options: (a) the control program of
   Q302, which can stay in the tray and start with the login (setting);
   (b) the control program and stfu-ok while it runs and is connected (a
   failure may then appear twice); (c) only stfu-ok. Recommendation: (a).
-- [ ] Q304 (PS9) Running as a service on each OS (X9). Facts: a Java program
+- [x] Q304 (PS9) Running as a service on each OS (X9). Facts: a Java program
   cannot be a Windows service on its own, and not every Linux has systemd.
   Linux with systemd: user service (no root; runs without a login only with
   "loginctl enable-linger", which may ask for an admin password) or system
@@ -2294,11 +2294,11 @@ PS2-PS9 refer to the draft split in Q301.
   containers) the guide gives ready-to-copy files and commands; (b) also
   automatic system-service setup when started with admin rights; (c) systemd
   only. Recommendation: (a).
-- [ ] Q305 (PS9) Container image for servers. Options: (a) a Dockerfile and a
+- [x] Q305 (PS9) Container image for servers. Options: (a) a Dockerfile and a
   guide in the repository, everyone builds the image; (b) an image for amd64
   and arm64 published with every release in the GitHub Container Registry;
   (c) none. Recommendation: (a) now, (b) as a later step if wanted.
-- [ ] Q306 (PS5) The question "als Benutzerdienst einrichten?" (Q293) when the
+- [x] Q306 (PS5) The question "als Benutzerdienst einrichten?" (Q293) when the
   service has no window. Options: (a) asked where the user is: in the
   terminal when the service was started by hand in a terminal and no user
   service exists for this instance ("[j]a / [n]ein / [N]icht mehr fragen");
@@ -2307,19 +2307,19 @@ PS2-PS9 refer to the draft split in Q301.
   same computer that is not set up; "Nicht mehr fragen" is stored in the
   service's settings and holds for all three; (b) only in the terminal;
   (c) only in the control program. Recommendation: (a).
-- [ ] Q307 (PS5) Certificates for a service on the internet (X9, Q277).
+- [x] Q307 (PS5) Certificates for a service on the internet (X9, Q277).
   Options: (a) the client accepts a certificate its system trusts (for
   example Let's Encrypt, directly or behind a reverse proxy such as nginx or
   Caddy); the service can load a given certificate (PEM files or a keystore
   in its settings); only otherwise its self-signed certificate with trust on
   first use (Q277); (b) only the self-signed certificate.
   Recommendation: (a).
-- [ ] Q308 (PS5) Listening address (replaces the desktop-mode part of Q278).
+- [x] Q308 (PS5) Listening address (replaces the desktop-mode part of Q278).
   Options: (a) only this computer (localhost) by default; the first-start
   question, the control program and the guide offer "von anderen Computern
   erreichbar" (all interfaces, protected by TLS and the access key; the OS
   firewall may ask); (b) all interfaces by default. Recommendation: (a).
-- [ ] Q309 (PS5) Settings of a service without a window (replaces the
+- [x] Q309 (PS5) Settings of a service without a window (replaces the
   desktop-mode part of Q287). Options: (a) a settings file in the instance
   folder, overridable by start arguments and environment variables (usual
   for services and containers); what is needed at start (address, port,
@@ -2328,3 +2328,28 @@ PS2-PS9 refer to the draft split in Q301.
   key; the control program on the same computer may edit the file and
   restart the service; (b) only the file, edited by hand.
   Recommendation: (a).
+### Follow-ups to Q304 (owner 2026-12-21: user chooses user or system service, admin prompt for a system service)
+- [ ] Q310 (PS9) Admin prompt and system service per OS. Options: (a) Linux
+  with systemd: pkexec (the desktop's polkit password dialog; in a terminal,
+  for example over SSH, it asks there, else sudo), unit in
+  /etc/systemd/system; macOS: the system's password dialog (osascript "with
+  administrator privileges"), LaunchDaemon in /Library/LaunchDaemons;
+  Windows: the UAC prompt, the system service is a Task Scheduler task "at
+  system start" that runs without a login and restarts after a failure (no
+  new dependency); (b) as (a), but Windows gets a real Windows service
+  through the WinSW wrapper (new dependency, shows in services.msc). In both
+  cases Linux without systemd, FreeBSD and containers keep the guide of
+  Q304; the control program can switch between user and system service and
+  remove it, and changing or removing a system service asks for admin
+  rights again. Recommendation: (a).
+- [ ] Q311 (PS9) Which account runs a system service. Options: (a) the user
+  who set it up: same instance folder, settings and tokens as a user
+  service, so switching needs no move; where that account's credential
+  store cannot be reached without a login (Windows tasks without a stored
+  password, Linux without a session) the token file of Q291 is used;
+  (b) a dedicated account "stfu-ok-playlistservice" created during setup,
+  data in the system's folder for services (/var/lib, C:\ProgramData,
+  /Library/Application Support): more isolated and usual on servers, but
+  setup creates an OS account, switching moves the data, and editing its
+  settings file needs admin rights. Recommendation: (a), (b) described in
+  the guide for servers.

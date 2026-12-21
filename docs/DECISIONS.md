@@ -1513,6 +1513,15 @@
 - Q298 Names: "STFU-OK Playlistservice" in texts, stfu-ok-playlistservice
   for the JAR and the instance folder.
 - Q299 (a): CLAUDE.md now covers legacy-playlistservice/ (done in PS1).
+- Second round (owner 2026-12-21): Q275 (a), no gRPC. Q302 (a) replaces
+  Q273: three parts (headless service, window in stfu-ok, small control
+  program "STFU-OK Playlistservice"); the desktop-mode parts of Q278, Q287
+  and Q297 (b) follow Q303, Q308 and Q309. Q303, Q305-Q309 (a).
+- Q304 (a), changed: the user chooses between a user service and a system
+  service; for a system service an admin prompt comes up. The service-setup
+  question (Q293, Q306) therefore offers "Benutzerdienst", "Systemdienst",
+  "Nein", "Nicht mehr fragen". How the prompt and the system service work
+  per OS: Q310, Q311.
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
