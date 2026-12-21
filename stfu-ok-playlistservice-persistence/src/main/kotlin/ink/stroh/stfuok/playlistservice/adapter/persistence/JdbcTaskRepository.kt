@@ -70,17 +70,24 @@ class JdbcTaskRepository(database: Database) : TaskRepository {
         videoId = row.getString("video_id"),
         playlistId = row.getString("playlist_id"),
         dueAt = Instant.ofEpochMilli(row.getLong("due_at")),
-        state = TaskState.valueOf(row.getString("state")),
+        state = row.enumValue<TaskState>("state"),
         attempts = row.getInt("attempts"),
         version = row.getLong("version"),
         changedAt = Instant.ofEpochMilli(row.getLong("changed_at")),
         videoTitle = row.getString("video_title"),
         playlistTitle = row.getString("playlist_title"),
-        lastError = row.getString("last_error_code")?.let { TaskError(TaskErrorCode.valueOf(it), row.getString("last_error_detail")) },
+        lastError = row.getString("last_error_code")?.let { TaskError(row.enumValue<TaskErrorCode>("last_error_code"), row.getString("last_error_detail")) },
         notPublicSince = row.instantOrNull("not_public_since"),
         temporaryFailures = row.getInt("temporary_failures"),
         failingSince = row.instantOrNull("failing_since"),
     )
+
+    /** DEC Q69: enums are stored by name; an unknown name is rejected, naming the column and the task. */
+    private inline fun <reified E : Enum<E>> ResultSet.enumValue(column: String): E {
+        val name = getString(column)
+        return enumValues<E>().firstOrNull { it.name == name }
+            ?: throw IllegalStateException("Unknown value '$name' in task.$column of task ${getLong("id")}")
+    }
 
     private fun ResultSet.instantOrNull(column: String): Instant? = getLong(column).let { if (wasNull()) null else Instant.ofEpochMilli(it) }
 

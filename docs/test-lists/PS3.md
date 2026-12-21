@@ -99,7 +99,7 @@ against every real implementation. The service app itself (wiring into a running
       kept, none for an empty file (test-only migration V1000 as in stfu-ok).
 - [x] 8 SqliteChannelRepositoryTest runs ChannelRepositoryContract.
 - [x] 9 SqliteTaskRepositoryTest runs TaskRepositoryContract.
-- [ ] 10 Adapter rules: ids are never reused after a delete (channel and task); a second channel
+- [x] 10 Adapter rules: ids are never reused after a delete (channel and task); a second channel
       with the same YouTube channel id is refused; a task of an unknown channel is refused; a
       stored unknown state or error code is rejected when reading; null and non-null error are
       both kept.
