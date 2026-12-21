@@ -1,4 +1,4 @@
-# PS2 Service core: test list (DEC "Answers in PS1", X9; analysis/15; owner: open)
+# PS2 Service core: test list (DEC "Answers in PS1", X9; analysis/15; owner: accepted)
 
 New modules: stfu-ok-playlistservice-core (package ink.stroh.stfuok.playlistservice.core,
 domain / application / port.inbound / port.outbound) and stfu-ok-playlistservice-testkit (fakes,
