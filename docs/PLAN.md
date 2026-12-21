@@ -477,10 +477,10 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] use cases for the API: channels (link with code + PKCE verifier, unlink), tasks (list with filters,
         create, edit, delete, retry; Q285), playlists of a channel (Q287)
   - [x] characterization tests from analysis/15, every deliberate difference flagged
-- [ ] **PS3 Service persistence** Depends: PS2 | Read: DEC Q290, Q291, Q296, Q311 | Gate: test list
-  - [ ] own database in the instance folder: SQLite default, PostgreSQL optional, Flyway per vendor (Q290);
+- [x] **PS3 Service persistence** Depends: PS2 | Read: DEC Q290, Q291, Q296, Q311 | Gate: test list (docs/test-lists/PS3.md)
+  - [x] own database in the instance folder: SQLite default, PostgreSQL optional, Flyway per vendor (Q290);
         repository contract tests
-  - [ ] token store: the OS credential store where the running account can reach it, else an owner-only token
+  - [x] token store: the OS credential store where the running account can reach it, else an owner-only token
         file (Q291, Q311); no import of the old Derby data (Q296)
 - [ ] **PS4 Service YouTube adapter** Depends: PS2 | Read: DEC Q279, Q280, Q283, Q284 | Gate: test list
   - [ ] video status, playlist and the channel's playlists, duplicate check, add to playlist; errors classified
