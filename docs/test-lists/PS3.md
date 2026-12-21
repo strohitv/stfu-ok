@@ -103,7 +103,7 @@ against every real implementation. The service app itself (wiring into a running
       with the same YouTube channel id is refused; a task of an unknown channel is refused; a
       stored unknown state or error code is rejected when reading; null and non-null error are
       both kept.
-- [ ] 11 Channels and tasks survive closing and opening the file again.
+- [x] 11 Channels and tasks survive closing and opening the file again.
 
 ## PostgreSQL (ITs, Testcontainers postgres:18-alpine, Q73)
 - [ ] 12 Migration IT: V1 on an empty database, the same tables as SQLite.
