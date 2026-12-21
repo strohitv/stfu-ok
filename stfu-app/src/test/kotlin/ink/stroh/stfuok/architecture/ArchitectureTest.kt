@@ -15,6 +15,11 @@ class ArchitectureTest {
     @Test
     fun coreIsFreeOfFrameworks() = ArchitectureRules.coreIsFreeOfFrameworks(root).check(production)
 
+    /** The playlist service core: no framework, and no dependency on stfu-core (PS2 P1). */
+    @Test
+    fun playlistServiceCoreIsFreeOfFrameworks() =
+        ArchitectureRules.coreIsFreeOfFrameworks("$root.playlistservice").check(production)
+
     @Test
     fun controllersUseOnlyInboundPortsAndViewModels() =
         ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root).check(production)

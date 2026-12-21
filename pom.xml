@@ -18,6 +18,8 @@
     <modules>
         <module>stfu-core</module>
         <module>stfu-testkit</module>
+        <module>stfu-ok-playlistservice-core</module>
+        <module>stfu-ok-playlistservice-testkit</module>
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
         <module>stfu-adapter-image</module>
@@ -76,6 +78,16 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-testkit</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ok-playlistservice-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ok-playlistservice-testkit</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

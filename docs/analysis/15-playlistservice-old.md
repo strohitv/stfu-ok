@@ -121,3 +121,34 @@ Only a context-load test and an empty repository test
 - No retry for network errors, no quota handling, no duplicate check.
 - Account deletion with tasks: no cascade on the relation, so deleting an
   account that still has tasks probably fails on the foreign key.
+
+## 10. Port differences (PS2, flagged deliberately)
+Kept: only Open tasks run, publishAt + 10 s, missing video or playlist
+fails at once, titles refreshed on every run (characterization tests in
+LegacyPlaylistServiceCharacterizationTest). Changed:
+- Publication (Q282): only "public" counts. Unlisted videos, private videos
+  without a schedule and private videos whose publishAt passed are checked
+  every hour and fail after 30 days in a row (old: added at once, 6.5).
+- Duplicates (Q284): a video already in the playlist finishes the task
+  without adding it (old: added again, 6.6).
+- Errors (Q283): temporary errors retried after 1, 5, 15, 60 min, then
+  hourly, failing after 7 days in a row; quota waits for the reset and
+  pauses every task (PS2 P3); permanent errors fail at once; a revoked
+  sign-in makes the channel's tasks wait uncounted (old: 13 attempts 5 min
+  apart for every failed add, network errors Failed or stuck, 6.6-6.8).
+- Starting again (Q286): edit and "Erneut versuchen" reset attempts, last
+  error and the waiting days (old: the attempt count stayed, 5).
+- A time in the past means due at once (old: now + 10 s, 5).
+- Listing: without a state filter every state is listed (old: only Open);
+  filters by channel, states, title text, time range, ids and "changed
+  after"; always sorted by time. The old attempt-count filters and sort
+  fields are dropped.
+- Unlinking deletes the channel's tasks and credential (PS2 P6; old: no
+  cascade, 9). Edits and deletes carry the task version (P5).
+- A failed or waiting task keeps its last error (stable code and a detail
+  with Google token shapes removed); the old service stored no error.
+- Video and playlist input also take youtu.be and /shorts/ links (P8).
+- One timer for the next due task instead of one thread per task (6.2);
+  the YouTube port reports failures as results, not exceptions, so a
+  network error is a temporary failure instead of a stuck task (6.8).
+

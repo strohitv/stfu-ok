@@ -130,6 +130,8 @@ Flags:
 |---|---|
 | `stfu-core` | domain, use cases and ports; depends on no framework |
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
+| `stfu-ok-playlistservice-core` | playlist service (phase PS): domain, use cases and ports; depends on no framework and not on `stfu-core` (PS2) |
+| `stfu-ok-playlistservice-testkit` | playlist service: fakes, contract test bases and the core tests (PS2) |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
 | `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
 | `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
@@ -2312,6 +2314,48 @@ docs/analysis/11-layout-old.md.
   also in the paths dialog); expert mode shows the script values in a table
   and the built-in functions as read-only, highlighted Kotlin with comments.
 - Settings dialog: single controls of a group start at the left.
+
+## Playlist service core (`stfu-ok-playlistservice-core`, step PS2)
+
+The core of "STFU-OK Playlistservice", the separate headless service that
+adds videos to playlists once they are public (phase PS, DEC "Answers in
+PS1"). It shares no code with `stfu-core` (PS2 P1); the architecture tests
+check it as a core of its own (`stfu-app` has it on its test classpath for
+that only).
+
+- Inbound ports: `ChannelPort` (link with code, PKCE verifier and redirect
+  URI, list, unlink with tasks and credential, playlists of a channel),
+  `TaskPort` (create, edit, retry, delete, delete all of a channel, list
+  with filters), `ServiceStartPort`. No per-method permissions: the access
+  key grants everything (PS2 P2). Edits carry the task's version; an older
+  one is `VERSION_CONFLICT` (P5).
+- Outbound ports: `ChannelRepository`, `TaskRepository`, `TokenStore`
+  (opaque credential per channel), `YouTubePort` (link, playlists, video,
+  playlist, contains, add; failures are TEMPORARY, QUOTA, PERMANENT or
+  REVOKED), `SchedulerPort`; plus `java.time.Clock` and a
+  `RandomGenerator`.
+- `TaskEngine` keeps one timer for the next due task and runs due tasks one
+  after another in time order. It expects one call at a time (P7): PS5 runs
+  the API and the timer on one thread.
+- A run: count the attempt, load video and playlist (titles refreshed),
+  missing video or playlist fails. Only "public" counts: a future publishAt
+  makes the task due 10 s after it, any other non-public video is checked
+  every hour and fails after 30 days in a row (Q282, P9). A video already in
+  the playlist finishes without adding (Q284).
+- Failures (Q283): temporary ones are retried after 1, 5, 15, 60 minutes,
+  then hourly, and fail after 7 days in a row (any answer ends the series);
+  QUOTA makes the task wait for midnight America/Los_Angeles plus 1-59
+  random minutes, and no task runs until then (P3; read from the stored
+  task, so a restart keeps it); PERMANENT fails at once; REVOKED marks the
+  channel "needs sign-in", its tasks wait uncounted until it is linked again.
+- A failed or waiting task keeps `lastError` with a stable `TaskErrorCode`
+  for the window and a detail for the log; `SecretText` removes Google token
+  shapes from every detail (test 31). `changedAt` and the filter
+  `changedAfter` let clients notice new failures (P4).
+- Old behavior kept and the deliberate differences:
+  [docs/analysis/15-playlistservice-old.md](docs/analysis/15-playlistservice-old.md)
+  sections 6 and 10; characterization tests in
+  `LegacyPlaylistServiceCharacterizationTest`.
 
 ## Run modes
 
