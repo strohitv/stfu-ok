@@ -85,7 +85,7 @@ against every real implementation. The service app itself (wiring into a running
 ## Location and settings (P4, P5)
 - [x] 2 Default instance folder per OS (Windows with and without APPDATA, macOS, Linux with and
       without XDG_DATA_HOME); stfu.playlistservice.folder overrides it; the database file lies in it.
-- [ ] 3 Settings from the keys: defaults, vendor in any case, blank counts as missing; an unknown
+- [x] 3 Settings from the keys: defaults, vendor in any case, blank counts as missing; an unknown
       vendor or an invalid port refuses the start naming the value.
 - [ ] 4 database.properties in the instance folder is read when present; command-line and
       environment values win over it; it is never required.
