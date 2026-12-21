@@ -30,7 +30,18 @@ data class PlaylistTask(
     val playlistTitle: String? = null,
     val lastError: TaskError? = null,
     val notPublicSince: Instant? = null,
-)
+) {
+    /** A user starts the task again (edit, "Erneut versuchen"): Open, nothing left of earlier runs (DEC Q286). */
+    fun startedAgain(dueAt: Instant, now: Instant): PlaylistTask = copy(
+        dueAt = dueAt,
+        state = TaskState.OPEN,
+        attempts = 0,
+        version = version + 1,
+        changedAt = now,
+        lastError = null,
+        notPublicSince = null,
+    )
+}
 
 /** Why the last run did not finish the task: a stable [code] the window translates, and a [detail] for the log. */
 data class TaskError(val code: TaskErrorCode, val detail: String)

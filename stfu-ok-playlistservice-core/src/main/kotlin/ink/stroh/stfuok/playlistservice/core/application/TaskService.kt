@@ -6,7 +6,6 @@ import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
-import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.domain.YouTubeInput
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.TaskPort
@@ -47,15 +46,7 @@ class TaskService(
             is UseCaseResult.Success -> read.value
             is UseCaseResult.Failure -> return read
         }
-        val edited = task.copy(
-            videoId = target.videoId,
-            playlistId = target.playlistId,
-            dueAt = target.dueAt,
-            state = TaskState.OPEN,
-            attempts = 0,
-            version = task.version + 1,
-            changedAt = now,
-        )
+        val edited = task.copy(videoId = target.videoId, playlistId = target.playlistId).startedAgain(target.dueAt, now)
         tasks.update(edited)
         dueTasks.changed()
         return UseCaseResult.Success(edited)
@@ -67,7 +58,7 @@ class TaskService(
             is UseCaseResult.Failure -> return found
         }
         val now = clock.instant()
-        val retried = task.copy(dueAt = now, state = TaskState.OPEN, attempts = 0, version = task.version + 1, changedAt = now)
+        val retried = task.startedAgain(now, now)
         tasks.update(retried)
         dueTasks.changed()
         return UseCaseResult.Success(retried)

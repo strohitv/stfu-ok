@@ -4,6 +4,8 @@ import ink.stroh.stfuok.playlistservice.core.application.TaskService
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskError
+import ink.stroh.stfuok.playlistservice.core.domain.TaskErrorCode
 import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
@@ -139,6 +141,21 @@ class TaskServiceTest {
         assertEquals(listOf(a, d), listed(TaskFilter(ids = setOf(d.id, a.id))))
         assertEquals(listOf(d), listed(TaskFilter(changedAfter = before)))
         assertEquals(listOf(b), listed(TaskFilter(channel = channel.id, states = setOf(TaskState.FAILED), text = "short")))
+    }
+
+    @Test
+    fun startingATaskAgainForgetsItsLastErrorAndTheDaysItWasNotPublic() {
+        val error = TaskError(TaskErrorCode.NOT_PUBLISHED, "not public")
+        val first = created().copy(state = TaskState.FAILED, lastError = error, notPublicSince = clock.instant()).also { tasks.update(it) }
+        val second = created().copy(state = TaskState.FAILED, lastError = error, notPublicSince = clock.instant()).also { tasks.update(it) }
+
+        val edited = (service.edit(first.id, first.version, TaskEdit(video, playlist)) as UseCaseResult.Success).value
+        val retried = (service.retry(second.id, second.version) as UseCaseResult.Success).value
+
+        for (task in listOf(edited, retried)) {
+            assertEquals(null, task.lastError)
+            assertEquals(null, task.notPublicSince)
+        }
     }
 
     private fun created(after: Duration): PlaylistTask =
