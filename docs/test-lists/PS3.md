@@ -98,7 +98,7 @@ against every real implementation. The service app itself (wiring into a running
 - [x] 7 Backup before a migration of a non-empty file with the playlistservice- prefix, newest 10
       kept, none for an empty file (test-only migration V1000 as in stfu-ok).
 - [x] 8 SqliteChannelRepositoryTest runs ChannelRepositoryContract.
-- [ ] 9 SqliteTaskRepositoryTest runs TaskRepositoryContract.
+- [x] 9 SqliteTaskRepositoryTest runs TaskRepositoryContract.
 - [ ] 10 Adapter rules: ids are never reused after a delete (channel and task); a second channel
       with the same YouTube channel id is refused; a task of an unknown channel is refused; a
       stored unknown state or error code is rejected when reading; null and non-null error are
