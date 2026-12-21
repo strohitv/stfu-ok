@@ -173,6 +173,30 @@ class TaskEngineTest {
         assertEquals(listOf(1L, 5, 15, 60, 60, 60), waits)
     }
 
+    @Test
+    fun sevenDaysOfTemporaryErrorsInARowFailTheTaskAndAnAnswerInBetweenStartsThemAgain() {
+        val outage = YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "timeout")
+        youTube.outage = outage
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Private", Privacy.PRIVATE, null))
+        val task = create(Duration.ofMinutes(1))
+        scheduler.advance(Duration.ofMinutes(1))
+        scheduler.advance(Duration.ofDays(6))
+        youTube.outage = null
+        scheduler.advance(Duration.between(clock.instant(), tasks.find(task.id)!!.dueAt))
+        youTube.outage = outage
+        scheduler.advance(Duration.ofHours(1))
+        val firstError = clock.instant()
+
+        scheduler.advance(Duration.ofDays(7).minusMinutes(1))
+        assertEquals(TaskState.OPEN, tasks.find(task.id)?.state)
+
+        scheduler.advance(Duration.ofHours(1))
+        val failed = tasks.find(task.id)!!
+        assertEquals(TaskState.FAILED, failed.state)
+        assertEquals(TaskError(TaskErrorCode.YOUTUBE_UNAVAILABLE, "timeout"), failed.lastError)
+        assertEquals(true, Duration.between(firstError, failed.changedAt) >= Duration.ofDays(7))
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =

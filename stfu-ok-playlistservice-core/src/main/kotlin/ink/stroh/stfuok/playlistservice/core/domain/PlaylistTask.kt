@@ -31,6 +31,7 @@ data class PlaylistTask(
     val lastError: TaskError? = null,
     val notPublicSince: Instant? = null,
     val temporaryFailures: Int = 0,
+    val failingSince: Instant? = null,
 ) {
     /** A user starts the task again (edit, "Erneut versuchen"): Open, nothing left of earlier runs (DEC Q286). */
     fun startedAgain(dueAt: Instant, now: Instant): PlaylistTask = copy(
@@ -42,6 +43,7 @@ data class PlaylistTask(
         lastError = null,
         notPublicSince = null,
         temporaryFailures = 0,
+        failingSince = null,
     )
 }
 
