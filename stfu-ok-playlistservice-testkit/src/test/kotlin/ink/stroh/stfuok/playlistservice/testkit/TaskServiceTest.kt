@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.core.application.TaskService
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
@@ -77,6 +78,19 @@ class TaskServiceTest {
             assertEquals(UseCaseResult.Success(expected), retried)
             assertEquals(expected, tasks.find(task.id))
         }
+    }
+
+    @Test
+    fun changesBasedOnAnOlderVersionConflictAndUnknownTasksAreNotFound() {
+        val task = created()
+        val current = (service.retry(task.id, task.version) as UseCaseResult.Success).value
+        val edit = TaskEdit(video, playlist)
+
+        assertEquals(UseCaseResult.Failure(ErrorCode.VERSION_CONFLICT, "1"), service.edit(task.id, 1, edit))
+        assertEquals(UseCaseResult.Failure(ErrorCode.VERSION_CONFLICT, "1"), service.retry(task.id, 1))
+        assertEquals(current, tasks.find(task.id))
+        assertEquals(UseCaseResult.Failure(ErrorCode.TASK_NOT_FOUND, "99"), service.edit(TaskId(99), 1, edit))
+        assertEquals(UseCaseResult.Failure(ErrorCode.TASK_NOT_FOUND, "99"), service.retry(TaskId(99), 1))
     }
 
     private fun created(): PlaylistTask =

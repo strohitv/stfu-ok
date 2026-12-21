@@ -35,7 +35,10 @@ class TaskService(
     }
 
     override fun edit(id: TaskId, version: Long, edit: TaskEdit): UseCaseResult<PlaylistTask> {
-        val task = tasks.find(id)!!
+        val task = when (val found = current(id, version)) {
+            is UseCaseResult.Success -> found.value
+            is UseCaseResult.Failure -> return found
+        }
         val now = clock.instant()
         val target = when (val read = read(edit.video, edit.playlist, edit.dueAt, now)) {
             is UseCaseResult.Success -> read.value
@@ -55,11 +58,21 @@ class TaskService(
     }
 
     override fun retry(id: TaskId, version: Long): UseCaseResult<PlaylistTask> {
-        val task = tasks.find(id)!!
+        val task = when (val found = current(id, version)) {
+            is UseCaseResult.Success -> found.value
+            is UseCaseResult.Failure -> return found
+        }
         val now = clock.instant()
         val retried = task.copy(dueAt = now, state = TaskState.OPEN, attempts = 0, version = task.version + 1, changedAt = now)
         tasks.update(retried)
         return UseCaseResult.Success(retried)
+    }
+
+    /** The task [id] if a user's change based on [version] may change it (PS2 P5). */
+    private fun current(id: TaskId, version: Long): UseCaseResult<PlaylistTask> {
+        val task = tasks.find(id) ?: return UseCaseResult.Failure(ErrorCode.TASK_NOT_FOUND, "${id.value}")
+        if (task.version != version) return UseCaseResult.Failure(ErrorCode.VERSION_CONFLICT, "$version")
+        return UseCaseResult.Success(task)
     }
 
     /** What a task adds where and when, read from the user's input. */

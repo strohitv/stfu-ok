@@ -23,6 +23,8 @@ enum class ErrorCode(val category: ResultCategory) {
     INVALID_VIDEO(ResultCategory.INVALID_INPUT),
     INVALID_PLAYLIST(ResultCategory.INVALID_INPUT),
     CHANNEL_NOT_FOUND(ResultCategory.NOT_FOUND),
+    TASK_NOT_FOUND(ResultCategory.NOT_FOUND),
+    VERSION_CONFLICT(ResultCategory.CONFLICT),
     SIGN_IN_FAILED(ResultCategory.AUTHORIZATION_REQUIRED),
     QUOTA_EXCEEDED(ResultCategory.QUOTA),
     YOUTUBE_UNAVAILABLE(ResultCategory.TEMPORARY_FAILURE),
