@@ -455,9 +455,12 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 ## Phase PS: Playlist service (owner request 2026-12-19, DEC X7; placeholder)
 
-- [ ] **PS1 Playlist service** Depends: F18 | Read: DEC QL5, X7 (details follow) | Gate: stop
-  - [ ] placeholder: the owner gives the details of the playlist service when the phase starts; the step is then
-        planned and split like the others (today only the settings exist, PlaylistServiceSettings, disabled in v1)
+- [!] **PS1 Analysis and questions** Depends: F18 | Read: DEC QL5, X7, legacy-playlistservice/ | Gate: stop
+  - [x] docs/analysis/15-playlistservice-old.md: what the old service does, its API, task run, defects
+  - [!] questions Q272-Q301 (owner frame 2026-12-21: own program, one instance, background, may run 24/7 on
+        another computer such as a Raspberry Pi, stfu-ok menu entry opens its main window)
+  - [ ] after the answers: PS2-PS9 planned here as drafted in Q301 (core, persistence, YouTube, service app,
+        client, window and stfu-ok settings, upload step, delivery)
 
 ## Phase KB: Keyboard control and UI overhaul (owner request 2026-12-19, DEC X7)
 

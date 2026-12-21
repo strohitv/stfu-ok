@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-19: F17 and F18 merged (tags step-F17, step-F18), from the owner review.
-Next step G1 (Windows build). H1 also writes the AI guide (X4).
-F17: progress within a chunk (GoogleUploadPort streams 64 KiB pieces, at most every 500 ms);
-QueueRepository.saveResumeData keeps the version (Z9: upload_resume already existed);
-successful uploads stay in the queue and are archived (Q253 replaces SC7); an edit after
-success reopens only the changed steps (Q254); categories/languages reload at start (Q255).
-F18: ui/stfu.css via FxmlViews (10 px edges, grid gaps, bordered tab content), run buttons
-exclusive (Q257), tool-column buttons one width, variables table, functions as read-only Kotlin,
-settings groups left-aligned (Z10). Analysis: docs/analysis/11-layout-old.md.
-Owner reviews: screenshots of every window, new texts templates.scripting.*, Z9, Z10.
-CI glitch (one rerun): inotify race in NativeDirectoryChangeSourceIT (F17).
-Schema version 12. Main and tags step-F6..F18 not pushed. OWNER (E13a): release key,
-release-notes-de.html and release-notes-en.html (Q245).
+Last session: 2026-12-21: PS1 (playlist service) analysed, blocked [!] on questions Q272-Q301.
+Branch step/ps1-playlist-service (not pushed, not merged: the step is not done).
+Owner frame: own program, one instance, background, may run 24/7 on another computer
+(Raspberry Pi), stfu-ok menu entry opens its main window.
+Analysis: docs/analysis/15-playlistservice-old.md (old REST API, task run, defects such as a
+stuck task after a network error, private videos without schedule added at once).
+Draft split PS2-PS9 in Q301; PLAN.md gets the real steps once the answers are in DECISIONS.md.
+OWNER: answer Q272-Q301; revoke the Google API key in
+legacy-playlistservice/service/.../utils/ServiceUpdater.java:28 (Q299); .gitignore now ignores legacy-*.
+Still open from before: Q260-Q271 (KB, YT, LR, H2), E13a release key and release notes (Q245).
+Next step after the answers: PS1 finishes with the PS2-PS9 plan, then PS2.
+Schema version 12. Main and tags step-F6..F18 not pushed.

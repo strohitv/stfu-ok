@@ -2047,3 +2047,200 @@ take a language tag. A change of language needs a restart (Q137).
   (b) an own architecture-style test that reads the sources. Recommendation:
   (a); Dokka can then make HTML from the same comments.
 
+## PS Playlist service (owner request 2026-12-21, docs/analysis/15-playlistservice-old.md)
+Owner's frame: a program of its own (not part of stfu-ok, each starts
+without the other), one instance, runs in the background, may run 24/7 on
+another computer in the network (for example a Raspberry Pi); stfu-ok gets a
+menu entry that opens the playlist service's main window. The step numbers
+PS2-PS9 refer to the draft split in Q301.
+- [ ] Q272 (PS7) Where the main window runs. A Pi usually has no screen, so
+  the window has to reach the service over the network anyway. Options:
+  (a) the window is a client of the service's API in every case; it lives in
+  a module both programs use: the playlist service shows it in desktop mode,
+  and stfu-ok's menu entry opens the same window inside stfu-ok, connected to
+  the configured service (local or on the Pi); (b) the menu entry starts (or
+  brings to the front) the separate playlist service program on this PC,
+  which then connects to the configured service; (c) a web page served by
+  the service, the menu entry opens the browser. Recommendation: (a): one
+  window, works locally and remotely, stfu-ok starts no second program.
+- [ ] Q273 (PS5) Run modes of the playlist service. Options: (a) "headless"
+  (no window, no tray, no JavaFX; for the Pi, started by systemd or by hand)
+  and "desktop" (service plus window and tray icon; closing the window keeps
+  it running like stfu-ok, DEC X8); chosen by a start argument, headless
+  also when no display exists; (b) headless only, the window exists only in
+  stfu-ok. Recommendation: (a).
+- [ ] Q274 (PS5) One instance. Options: (a) like stfu-ok (Z2): one running
+  service per instance folder; a second start brings the window to the
+  front (desktop) or ends with a message (headless); its own default
+  instance folder, never stfu-ok's; a taken port gives a clear error;
+  (b) other. Recommendation: (a).
+- [ ] Q275 (PS5) Protocol between window/stfu-ok and the service. Options:
+  (a) HTTP with JSON like the old service, but a new versioned API
+  (/api/v1/...), not compatible with the old C# client; (b) the old API
+  unchanged; (c) gRPC. Recommendation: (a).
+- [ ] Q276 (PS5) HTTP server library, a new dependency used only by the
+  service's app module (the core stays free of it; the client side uses the
+  JDK's java.net.http, no new dependency). Options: (a) Spring Boot web
+  (spring-boot-starter-web, embedded Tomcat), same stack as today, runs fine
+  on a Pi 4/5; (b) Ktor server; (c) the JDK's built-in HttpServer, no
+  dependency but more hand work (routing, JSON errors). Recommendation: (a).
+- [ ] Q277 (PS5) Transport security. The service holds the YouTube refresh
+  tokens of the linked channels. Options: (a) HTTPS with a self-signed
+  certificate the service creates on its first start; on the first
+  connection the client shows the fingerprint and remembers it (trust on
+  first use), a changed certificate is refused with a warning; (b) plain
+  HTTP like the old service, LAN only; Recommendation: (a), because the
+  access key (Q278) would otherwise travel in clear text.
+- [ ] Q278 (PS5) Who may use the service. Options: (a) the service creates a
+  random access key on its first start and writes it to a file in its
+  instance folder (owner-readable only, never logged); the user copies it
+  into stfu-ok's settings (stored in the credential store, DEC Q11); the
+  service can create a new key; (b) user name and password in the service's
+  settings, basic auth like the old service. Listening: headless on all
+  interfaces, desktop mode on localhost only unless "im Netzwerk erreichbar"
+  is ticked. Recommendation: (a).
+- [ ] Q279 (PS4) How the service gets YouTube access without receiving the
+  client secret (ADD 6). Options: (a) the user signs in from the window on
+  the desktop (browser, loopback redirect, PKCE, as stfu-ok does); the
+  window sends only the authorization code, the PKCE verifier and the
+  redirect URI to the service, which redeems them with its OWN copy of the
+  app's OAuth client (built in like in stfu-ok, Q266) and keeps the tokens;
+  (b) Google's device flow ("go to google.com/device and enter ABCD-EFGH"),
+  shown in the window or the headless console; needs a second OAuth client
+  of the type "TVs and limited input devices" and its own verification;
+  (c) stfu-ok hands its refresh token to the service. Recommendation: (a);
+  nothing secret travels, and it works for a headless Pi because the
+  browser runs on the desktop.
+- [ ] Q280 (PS4) Google permission of the service. Options: (a) only the
+  "youtube" scope (needed to read the status of private videos and to add
+  to playlists), no upload and no Gmail; (b) other. This adds the service's
+  sign-in to what phase YT has to get verified. Recommendation: (a).
+- [ ] Q281 (PS8) Which service account a template uses. The old template
+  chose a service account by id. Options: (a) automatically the service
+  account with the same channel id as the template's stfu-ok account; the
+  template field playlistServiceAccountId is dropped; a channel that is not
+  linked in the service makes the step fail with a clear message; (b) chosen
+  per template as before. Recommendation: (a).
+- [ ] Q282 (PS2) When a video counts as published. The old service adds when
+  the video is not private, OR has no publishAt, OR publishAt has passed
+  (analysis/15 6.5), so a private video without a schedule is added at
+  once. "Whenever it goes public" includes videos you publish by hand later.
+  Options: (a) add only when the privacy status is "public"; a scheduled
+  video is checked again at publishAt + 10 s, any other private or unlisted
+  video every 30 minutes; after 30 days without publication the task is
+  Failed ("nicht veröffentlicht"); (b) as the old service; (c) public or
+  unlisted counts. Recommendation: (a) (each check costs 1 quota unit).
+- [ ] Q283 (PS2) Errors and retries. Old: 13 attempts 5 minutes apart for
+  every failed add, missing video or playlist fails at once, network errors
+  fail at once or leave the task stuck (analysis/15 6.6-6.8). Options:
+  (a) temporary errors (network, HTTP 5xx) are retried after 1, 5, 15, 60
+  minutes and then hourly for at most 7 days; quota exceeded waits for the
+  quota reset (midnight America/Los_Angeles plus a random delay, as in
+  stfu-ok); permanent errors (video or playlist gone, 403 forbidden) fail at
+  once; a revoked sign-in marks the channel "Anmeldung erforderlich" and its
+  tasks wait until it is signed in again; (b) as the old service.
+  Recommendation: (a).
+- [ ] Q284 (PS2) Video already in the playlist. The old service adds it
+  again (YouTube allows duplicates). Options: (a) check first (1 quota
+  unit); if it is there the task is Done; (b) as the old service.
+  Recommendation: (a).
+- [ ] Q285 (PS7) Finished tasks. Options: (a) as the old service: Done and
+  Failed tasks stay until the user deletes them (single, or all of a
+  channel); (b) deleted automatically after a time. Recommendation: (a).
+- [ ] Q286 (PS2) Trying a failed task again. Old: saving an edited task sets
+  it Open but keeps the attempt count. Options: (a) "Erneut versuchen" and
+  saving an edited task set it Open and reset the attempts; (b) as the old
+  service. Recommendation: (a).
+- [ ] Q287 (PS7) Contents of the main window (old W15/W16, analysis/07 3.3).
+  Options: (a) a status line (connected service, version, connection
+  state); tab "Kanäle": linked channels, link (sign-in, Q279), unlink;
+  tab "Aufgaben": filters (channel, state, text in video or playlist title,
+  time range), a table (video, playlist, time, state, attempts, last
+  error), new / edit / delete / try again; in the task dialog the video as
+  link or id and the playlist chosen from the channel's playlists (loaded
+  through the service) or entered as link or id; the service's own
+  settings (port, network access, new access key, log level) only in
+  desktop mode on the same PC; (b) only the old functions without the
+  playlist selection and the last error. Recommendation: (a).
+- [ ] Q288 (PS8) The upload step in stfu-ok (PLAYLIST_SERVICE, today always
+  skipped). The old template had a direct playlist add and, separately,
+  "send to the playlist service". Options: (a) per template one playlist and
+  a choice "direkt nach dem Upload" or "über den Playlistservice, sobald das
+  Video öffentlich ist"; the service step creates the task (time = publishAt
+  if scheduled, else now), keeps the task id with the queue entry, and a
+  later change of playlist or publication time updates the task (the Q254
+  rule reopens the step); an unreachable service makes the step fail and
+  retry like every other step; (b) both independently as in the old app.
+  Recommendation: (a).
+- [ ] Q289 (PS7) Settings in stfu-ok. Options: (a) a group "Playlistservice"
+  in the settings dialog: use it (on/off), address (host and port, default
+  localhost:10800), access key (credential store), remembered certificate
+  (Q277, with "vergessen"), "Verbindung testen"; the menu entry is always
+  there and the window says "nicht eingerichtet" with a button to the
+  settings when it is off; (b) other. Recommendation: (a).
+- [ ] Q290 (PS3) Database of the service. Options: (a) its own database,
+  SQLite in its instance folder by default, PostgreSQL optional, Flyway
+  with one folder per vendor (the fixed decisions of stfu-ok); (b) SQLite
+  only. Recommendation: (a).
+- [ ] Q291 (PS3) Where the service keeps the YouTube tokens. The spec puts
+  tokens in the OS credential store, but a headless Pi usually has none
+  (Secret Service needs a desktop session). Options: (a) the credential
+  store where one is available, else a token file readable only by the
+  service's user, documented as such; (b) always that file; (c) the file
+  encrypted with a password entered at every start (no unattended restart).
+  Recommendation: (a).
+- [ ] Q292 (PS2) Code organisation. Options: (a) same repository and Maven
+  build, new modules: a playlist service core (rules and ports, no
+  framework), a shared API module (JSON types and the HTTP client used by
+  stfu-ok and the window), the service app (Spring Boot, HTTP server,
+  scheduler, persistence, YouTube); the window as an FXML component in a
+  module both programs use; YouTube and persistence code shared with the
+  existing adapters where it fits; architecture tests cover the new
+  modules; (b) a separate repository. Recommendation: (a).
+- [ ] Q293 (PS9) Delivery and the Pi (Linux ARM64). Options: (a) a second JAR
+  (playlistservice.jar) in the same release and in every desktop package
+  with its own start entry; for the Pi the plain JAR plus a systemd unit
+  file and a short guide (needs Java 25 on the Pi); later an arm64 .deb in
+  phase LR; (b) a native arm64 image built in CI (needs an ARM runner).
+  Recommendation: (a).
+- [ ] Q294 (PS9) Updates of the service. The old service updated itself
+  unattended (daily at 04:xx, from Google Drive, no verification).
+  Options: (a) desktop mode uses the same Automatic Update as stfu-ok;
+  headless only reports a new version (log and window), installing goes
+  through the package manager (LR) or by hand; (b) headless also installs
+  unattended at night and restarts (needs systemd to restart it); (c) no
+  updates for the service. Recommendation: (a).
+- [ ] Q295 (PS5) Versions. Options: (a) same version number and same GitHub
+  release as stfu-ok; the client checks the API version and shows
+  "Version des Playlistservice passt nicht" when they do not fit; (b)
+  versioned on its own. Recommendation: (a).
+- [ ] Q296 (PS3) Data of the old service (Derby, ./data). Options: (a) no
+  import: its tokens belong to the old OAuth client and its tasks are past;
+  (b) import accounts and open tasks. Recommendation: (a).
+- [ ] Q297 (PS2) Telling the user about failed tasks. The old service only
+  logged. Options: (a) as before: the window shows failed tasks, nothing
+  else; (b) a desktop notification in desktop mode; (c) mail (depends on
+  YT5). Recommendation: (a) for now.
+- [ ] Q298 (PS7) Name. Options: (a) "STFU Playlistservice" in texts,
+  playlistservice.jar, instance folder "stfu-playlistservice" next to
+  stfu-ok's; (b) other. Recommendation: (a).
+- [ ] Q299 (PS1) Rules for legacy-playlistservice/. CLAUDE.md names only
+  legacy-csharp/. Options: (a) the same rules apply (read-only, ignored,
+  never copy code, never print secrets); you add that to CLAUDE.md or allow
+  me to. Note: utils/ServiceUpdater.java:28 still holds a Google API key
+  (also in the built JARs under target/); please revoke it in the Google
+  Cloud console. Recommendation: (a).
+- [ ] Q300 (PS5) Timing. The old service starts one thread per task. Options:
+  (a) one scheduler with an injected clock that wakes for the next due
+  task; on start every open task that is due runs at once (also tasks that
+  became due while the service was off); (b) other. Recommendation: (a).
+- [ ] Q301 (PS1) Draft split, final after the answers, each with Gate: test
+  list: PS2 core (task model, publication rule, retries, quota wait,
+  duplicates; fakes, characterization tests from analysis/15); PS3
+  persistence (schema, accounts, tasks, token storage); PS4 YouTube adapter
+  (video status, playlists, add, duplicate check, code exchange, refresh);
+  PS5 service app (run modes, one instance, API, security, scheduler);
+  PS6 client (HTTP client adapter, contract tests against the real
+  server); PS7 window and stfu-ok menu entry and settings; PS8 stfu-ok
+  upload step and template option; PS9 delivery, systemd unit, updates.
+  Options: (a) as drafted; (b) other. Recommendation: (a).
