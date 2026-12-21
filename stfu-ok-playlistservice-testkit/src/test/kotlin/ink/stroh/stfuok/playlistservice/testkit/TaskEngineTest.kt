@@ -26,7 +26,7 @@ class TaskEngineTest {
     private val channels = InMemoryChannelRepository()
     private val tasks = InMemoryTaskRepository()
     private val youTube = FakeYouTube()
-    private val engine = TaskEngine(tasks, channels, youTube, scheduler, clock)
+    private val engine = TaskEngine(tasks, channels, youTube, scheduler, clock, FixedRandom(17))
     private val service = TaskService(channels, tasks, clock, engine)
     private val channel = channels.add("Strohi", "UC-1")
     private val video = "dQw4w9WgXcQ"
@@ -195,6 +195,30 @@ class TaskEngineTest {
         assertEquals(TaskState.FAILED, failed.state)
         assertEquals(TaskError(TaskErrorCode.YOUTUBE_UNAVAILABLE, "timeout"), failed.lastError)
         assertEquals(true, Duration.between(firstError, failed.changedAt) >= Duration.ofDays(7))
+    }
+
+    @Test
+    fun quotaExceededPausesEveryTaskUntilMidnightInLosAngelesPlusRandomMinutes() {
+        val other = "bbbbbbbbbbb"
+        youTube.videos[other] = YouTubeResult.Ok(VideoInfo("Other", Privacy.PUBLIC, null))
+        youTube.outage = YouTubeResult.Failed(YouTubeResult.Kind.QUOTA, "quotaExceeded")
+        val first = create(Duration.ofMinutes(1))
+        val second = (service.create(TaskInput(channel.id, other, playlist, at(Duration.ofMinutes(2)))) as UseCaseResult.Success).value
+        scheduler.advance(Duration.ofMinutes(1))
+        youTube.outage = null
+        val calls = youTube.calls
+        val reset = Instant.parse("2026-01-02T08:17:00Z") // 2026-01-02 00:00 in Los Angeles (UTC-8) + 17 minutes
+
+        scheduler.advance(Duration.between(clock.instant(), reset).minusSeconds(1))
+        assertEquals(calls, youTube.calls)
+        val waiting = tasks.find(first.id)!!
+        assertEquals(TaskState.OPEN, waiting.state)
+        assertEquals(TaskError(TaskErrorCode.QUOTA_EXCEEDED, "quotaExceeded"), waiting.lastError)
+
+        scheduler.advance(Duration.ofSeconds(1))
+        assertEquals(listOf(playlist to other, playlist to video), youTube.adds) // time order: the first waited for the reset
+        assertEquals(TaskState.DONE, tasks.find(first.id)?.state)
+        assertEquals(TaskState.DONE, tasks.find(second.id)?.state)
     }
 
     private fun at(after: Duration): Instant = clock.instant().plus(after)

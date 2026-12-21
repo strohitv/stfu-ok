@@ -14,6 +14,8 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.util.random.RandomGenerator
 
 /**
  * Runs the due tasks with one timer for the next one (DEC Q300). Expects one call at a time (PS2 P7): the service
@@ -25,6 +27,7 @@ class TaskEngine(
     private val youTube: YouTubePort,
     private val scheduler: SchedulerPort,
     private val clock: Clock,
+    private val random: RandomGenerator,
 ) : DueTasks {
 
     private var timer: ScheduledTask? = null
@@ -32,16 +35,33 @@ class TaskEngine(
     override fun changed() {
         timer?.cancel()
         timer = null
-        val next = tasks.list().filter { it.state == TaskState.OPEN }.minByOrNull { it.dueAt } ?: return
-        val delay = Duration.between(clock.instant(), next.dueAt).coerceAtLeast(Duration.ZERO)
+        val open = tasks.list().filter { it.state == TaskState.OPEN }
+        val next = open.minByOrNull { it.dueAt } ?: return
+        val now = clock.instant()
+        val start = listOfNotNull(next.dueAt, quotaPause(open, now)).max()
+        val delay = Duration.between(now, start).coerceAtLeast(Duration.ZERO)
         timer = scheduler.schedule(delay) { runDue() }
     }
 
     private fun runDue() {
         val now = clock.instant()
-        tasks.list().filter { it.state == TaskState.OPEN && !it.dueAt.isAfter(now) }.forEach { tasks.update(run(it)) }
+        val open = tasks.list().filter { it.state == TaskState.OPEN }
+        if (quotaPause(open, now) == null) {
+            for (task in open.filter { !it.dueAt.isAfter(now) }.sortedBy { it.dueAt }) {
+                val ran = run(task)
+                tasks.update(ran)
+                if (ran.lastError?.code == TaskErrorCode.QUOTA_EXCEEDED) break
+            }
+        }
         changed()
     }
+
+    /**
+     * Until when no task may run because the quota is used up. The quota belongs to the Google Cloud project, so it
+     * pauses every task (PS2 P3). Read from the task that hit it, so a restart keeps the pause.
+     */
+    private fun quotaPause(open: List<PlaylistTask>, now: Instant): Instant? =
+        open.filter { it.lastError?.code == TaskErrorCode.QUOTA_EXCEEDED && it.dueAt.isAfter(now) }.maxOfOrNull { it.dueAt }
 
     /** One attempt of [task]: loads video and playlist, refreshes their titles, then adds
      * unless the playlist already holds the video (DEC Q284; the old service added it again). */
@@ -60,6 +80,11 @@ class TaskEngine(
         return titled.copy(state = TaskState.DONE)
     }
 
+    /** The quota resets at midnight Pacific Time; the tasks go on 1 to 59 random minutes later (as stfu-ok). */
+    private fun quotaReset(now: Instant): Instant =
+        now.atZone(QUOTA_ZONE).toLocalDate().plusDays(1).atStartOfDay(QUOTA_ZONE)
+            .plusMinutes(random.nextInt(1, 60).toLong()).toInstant()
+
     private inline fun <T> YouTubeResult<T>.orElse(onFailure: (YouTubeResult.Failed) -> Nothing): T = when (this) {
         is YouTubeResult.Ok -> value
         is YouTubeResult.Failed -> onFailure(this)
@@ -70,8 +95,11 @@ class TaskEngine(
      * (any answer from YouTube ends the series) the task fails (DEC Q283, PS2 P9).
      */
     private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask {
-        check(failure.kind == YouTubeResult.Kind.TEMPORARY) { "not handled yet: ${failure.kind}" }
         val now = clock.instant()
+        if (failure.kind == YouTubeResult.Kind.QUOTA) {
+            return copy(dueAt = quotaReset(now), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.reason))
+        }
+        check(failure.kind == YouTubeResult.Kind.TEMPORARY) { "not handled yet: ${failure.kind}" }
         val since = failingSince ?: now
         if (Duration.between(since, now) >= FAILING_LIMIT) return failed(TaskErrorCode.YOUTUBE_UNAVAILABLE, failure.reason)
         val failures = temporaryFailures + 1
@@ -119,6 +147,9 @@ private val RETRY_WAITS: List<Duration> = listOf(1L, 5, 15, 60).map(Duration::of
 
 /** After this long of temporary errors in a row a task fails (DEC Q283). */
 private val FAILING_LIMIT: Duration = Duration.ofDays(7)
+
+/** Where the YouTube Data API quota resets at midnight. */
+private val QUOTA_ZONE: ZoneId = ZoneId.of("America/Los_Angeles")
 
 /** Told whenever tasks changed, so that the timer points at the next due task. */
 fun interface DueTasks {
