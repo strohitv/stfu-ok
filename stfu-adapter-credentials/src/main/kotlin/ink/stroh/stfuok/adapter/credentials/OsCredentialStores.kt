@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.credentials
 
 import com.github.javakeyring.KeyringStorageType
+import ink.stroh.stfuok.ossecrets.JavaKeyringEntries
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
 import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 
@@ -16,8 +17,8 @@ object OsCredentialStores {
 
     /** The probe reads an entry that does not exist (DEC Q91: no write). */
     private fun keyring(type: KeyringStorageType, storeName: String, service: String): CredentialStore {
-        val entries = JavaKeyringEntries.open(type, storeName)
-        entries.get(service, "probe")
+        val entries = asCredentialStoreError { JavaKeyringEntries.open(type, storeName) }
+        asCredentialStoreError { entries.get(service, "probe") }
         return KeyringCredentialStore(entries, service)
     }
 }

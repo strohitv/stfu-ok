@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import org.springframework.core.env.Environment
+import ink.stroh.stfuok.jdbc.ApplicationDataDirectory
 import java.nio.file.Path
 
 /**
@@ -11,15 +12,8 @@ object DatabaseLocation {
     const val FOLDER = "stfu-ok"
     const val FILE = "stfu.db"
 
-    fun defaultFile(osName: String, home: String, env: Map<String, String>): Path {
-        val os = osName.lowercase()
-        val dataDirectory = when {
-            os.startsWith("windows") -> env["APPDATA"]?.takeIf { it.isNotBlank() } ?: Path.of(home, "AppData", "Roaming").toString()
-            os.startsWith("mac") -> Path.of(home, "Library", "Application Support").toString()
-            else -> env["XDG_DATA_HOME"]?.takeIf { it.isNotBlank() } ?: Path.of(home, ".local", "share").toString()
-        }
-        return Path.of(dataDirectory, FOLDER, FILE)
-    }
+    fun defaultFile(osName: String, home: String, env: Map<String, String>): Path =
+        ApplicationDataDirectory.of(osName, home, env).resolve(FOLDER).resolve(FILE)
 
     /** The database file of this run: stfu.database.file when given, else [defaultFile] for this OS and user. */
     fun configuredFile(environment: Environment): Path =

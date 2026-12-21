@@ -90,10 +90,20 @@
             <artifactId>stfu-testkit</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- only so that the architecture tests also check the playlist service core (PS2 P1) -->
+        <!-- only so that the architecture tests also check the playlist service (PS2 P1, PS3 P1) -->
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-persistence</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-credentials</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

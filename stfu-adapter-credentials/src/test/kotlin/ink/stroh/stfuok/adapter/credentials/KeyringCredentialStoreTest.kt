@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.credentials
 
+import ink.stroh.stfuok.ossecrets.PasswordEntries
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.testkit.CredentialStoreContract
 import org.junit.jupiter.api.Test

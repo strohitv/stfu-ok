@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-os-secrets</artifactId>
+    <name>stfu-os-secrets</name>
+    <description>The secure storage of the operating system, shared by stfu-ok and the playlist service (PS3 P3).</description>
+
+    <dependencies>
+        <!-- Windows Credential Manager and macOS Keychain (DEC Q88); its Linux backend is excluded in the root pom. -->
+        <dependency>
+            <groupId>com.github.javakeyring</groupId>
+            <artifactId>java-keyring</artifactId>
+        </dependency>
+        <!-- Linux: the own Secret Service client (DEC Q88), on the one dbus-java version of the app. -->
+        <dependency>
+            <groupId>com.github.hypfvieh</groupId>
+            <artifactId>dbus-java-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.hypfvieh</groupId>
+            <artifactId>dbus-java-transport-native-unixsocket</artifactId>
+        </dependency>
+    </dependencies>
+</project>

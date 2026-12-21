@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.ConnectionProblem
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
@@ -13,6 +14,17 @@ enum class DatabaseProblem(val key: String) {
     SIGN_IN_REFUSED("database.signInRefused"),
     DATABASE_MISSING("database.databaseMissing"),
     CONNECTION_FAILED("database.connectionFailed"),
+    ;
+
+    companion object {
+        /** The text of a failed connection's kind of problem (DEC Q76). */
+        fun of(problem: ConnectionProblem): DatabaseProblem = when (problem) {
+            ConnectionProblem.SERVER_UNREACHABLE -> SERVER_UNREACHABLE
+            ConnectionProblem.SIGN_IN_REFUSED -> SIGN_IN_REFUSED
+            ConnectionProblem.DATABASE_MISSING -> DATABASE_MISSING
+            ConnectionProblem.CONNECTION_FAILED -> CONNECTION_FAILED
+        }
+    }
 }
 
 /** Ends the start: the database is not usable. The message is the German text of [problem], never with a password. */

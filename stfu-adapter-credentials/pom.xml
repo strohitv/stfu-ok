@@ -15,19 +15,9 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-core</artifactId>
         </dependency>
-        <!-- Windows Credential Manager and macOS Keychain (DEC Q88); its Linux backend is excluded in the root pom. -->
         <dependency>
-            <groupId>com.github.javakeyring</groupId>
-            <artifactId>java-keyring</artifactId>
-        </dependency>
-        <!-- Linux: the own Secret Service client (DEC Q88), on the one dbus-java version of the app. -->
-        <dependency>
-            <groupId>com.github.hypfvieh</groupId>
-            <artifactId>dbus-java-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.github.hypfvieh</groupId>
-            <artifactId>dbus-java-transport-native-unixsocket</artifactId>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-os-secrets</artifactId>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>

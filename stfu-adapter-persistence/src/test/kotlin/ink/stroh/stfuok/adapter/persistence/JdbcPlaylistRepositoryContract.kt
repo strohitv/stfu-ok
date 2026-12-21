@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.testkit.PlaylistRepositoryContract
 import org.junit.jupiter.api.AfterEach

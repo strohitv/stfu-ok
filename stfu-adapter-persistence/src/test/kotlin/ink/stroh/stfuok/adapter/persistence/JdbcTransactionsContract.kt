@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
 import ink.stroh.stfuok.core.domain.ArchiveEntry
 import ink.stroh.stfuok.core.domain.PageRequest
 import ink.stroh.stfuok.core.domain.QueueEntry

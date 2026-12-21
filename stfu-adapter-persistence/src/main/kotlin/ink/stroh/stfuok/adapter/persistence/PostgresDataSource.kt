@@ -2,7 +2,7 @@ package ink.stroh.stfuok.adapter.persistence
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
-import java.sql.SQLException
+import ink.stroh.stfuok.jdbc.ConnectionFailure
 
 /** The connection pool for the user's PostgreSQL server (spec/11, DEC Q76: ten connections). */
 object PostgresDataSource {
@@ -20,10 +20,9 @@ object PostgresDataSource {
     fun open(settings: PostgresSettings, password: String?): HikariDataSource = try {
         HikariDataSource(config(settings, password))
     } catch (failure: RuntimeException) {
-        val detail = generateSequence<Throwable>(failure) { it.cause }.filterIsInstance<SQLException>().lastOrNull()?.message ?: failure.message.orEmpty()
         throw DatabaseStartException(
-            ConnectionFailure.problem(failure),
-            listOf(settings.host, settings.port.toString(), settings.name, settings.user, detail),
+            DatabaseProblem.of(ConnectionFailure.problem(failure)),
+            listOf(settings.host, settings.port.toString(), settings.name, settings.user, ConnectionFailure.detail(failure)),
             failure,
         )
     }

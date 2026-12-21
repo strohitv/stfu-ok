@@ -3,16 +3,7 @@ package ink.stroh.stfuok.adapter.credentials
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
-
-/** Password entries of an OS store, by service and account name; a missing entry reads as null. */
-interface PasswordEntries {
-    fun get(service: String, account: String): String?
-
-    fun set(service: String, account: String, password: String)
-
-    /** Nothing happens when there is no such entry. */
-    fun delete(service: String, account: String)
-}
+import ink.stroh.stfuok.ossecrets.PasswordEntries
 
 /**
  * The OS store on Windows and macOS through java-keyring (DEC Q88, Q89): one entry per secret under [service] and
@@ -22,22 +13,22 @@ interface PasswordEntries {
 class KeyringCredentialStore(private val entries: PasswordEntries, private val service: String) : CredentialStore, AutoCloseable {
 
     @Synchronized
-    override fun save(key: CredentialKey, secret: String) {
+    override fun save(key: CredentialKey, secret: String): Unit = asCredentialStoreError {
         entries.set(service, entryName(key), secret)
         key.account?.let { account -> names(account).let { if (key.name !in it) writeNames(account, it + key.name) } }
     }
 
     @Synchronized
-    override fun load(key: CredentialKey): String? = entries.get(service, entryName(key))
+    override fun load(key: CredentialKey): String? = asCredentialStoreError { entries.get(service, entryName(key)) }
 
     @Synchronized
-    override fun delete(key: CredentialKey) {
+    override fun delete(key: CredentialKey): Unit = asCredentialStoreError {
         entries.delete(service, entryName(key))
         key.account?.let { account -> names(account).let { if (key.name in it) writeNames(account, it - key.name) } }
     }
 
     @Synchronized
-    override fun deleteAll(account: AccountId) {
+    override fun deleteAll(account: AccountId) = asCredentialStoreError {
         names(account).forEach { entries.delete(service, entryName(CredentialKey(account, it))) }
         entries.delete(service, account.value)
     }

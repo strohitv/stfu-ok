@@ -21,6 +21,10 @@ class ArchitectureTest {
         ArchitectureRules.coreIsFreeOfFrameworks("$root.playlistservice").check(production)
 
     @Test
+    fun playlistServiceIsIndependentOfStfuOk() =
+        ArchitectureRules.playlistServiceIndependentOfStfuOk(root).check(production)
+
+    @Test
     fun controllersUseOnlyInboundPortsAndViewModels() =
         ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root).check(production)
 

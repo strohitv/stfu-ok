@@ -142,11 +142,19 @@ object ArchitectureRules {
             )
             .`as`("console or terminal types")
 
-    /** Database technology (JDBC, Flyway, drivers) appears only in the persistence adapter (spec/11, DEC Q67). */
+    /**
+     * Database technology (JDBC, Flyway, drivers) appears only in the persistence adapters (spec/11, DEC Q67) and in
+     * the SQL helpers they share (PS3 P2).
+     */
     fun persistenceTechnologyOnlyInThePersistenceAdapter(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
-            .and().resideOutsideOfPackage("$root.adapter.persistence..")
+            .and().resideOutsideOfPackages("$root..adapter.persistence..", "$root.jdbc..")
             .should().dependOnClassesThat(persistence.`as`("database technology"))
+
+    /** PS3 P1: the playlist service is its own program; it uses neither stfu-core nor stfu-ok's adapters. */
+    fun playlistServiceIndependentOfStfuOk(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.playlistservice..")
+            .should().dependOnClassesThat().resideInAnyPackage("$root.core..", "$root.adapter..")
 
     /** The Kotlin compiler and scripting libraries appear only in the script adapter (spec/04 Scripting, DEC Q83). */
     fun scriptingOnlyInTheScriptAdapter(root: String): ArchRule =
@@ -154,10 +162,13 @@ object ArchitectureRules {
             .and().resideOutsideOfPackage("$root.adapter.script..")
             .should().dependOnClassesThat().resideInAnyPackage("kotlin.script..", "org.jetbrains.kotlin..")
 
-    /** The OS keyring libraries appear only in the credential adapter (spec/06 rule 4, DEC Q88). */
+    /**
+     * The OS keyring libraries appear only in the credential adapters (spec/06 rule 4, DEC Q88) and in the OS secret
+     * storage they share (PS3 P3).
+     */
     fun keyringLibrariesOnlyInTheCredentialAdapter(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
-            .and().resideOutsideOfPackage("$root..adapter.credentials..")
+            .and().resideOutsideOfPackages("$root..adapter.credentials..", "$root.ossecrets..")
             .should().dependOnClassesThat().resideInAnyPackage("com.github.javakeyring..", "pt.davidafsilva.apple..")
 
     /** Packages of Google's YouTube, API client, HTTP client, OAuth client and auth libraries (spec/05, DEC Q94). */
