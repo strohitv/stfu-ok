@@ -34,7 +34,7 @@ build/
 
 
 # own
-legacy-csharp/
+legacy-*
 target/
 *.class
 .idea/
