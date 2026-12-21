@@ -132,6 +132,10 @@ Flags:
 | `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
 | `stfu-ok-playlistservice-core` | playlist service (phase PS): domain, use cases and ports; depends on no framework and not on `stfu-core` (PS2) |
 | `stfu-ok-playlistservice-testkit` | playlist service: fakes, contract test bases and the core tests (PS2) |
+| `stfu-ok-playlistservice-persistence` | playlist service: channels and tasks on SQLite or PostgreSQL in its own database (PS3) |
+| `stfu-ok-playlistservice-credentials` | playlist service: the YouTube tokens in the OS secure storage or an owner-only token file (PS3) |
+| `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
+| `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
 | `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
 | `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
@@ -390,6 +394,12 @@ Limits:
 - The Windows and macOS stores are tested only in CI (DEC Q93); on this
   machine the Linux store runs (`OsCredentialStoreIT`, service
   `stfu-ok-test`, which removes its entries).
+- Since PS3 the OS stores live in `stfu-os-secrets` (package
+  `ink.stroh.stfuok.ossecrets`: a `.gitignore` rule ignores every folder
+  named `secrets`); this adapter keeps its `CredentialStore` classes on top
+  and turns their failures into `CredentialStoreException`. The playlist
+  service's `OsTokenStoreIT` (service `stfu-ok-playlistservice-test`) runs
+  in the same CI step.
 
 ## Results, events, callers
 
@@ -2356,6 +2366,58 @@ that only).
   [docs/analysis/15-playlistservice-old.md](docs/analysis/15-playlistservice-old.md)
   sections 6 and 10; characterization tests in
   `LegacyPlaylistServiceCharacterizationTest`.
+
+## Playlist service persistence and tokens (step PS3)
+
+The service keeps its own data, apart from stfu-ok's (DEC Q290). Neither
+module uses `stfu-core` or a stfu-ok adapter (architecture rule, PS3 P1);
+what both programs share lives in `stfu-jdbc-support` and `stfu-os-secrets`.
+
+- Instance folder: `stfu-ok-playlistservice` in the application data
+  directory of the account that runs the service (`%APPDATA%`,
+  `$XDG_DATA_HOME` or `~/.local/share`, `~/Library/Application Support`),
+  or the folder given with `stfu.playlistservice.folder`. A system service
+  runs as the user who set it up and finds the same folder (DEC Q311); a
+  custom `$XDG_DATA_HOME` is not seen by a system service, so the setup
+  (PS9) writes the folder into the service definition.
+- Database: SQLite file `playlistservice.db` in the folder by default, or
+  PostgreSQL. `database.properties` in the folder (optional) and the same
+  keys on the command line or in the environment (which win) choose it:
+  `stfu.playlistservice.database.vendor` = `sqlite` | `postgresql`,
+  `.postgresql.host` (`localhost`), `.port` (`5432`), `.name` and `.user`
+  (both `stfu_ok_playlistservice`), `.password-file`. The password comes
+  from `STFU_PLAYLISTSERVICE_DATABASE_PASSWORD` or the password file, never
+  from `database.properties`. A failed PostgreSQL connection ends the start
+  with one English message (host, port, database, user, kind of problem,
+  never the password); there is no fallback to SQLite.
+- Schema: tables `channel` and `task`, Flyway migrations in
+  `db/playlistservice/{sqlite,postgresql}`; instants as epoch milliseconds,
+  enums as text, an unknown stored value is rejected when read. Ids are
+  never used again. Before a non-empty SQLite file is migrated, a copy goes
+  to `backups/playlistservice-<UTC time>-v<version>.db` (newest 10 kept);
+  for PostgreSQL use `pg_dump`.
+- Tokens (DEC Q291): at start the service probes the secure storage of the
+  running account (no write). If it opens, tokens go there (service
+  `stfu-ok-playlistservice`, entry `channel/<id>`); else into
+  `tokens.properties` in the folder. The choice is logged once at INFO;
+  on a server without a desktop session the file is the normal case.
+  **The token file is not encrypted.** Only file permissions protect it:
+  it is readable and writable by its owner only (POSIX 600; on Windows an
+  ACL with only the running user), a file others could read is narrowed at
+  start with a warning, and it is written atomically. Whoever can read the
+  service account's files can use its YouTube sign-ins; keep backups of the
+  folder as private as the folder. A file that cannot be read is renamed to
+  `tokens.properties.unreadable-<UTC time>` and its channels need a new
+  sign-in. With the secure storage active, a token found only in the file
+  moves into it; a token that only an unreachable secure storage holds (a
+  user service switched to a system service) is not found, so that channel
+  needs a new sign-in (moving tokens during the setup: PS9).
+- Data of the old service (Derby, `./data`) is not imported (DEC Q296): its
+  tokens belong to the old OAuth client; channels are linked again.
+- Wiring: `ServicePersistenceConfiguration` and
+  `ServiceCredentialsConfiguration` carry no `@Configuration` on purpose, so
+  stfu-ok's component scan never starts them; the service app (PS5)
+  imports them.
 
 ## Run modes
 
