@@ -89,7 +89,7 @@ against every real implementation. The service app itself (wiring into a running
       vendor or an invalid port refuses the start naming the value.
 - [x] 4 database.properties in the instance folder is read when present; command-line and
       environment values win over it; it is never required.
-- [ ] 5 Password: environment variable first, then the password file, else none; an unreadable
+- [x] 5 Password: environment variable first, then the password file, else none; an unreadable
       password file refuses the start naming the file.
 
 ## SQLite
