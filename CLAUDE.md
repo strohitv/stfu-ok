@@ -27,7 +27,10 @@ in legacy-csharp/ as a read-only reference.
 - docs/V1-ADDENDUM.md describes version 1 features beyond the spec. Read only
   the section named in the step. docs/DECISIONS.md overrides the spec.
 
-## Legacy source (legacy-csharp/)
+## Legacy source (legacy-csharp/, legacy-playlistservice/)
+- legacy-csharp/ is the old C# app, legacy-playlistservice/ the old Java
+  playlist service (phase PS). Every rule of this section applies to both
+  (all legacy-* folders are git-ignored).
 - Read-only. Never modify, build, run or commit it (it is git-ignored), and
   never copy code from it. Port behavior, not code.
 - Use it to document behavior in docs/analysis/ and to write
@@ -35,9 +38,15 @@ in legacy-csharp/ as a read-only reference.
   ask.
 - docs/analysis/00-legacy-findings.md is a first reading of the source. Use
   it as a starting point, verify every item in the code, correct it, extend
-  it. Credentials were removed from the source. Never print or copy secrets
-  (report file:line only), and never log tokens, passwords or client secrets.
-- Source files are UTF-8 with BOM and CRLF. Strip \r when grepping.
+  it. Credentials were removed from the C# source. legacy-playlistservice/
+  still holds a Google API key (utils/ServiceUpdater.java:28, also in its
+  built JARs); search for secrets before printing a file and redact them.
+  Never print or copy secrets (report file:line only), and never log
+  tokens, passwords or client secrets.
+- docs/analysis/15-playlistservice-old.md is the reading of
+  legacy-playlistservice/.
+- C# source files are UTF-8 with BOM and CRLF, the Java files of
+  legacy-playlistservice/ CRLF. Strip \r when grepping.
 - Naming: call the update feature "Updater" or "Automatic Update", never "auto-updater" (confusable with the AutoUploader).
 
 ## Fixed technical decisions
