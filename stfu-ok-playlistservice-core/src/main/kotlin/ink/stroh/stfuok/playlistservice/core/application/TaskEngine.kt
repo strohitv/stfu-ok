@@ -47,16 +47,32 @@ class TaskEngine(
      * unless the playlist already holds the video (DEC Q284; the old service added it again). */
     private fun run(task: PlaylistTask): PlaylistTask {
         val attempt = task.copy(attempts = task.attempts + 1, changedAt = clock.instant())
-        val video = (youTube.video(task.channel, task.videoId) as YouTubeResult.Ok).value
+        val video = youTube.video(task.channel, task.videoId).orElse { return attempt.after(it) }
             ?: return attempt.failed(TaskErrorCode.VIDEO_NOT_FOUND, task.videoId)
-        val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value
+        val playlist = youTube.playlist(task.channel, task.playlistId).orElse { return attempt.after(it) }
             ?: return attempt.failed(TaskErrorCode.PLAYLIST_NOT_FOUND, task.playlistId)
         val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
         val now = clock.instant()
         if (video.privacy != Privacy.PUBLIC) return waitForPublication(titled, video.publishAt, now)
-        val present = (youTube.contains(task.channel, task.playlistId, task.videoId) as YouTubeResult.Ok).value
-        if (!present) youTube.add(task.channel, task.playlistId, task.videoId)
+        val present = youTube.contains(task.channel, task.playlistId, task.videoId).orElse { return titled.after(it) }
+        if (!present) youTube.add(task.channel, task.playlistId, task.videoId).orElse { return titled.after(it) }
         return titled.copy(state = TaskState.DONE)
+    }
+
+    private inline fun <T> YouTubeResult<T>.orElse(onFailure: (YouTubeResult.Failed) -> Nothing): T = when (this) {
+        is YouTubeResult.Ok -> value
+        is YouTubeResult.Failed -> onFailure(this)
+    }
+
+    /** A temporary error is retried after 1, 5, 15 and 60 minutes, then hourly (DEC Q283). */
+    private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask {
+        check(failure.kind == YouTubeResult.Kind.TEMPORARY) { "not handled yet: ${failure.kind}" }
+        val failures = temporaryFailures + 1
+        return copy(
+            dueAt = clock.instant().plus(RETRY_WAITS[minOf(failures, RETRY_WAITS.size) - 1]),
+            temporaryFailures = failures,
+            lastError = TaskError(TaskErrorCode.YOUTUBE_UNAVAILABLE, failure.reason),
+        )
     }
 
     private fun PlaylistTask.failed(code: TaskErrorCode, detail: String): PlaylistTask =
@@ -89,6 +105,9 @@ private val NOT_PUBLIC_CHECK: Duration = Duration.ofHours(1)
 
 /** After this long without being public (and without a future publication time) a task fails (DEC Q282). */
 private val NOT_PUBLIC_LIMIT: Duration = Duration.ofDays(30)
+
+/** The waits after the first, second, ... temporary error in a row; the last one repeats (DEC Q283). */
+private val RETRY_WAITS: List<Duration> = listOf(1L, 5, 15, 60).map(Duration::ofMinutes)
 
 /** Told whenever tasks changed, so that the timer points at the next due task. */
 fun interface DueTasks {

@@ -155,6 +155,24 @@ class TaskEngineTest {
         assertEquals(emptyList(), youTube.adds)
     }
 
+    @Test
+    fun aTemporaryErrorIsRetriedAfterOneFiveFifteenAndSixtyMinutesThenHourly() {
+        youTube.outage = YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "HTTP 503")
+        val task = create(Duration.ofMinutes(1))
+        scheduler.advance(Duration.ofMinutes(1))
+
+        val waits = mutableListOf<Long>()
+        repeat(6) {
+            val current = tasks.find(task.id)!!
+            assertEquals(TaskState.OPEN, current.state)
+            assertEquals(TaskError(TaskErrorCode.YOUTUBE_UNAVAILABLE, "HTTP 503"), current.lastError)
+            waits += Duration.between(clock.instant(), current.dueAt).toMinutes()
+            scheduler.advance(Duration.between(clock.instant(), current.dueAt))
+        }
+
+        assertEquals(listOf(1L, 5, 15, 60, 60, 60), waits)
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =

@@ -30,6 +30,7 @@ data class PlaylistTask(
     val playlistTitle: String? = null,
     val lastError: TaskError? = null,
     val notPublicSince: Instant? = null,
+    val temporaryFailures: Int = 0,
 ) {
     /** A user starts the task again (edit, "Erneut versuchen"): Open, nothing left of earlier runs (DEC Q286). */
     fun startedAgain(dueAt: Instant, now: Instant): PlaylistTask = copy(
@@ -40,6 +41,7 @@ data class PlaylistTask(
         changedAt = now,
         lastError = null,
         notPublicSince = null,
+        temporaryFailures = 0,
     )
 }
 
@@ -51,6 +53,7 @@ enum class TaskErrorCode {
     NOT_PUBLISHED,
     VIDEO_NOT_FOUND,
     PLAYLIST_NOT_FOUND,
+    YOUTUBE_UNAVAILABLE,
 }
 
 /** What a user gives for a new task: the video and playlist as an id or a link (PS2 P8); no time means now. */

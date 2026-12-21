@@ -41,16 +41,31 @@ class FakeYouTube : YouTubePort {
     /** Every add call: (playlist id, video id). */
     val adds = mutableListOf<Pair<String, String>>()
 
-    override fun video(channel: ChannelId, videoId: String): YouTubeResult<VideoInfo?> =
-        videos[videoId] ?: YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "not scripted")
+    /** While set, every video, playlist, contains and add call fails with it (an outage, a revoked sign-in). */
+    var outage: YouTubeResult.Failed? = null
 
-    override fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?> =
-        playlistsById[playlistId] ?: YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "not scripted")
+    /** How many video, playlist, contains and add calls were made. */
+    var calls = 0
+        private set
 
-    override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> =
-        YouTubeResult.Ok(contents[playlistId].orEmpty().contains(videoId))
+    override fun video(channel: ChannelId, videoId: String): YouTubeResult<VideoInfo?> {
+        calls++
+        return outage ?: videos[videoId] ?: YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "not scripted")
+    }
+
+    override fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?> {
+        calls++
+        return outage ?: playlistsById[playlistId] ?: YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "not scripted")
+    }
+
+    override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> {
+        calls++
+        return outage ?: YouTubeResult.Ok(contents[playlistId].orEmpty().contains(videoId))
+    }
 
     override fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit> {
+        calls++
+        outage?.let { return it }
         adds += playlistId to videoId
         addFailure?.let { return it }
         contents.getOrPut(playlistId) { mutableListOf() } += videoId
