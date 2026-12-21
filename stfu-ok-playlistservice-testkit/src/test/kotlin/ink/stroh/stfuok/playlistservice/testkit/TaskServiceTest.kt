@@ -1,0 +1,39 @@
+package ink.stroh.stfuok.playlistservice.testkit
+
+import ink.stroh.stfuok.playlistservice.core.application.TaskService
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
+import ink.stroh.stfuok.playlistservice.core.domain.TaskState
+import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
+import java.time.Duration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** PS2 tests 10-17: creating, editing, deleting and listing tasks (DEC Q285, Q286, PS2 P4, P5). */
+class TaskServiceTest {
+
+    private val clock = MutableClock()
+    private val channels = InMemoryChannelRepository()
+    private val tasks = InMemoryTaskRepository()
+    private val service = TaskService(channels, tasks, clock)
+    private val channel = channels.add("Strohi", "UC-1")
+    private val video = "dQw4w9WgXcQ"
+    private val playlist = "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"
+
+    @Test
+    fun aNewTaskIsOpenWithoutAttemptsInVersionOneAndDueAtItsTimeOrNow() {
+        val later = clock.instant().plus(Duration.ofHours(3))
+
+        val planned = (service.create(TaskInput(channel.id, "https://youtu.be/$video", playlist, later)) as UseCaseResult.Success).value
+        val now = (service.create(TaskInput(channel.id, video, playlist)) as UseCaseResult.Success).value
+        val past = (service.create(TaskInput(channel.id, video, playlist, clock.instant().minusSeconds(60))) as UseCaseResult.Success).value
+
+        assertEquals(PlaylistTask(planned.id, channel.id, video, playlist, later, changedAt = clock.instant()), planned)
+        assertEquals(TaskState.OPEN, planned.state)
+        assertEquals(0, planned.attempts)
+        assertEquals(1, planned.version)
+        assertEquals(clock.instant(), now.dueAt)
+        assertEquals(clock.instant(), past.dueAt)
+        assertEquals(listOf(planned, now, past), tasks.list())
+    }
+}
