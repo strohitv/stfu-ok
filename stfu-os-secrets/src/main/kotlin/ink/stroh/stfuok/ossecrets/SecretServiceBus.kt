@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.credentials
+package ink.stroh.stfuok.ossecrets
 
 import org.freedesktop.dbus.DBusPath
 import org.freedesktop.dbus.Struct
@@ -11,8 +11,8 @@ import org.freedesktop.dbus.messages.DBusSignal
 import org.freedesktop.dbus.types.Variant
 
 /*
- * The parts of the freedesktop Secret Service API (specification 0.2) that stfu-ok uses, as dbus-java interfaces.
- * Only the credential adapter talks to them (SecretServiceCredentialStore).
+ * The parts of the freedesktop Secret Service API (specification 0.2) that stfu-ok and the playlist service use, as dbus-java interfaces.
+ * Only SecretServiceItems talks to them.
  */
 
 /** Two out values of a D-Bus method. */

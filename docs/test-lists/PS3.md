@@ -73,9 +73,9 @@ against every real implementation. The service app itself (wiring into a running
   (ChannelRepository, TaskRepository / TokenStore); PS5 imports them into the service app.
 
 ## Refactorings (P2, P3; one commit each, all tests green before and after)
-- [ ] R1 New module stfu-jdbc-support; the helpers of P2 move there; stfu-adapter-persistence uses
+- [x] R1 New module stfu-jdbc-support; the helpers of P2 move there; stfu-adapter-persistence uses
       them; their tests move along.
-- [ ] R2 New module stfu-os-secrets with SecretEntries; the OS backends move there;
+- [x] R2 New module stfu-os-secrets with SecretEntries; the OS backends move there;
       stfu-adapter-credentials uses them; its unit tests and OsCredentialStoreIT stay green.
 
 ## Modules and architecture
