@@ -279,6 +279,22 @@ class TaskEngineTest {
         }
     }
 
+    @Test
+    fun oneTimerPointsAtTheNextDueTaskAndCreatingEditingAndDeletingMoveIt() {
+        val later = create(Duration.ofHours(5))
+        val sooner = create(Duration.ofHours(2))
+        assertEquals(1, scheduler.pendingTasks)
+
+        val moved = (service.edit(sooner.id, sooner.version, TaskEdit(video, playlist, at(Duration.ofHours(9)))) as UseCaseResult.Success).value
+        assertEquals(1, scheduler.pendingTasks)
+        scheduler.advance(Duration.ofHours(5))
+        assertEquals(TaskState.DONE, tasks.find(later.id)?.state)
+        assertEquals(TaskState.OPEN, tasks.find(moved.id)?.state)
+
+        service.delete(moved.id, moved.version)
+        assertEquals(0, scheduler.pendingTasks)
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =
