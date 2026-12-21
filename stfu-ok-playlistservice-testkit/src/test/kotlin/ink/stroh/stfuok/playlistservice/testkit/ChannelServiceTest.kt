@@ -22,7 +22,7 @@ class ChannelServiceTest {
     private val channels = InMemoryChannelRepository()
     private val tokens = InMemoryTokenStore()
     private val tasks = InMemoryTaskRepository()
-    private val service = ChannelService(youTube, channels, tokens, tasks)
+    private val service = ChannelService(youTube, channels, tokens, tasks) {}
     private val request = LinkRequest("auth-code", "pkce-verifier", "http://127.0.0.1:50123/")
 
     @Test

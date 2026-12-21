@@ -35,7 +35,7 @@ class TaskEngine(
     override fun changed() {
         timer?.cancel()
         timer = null
-        val open = tasks.list().filter { it.state == TaskState.OPEN }
+        val open = runnable()
         val next = open.minByOrNull { it.dueAt } ?: return
         val now = clock.instant()
         val start = listOfNotNull(next.dueAt, quotaPause(open, now)).max()
@@ -45,7 +45,7 @@ class TaskEngine(
 
     private fun runDue() {
         val now = clock.instant()
-        val open = tasks.list().filter { it.state == TaskState.OPEN }
+        val open = runnable()
         if (quotaPause(open, now) == null) {
             for (task in open.filter { !it.dueAt.isAfter(now) }.sortedBy { it.dueAt }) {
                 val ran = run(task)
@@ -54,6 +54,12 @@ class TaskEngine(
             }
         }
         changed()
+    }
+
+    /** The Open tasks whose channel does not wait for a new sign-in (DEC Q283). */
+    private fun runnable(): List<PlaylistTask> {
+        val waiting = channels.list().filter { it.needsSignIn }.map { it.id }.toSet()
+        return tasks.list().filter { it.state == TaskState.OPEN && it.channel !in waiting }
     }
 
     /**
@@ -91,7 +97,8 @@ class TaskEngine(
     }
 
     /**
-     * A permanent error fails the task at once. A temporary error is retried after 1, 5, 15 and 60 minutes, then hourly; after 7 days of errors in a row
+     * A permanent error fails the task at once. A revoked sign-in marks the channel; its tasks wait, uncounted,
+     * until it is linked again. A temporary error is retried after 1, 5, 15 and 60 minutes, then hourly; after 7 days of errors in a row
      * (any answer from YouTube ends the series) the task fails (DEC Q283, PS2 P9).
      */
     private fun PlaylistTask.after(failure: YouTubeResult.Failed): PlaylistTask {
@@ -100,6 +107,10 @@ class TaskEngine(
             return copy(dueAt = quotaReset(now), lastError = TaskError(TaskErrorCode.QUOTA_EXCEEDED, failure.reason))
         }
         if (failure.kind == YouTubeResult.Kind.PERMANENT) return failed(TaskErrorCode.YOUTUBE_REFUSED, failure.reason)
+        if (failure.kind == YouTubeResult.Kind.REVOKED) {
+            channels.find(channel)?.let { channels.update(it.copy(needsSignIn = true)) }
+            return copy(attempts = attempts - 1, lastError = TaskError(TaskErrorCode.SIGN_IN_REQUIRED, failure.reason))
+        }
         check(failure.kind == YouTubeResult.Kind.TEMPORARY) { "not handled yet: ${failure.kind}" }
         val since = failingSince ?: now
         if (Duration.between(since, now) >= FAILING_LIMIT) return failed(TaskErrorCode.YOUTUBE_UNAVAILABLE, failure.reason)

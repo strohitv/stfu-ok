@@ -58,6 +58,7 @@ enum class TaskErrorCode {
     YOUTUBE_UNAVAILABLE,
     QUOTA_EXCEEDED,
     YOUTUBE_REFUSED,
+    SIGN_IN_REQUIRED,
 }
 
 /** What a user gives for a new task: the video and playlist as an id or a link (PS2 P8); no time means now. */

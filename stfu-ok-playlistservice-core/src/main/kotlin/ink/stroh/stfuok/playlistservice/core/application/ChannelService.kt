@@ -19,6 +19,7 @@ class ChannelService(
     private val channels: ChannelRepository,
     private val tokens: TokenStore,
     private val tasks: TaskRepository,
+    private val dueTasks: DueTasks,
 ) : ChannelPort {
 
     override fun link(request: LinkRequest): UseCaseResult<Channel> {
@@ -30,9 +31,10 @@ class ChannelService(
         val channel = if (known == null) {
             channels.add(linked.title, linked.youTubeChannelId)
         } else {
-            known.copy(title = linked.title).also { channels.update(it) }
+            known.copy(title = linked.title, needsSignIn = false).also { channels.update(it) }
         }
         tokens.save(channel.id, linked.credential)
+        dueTasks.changed()
         return UseCaseResult.Success(channel)
     }
 

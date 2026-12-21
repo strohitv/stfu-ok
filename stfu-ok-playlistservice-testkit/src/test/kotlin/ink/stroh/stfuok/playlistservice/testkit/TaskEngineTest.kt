@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.playlistservice.testkit
 
+import ink.stroh.stfuok.playlistservice.core.application.ChannelService
 import ink.stroh.stfuok.playlistservice.core.application.TaskEngine
+import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.application.TaskService
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
@@ -12,6 +14,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import java.time.Duration
 import java.time.Instant
@@ -28,6 +31,7 @@ class TaskEngineTest {
     private val youTube = FakeYouTube()
     private val engine = TaskEngine(tasks, channels, youTube, scheduler, clock, FixedRandom(17))
     private val service = TaskService(channels, tasks, clock, engine)
+    private val channelService = ChannelService(youTube, channels, InMemoryTokenStore(), tasks, engine)
     private val channel = channels.add("Strohi", "UC-1")
     private val video = "dQw4w9WgXcQ"
     private val playlist = "PL-lets-play-1"
@@ -232,6 +236,30 @@ class TaskEngineTest {
         assertEquals(TaskState.FAILED, failed.state)
         assertEquals(TaskError(TaskErrorCode.YOUTUBE_REFUSED, "playlistOperationUnsupported"), failed.lastError)
         assertEquals(0, scheduler.pendingTasks)
+    }
+
+    @Test
+    fun aRevokedSignInMakesTheChannelsTasksWaitUntilItIsLinkedAgain() {
+        youTube.outage = YouTubeResult.Failed(YouTubeResult.Kind.REVOKED, "invalid_grant")
+        val task = create(Duration.ofMinutes(1))
+        scheduler.advance(Duration.ofMinutes(1))
+        val calls = youTube.calls
+
+        scheduler.advance(Duration.ofDays(1))
+        assertEquals(calls, youTube.calls)
+        assertEquals(true, channels.find(channel.id)?.needsSignIn)
+        val waiting = tasks.find(task.id)!!
+        assertEquals(TaskState.OPEN, waiting.state)
+        assertEquals(0, waiting.attempts)
+        assertEquals(TaskError(TaskErrorCode.SIGN_IN_REQUIRED, "invalid_grant"), waiting.lastError)
+
+        youTube.outage = null
+        youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Strohi", "new credential"))
+        channelService.link(LinkRequest("code", "verifier", "http://127.0.0.1:1/"))
+        scheduler.advance(Duration.ZERO)
+
+        assertEquals(false, channels.find(channel.id)?.needsSignIn)
+        assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
     }
 
     private fun at(after: Duration): Instant = clock.instant().plus(after)
