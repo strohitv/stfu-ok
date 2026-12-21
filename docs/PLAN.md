@@ -464,19 +464,19 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] docs/analysis/15-playlistservice-old.md: what the old service does, its API, task run, defects
   - [x] questions Q272-Q311 answered (DEC "Answers in PS1", X9); CLAUDE.md covers legacy-playlistservice/ (Q299)
   - [x] PS2-PS10 planned
-- [ ] **PS2 Service core** Depends: PS1 | Read: analysis/15, DEC "Answers in PS1" | Gate: test list (docs/test-lists/PS2.md)
-  - [ ] new module stfu-ok-playlistservice-core (no framework, Q292), covered by the architecture tests
-  - [ ] channels and tasks (video, playlist, time, state Open/Done/Failed, attempts, last error); ports for
+- [x] **PS2 Service core** Depends: PS1 | Read: analysis/15, DEC "Answers in PS1" | Gate: test list (docs/test-lists/PS2.md)
+  - [x] new module stfu-ok-playlistservice-core (no framework, Q292), covered by the architecture tests
+  - [x] channels and tasks (video, playlist, time, state Open/Done/Failed, attempts, last error); ports for
         YouTube, repositories, token store, clock and failure events (Q297)
-  - [ ] publication rule (Q282: only "public" counts; scheduled: publishAt + 10 s; else every hour; Failed after
+  - [x] publication rule (Q282: only "public" counts; scheduled: publishAt + 10 s; else every hour; Failed after
         30 days), duplicates count as done (Q284)
-  - [ ] errors (Q283: temporary 1, 5, 15, 60 min then hourly up to 7 days; quota waits for the reset; permanent
+  - [x] errors (Q283: temporary 1, 5, 15, 60 min then hourly up to 7 days; quota waits for the reset; permanent
         fails at once; revoked sign-in: channel needs sign-in, its tasks wait); "Erneut versuchen" and saving an
         edit reset the attempts (Q286)
-  - [ ] scheduling with an injected clock: the next due task, due tasks at start (Q300)
-  - [ ] use cases for the API: channels (link with code + PKCE verifier, unlink), tasks (list with filters,
+  - [x] scheduling with an injected clock: the next due task, due tasks at start (Q300)
+  - [x] use cases for the API: channels (link with code + PKCE verifier, unlink), tasks (list with filters,
         create, edit, delete, retry; Q285), playlists of a channel (Q287)
-  - [ ] characterization tests from analysis/15, every deliberate difference flagged
+  - [x] characterization tests from analysis/15, every deliberate difference flagged
 - [ ] **PS3 Service persistence** Depends: PS2 | Read: DEC Q290, Q291, Q296, Q311 | Gate: test list
   - [ ] own database in the instance folder: SQLite default, PostgreSQL optional, Flyway per vendor (Q290);
         repository contract tests
