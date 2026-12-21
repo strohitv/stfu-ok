@@ -39,13 +39,15 @@ class TaskEngine(
         changed()
     }
 
-    /** One attempt of [task]: loads video and playlist, refreshes their titles, then adds (analysis/15 6). */
+    /** One attempt of [task]: loads video and playlist, refreshes their titles, then adds
+     * unless the playlist already holds the video (DEC Q284; the old service added it again). */
     private fun run(task: PlaylistTask): PlaylistTask {
         val attempt = task.copy(attempts = task.attempts + 1, changedAt = clock.instant())
         val video = (youTube.video(task.channel, task.videoId) as YouTubeResult.Ok).value!!
         val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value!!
         val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
-        youTube.add(task.channel, task.playlistId, task.videoId)
+        val present = (youTube.contains(task.channel, task.playlistId, task.videoId) as YouTubeResult.Ok).value
+        if (!present) youTube.add(task.channel, task.playlistId, task.videoId)
         return titled.copy(state = TaskState.DONE)
     }
 }

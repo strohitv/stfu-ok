@@ -51,6 +51,30 @@ class TaskEngineTest {
         assertEquals(null, tasks.find(deleted.id))
     }
 
+    @Test
+    fun everyRunCountsAnAttemptAndRefreshesTheTitles() {
+        val task = create(Duration.ofMinutes(1))
+
+        scheduler.advance(Duration.ofMinutes(1))
+
+        val ran = tasks.find(task.id)!!
+        assertEquals(1, ran.attempts)
+        assertEquals("Minecraft #12", ran.videoTitle)
+        assertEquals("Let's Play", ran.playlistTitle)
+        assertEquals(clock.instant(), ran.changedAt)
+    }
+
+    @Test
+    fun aPublicVideoIsAddedUnlessThePlaylistAlreadyHoldsIt() {
+        youTube.contents[playlist] = mutableListOf(video)
+        val task = create(Duration.ofMinutes(1))
+
+        scheduler.advance(Duration.ofMinutes(1))
+
+        assertEquals(emptyList(), youTube.adds)
+        assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =
