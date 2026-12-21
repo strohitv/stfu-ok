@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.persistence
+package ink.stroh.stfuok.jdbc
 
 import org.flywaydb.core.Flyway
 import java.nio.file.Files
@@ -9,9 +9,14 @@ import java.time.format.DateTimeFormatter
 
 /**
  * spec/11 "data safety", DEC Q72: before a migration of a non-empty database a consistent copy (VACUUM INTO) goes
- * to [backups] as stfu-<UTC time>-v<schema version>.db; the newest [keep] copies are kept.
+ * to [backups] as <[prefix]>-<UTC time>-v<schema version>.db; the newest [keep] copies are kept.
  */
-class BackupBeforeMigration(private val backups: Path, private val clock: Clock, private val keep: Int = 10) {
+class BackupBeforeMigration(
+    private val backups: Path,
+    private val clock: Clock,
+    private val prefix: String = "stfu",
+    private val keep: Int = 10,
+) {
 
     fun migrate(flyway: Flyway) {
         val info = flyway.info()
@@ -22,7 +27,7 @@ class BackupBeforeMigration(private val backups: Path, private val clock: Clock,
 
     private fun copy(flyway: Flyway, version: String) {
         Files.createDirectories(backups)
-        val target = backups.resolve("stfu-${STAMP.format(clock.instant())}-v$version.db").toAbsolutePath()
+        val target = backups.resolve("$prefix-${STAMP.format(clock.instant())}-v$version.db").toAbsolutePath()
         flyway.configuration.dataSource.connection.use { connection ->
             connection.createStatement().use { it.execute("VACUUM INTO '${target.toString().replace("'", "''")}'") }
         }
@@ -32,7 +37,7 @@ class BackupBeforeMigration(private val backups: Path, private val clock: Clock,
     /** The UTC stamp in the name sorts by time. */
     private fun pruneOldCopies() {
         val copies = Files.list(backups).use { files ->
-            files.filter { it.fileName.toString().let { name -> name.startsWith("stfu-") && name.endsWith(".db") } }.sorted().toList()
+            files.filter { it.fileName.toString().let { name -> name.startsWith("$prefix-") && name.endsWith(".db") } }.sorted().toList()
         }
         copies.dropLast(keep).forEach(Files::delete)
     }

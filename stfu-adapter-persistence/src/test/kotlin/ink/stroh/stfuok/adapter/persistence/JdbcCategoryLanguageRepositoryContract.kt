@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
 import ink.stroh.stfuok.core.port.outbound.CategoryLanguageRepository
 import ink.stroh.stfuok.testkit.CategoryLanguageRepositoryContract
 import org.junit.jupiter.api.AfterEach

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.testkit.UpdaterSettingsRepositoryContract
 import ink.stroh.stfuok.core.domain.UpdaterSettings

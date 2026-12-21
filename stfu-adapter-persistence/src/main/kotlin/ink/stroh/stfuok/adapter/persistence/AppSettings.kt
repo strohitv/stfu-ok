@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
+
 /**
  * The app_setting table (analysis/08 1.2, DEC Q77): one text value per key; a settings group is the keys below its
  * prefix, for example "updater.showReleaseNotes". A missing value is an empty text.

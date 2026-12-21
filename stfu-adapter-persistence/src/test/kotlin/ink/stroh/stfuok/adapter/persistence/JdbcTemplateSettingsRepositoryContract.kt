@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
 import ink.stroh.stfuok.core.domain.TemplateSettings
 import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
 import ink.stroh.stfuok.testkit.RecordingLogger

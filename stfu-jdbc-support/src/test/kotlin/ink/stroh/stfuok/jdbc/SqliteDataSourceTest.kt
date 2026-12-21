@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.persistence
+package ink.stroh.stfuok.jdbc
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files

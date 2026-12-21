@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.persistence
+package ink.stroh.stfuok.jdbc
 
 import java.nio.file.Files
 import java.nio.file.Path

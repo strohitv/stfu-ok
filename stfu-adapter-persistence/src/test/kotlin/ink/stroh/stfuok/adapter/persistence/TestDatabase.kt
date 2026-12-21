@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.SqliteDataSource
 import com.zaxxer.hikari.HikariDataSource
 import ink.stroh.stfuok.testkit.TestAccounts
 import org.flywaydb.core.Flyway

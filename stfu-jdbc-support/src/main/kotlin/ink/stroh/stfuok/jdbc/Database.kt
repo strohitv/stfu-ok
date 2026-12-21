@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.persistence
+package ink.stroh.stfuok.jdbc
 
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.jdbc.datasource.DataSourceTransactionManager

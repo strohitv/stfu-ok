@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.persistence
+package ink.stroh.stfuok.jdbc
 
 import com.zaxxer.hikari.pool.HikariPool
 import java.sql.SQLException
@@ -16,9 +16,9 @@ class ConnectionFailureTest {
 
         assertEquals(
             listOf(
-                DatabaseProblem.SERVER_UNREACHABLE, DatabaseProblem.SERVER_UNREACHABLE,
-                DatabaseProblem.SIGN_IN_REFUSED, DatabaseProblem.SIGN_IN_REFUSED, DatabaseProblem.SIGN_IN_REFUSED,
-                DatabaseProblem.DATABASE_MISSING, DatabaseProblem.CONNECTION_FAILED, DatabaseProblem.CONNECTION_FAILED,
+                ConnectionProblem.SERVER_UNREACHABLE, ConnectionProblem.SERVER_UNREACHABLE,
+                ConnectionProblem.SIGN_IN_REFUSED, ConnectionProblem.SIGN_IN_REFUSED, ConnectionProblem.SIGN_IN_REFUSED,
+                ConnectionProblem.DATABASE_MISSING, ConnectionProblem.CONNECTION_FAILED, ConnectionProblem.CONNECTION_FAILED,
             ),
             states.map { ConnectionFailure.problem(wrapped(it)) },
         )

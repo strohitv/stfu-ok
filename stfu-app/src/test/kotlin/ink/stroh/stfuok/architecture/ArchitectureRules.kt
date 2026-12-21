@@ -142,10 +142,13 @@ object ArchitectureRules {
             )
             .`as`("console or terminal types")
 
-    /** Database technology (JDBC, Flyway, drivers) appears only in the persistence adapter (spec/11, DEC Q67). */
+    /**
+     * Database technology (JDBC, Flyway, drivers) appears only in the persistence adapters (spec/11, DEC Q67) and in
+     * the SQL helpers they share (PS3 P2).
+     */
     fun persistenceTechnologyOnlyInThePersistenceAdapter(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
-            .and().resideOutsideOfPackage("$root.adapter.persistence..")
+            .and().resideOutsideOfPackages("$root..adapter.persistence..", "$root.jdbc..")
             .should().dependOnClassesThat(persistence.`as`("database technology"))
 
     /** The Kotlin compiler and scripting libraries appear only in the script adapter (spec/04 Scripting, DEC Q83). */

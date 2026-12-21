@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.persistence
 
+import ink.stroh.stfuok.jdbc.Database
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.VideoCategory
 import ink.stroh.stfuok.core.domain.VideoLanguage
