@@ -18,7 +18,12 @@ class ChannelService(
 
     override fun link(request: LinkRequest): UseCaseResult<Channel> {
         val linked = (youTube.link(request) as YouTubeResult.Ok).value
-        val channel = channels.add(linked.title, linked.youTubeChannelId)
+        val known = channels.findByYouTubeChannelId(linked.youTubeChannelId)
+        val channel = if (known == null) {
+            channels.add(linked.title, linked.youTubeChannelId)
+        } else {
+            known.copy(title = linked.title).also { channels.update(it) }
+        }
         tokens.save(channel.id, linked.credential)
         return UseCaseResult.Success(channel)
     }

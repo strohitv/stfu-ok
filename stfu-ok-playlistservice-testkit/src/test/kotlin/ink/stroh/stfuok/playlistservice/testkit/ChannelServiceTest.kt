@@ -30,4 +30,17 @@ class ChannelServiceTest {
         assertEquals(listOf(channel), channels.list())
         assertEquals("credential-1", tokens.load(channel.id))
     }
+
+    @Test
+    fun linkingAChannelAgainUpdatesTitleAndCredentialInsteadOfAddingIt() {
+        youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Strohi", "credential-1"))
+        val first = (service.link(request) as UseCaseResult.Success).value
+        youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Strohi TV", "credential-2"))
+
+        val again = (service.link(request) as UseCaseResult.Success).value
+
+        assertEquals(Channel(first.id, "Strohi TV", "UC-1"), again)
+        assertEquals(listOf(again), channels.list())
+        assertEquals("credential-2", tokens.load(first.id))
+    }
 }
