@@ -22,4 +22,16 @@ class YouTubeInputTest {
         assertNull(YouTubeInput.videoId("https://example.com/watch?v=$id"))
         assertNull(YouTubeInput.videoId("not an id"))
     }
+
+    @Test
+    fun aPlaylistIsAnIdOrALinkWithList() {
+        val id = "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"
+        assertEquals(id, YouTubeInput.playlistId(id))
+        assertEquals(id, YouTubeInput.playlistId("https://www.youtube.com/playlist?list=$id"))
+        assertEquals(id, YouTubeInput.playlistId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=$id&index=2"))
+        assertNull(YouTubeInput.playlistId(""))
+        assertNull(YouTubeInput.playlistId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertNull(YouTubeInput.playlistId("https://example.com/playlist?list=$id"))
+        assertNull(YouTubeInput.playlistId("no id here"))
+    }
 }

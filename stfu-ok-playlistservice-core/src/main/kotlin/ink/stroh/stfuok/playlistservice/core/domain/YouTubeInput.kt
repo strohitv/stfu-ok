@@ -7,6 +7,7 @@ import java.net.URISyntaxException
 object YouTubeInput {
 
     private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+    private val PLAYLIST_ID = Regex("[A-Za-z0-9_-]{12,64}")
     private val YOUTUBE_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com")
     private const val SHORT_HOST = "youtu.be"
 
@@ -24,6 +25,15 @@ object YouTubeInput {
             else -> null
         }
         return candidate?.takeIf { VIDEO_ID.matches(it) }
+    }
+
+    /** The playlist id of [input], or null when it is neither a playlist id nor a link with "list=". */
+    fun playlistId(input: String): String? {
+        val text = input.trim()
+        if (PLAYLIST_ID.matches(text)) return text
+        val uri = parse(text) ?: return null
+        if (uri.host?.lowercase() !in YOUTUBE_HOSTS) return null
+        return queryValue(uri, "list")?.takeIf { PLAYLIST_ID.matches(it) }
     }
 
     private fun parse(text: String): URI? = try {
