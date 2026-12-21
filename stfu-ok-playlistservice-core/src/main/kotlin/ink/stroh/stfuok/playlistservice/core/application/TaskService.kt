@@ -2,7 +2,9 @@ package ink.stroh.stfuok.playlistservice.core.application
 
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
+import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
+import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.domain.YouTubeInput
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.TaskPort
@@ -37,6 +39,26 @@ class TaskService(
             changedAt = now,
         )
         return UseCaseResult.Success(tasks.add(task))
+    }
+
+    override fun edit(id: TaskId, version: Long, edit: TaskEdit): UseCaseResult<PlaylistTask> {
+        val task = tasks.find(id)!!
+        val videoId = YouTubeInput.videoId(edit.video)
+            ?: return UseCaseResult.Failure(ErrorCode.INVALID_VIDEO, edit.video)
+        val playlistId = YouTubeInput.playlistId(edit.playlist)
+            ?: return UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, edit.playlist)
+        val now = clock.instant()
+        val edited = task.copy(
+            videoId = videoId,
+            playlistId = playlistId,
+            dueAt = notBefore(edit.dueAt ?: now, now),
+            state = TaskState.OPEN,
+            attempts = 0,
+            version = task.version + 1,
+            changedAt = now,
+        )
+        tasks.update(edited)
+        return UseCaseResult.Success(edited)
     }
 
     /** A time in the past means due at once (the old service used now + 10 s, analysis/15 5). */

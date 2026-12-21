@@ -35,3 +35,10 @@ data class TaskInput(
     val playlist: String,
     val dueAt: Instant? = null,
 )
+
+/** A user's change of a task: video, playlist and time as for a new task (DEC Q286). */
+data class TaskEdit(
+    val video: String,
+    val playlist: String,
+    val dueAt: Instant? = null,
+)

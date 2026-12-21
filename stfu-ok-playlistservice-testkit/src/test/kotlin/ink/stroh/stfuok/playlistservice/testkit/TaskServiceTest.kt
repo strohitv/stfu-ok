@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.testkit
 import ink.stroh.stfuok.playlistservice.core.application.TaskService
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
@@ -46,4 +47,23 @@ class TaskServiceTest {
         assertEquals(UseCaseResult.Failure(ErrorCode.INVALID_PLAYLIST, video), service.create(TaskInput(channel.id, video, video)))
         assertEquals(emptyList(), tasks.list())
     }
+
+    @Test
+    fun anEditReplacesVideoPlaylistAndTimeAndStartsAgainInTheNextVersion() {
+        val task = created()
+        tasks.update(task.copy(state = TaskState.FAILED, attempts = 3))
+        clock.advance(Duration.ofMinutes(10))
+        val otherVideo = "aaaaaaaaaaa"
+        val otherPlaylist = "PL-other-playlist"
+        val time = clock.instant().plus(Duration.ofDays(1))
+
+        val edited = service.edit(task.id, task.version, TaskEdit("https://www.youtube.com/watch?v=$otherVideo", otherPlaylist, time))
+
+        val expected = task.copy(videoId = otherVideo, playlistId = otherPlaylist, dueAt = time, version = 2, changedAt = clock.instant())
+        assertEquals(UseCaseResult.Success(expected), edited)
+        assertEquals(expected, tasks.find(task.id))
+    }
+
+    private fun created(): PlaylistTask =
+        (service.create(TaskInput(channel.id, video, playlist)) as UseCaseResult.Success).value
 }
