@@ -6,11 +6,16 @@
 # The desktop UI's unit tests run JavaFX headless; its window test (SwingHostIT) needs a display: Xvfb on Linux,
 # the runner's desktop on Windows and macOS (DEC Q138).
 # Uses the Maven installed on the runner image (no Maven wrapper).
+# Pushes and pull requests that change only Markdown files start no run (owner 2026-12-21, CLAUDE.md).
 name: ci
 
 on:
   push:
+    paths-ignore:
+      - '**.md'
   pull_request:
+    paths-ignore:
+      - '**.md'
 
 permissions:
   contents: read
