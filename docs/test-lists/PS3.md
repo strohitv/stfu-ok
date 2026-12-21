@@ -124,7 +124,7 @@ against every real implementation. The service app itself (wiring into a running
       macOS CI only, not seen locally).
 
 ## Wiring and docs
-- [ ] 20 The two @Configuration classes give working beans in a small context with SQLite in a
+- [x] 20 The two @Configuration classes give working beans in a small context with SQLite in a
       temporary instance folder (token file when the OS store fake fails).
 - [ ] 21 CI: the token store IT also runs in the Windows and macOS jobs (like the credential store
       ITs).
