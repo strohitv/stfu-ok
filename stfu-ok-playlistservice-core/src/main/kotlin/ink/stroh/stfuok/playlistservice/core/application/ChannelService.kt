@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.core.application
 import ink.stroh.stfuok.playlistservice.core.domain.Channel
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ChannelPort
+import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TokenStore
@@ -17,7 +18,10 @@ class ChannelService(
 ) : ChannelPort {
 
     override fun link(request: LinkRequest): UseCaseResult<Channel> {
-        val linked = (youTube.link(request) as YouTubeResult.Ok).value
+        val linked = when (val answer = youTube.link(request)) {
+            is YouTubeResult.Ok -> answer.value
+            is YouTubeResult.Failed -> return UseCaseResult.Failure(answer.errorCode(), answer.reason)
+        }
         val known = channels.findByYouTubeChannelId(linked.youTubeChannelId)
         val channel = if (known == null) {
             channels.add(linked.title, linked.youTubeChannelId)
@@ -26,5 +30,11 @@ class ChannelService(
         }
         tokens.save(channel.id, linked.credential)
         return UseCaseResult.Success(channel)
+    }
+
+    private fun YouTubeResult.Failed.errorCode(): ErrorCode = when (kind) {
+        YouTubeResult.Kind.TEMPORARY -> ErrorCode.YOUTUBE_UNAVAILABLE
+        YouTubeResult.Kind.QUOTA -> ErrorCode.QUOTA_EXCEEDED
+        YouTubeResult.Kind.PERMANENT, YouTubeResult.Kind.REVOKED -> ErrorCode.SIGN_IN_FAILED
     }
 }

@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.testkit
 import ink.stroh.stfuok.playlistservice.core.application.ChannelService
 import ink.stroh.stfuok.playlistservice.core.domain.Channel
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
+import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
@@ -42,5 +43,23 @@ class ChannelServiceTest {
         assertEquals(Channel(first.id, "Strohi TV", "UC-1"), again)
         assertEquals(listOf(again), channels.list())
         assertEquals("credential-2", tokens.load(first.id))
+    }
+
+    @Test
+    fun aFailedLinkStoresNothingAndSaysWhatKindOfFailureItWas() {
+        val expected = mapOf(
+            YouTubeResult.Kind.TEMPORARY to ErrorCode.YOUTUBE_UNAVAILABLE,
+            YouTubeResult.Kind.QUOTA to ErrorCode.QUOTA_EXCEEDED,
+            YouTubeResult.Kind.PERMANENT to ErrorCode.SIGN_IN_FAILED,
+            YouTubeResult.Kind.REVOKED to ErrorCode.SIGN_IN_FAILED,
+        )
+        for ((kind, code) in expected) {
+            youTube.linkAnswer = YouTubeResult.Failed(kind, "reason of $kind")
+
+            val result = service.link(request)
+
+            assertEquals(UseCaseResult.Failure(code, "reason of $kind"), result)
+        }
+        assertEquals(emptyList(), channels.list())
     }
 }
