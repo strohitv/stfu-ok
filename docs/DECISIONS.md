@@ -1435,6 +1435,11 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X9 (owner 2026-12-21) The playlist service must run on ANY machine that
+  is suitable to run a service: Windows, macOS, Linux (with or without
+  systemd), a home server, a vServer on the internet, a Raspberry Pi. The
+  Pi was only one example; no design may assume one platform, one
+  architecture or a local network.
 - X8 (owner 2026-12-19) Q263: the "taskbar entry" is a tray icon while the
   app runs in the background. Where no tray icon can be shown (desktop or
   its settings), closing the window in any way other than "Datei >
@@ -1481,6 +1486,33 @@
 - Q246-Q250 (a): everything with texts switches live at "Speichern", any
   time, without a question; the main view is built again in place; the
   restart hint is dropped; YouTube names per language as today.
+
+## Answers in PS1 (owner 2026-12-21: (a) for every question not named below)
+- Q272, Q274, Q276-Q281, Q283-Q292, Q294-Q296, Q300, Q301 (a). Read every
+  answer with X9 (any machine): Q279 works for every machine without a
+  browser, not only a Pi; Q291 the credential store where the machine has
+  one (Windows and macOS have one also without a desktop session), else the
+  owner-readable file; Q293 below.
+- Q273 open: the owner proposes the service always as an OS service
+  (systemd and its alternatives), the window in stfu-ok, and a separate
+  small program that only controls the desktop use. Asked again in
+  Q302-Q309. Until then the parts of Q278 (listening in desktop mode),
+  Q287 (service settings in desktop mode) and Q297 (b) that depend on the
+  desktop mode wait for Q302.
+- Q275 open: the owner asked what gRPC is and whether it is safer or better
+  (explained in the session: not safer, security comes from TLS in both
+  cases; see Q275).
+- Q282 (a), but a private or unlisted video without a schedule is checked
+  every hour, not every 30 minutes.
+- Q293 (a), for every OS (X9): the JAR runs wherever Java 25 runs; the
+  service setup per OS is asked in Q304. On start the service asks whether
+  it shall set itself up as a user service: "Ja", "Nein", "Nicht mehr
+  fragen" (details Q306).
+- Q297 (a) and (b): the window shows failed tasks, and a desktop
+  notification is shown (who shows it: Q303).
+- Q298 Names: "STFU-OK Playlistservice" in texts, stfu-ok-playlistservice
+  for the JAR and the instance folder.
+- Q299 (a): CLAUDE.md now covers legacy-playlistservice/ (done in PS1).
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information

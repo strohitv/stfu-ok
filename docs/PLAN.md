@@ -457,8 +457,10 @@ Analysis steps verify and extend LF, they do not start from zero.
 
 - [!] **PS1 Analysis and questions** Depends: F18 | Read: DEC QL5, X7, legacy-playlistservice/ | Gate: stop
   - [x] docs/analysis/15-playlistservice-old.md: what the old service does, its API, task run, defects
-  - [!] questions Q272-Q301 (owner frame 2026-12-21: own program, one instance, background, may run 24/7 on
-        another computer such as a Raspberry Pi, stfu-ok menu entry opens its main window)
+  - [x] questions Q272-Q301 (owner frame 2026-12-21: own program, one instance, background, runs 24/7 on any
+        machine suitable for a service (DEC X9), stfu-ok menu entry opens its main window); answered except Q273, Q275
+  - [!] follow-ups Q302-Q309 (shape of the programs, OS services, containers, certificates, listening, settings)
+        and Q275 (HTTP or gRPC)
   - [ ] after the answers: PS2-PS9 planned here as drafted in Q301 (core, persistence, YouTube, service app,
         client, window and stfu-ok settings, upload step, delivery)
 
