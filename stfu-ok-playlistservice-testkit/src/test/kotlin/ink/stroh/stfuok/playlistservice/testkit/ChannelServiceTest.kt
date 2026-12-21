@@ -4,6 +4,9 @@ import ink.stroh.stfuok.playlistservice.core.application.ChannelService
 import ink.stroh.stfuok.playlistservice.core.domain.Channel
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.TaskId
+import java.time.Instant
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
@@ -18,7 +21,8 @@ class ChannelServiceTest {
     private val youTube = FakeYouTube()
     private val channels = InMemoryChannelRepository()
     private val tokens = InMemoryTokenStore()
-    private val service = ChannelService(youTube, channels, tokens)
+    private val tasks = InMemoryTaskRepository()
+    private val service = ChannelService(youTube, channels, tokens, tasks)
     private val request = LinkRequest("auth-code", "pkce-verifier", "http://127.0.0.1:50123/")
 
     @Test
@@ -87,4 +91,25 @@ class ChannelServiceTest {
         assertEquals(UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "99"), service.playlists(ChannelId(99)))
         assertEquals(UseCaseResult.Failure(ErrorCode.YOUTUBE_UNAVAILABLE, "timeout"), service.playlists(channel.id))
     }
+
+    @Test
+    fun unlinkingDeletesTheChannelItsTasksAndItsCredential() {
+        val channel = channels.add("Strohi", "UC-1")
+        val other = channels.add("Other", "UC-2")
+        tokens.save(channel.id, "credential-1")
+        tokens.save(other.id, "credential-2")
+        tasks.add(task(channel.id))
+        val kept = tasks.add(task(other.id))
+
+        assertEquals(UseCaseResult.Success(Unit), service.unlink(channel.id))
+
+        assertEquals(listOf(other), channels.list())
+        assertEquals(listOf(kept), tasks.list())
+        assertEquals(null, tokens.load(channel.id))
+        assertEquals("credential-2", tokens.load(other.id))
+        assertEquals(UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${channel.id.value}"), service.unlink(channel.id))
+    }
+
+    private fun task(channel: ChannelId) =
+        PlaylistTask(TaskId.NEW, channel, "dQw4w9WgXcQ", "PL-playlist-1", Instant.EPOCH, changedAt = Instant.EPOCH)
 }

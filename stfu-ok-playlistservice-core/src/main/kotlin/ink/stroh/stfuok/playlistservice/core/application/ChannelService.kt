@@ -8,6 +8,7 @@ import ink.stroh.stfuok.playlistservice.core.port.inbound.ChannelPort
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
+import ink.stroh.stfuok.playlistservice.core.port.outbound.TaskRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TokenStore
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubePort
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
@@ -17,6 +18,7 @@ class ChannelService(
     private val youTube: YouTubePort,
     private val channels: ChannelRepository,
     private val tokens: TokenStore,
+    private val tasks: TaskRepository,
 ) : ChannelPort {
 
     override fun link(request: LinkRequest): UseCaseResult<Channel> {
@@ -42,6 +44,14 @@ class ChannelService(
             is YouTubeResult.Ok -> UseCaseResult.Success(answer.value)
             is YouTubeResult.Failed -> UseCaseResult.Failure(answer.errorCode(), answer.reason)
         }
+    }
+
+    override fun unlink(channel: ChannelId): UseCaseResult<Unit> {
+        if (channels.find(channel) == null) return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${channel.value}")
+        tasks.deleteByChannel(channel)
+        tokens.delete(channel)
+        channels.delete(channel)
+        return UseCaseResult.Success(Unit)
     }
 
     private fun YouTubeResult.Failed.errorCode(): ErrorCode = when (kind) {

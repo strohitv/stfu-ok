@@ -15,4 +15,7 @@ interface ChannelPort {
 
     /** The playlists of [channel] from YouTube, for choosing the playlist of a task (DEC Q287). */
     fun playlists(channel: ChannelId): UseCaseResult<List<PlaylistInfo>>
+
+    /** Unlinks [channel]: deletes it, its tasks and its credential (PS2 P6). */
+    fun unlink(channel: ChannelId): UseCaseResult<Unit>
 }
