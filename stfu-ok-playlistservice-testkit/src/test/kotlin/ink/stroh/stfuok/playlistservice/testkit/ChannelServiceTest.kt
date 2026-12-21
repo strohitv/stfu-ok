@@ -1,0 +1,33 @@
+package ink.stroh.stfuok.playlistservice.testkit
+
+import ink.stroh.stfuok.playlistservice.core.application.ChannelService
+import ink.stroh.stfuok.playlistservice.core.domain.Channel
+import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
+import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
+import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** PS2 tests 4-9: linking, listing and unlinking channels (DEC Q279, PS2 P6). */
+class ChannelServiceTest {
+
+    private val youTube = FakeYouTube()
+    private val channels = InMemoryChannelRepository()
+    private val tokens = InMemoryTokenStore()
+    private val service = ChannelService(youTube, channels, tokens)
+    private val request = LinkRequest("auth-code", "pkce-verifier", "http://127.0.0.1:50123/")
+
+    @Test
+    fun linkingPassesTheCodeToYouTubeAndStoresTheChannelAndItsCredential() {
+        youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Strohi", "credential-1"))
+
+        val result = service.link(request)
+
+        assertEquals(listOf(request), youTube.linkRequests)
+        val channel = (result as UseCaseResult.Success).value
+        assertEquals(Channel(channel.id, "Strohi", "UC-1"), channel)
+        assertEquals(listOf(channel), channels.list())
+        assertEquals("credential-1", tokens.load(channel.id))
+    }
+}
