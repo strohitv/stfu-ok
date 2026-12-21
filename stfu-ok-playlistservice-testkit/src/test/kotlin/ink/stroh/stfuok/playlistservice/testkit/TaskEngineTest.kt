@@ -1,0 +1,58 @@
+package ink.stroh.stfuok.playlistservice.testkit
+
+import ink.stroh.stfuok.playlistservice.core.application.TaskEngine
+import ink.stroh.stfuok.playlistservice.core.application.TaskService
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.Privacy
+import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
+import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
+import ink.stroh.stfuok.playlistservice.core.domain.TaskState
+import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
+import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
+import java.time.Duration
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** PS2 tests 18-35: running due tasks, errors and scheduling (DEC Q282-Q284, Q300, PS2 P3, P9). */
+class TaskEngineTest {
+
+    private val clock = MutableClock()
+    private val scheduler = ManualScheduler(clock)
+    private val channels = InMemoryChannelRepository()
+    private val tasks = InMemoryTaskRepository()
+    private val youTube = FakeYouTube()
+    private val engine = TaskEngine(tasks, channels, youTube, scheduler, clock)
+    private val service = TaskService(channels, tasks, clock, engine)
+    private val channel = channels.add("Strohi", "UC-1")
+    private val video = "dQw4w9WgXcQ"
+    private val playlist = "PL-lets-play-1"
+
+    init {
+        youTube.videos[video] = YouTubeResult.Ok(VideoInfo("Minecraft #12", Privacy.PUBLIC, null))
+        youTube.playlistsById[playlist] = YouTubeResult.Ok(PlaylistInfo(playlist, "Let's Play"))
+    }
+
+    @Test
+    fun aTaskRunsWhenItIsDueAndNotOnAnOutdatedSchedule() {
+        val task = create(Duration.ofHours(1))
+        val edited = create(Duration.ofHours(1)).let { service.edit(it.id, it.version, TaskEdit(video, playlist, at(Duration.ofHours(3)))) }
+        val deleted = create(Duration.ofHours(1)).also { service.delete(it.id, it.version) }
+
+        scheduler.advance(Duration.ofMinutes(59))
+        assertEquals(emptyList(), youTube.adds)
+
+        scheduler.advance(Duration.ofMinutes(1))
+        assertEquals(listOf(playlist to video), youTube.adds)
+        assertEquals(TaskState.DONE, tasks.find(task.id)?.state)
+        assertEquals(TaskState.OPEN, tasks.find((edited as UseCaseResult.Success).value.id)?.state)
+        assertEquals(null, tasks.find(deleted.id))
+    }
+
+    private fun at(after: Duration): Instant = clock.instant().plus(after)
+
+    private fun create(after: Duration): PlaylistTask =
+        (service.create(TaskInput(channel.id, video, playlist, at(after))) as UseCaseResult.Success).value
+}

@@ -20,7 +20,7 @@ class TaskServiceTest {
     private val clock = MutableClock()
     private val channels = InMemoryChannelRepository()
     private val tasks = InMemoryTaskRepository()
-    private val service = TaskService(channels, tasks, clock)
+    private val service = TaskService(channels, tasks, clock) {}
     private val channel = channels.add("Strohi", "UC-1")
     private val video = "dQw4w9WgXcQ"
     private val playlist = "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"

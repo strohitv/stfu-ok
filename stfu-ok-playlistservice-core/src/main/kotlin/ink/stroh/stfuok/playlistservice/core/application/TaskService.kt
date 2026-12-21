@@ -21,6 +21,7 @@ class TaskService(
     private val channels: ChannelRepository,
     private val tasks: TaskRepository,
     private val clock: Clock,
+    private val dueTasks: DueTasks,
 ) : TaskPort {
 
     override fun create(input: TaskInput): UseCaseResult<PlaylistTask> {
@@ -33,7 +34,7 @@ class TaskService(
             is UseCaseResult.Failure -> return read
         }
         val task = PlaylistTask(TaskId.NEW, input.channel, target.videoId, target.playlistId, target.dueAt, changedAt = now)
-        return UseCaseResult.Success(tasks.add(task))
+        return UseCaseResult.Success(tasks.add(task).also { dueTasks.changed() })
     }
 
     override fun edit(id: TaskId, version: Long, edit: TaskEdit): UseCaseResult<PlaylistTask> {
@@ -56,6 +57,7 @@ class TaskService(
             changedAt = now,
         )
         tasks.update(edited)
+        dueTasks.changed()
         return UseCaseResult.Success(edited)
     }
 
@@ -67,6 +69,7 @@ class TaskService(
         val now = clock.instant()
         val retried = task.copy(dueAt = now, state = TaskState.OPEN, attempts = 0, version = task.version + 1, changedAt = now)
         tasks.update(retried)
+        dueTasks.changed()
         return UseCaseResult.Success(retried)
     }
 
@@ -76,12 +79,14 @@ class TaskService(
             is UseCaseResult.Failure -> return found
         }
         tasks.delete(task.id)
+        dueTasks.changed()
         return UseCaseResult.Success(Unit)
     }
 
     override fun deleteAll(channel: ChannelId): UseCaseResult<Unit> {
         if (channels.find(channel) == null) return UseCaseResult.Failure(ErrorCode.CHANNEL_NOT_FOUND, "${channel.value}")
         tasks.deleteByChannel(channel)
+        dueTasks.changed()
         return UseCaseResult.Success(Unit)
     }
 

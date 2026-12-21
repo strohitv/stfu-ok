@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.core.port.outbound
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
+import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
 
 /** Outbound port: the YouTube calls of the playlist service (PS4). */
 interface YouTubePort {
@@ -11,6 +12,18 @@ interface YouTubePort {
 
     /** The playlists of [channel] in YouTube's order (all pages). */
     fun playlists(channel: ChannelId): YouTubeResult<List<PlaylistInfo>>
+
+    /** The video as [channel] sees it; null when YouTube does not know it. */
+    fun video(channel: ChannelId, videoId: String): YouTubeResult<VideoInfo?>
+
+    /** The playlist as [channel] sees it; null when YouTube does not know it. */
+    fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?>
+
+    /** Whether the playlist already holds the video (DEC Q284). */
+    fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean>
+
+    /** Appends the video to the end of the playlist. */
+    fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit>
 }
 
 /** The channel YouTube signed in, with the credential the token store keeps for it. */
