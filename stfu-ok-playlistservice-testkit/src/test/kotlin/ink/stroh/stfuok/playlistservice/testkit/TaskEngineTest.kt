@@ -10,6 +10,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.Privacy
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskError
 import ink.stroh.stfuok.playlistservice.core.domain.TaskErrorCode
+import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
 import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
@@ -293,6 +294,20 @@ class TaskEngineTest {
 
         service.delete(moved.id, moved.version)
         assertEquals(0, scheduler.pendingTasks)
+    }
+
+    @Test
+    fun atStartTheTasksThatBecameDueWhileTheServiceWasOffRunAndTheOthersAreScheduled() {
+        val missed = tasks.add(PlaylistTask(TaskId.NEW, channel.id, video, playlist, at(Duration.ofDays(-2)), changedAt = at(Duration.ofDays(-3))))
+        val future = tasks.add(PlaylistTask(TaskId.NEW, channel.id, "bbbbbbbbbbb", playlist, at(Duration.ofHours(1)), changedAt = at(Duration.ofDays(-3))))
+        youTube.videos["bbbbbbbbbbb"] = YouTubeResult.Ok(VideoInfo("Other", Privacy.PUBLIC, null))
+
+        engine.start()
+        scheduler.advance(Duration.ZERO)
+
+        assertEquals(TaskState.DONE, tasks.find(missed.id)?.state)
+        assertEquals(TaskState.OPEN, tasks.find(future.id)?.state)
+        assertEquals(1, scheduler.pendingTasks)
     }
 
     private fun at(after: Duration): Instant = clock.instant().plus(after)

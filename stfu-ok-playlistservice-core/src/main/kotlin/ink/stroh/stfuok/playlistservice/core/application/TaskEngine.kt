@@ -5,6 +5,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.Privacy
 import ink.stroh.stfuok.playlistservice.core.domain.TaskError
 import ink.stroh.stfuok.playlistservice.core.domain.TaskErrorCode
 import ink.stroh.stfuok.playlistservice.core.domain.TaskState
+import ink.stroh.stfuok.playlistservice.core.port.inbound.ServiceStartPort
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ChannelRepository
 import ink.stroh.stfuok.playlistservice.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.playlistservice.core.port.outbound.SchedulerPort
@@ -28,9 +29,11 @@ class TaskEngine(
     private val scheduler: SchedulerPort,
     private val clock: Clock,
     private val random: RandomGenerator,
-) : DueTasks {
+) : DueTasks, ServiceStartPort {
 
     private var timer: ScheduledTask? = null
+
+    override fun start() = changed()
 
     override fun changed() {
         timer?.cancel()
