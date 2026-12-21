@@ -11,6 +11,11 @@ class RecordingLogger : System.Logger {
 
     override fun isLoggable(level: System.Logger.Level) = true
 
+    /** The JDK's default passes a null parameter array, which a Kotlin vararg does not accept. */
+    override fun log(level: System.Logger.Level, msg: String?) {
+        entries += "${level.name} $msg"
+    }
+
     override fun log(level: System.Logger.Level, bundle: ResourceBundle?, msg: String?, thrown: Throwable?) {
         entries += "${level.name} $msg"
     }

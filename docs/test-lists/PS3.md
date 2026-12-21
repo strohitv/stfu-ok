@@ -117,7 +117,7 @@ against every real implementation. The service app itself (wiring into a running
       wider permissions are narrowed with a warning; no temporary file is left after a write.
 - [x] 17 A store opened again reads the saved tokens; an unreadable file is set aside and the store
       starts empty; no exception text or log line contains a credential.
-- [ ] 18 The choosing store (fakes): OS store opens -> used, file-only token moved on load, delete
+- [x] 18 The choosing store (fakes): OS store opens -> used, file-only token moved on load, delete
       from both; OS store fails -> file, the reason logged once at INFO; the probe writes nothing.
 - [ ] 19 OsTokenStoreIT runs TokenStoreContract against the real OS store under service
       "stfu-ok-playlistservice-test" and removes its entries (Linux in the verify job; Windows and
