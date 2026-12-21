@@ -10,7 +10,8 @@ import java.util.Properties
 
 /**
  * PS3 P9, DEC Q291: the YouTube credentials in [file] ("tokens.properties" in the instance folder), one entry
- * "channel.<id>" per channel. Not encrypted: only file permissions protect it (README). Written atomically.
+ * "channel.<id>" per channel. Not encrypted: only file permissions protect it (README): it is owner-only, and a file
+ * others could read is narrowed at start with a warning. Written atomically.
  */
 class TokenFileStore(private val file: Path, private val clock: Clock, private val log: System.Logger) : TokenStore {
 
@@ -34,6 +35,9 @@ class TokenFileStore(private val file: Path, private val clock: Clock, private v
 
     private fun read(): MutableMap<Long, String> {
         if (!Files.exists(file)) return mutableMapOf()
+        if (OwnerOnlyFiles.restrict(file)) {
+            log.log(System.Logger.Level.WARNING, "The token file {0} could be read by other users; now only its owner can read it", file)
+        }
         val properties = Properties().apply { Files.newBufferedReader(file).use(::load) }
         return properties.stringPropertyNames().associate { it.removePrefix(PREFIX).toLong() to properties.getProperty(it) }.toMutableMap()
     }
@@ -42,7 +46,7 @@ class TokenFileStore(private val file: Path, private val clock: Clock, private v
     private fun write(tokens: Map<Long, String>) {
         val folder = file.toAbsolutePath().parent
         Files.createDirectories(folder)
-        val temporary = Files.createTempFile(folder, file.fileName.toString(), ".tmp")
+        val temporary = OwnerOnlyFiles.createTemporary(folder, file.fileName.toString())
         try {
             val properties = Properties().apply { tokens.forEach { (id, credential) -> setProperty("$PREFIX$id", credential) } }
             Files.newBufferedWriter(temporary).use { properties.store(it, null) }

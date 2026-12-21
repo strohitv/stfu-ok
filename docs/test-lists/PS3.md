@@ -113,7 +113,7 @@ against every real implementation. The service app itself (wiring into a running
 
 ## Token store (P8, P9)
 - [x] 15 TokenFileStoreTest runs TokenStoreContract.
-- [ ] 16 The file is owner-only (POSIX 600 on Linux and macOS; on Windows owner-only ACL, CI only);
+- [x] 16 The file is owner-only (POSIX 600 on Linux and macOS; on Windows owner-only ACL, CI only);
       wider permissions are narrowed with a warning; no temporary file is left after a write.
 - [ ] 17 A store opened again reads the saved tokens; an unreadable file is set aside and the store
       starts empty; no exception text or log line contains a credential.
