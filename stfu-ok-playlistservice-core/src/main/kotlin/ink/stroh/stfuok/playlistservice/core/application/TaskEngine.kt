@@ -47,8 +47,10 @@ class TaskEngine(
      * unless the playlist already holds the video (DEC Q284; the old service added it again). */
     private fun run(task: PlaylistTask): PlaylistTask {
         val attempt = task.copy(attempts = task.attempts + 1, changedAt = clock.instant())
-        val video = (youTube.video(task.channel, task.videoId) as YouTubeResult.Ok).value!!
-        val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value!!
+        val video = (youTube.video(task.channel, task.videoId) as YouTubeResult.Ok).value
+            ?: return attempt.failed(TaskErrorCode.VIDEO_NOT_FOUND, task.videoId)
+        val playlist = (youTube.playlist(task.channel, task.playlistId) as YouTubeResult.Ok).value
+            ?: return attempt.failed(TaskErrorCode.PLAYLIST_NOT_FOUND, task.playlistId)
         val titled = attempt.copy(videoTitle = video.title, playlistTitle = playlist.title)
         val now = clock.instant()
         if (video.privacy != Privacy.PUBLIC) return waitForPublication(titled, video.publishAt, now)
@@ -56,6 +58,9 @@ class TaskEngine(
         if (!present) youTube.add(task.channel, task.playlistId, task.videoId)
         return titled.copy(state = TaskState.DONE)
     }
+
+    private fun PlaylistTask.failed(code: TaskErrorCode, detail: String): PlaylistTask =
+        copy(state = TaskState.FAILED, lastError = TaskError(code, detail))
 
     /**
      * A future publication time: due 10 s after it. Otherwise checked every hour, and Failed after 30 days in a
@@ -67,7 +72,7 @@ class TaskEngine(
         }
         val since = task.notPublicSince ?: now
         if (Duration.between(since, now) >= NOT_PUBLIC_LIMIT) {
-            return task.copy(state = TaskState.FAILED, lastError = TaskError(TaskErrorCode.NOT_PUBLISHED, "not public since $since"))
+            return task.failed(TaskErrorCode.NOT_PUBLISHED, "not public since $since")
         }
         return task.copy(dueAt = now.plus(NOT_PUBLIC_CHECK), notPublicSince = since)
     }

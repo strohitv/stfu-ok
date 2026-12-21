@@ -139,6 +139,22 @@ class TaskEngineTest {
         assertEquals(0, scheduler.pendingTasks)
     }
 
+    @Test
+    fun aMissingVideoOrPlaylistFailsTheTaskAtOnce() {
+        youTube.videos["gone0000000"] = YouTubeResult.Ok(null)
+        youTube.playlistsById["PL-gone-playlist"] = YouTubeResult.Ok(null)
+        val noVideo = (service.create(TaskInput(channel.id, "gone0000000", playlist, at(Duration.ofMinutes(1)))) as UseCaseResult.Success).value
+        val noPlaylist = (service.create(TaskInput(channel.id, video, "PL-gone-playlist", at(Duration.ofMinutes(1)))) as UseCaseResult.Success).value
+
+        scheduler.advance(Duration.ofMinutes(1))
+
+        assertEquals(TaskState.FAILED, tasks.find(noVideo.id)?.state)
+        assertEquals(TaskError(TaskErrorCode.VIDEO_NOT_FOUND, "gone0000000"), tasks.find(noVideo.id)?.lastError)
+        assertEquals(TaskState.FAILED, tasks.find(noPlaylist.id)?.state)
+        assertEquals(TaskError(TaskErrorCode.PLAYLIST_NOT_FOUND, "PL-gone-playlist"), tasks.find(noPlaylist.id)?.lastError)
+        assertEquals(emptyList(), youTube.adds)
+    }
+
     private fun at(after: Duration): Instant = clock.instant().plus(after)
 
     private fun create(after: Duration): PlaylistTask =

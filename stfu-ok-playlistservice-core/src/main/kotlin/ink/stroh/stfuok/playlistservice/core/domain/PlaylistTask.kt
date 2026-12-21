@@ -49,6 +49,8 @@ data class TaskError(val code: TaskErrorCode, val detail: String)
 /** Stable codes of [TaskError]: never rename. */
 enum class TaskErrorCode {
     NOT_PUBLISHED,
+    VIDEO_NOT_FOUND,
+    PLAYLIST_NOT_FOUND,
 }
 
 /** What a user gives for a new task: the video and playlist as an id or a link (PS2 P8); no time means now. */
