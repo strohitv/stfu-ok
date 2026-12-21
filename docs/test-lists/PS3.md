@@ -93,7 +93,7 @@ against every real implementation. The service app itself (wiring into a running
       password file refuses the start naming the file.
 
 ## SQLite
-- [ ] 6 A new file migrates to V1 with both tables; foreign keys are enforced; the data source is
+- [x] 6 A new file migrates to V1 with both tables; foreign keys are enforced; the data source is
       a file, never in memory (PersistenceCheck).
 - [ ] 7 Backup before a migration of a non-empty file with the playlistservice- prefix, newest 10
       kept, none for an empty file (test-only migration V1000 as in stfu-ok).
