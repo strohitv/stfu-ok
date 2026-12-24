@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.client
 
+import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
 
 /**
@@ -9,6 +10,9 @@ import ink.stroh.stfuok.playlistservice.api.VersionJson
 interface PlaylistServiceClient {
     /** GET /version, the one call without the access key. */
     fun version(): ClientResult<VersionJson>
+
+    /** The channels the service holds a sign-in for. */
+    fun channels(): ClientResult<List<ChannelJson>>
 }
 
 /** The outcome of a call. */

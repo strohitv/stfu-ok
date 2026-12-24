@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.playlistservice.client
 
+import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
+import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import java.io.IOException
@@ -21,6 +23,7 @@ class HttpPlaylistServiceClient(
 ) : PlaylistServiceClient {
     private val typedAddress = connection.address
     private val address = ServiceAddress.parse(connection.address)
+    private val accessKey = connection.accessKey
     private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
@@ -30,30 +33,36 @@ class HttpPlaylistServiceClient(
         .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) })
         .build()
 
-    override fun version(): ClientResult<VersionJson> {
+    override fun version(): ClientResult<VersionJson> = exchange("GET", "/version", keyed = false, type = object : TypeReference<VersionJson>() {})
+
+    override fun channels(): ClientResult<List<ChannelJson>> = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
+
+    /** One call: the request, its answer as [type], or why it failed; never an exception. */
+    private fun <T> exchange(method: String, path: String, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> {
         val address = address ?: return ClientResult.Failure(ClientError.InvalidAddress(typedAddress))
-        val request = HttpRequest.newBuilder(address.api("/version")).timeout(requestTimeout).GET().build()
+        val request = HttpRequest.newBuilder(address.api(path)).timeout(requestTimeout)
+            .method(method, HttpRequest.BodyPublishers.noBody())
+            .apply { if (keyed) header("Authorization", "Bearer $accessKey") }
+            .build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
             if (response.statusCode() != 200) {
                 ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
             } else {
-                ClientResult.Success(json.readValue(response.body(), VersionJson::class.java))
+                ClientResult.Success(json.readValue(response.body(), type))
             }
         } catch (failure: IOException) {
-            val refusal = trust.takeRefusal()
-            val remembered = trustedFingerprint
-            if (failure is SSLHandshakeException && refusal != null) {
-                ClientResult.Failure(
-                    if (remembered == null) {
-                        ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject)
-                    } else {
-                        ClientError.CertificateChanged(remembered, refusal.fingerprint)
-                    },
-                )
-            } else {
-                ClientResult.Failure(ClientError.Unreachable(failure.toString()))
-            }
+            ClientResult.Failure(failed(failure))
+        }
+    }
+
+    private fun failed(failure: IOException): ClientError {
+        val refusal = trust.takeRefusal()
+        val remembered = trustedFingerprint
+        return when {
+            failure !is SSLHandshakeException || refusal == null -> ClientError.Unreachable(failure.toString())
+            remembered == null -> ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject)
+            else -> ClientError.CertificateChanged(remembered, refusal.fingerprint)
         }
     }
 }

@@ -1,0 +1,27 @@
+package ink.stroh.stfuok.playlistservice.client
+
+import org.junit.jupiter.api.AfterEach
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** PS6 items 13-17, P2, P6 (DEC Q278, Q295): the access key and the API version check. */
+class AccessKeyAndVersionTest {
+    private val identity = TestTls.selfSigned("localhost")
+    private val stub = HttpsStub(identity).apply { answer("GET", "/api/v1/channels", 200, "[]") }
+
+    @AfterEach
+    fun close() = stub.close()
+
+    private fun client(key: String = "the-key") =
+        HttpPlaylistServiceClient(PlaylistServiceConnection("localhost:${stub.port}", key, identity.fingerprint), systemTrust = TestTls.Ca().trust())
+
+    @Test
+    fun everyKeyedCallSendsTheKeyAndTheVersionCallNone() {
+        val client = client()
+        client.version()
+        assertEquals(ClientResult.Success(emptyList()), client.channels())
+
+        assertEquals(listOf(null), stub.requests.filter { it.pathAndQuery == "/api/v1/version" }.map { it.authorization }.distinct())
+        assertEquals("Bearer the-key", stub.requests.single { it.pathAndQuery == "/api/v1/channels" }.authorization)
+    }
+}
