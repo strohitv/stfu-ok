@@ -27,7 +27,8 @@ import java.time.Clock
 
 /**
  * PS6 P8 (a): the client port in memory for the tests of the window, stfu-ok and the control program. It runs the PS2
- * core with the in-memory fakes, so it follows the service's rules by construction. Not thread-safe: tests call it from one thread at a time.
+ * core with the in-memory fakes, so it follows the service's rules by construction; [failNext] and [failAll] make
+ * calls fail as a real connection can. Not thread-safe: tests call it from one thread at a time.
  */
 class FakePlaylistServiceClient private constructor(private val service: Service, private val presentedKey: String?) : PlaylistServiceClient {
 
@@ -41,6 +42,8 @@ class FakePlaylistServiceClient private constructor(private val service: Service
         val taskPort = TaskService(channels, tasks, clock) {}
         var accessKey = "fake-access-key"
         var keyNumber = 0
+        val failures = ArrayDeque<ClientError>()
+        var permanentFailure: ClientError? = null
     }
 
     /** The FakeYouTube behind the core: scripts sign-ins, videos and playlists. */
@@ -49,13 +52,32 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     /** The key the service accepts now. */
     val accessKey: String get() = service.accessKey
 
-    /** A keyed call: a wrong key, or [call]. */
+    /** The next call fails with [error] (then calls work again). */
+    fun failNext(error: ClientError) {
+        service.failures.addLast(error)
+    }
+
+    /** Every call fails with [error] until [heal]. */
+    fun failAll(error: ClientError) {
+        service.permanentFailure = error
+    }
+
+    fun heal() {
+        service.permanentFailure = null
+        service.failures.clear()
+    }
+
+    private fun injected(): ClientError? = service.failures.removeFirstOrNull() ?: service.permanentFailure
+
+    /** A keyed call: an injected failure, a wrong key, or [call]. */
     private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> {
+        injected()?.let { return ClientResult.Failure(it) }
         if ((presentedKey ?: service.accessKey) != service.accessKey) return ClientResult.Failure(ClientError.AccessDenied)
         return call()
     }
 
-    override fun version(): ClientResult<VersionJson> = ClientResult.Success(VersionJson(service.version, Api.VERSION))
+    override fun version(): ClientResult<VersionJson> =
+        injected()?.let { ClientResult.Failure(it) } ?: ClientResult.Success(VersionJson(service.version, Api.VERSION))
 
     override fun testConnection(): ClientResult<Connected> =
         keyed { ClientResult.Success(Connected(service.version, Api.VERSION, ServiceTrust.Fingerprint(FINGERPRINT))) }
