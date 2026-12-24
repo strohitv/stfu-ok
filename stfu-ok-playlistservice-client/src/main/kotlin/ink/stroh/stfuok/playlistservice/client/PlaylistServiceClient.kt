@@ -28,4 +28,7 @@ sealed interface ClientError {
      * when the user accepts it, connects again with it (trust on first use, DEC Q277).
      */
     data class UnknownCertificate(val fingerprint: String, val subject: String) : ClientError
+
+    /** The service presents another certificate than the remembered one: refused, the caller warns (DEC Q277). */
+    data class CertificateChanged(val remembered: String, val presented: String) : ClientError
 }

@@ -17,6 +17,7 @@ class HttpPlaylistServiceClient(
     systemTrust: X509ExtendedTrustManager,
 ) : PlaylistServiceClient {
     private val address = ServiceAddress.parse(connection.address)
+    private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     private val http = HttpClient.newBuilder()
@@ -30,8 +31,15 @@ class HttpPlaylistServiceClient(
             ClientResult.Success(json.readValue(response.body(), VersionJson::class.java))
         } catch (failure: IOException) {
             val refusal = trust.takeRefusal()
+            val remembered = trustedFingerprint
             if (failure is SSLHandshakeException && refusal != null) {
-                ClientResult.Failure(ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject))
+                ClientResult.Failure(
+                    if (remembered == null) {
+                        ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject)
+                    } else {
+                        ClientError.CertificateChanged(remembered, refusal.fingerprint)
+                    },
+                )
             } else {
                 ClientResult.Failure(ClientError.Unreachable(failure.toString()))
             }

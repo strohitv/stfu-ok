@@ -81,7 +81,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       format and its subject; the stub received no request (the key never left).
 - [x] 9 The remembered fingerprint matches: calls work on 127.0.0.1 and on "localhost"; lower case, without
       ":" or with spaces matches too.
-- [ ] 10 Another fingerprint remembered: CertificateChanged(remembered, presented); the stub received no
+- [x] 10 Another fingerprint remembered: CertificateChanged(remembered, presented); the stub received no
       request.
 - [ ] 11 A plain HTTP server on the address gives Unreachable, never a request in clear text; a 3xx answer
       gives UnexpectedAnswer and the redirect target is not called.

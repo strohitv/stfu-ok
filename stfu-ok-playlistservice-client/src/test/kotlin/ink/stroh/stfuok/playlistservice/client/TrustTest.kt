@@ -58,4 +58,15 @@ class TrustTest {
             }
         }
     }
+
+    @Test
+    fun anotherCertificateThanTheRememberedOneIsRefusedAndNothingIsSent() {
+        val before = TestTls.selfSigned("localhost")
+        val now = TestTls.selfSigned("localhost")
+        val stub = stub(now)
+
+        val failure = assertIs<ClientResult.Failure>(client("localhost:${stub.port}", before.fingerprint).version())
+        assertEquals(ClientError.CertificateChanged(before.fingerprint, now.fingerprint), failure.error)
+        assertEquals(emptyList(), stub.requests)
+    }
 }
