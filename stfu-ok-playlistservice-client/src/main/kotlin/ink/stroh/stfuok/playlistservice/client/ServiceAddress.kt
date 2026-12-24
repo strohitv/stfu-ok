@@ -16,15 +16,23 @@ class ServiceAddress private constructor(private val base: URI) {
         /** The service's own port (PS5 P4), used when the address names only a host. */
         const val DEFAULT_PORT = 45892
 
-        /** The address, or null when [text] is no address the client may use. */
+        /**
+         * The address, or null when [text] is no address the client may use: "host" or "host:port" means HTTPS on
+         * [DEFAULT_PORT] or that port; "https://host[:port][/prefix]" is used as given (a reverse proxy, DEC Q307).
+         */
         fun parse(text: String): ServiceAddress? {
+            val trimmed = text.trim()
+            val withScheme = SCHEME.find(trimmed) != null
             val uri = try {
-                URI("https://${text.trim()}")
+                URI(if (withScheme) trimmed else "https://$trimmed")
             } catch (_: URISyntaxException) {
                 return null
             }
-            val port = if (uri.port == -1) DEFAULT_PORT else uri.port
-            return ServiceAddress(URI("https", null, uri.host, port, null, null, null))
+            val port = if (uri.port == -1 && !withScheme) DEFAULT_PORT else uri.port
+            val prefix = uri.rawPath.orEmpty().trimEnd('/').ifEmpty { null }
+            return ServiceAddress(URI("https", null, uri.host, port, prefix, null, null))
         }
+
+        private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
     }
 }

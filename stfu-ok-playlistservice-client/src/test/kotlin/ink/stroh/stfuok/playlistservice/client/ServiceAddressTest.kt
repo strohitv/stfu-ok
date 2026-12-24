@@ -16,4 +16,13 @@ class ServiceAddressTest {
         assertEquals(URI("https://[::1]:8443/api/v1/version"), versionUri("[::1]:8443"))
         assertEquals(URI("https://localhost:45892/api/v1/version"), versionUri("  localhost "))
     }
+
+    @Test
+    fun anHttpsAddressKeepsItsPortAndPrefixForAReverseProxy() {
+        assertEquals(URI("https://example.org/api/v1/version"), versionUri("https://example.org"))
+        assertEquals(URI("https://example.org/api/v1/version"), versionUri("https://example.org/"))
+        assertEquals(URI("https://example.org:8443/playlistservice/api/v1/version"), versionUri("https://example.org:8443/playlistservice/"))
+        assertEquals(URI("https://example.org:8443/playlistservice/api/v1/version"), versionUri("https://example.org:8443/playlistservice"))
+        assertEquals(URI("https://example.org/a/b/api/v1/version"), versionUri("HTTPS://example.org/a/b"))
+    }
 }
