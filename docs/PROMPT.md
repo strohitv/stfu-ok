@@ -11,8 +11,8 @@ Do the next open step from docs/PLAN.md.
 4. If you need a decision that is not in docs/DECISIONS.md, or something is
    unclear: add the question to docs/QUESTIONS.md, mark the step [!],
    commit, and stop.
-5. If the step has "Gate: test list", write the detailed test list, show it,
-   and wait for my OK. Then work through the items test-first, following
+5. If the step has "Gate: test list", write the detailed test list, show the
+   whole list in the chat (not only a link or a summary), and wait for my OK. Then work through the items test-first, following
    CLAUDE.md. Tick each item in the commit that completes it. (Analysis
    steps write documents instead of code.)
 6. When the step's "Done when" (CLAUDE.md plus the step) is met: mark the
