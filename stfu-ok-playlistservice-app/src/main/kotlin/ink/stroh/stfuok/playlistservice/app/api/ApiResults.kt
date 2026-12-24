@@ -1,12 +1,10 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.api.ErrorJson
 import ink.stroh.stfuok.playlistservice.core.port.inbound.ResultCategory
 import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-
-/** Every error answer of the API: a stable [code], its [category] and a [detail] for people (P11). */
-data class ErrorJson(val code: String, val category: String, val detail: String)
 
 /** PS5 P11: a use case's result as the HTTP answer. */
 object ApiResults {

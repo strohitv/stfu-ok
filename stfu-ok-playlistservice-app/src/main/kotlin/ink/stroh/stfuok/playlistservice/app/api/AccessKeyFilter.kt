@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest

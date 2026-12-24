@@ -57,7 +57,7 @@ Size: 1 build change, 1 refactoring and 28 items.
 
 ## Build and refactoring
 - [x] B1 build: the module stfu-ok-playlistservice-client in the reactor before the app (no code yet).
-- [ ] R1 refactoring: the wire types and constants move from app.api to the client module's api package; the
+- [x] R1 refactoring: the wire types and constants move from app.api to the client module's api package; the
       mapping from core types (the "of" functions) stays in the app; every app test stays green unchanged.
 
 ## Module and architecture (P1, P3)
