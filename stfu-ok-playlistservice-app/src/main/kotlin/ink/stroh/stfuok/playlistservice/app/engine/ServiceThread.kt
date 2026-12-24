@@ -15,7 +15,9 @@ class ServiceThread : SchedulerPort, AutoCloseable {
     private val executor = ScheduledThreadPoolExecutor(1) { runnable -> Thread(runnable, THREAD_NAME) }
 
     override fun schedule(delay: Duration, task: () -> Unit): ScheduledTask {
-        val future = executor.schedule(task, delay.toNanos(), TimeUnit.NANOSECONDS)
+        // A run that is due but still waits for the thread must not start once the service stops: the executor's
+        // shutdown drops only runs that are not due yet.
+        val future = executor.schedule({ if (!executor.isShutdown) task() }, delay.toNanos(), TimeUnit.NANOSECONDS)
         return ScheduledTask { future.cancel(false) }
     }
 
