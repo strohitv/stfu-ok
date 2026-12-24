@@ -45,4 +45,17 @@ class TrustTest {
         assertEquals(ClientError.UnknownCertificate(identity.fingerprint, "CN=Test Service"), failure.error)
         assertEquals(emptyList(), stub.requests)
     }
+
+    @Test
+    fun theRememberedFingerprintIsTheIdentityWhateverTheHostNameAndSpelling() {
+        val identity = TestTls.selfSigned("other.example")
+        val stub = stub(identity)
+        val spellings = listOf(identity.fingerprint, identity.fingerprint.lowercase(), identity.fingerprint.replace(":", ""), identity.fingerprint.replace(":", " "))
+
+        for (address in listOf("127.0.0.1:${stub.port}", "localhost:${stub.port}")) {
+            for (fingerprint in spellings) {
+                assertEquals(ClientResult.Success(VersionJson("1.2.3", 1)), client(address, fingerprint).version(), "$address $fingerprint")
+            }
+        }
+    }
 }

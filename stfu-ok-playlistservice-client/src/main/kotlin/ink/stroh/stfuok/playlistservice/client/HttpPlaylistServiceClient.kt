@@ -17,7 +17,7 @@ class HttpPlaylistServiceClient(
     systemTrust: X509ExtendedTrustManager,
 ) : PlaylistServiceClient {
     private val address = ServiceAddress.parse(connection.address)
-    private val trust = ServiceTrustManager(systemTrust)
+    private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     private val http = HttpClient.newBuilder()
         .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) })
