@@ -69,6 +69,16 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <executions>
+                    <!--
+                        The runnable jar gets the classifier "exec": the plain jar stays the module's artifact, so
+                        stfu-app's architecture tests can load its classes. Its final name is G6's business.
+                    -->
+                    <execution>
+                        <id>repackage</id>
+                        <configuration>
+                            <classifier>exec</classifier>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>build-info</id>
                         <goals>
