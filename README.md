@@ -134,6 +134,7 @@ Flags:
 | `stfu-ok-playlistservice-testkit` | playlist service: fakes, contract test bases and the core tests (PS2) |
 | `stfu-ok-playlistservice-persistence` | playlist service: channels and tasks on SQLite or PostgreSQL in its own database (PS3) |
 | `stfu-ok-playlistservice-credentials` | playlist service: the YouTube tokens in the OS secure storage or an owner-only token file (PS3) |
+| `stfu-ok-playlistservice-youtube` | playlist service: the code exchange, token refresh and YouTube calls on Google's client library (PS4) |
 | `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
 | `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
@@ -2418,6 +2419,49 @@ what both programs share lives in `stfu-jdbc-support` and `stfu-os-secrets`.
   `ServiceCredentialsConfiguration` carry no `@Configuration` on purpose, so
   stfu-ok's component scan never starts them; the service app (PS5)
   imports them.
+
+## Playlist service YouTube adapter (`stfu-ok-playlistservice-youtube`, step PS4)
+
+The service never signs in itself and never sees a password: the user signs
+in on the desktop (the window, PS7a), and the window sends only the
+authorization code, the PKCE verifier and the redirect URI. The service
+redeems them with its own copy of the app's OAuth client and keeps the
+refresh token (DEC Q279). Neither this module nor its tests use `stfu-core`
+or `stfu-adapter-youtube`.
+
+- Client data: the same desktop OAuth client as stfu-ok (a code can only be
+  redeemed by the client it was issued for). From `STFU_GOOGLE_CLIENT_ID`
+  and `STFU_GOOGLE_CLIENT_SECRET` (blank counts as not set), else from the
+  client JSON named by `stfu.playlistservice.google.client-file` (command
+  line or environment). Without a client the start is refused with one
+  English message naming both. Releases build the client in (phase G).
+- Permission: only the scope `https://www.googleapis.com/auth/youtube`
+  (DEC Q280); a sign-in that did not grant it is refused, as is one without
+  a refresh token or a Google account without a channel.
+- Tokens: the token store keeps only the refresh token per channel. Access
+  tokens live in memory and are refreshed a minute before they expire; a
+  refresh token Google replaces is saved; a channel linked again drops its
+  old access token. A 401 from YouTube gets one refresh and one repeat.
+- Calls and quota cost: video status (`videos.list`, 1 unit), playlist by id
+  and the channel's playlists (`playlists.list`, 1 unit per page of 50),
+  "already in the playlist?" (`playlistItems.list` with `videoId`, 1 unit,
+  DEC Q284), add (`playlistItems.insert` without a position, so the video
+  is appended, 50 units). A privacy value other than public or unlisted
+  counts as private. Every call has a 20 s connect and 60 s read timeout and
+  follows the JVM's proxy settings; the adapter itself never retries.
+- Failures (DEC Q283; the core decides what happens next):
+  temporary = network failure or timeout, HTTP 5xx, 429, 409 and 403
+  `rateLimitExceeded` / `userRateLimitExceeded`; quota = 403
+  `quotaExceeded` / `dailyLimitExceeded`; revoked = 401, a refused refresh
+  token, or no token stored for the channel ("Anmeldung erforderlich");
+  permanent = everything else (400, 403 forbidden, video or playlist not
+  found, playlist full). A failure text is "<status> <reason>: <YouTube's
+  message>" or the exception's class and message; it never holds a token,
+  code, verifier or the client secret, and the adapter logs nothing.
+- Not done here: revoking the token at Google when a channel is unlinked
+  (not part of the port); no test against the real API.
+- Wiring: `ServiceYouTubeConfiguration` carries no `@Configuration` on
+  purpose (like PS3); the service app (PS5) imports it.
 
 ## Run modes
 
