@@ -122,13 +122,16 @@ in legacy-csharp/ as a read-only reference.
   and tagged.
 
 ## Gates
-- "Gate: test list": write the detailed test list, show it, wait for my OK.
+- "Gate: test list": write the detailed test list to docs/test-lists/<id>.md
+  and show the WHOLE list in the chat (every proposal and item, as written;
+  never only a link or a summary), then wait for my OK.
 - "Gate: stop": finish the step and stop. I must act before the next step.
 
 ## Honesty and economy
 - Report only test results you actually saw. If you cannot run a command,
   say so and tell me which command to run and what to expect.
-- Keep output short. Do not paste whole files or long logs. Read targeted
+- Keep output short. Do not paste whole files or long logs (exception:
+  the test list of a "Gate: test list", see Gates). Read targeted
   parts of files. Final report: at most 25 lines.
 - Before the first Maven command of a session, check that "mvn -v" reports
   Java 25. If not, stop and tell me.
