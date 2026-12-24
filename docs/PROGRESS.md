@@ -1,15 +1,16 @@
 # Progress
-Last session: 2026-12-24: PS4 and PS5 done (tags step-PS4, step-PS5, each after green CI on all four jobs).
-PS5: module stfu-ok-playlistservice-app (headless Spring Boot webmvc, runnable jar with classifier "exec";
-plain jar stays the artifact so stfu-app's architecture tests see it). One settings file
-playlistservice.properties (replaces database.properties; args/env win), port 45892, 127.0.0.1 unless
-server.reachable-from-other-computers; HTTPS only (given PEM/PKCS12 or self-signed via BouncyCastle 1.87,
-fingerprint logged); owner-only access-key, Bearer on every /api/v1 call but /version; API per
-docs/test-lists/PS5.md P11 (accepted). Core calls and timer on one ServiceThread; stfu-ok's scan excludes
-ink.stroh.stfuok.playlistservice; test-only Spring components live in package ...playlistservice.testapp.
-For PS6: client trusts the self-signed cert by fingerprint (SAN has 127.0.0.1); GET /api/v1/version open.
-Next: PS6 Client (Gate: test list). PS7a may start after PS6.
-For PS9: tokens in a user service's keyring are not found by a system service (moving them is a question).
+Last session: 2026-12-25: PS6 done (tag step-PS6, after green CI on all four jobs; the integration job needed one
+rerun for a NativeDirectoryChangeSourceIT inotify race in stfu-adapter-filesystem, untouched by PS6).
+PS6: module stfu-ok-playlistservice-client: package playlistservice.api (wire types, moved from the app; the app
+keeps the core-to-JSON mapping), package playlistservice.client (port PlaylistServiceClient, blocking, never
+throws; HttpPlaylistServiceClient on java.net.http + Jackson 3). Trust: runtime cacerts with host-name check, else
+the remembered fingerprint (no host check), else UnknownCertificate / CertificateChanged; version check once per
+client; testConnection for "Verbindung testen". Test list: docs/test-lists/PS6.md (accepted).
+Testkit: FakePlaylistServiceClient (PS2 core + in-memory fakes, failNext/failAll/heal, withKey) and
+PlaylistServiceClientContract (fake unit test + HttpClientContractIT on the real service); ClientTrustIT.
+Contract tasks use far-future times: the real service's timer would run due tasks, the fake has none.
+CLAUDE.md/PROMPT.md: the gate test list is shown whole in the chat (owner request, branch docs/test-list-in-chat).
+Next: PS7a Playlist service window (Gate: test list). PS8 bridges stfu-core's port to the PS6 client.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open from before: Q260-Q271 (KB, YT, LR, H2), E13a release key and release notes (Q245).
-Main and tags step-F6..F18, step-PS1..PS5 not pushed.
+Main and tags step-F6..F18, step-PS1..PS6 not pushed.
