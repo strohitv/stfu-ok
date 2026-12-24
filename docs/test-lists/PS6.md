@@ -77,7 +77,7 @@ Size: 1 build change, 1 refactoring and 28 items.
 - [x] 6 A certificate from the injected system trust with a matching host name works without a fingerprint;
       a remembered fingerprint is then ignored.
 - [x] 7 The same certificate on a host name it does not name is not system-trusted: UnknownCertificate.
-- [ ] 8 Not trusted, nothing remembered: UnknownCertificate with the leaf's fingerprint in the service's
+- [x] 8 Not trusted, nothing remembered: UnknownCertificate with the leaf's fingerprint in the service's
       format and its subject; the stub received no request (the key never left).
 - [ ] 9 The remembered fingerprint matches: calls work on 127.0.0.1 and on "localhost"; lower case, without
       ":" or with spaces matches too.

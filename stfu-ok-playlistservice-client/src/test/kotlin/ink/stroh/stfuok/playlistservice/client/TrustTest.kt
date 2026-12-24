@@ -35,4 +35,14 @@ class TrustTest {
         val failure = assertIs<ClientResult.Failure>(client("localhost:${stub.port}").version())
         assertEquals(ClientError.UnknownCertificate(identity.fingerprint, "CN=Issued Service"), failure.error)
     }
+
+    @Test
+    fun aSelfSignedCertificateWithoutARememberedFingerprintIsUnknownAndNothingIsSent() {
+        val identity = TestTls.selfSigned("localhost", "127.0.0.1")
+        val stub = stub(identity)
+
+        val failure = assertIs<ClientResult.Failure>(client("127.0.0.1:${stub.port}").version())
+        assertEquals(ClientError.UnknownCertificate(identity.fingerprint, "CN=Test Service"), failure.error)
+        assertEquals(emptyList(), stub.requests)
+    }
 }
