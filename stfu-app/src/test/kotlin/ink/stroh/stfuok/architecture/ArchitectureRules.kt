@@ -156,6 +156,20 @@ object ArchitectureRules {
         noClasses().that().resideInAPackage("$root.playlistservice..")
             .should().dependOnClassesThat().resideInAnyPackage("$root.core..", "$root.adapter..")
 
+    /**
+     * PS6 P1: the shared API types and the client (used by stfu-ok, the window and the control program) depend only
+     * on themselves, the JDK, Kotlin and Jackson: no part of the service (core, app, adapters) and no Spring.
+     */
+    fun playlistServiceClientStandsAlone(root: String): ArchRule =
+        classes().that().resideInAnyPackage("$root.playlistservice.api..", "$root.playlistservice.client..")
+            .should().onlyDependOnClassesThat(
+                resideInAnyPackage(
+                    "$root.playlistservice.api..", "$root.playlistservice.client..",
+                    "java..", "javax.net..", "kotlin..", "org.jetbrains.annotations..", "tools.jackson..",
+                ).`as`("the client module itself, the JDK, Kotlin or Jackson"),
+            )
+            .allowEmptyShould(true)
+
     /** PS5 P1: Spring web, the servlet API and Tomcat appear only in the service app (DEC Q276). */
     fun webTypesOnlyInTheServiceApp(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")

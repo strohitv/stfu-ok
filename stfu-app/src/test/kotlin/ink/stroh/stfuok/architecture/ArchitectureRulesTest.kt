@@ -84,6 +84,20 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "playlistservice.adapter.persistence.CompliantServiceAdapter")
     }
 
+    /** PS6 P1: the client module uses neither the service (core, app, adapters) nor Spring. */
+    @Test
+    fun clientRuleReportsUsesOfTheServiceAndOfSpring() {
+        val rule = ArchitectureRules.playlistServiceClientStandsAlone(root)
+        assertReported(
+            rule,
+            "playlistservice.client.ClientUsingServiceCore",
+            "playlistservice.client.ClientUsingServiceApp",
+            "playlistservice.client.ClientUsingServiceAdapter",
+            "playlistservice.client.ClientUsingSpring",
+        )
+        assertNotReported(rule, "playlistservice.client.CompliantClient")
+    }
+
     /** PS5 P1: Spring web, the servlet API and Tomcat only in the service app. */
     @Test
     fun webRuleReportsWebTypesOutsideTheServiceApp() {

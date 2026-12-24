@@ -61,7 +61,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       mapping from core types (the "of" functions) stays in the app; every app test stays green unchanged.
 
 ## Module and architecture (P1, P3)
-- [ ] 1 Architecture rule: playlistservice.api and .client use neither the playlistservice core, app or
+- [x] 1 Architecture rule: playlistservice.api and .client use neither the playlistservice core, app or
       adapters nor Spring (fixture test in ArchitectureRulesTest, then on production).
 - [ ] 2 noSecretsInToString treats "accesskey" as secret (fixture test); PlaylistServiceConnection.toString
       shows address and fingerprint, never the key.
