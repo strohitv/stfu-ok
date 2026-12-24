@@ -41,7 +41,9 @@ class HttpClientContractIT : PlaylistServiceClientContract() {
 
     override val youTube: FakeYouTube get() = context.getBean(FakeYouTube::class.java)
 
-    override fun client() = clientWithKey(Files.readString(folder.resolve("access-key")).trim())
+    override fun accessKey(): String = Files.readString(folder.resolve("access-key")).trim()
+
+    override fun client() = clientWithKey(accessKey())
 
     override fun clientWithKey(key: String) = HttpPlaylistServiceClient(
         PlaylistServiceConnection("127.0.0.1:$port", key, fingerprint()),

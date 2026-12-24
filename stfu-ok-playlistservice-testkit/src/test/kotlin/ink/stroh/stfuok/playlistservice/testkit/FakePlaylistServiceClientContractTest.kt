@@ -6,6 +6,8 @@ class FakePlaylistServiceClientContractTest : PlaylistServiceClientContract() {
 
     override fun client() = fake
 
+    override fun accessKey() = fake.accessKey
+
     override fun clientWithKey(key: String) = fake.withKey(key)
 
     override val youTube get() = fake.youTube

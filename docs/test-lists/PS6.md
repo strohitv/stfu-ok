@@ -113,10 +113,10 @@ Size: 1 build change, 1 refactoring and 28 items.
 - [x] 23 Contract, tasks: create by id and by link, with dueAt or now; INVALID_VIDEO, INVALID_PLAYLIST; list
       with each filter field; edit (version + 1, OPEN again); retry; delete; a stale version
       VERSION_CONFLICT; unknown TASK_NOT_FOUND; delete all of a channel.
-- [ ] 24 Contract, service: version (apiVersion 1); settings read and change; an invalid level
+- [x] 24 Contract, service: version (apiVersion 1); settings read and change; an invalid level
       INVALID_REQUEST; renewAccessKey, after which a client with the old key gets AccessDenied.
-- [ ] 25 The contract runs on the fake (unit test in the testkit).
-- [ ] 26 The contract runs on HttpPlaylistServiceClient against the real service (IT in the app module:
+- [x] 25 The contract runs on the fake (unit test in the testkit).
+- [x] 26 The contract runs on HttpPlaylistServiceClient against the real service (IT in the app module:
       FullAppTestConfiguration, temporary instance folder, SQLite, FakeYouTube, fingerprint of tls/).
 
 ## Real service (ITs, P5)

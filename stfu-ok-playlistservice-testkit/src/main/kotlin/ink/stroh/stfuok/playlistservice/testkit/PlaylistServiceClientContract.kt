@@ -28,6 +28,9 @@ abstract class PlaylistServiceClientContract {
     /** A client of the service with its current access key. */
     protected abstract fun client(): PlaylistServiceClient
 
+    /** The key the service accepts now. */
+    protected abstract fun accessKey(): String
+
     /** A client of the service that presents [key]. */
     protected abstract fun clientWithKey(key: String): PlaylistServiceClient
 
@@ -181,5 +184,17 @@ abstract class PlaylistServiceClientContract {
         assertEquals(changed, ok(client().settings()))
         assertEquals("INVALID_REQUEST", code(client().changeSettings(SettingsChangeJson(logLevel = "LOUD"))))
         assertEquals(changed, ok(client().settings()))
+    }
+
+    @Test
+    fun aRenewedKeyWorksAndTheOldOneIsDeniedAtOnce() {
+        val oldKey = accessKey()
+        val client = client()
+
+        val newKey = ok(client.renewAccessKey())
+
+        assertEquals(newKey, accessKey())
+        assertEquals(emptyList<ChannelJson>(), ok(client.channels()), "the renewing client goes on with the new key")
+        assertEquals(ClientResult.Failure(ClientError.AccessDenied), clientWithKey(oldKey).channels())
     }
 }
