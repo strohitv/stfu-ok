@@ -28,6 +28,9 @@ class ServiceAddress private constructor(private val base: URI) {
             } catch (_: URISyntaxException) {
                 return null
             }
+            val usable = uri.scheme.equals("https", ignoreCase = true) && uri.host != null && uri.rawUserInfo == null &&
+                uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port in 1..65535)
+            if (!usable) return null
             val port = if (uri.port == -1 && !withScheme) DEFAULT_PORT else uri.port
             val prefix = uri.rawPath.orEmpty().trimEnd('/').ifEmpty { null }
             return ServiceAddress(URI("https", null, uri.host, port, prefix, null, null))

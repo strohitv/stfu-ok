@@ -70,7 +70,7 @@ Size: 1 build change, 1 refactoring and 28 items.
 - [x] 3 "host", "host:port", "[::1]" and "[::1]:8443" give https URLs with port 45892 or the given one.
 - [x] 4 "https://example.org", "https://example.org:8443/playlistservice/" keep port (443 default) and prefix;
       the API path is appended once, with or without trailing slash.
-- [ ] 5 Blank, "http://host", "ftp://host", user info, query, fragment, port 0 or 65536 give InvalidAddress;
+- [x] 5 Blank, "http://host", "ftp://host", user info, query, fragment, port 0 or 65536 give InvalidAddress;
       no request is made.
 
 ## Trust (P5), against a loopback HTTPS stub with test certificates (BouncyCastle in test scope)
