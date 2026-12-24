@@ -104,7 +104,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       401 is REVOKED.
 
 ## Wiring and docs
-- [ ] 16 ServiceYouTubeConfiguration gives a working YouTubePort in a small context (token store
+- [x] 16 ServiceYouTubeConfiguration gives a working YouTubePort in a small context (token store
       fake, client from a client file in a temporary folder).
 - [ ] 17 README: the service's client data (variables, property), the "youtube" scope only (Q280),
       what counts as temporary, quota, permanent, revoked.
