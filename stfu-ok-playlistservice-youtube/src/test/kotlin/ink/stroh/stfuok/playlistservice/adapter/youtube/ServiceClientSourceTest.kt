@@ -90,6 +90,15 @@ class ServiceClientSourceTest {
         assertEquals("id-1", assertIs<ClientLookup.Configured>(lookup).client.id)
     }
 
+    @Test
+    fun `blank variables count as not set, so the client file is used`() {
+        val file = clientFile("""{"installed":{"client_id":"file-id","client_secret":"file-secret"}}""")
+
+        val lookup = ServiceClientSource(mapOf(ID to "", SECRET to ""), file).lookup()
+
+        assertEquals("file-id", assertIs<ClientLookup.Configured>(lookup).client.id)
+    }
+
     private companion object {
         const val ID = "STFU_GOOGLE_CLIENT_ID"
         const val SECRET = "STFU_GOOGLE_CLIENT_SECRET"

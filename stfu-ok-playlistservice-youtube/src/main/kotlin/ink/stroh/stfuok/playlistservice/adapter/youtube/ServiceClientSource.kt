@@ -25,7 +25,7 @@ sealed interface ClientLookup {
 class ServiceClientSource(private val environment: Map<String, String>, private val clientFile: Path?) {
 
     fun lookup(): ClientLookup {
-        val environmentId = environment[CLIENT_ID]
+        val environmentId = environment[CLIENT_ID]?.takeIf { it.isNotBlank() }
         if (environmentId != null) {
             val environmentSecret = environment[CLIENT_SECRET]
             if (environmentSecret.isNullOrBlank()) return ClientLookup.NotConfigured("$CLIENT_ID is set, but $CLIENT_SECRET is not")
