@@ -14,7 +14,7 @@ import java.util.Base64
  * PS5 P7, DEC Q278: the key every API call needs, in the owner-only file "access-key" of the instance folder. The user
  * copies it into stfu-ok; it is never logged.
  */
-class AccessKey private constructor(private val file: Path, @Volatile private var key: String) {
+class AccessKey private constructor(val file: Path, @Volatile private var key: String) {
 
     /** Compares in constant time, so the answer time tells nothing about the key. */
     fun matches(candidate: String?): Boolean =

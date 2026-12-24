@@ -120,11 +120,11 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 ## Access key (P7)
 - [ ] 16 First start creates the owner-only access-key file; later starts read it; an unreadable file
       refuses the start; the log names the file only.
-- [ ] 17 No key or a wrong key: 401 ACCESS_DENIED on every /api/v1 path except /version.
+- [x] 17 No key or a wrong key: 401 ACCESS_DENIED on every /api/v1 path except /version.
 - [ ] 18 POST /access-key answers a new key, writes it; the old key gets 401 from then on.
 
 ## API (P11), MockMvc on the core with the testkit fakes, plus one full-app IT per group
-- [ ] 19 GET /version: version and apiVersion 1, without a key.
+- [x] 19 GET /version: version and apiVersion 1, without a key.
 - [ ] 20 Channels: link (body to LinkRequest, 201 with the channel), list, playlists, unlink; a failed
       sign-in is 422 SIGN_IN_FAILED, an unknown channel 404 CHANNEL_NOT_FOUND.
 - [ ] 21 Tasks: create (201), list with every filter parameter, edit, retry, delete, delete all;
