@@ -102,7 +102,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [x] 7 A second start on the same instance folder ends with exit code 1 and the folder in the message;
       another folder may run at the same time.
 - [x] 8 A taken port ends the start naming the port and the key.
-- [ ] 9 The log file lies in logs/ of the instance folder; the access key, the certificate key and the
+- [x] 9 The log file lies in logs/ of the instance folder; the access key, the certificate key and the
       Authorization header of test requests never appear in it.
 - [x] 10 Single-thread executor: a use-case call and a timer run never overlap (fake gate); the scheduler
       adapter runs a task after its delay and a cancelled one never (manual clock contract, as PS2).
@@ -111,14 +111,15 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [x] 12 Graceful stop: a running task run finishes, then the context closes.
 
 ## TLS (P6)
-- [ ] 13 First start without a certificate creates the self-signed pair (EC P-256, 10 years, CN, SANs),
+- [x] 13 First start without a certificate creates the self-signed pair (EC P-256, 10 years, CN, SANs),
       the key owner-only; a second start reuses it; the fingerprint is logged at INFO.
-- [ ] 14 A given PEM pair and a given PKCS12 keystore are served instead (the client sees that
+- [x] 14 A given PEM pair and a given PKCS12 keystore are served instead (the client sees that
       certificate); no self-signed one is created then.
-- [ ] 15 Plain HTTP on the port is refused (no answer in clear text).
+- [x] 15 Plain HTTP on the port gets no API answer (only Tomcat's fixed 400 "requires TLS" hint; corrected
+      during the step: Tomcat does answer plain HTTP with that line).
 
 ## Access key (P7)
-- [ ] 16 First start creates the owner-only access-key file; later starts read it; an unreadable file
+- [x] 16 First start creates the owner-only access-key file; later starts read it; an unreadable file
       refuses the start; the log names the file only.
 - [x] 17 No key or a wrong key: 401 ACCESS_DENIED on every /api/v1 path except /version.
 - [x] 18 POST /access-key answers a new key, writes it; the old key gets 401 from then on.
@@ -137,16 +138,16 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       unexpected exception 500 INTERNAL without a stack trace in the answer.
 - [x] 25 Settings: GET gives log level and setup question with "overridden"; PUT changes the log level at
       once and writes the file; an invalid value is 400 and changes nothing.
-- [ ] 26 No answer and no log line contains a token, code verifier or access key (link and settings
+- [x] 26 No answer and no log line contains a token, code verifier or access key (link and settings
       requests included).
 
 ## Full app (ITs, failsafe, temporary instance folder, SQLite, FakeYouTube instead of Google)
 - [x] 27 The app starts with the four configurations of PS3, PS4 and P1, serves /api/v1/version over
       HTTPS on 127.0.0.1 with the self-signed certificate (java.net.http client trusting exactly that
       certificate), and stops on context close.
-- [ ] 28 End to end: link a channel, create a task for a public video, the timer adds it, GET /tasks shows
+- [x] 28 End to end: link a channel, create a task for a public video, the timer adds it, GET /tasks shows
       it Done.
-- [ ] 29 Restart on the same folder: channels, tasks, access key and certificate are kept.
+- [x] 29 Restart on the same folder: channels, tasks, access key and certificate are kept.
 
 ## CI and docs
 - [ ] 30 CI: the app ITs run in the ubuntu integration job; the owner-only file tests run in every job
