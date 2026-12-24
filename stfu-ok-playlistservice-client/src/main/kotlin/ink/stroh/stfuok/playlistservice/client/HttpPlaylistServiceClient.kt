@@ -6,6 +6,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
+import tools.jackson.core.JacksonException
 import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.json.JsonMapper
@@ -102,13 +103,19 @@ class HttpPlaylistServiceClient(
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
             when (response.statusCode()) {
-                200, 201 -> ClientResult.Success(json.readValue(response.body(), type))
+                200, 201 -> read(response, type)
                 401 -> ClientResult.Failure(ClientError.AccessDenied)
                 else -> ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
             }
         } catch (failure: IOException) {
             ClientResult.Failure(failed(failure))
         }
+    }
+
+    private fun <T> read(response: HttpResponse<String>, type: TypeReference<T>): ClientResult<T> = try {
+        ClientResult.Success(json.readValue(response.body(), type))
+    } catch (failure: JacksonException) {
+        ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "The answer is not the expected JSON: ${failure.originalMessage}"))
     }
 
     private fun failed(failure: IOException): ClientError {

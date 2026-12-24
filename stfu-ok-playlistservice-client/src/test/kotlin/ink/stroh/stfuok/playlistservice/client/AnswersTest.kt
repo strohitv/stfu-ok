@@ -38,4 +38,13 @@ class AnswersTest {
         assertEquals("application/json", sent.contentType)
         assertEquals("""{"channel":3,"video":"https://youtu.be/v","playlist":"p","dueAt":"2026-12-24T10:00:00Z"}""", sent.body)
     }
+
+    @Test
+    fun aBodyThatIsNotTheExpectedJsonIsAnUnexpectedAnswer() {
+        stub.answer("GET", "/api/v1/version", 200, "<html>a proxy page</html>")
+        assertEquals(200, assertIs<ClientError.UnexpectedAnswer>(assertIs<ClientResult.Failure>(client.version()).error).status)
+
+        stub.answer("GET", "/api/v1/version", 200, """{"version":"1"}""")
+        assertIs<ClientError.UnexpectedAnswer>(assertIs<ClientResult.Failure>(client.version()).error)
+    }
 }
