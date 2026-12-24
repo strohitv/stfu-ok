@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 /** PS4 test 13: every failure is temporary, quota, permanent or revoked (P6, DEC Q283), on a read and on an add. */
@@ -33,6 +34,18 @@ class GoogleYouTubeFailureTest {
         val failure = assertIs<YouTubeResult.Failed>(CALLS.getValue(call)(youTube), case.name)
 
         assertEquals(case.kind, failure.kind, failure.reason)
+    }
+
+    /** PS4 test 14 (P7): no failure text holds a token or the client secret. */
+    @ParameterizedTest(name = "{0} on {1}")
+    @MethodSource("cases")
+    fun `the failure text holds no secret`(case: Case, call: String) {
+        google.tokenAnswers += case.token
+        google.answers += case.api
+
+        val reason = assertIs<YouTubeResult.Failed>(CALLS.getValue(call)(youTube), case.name).reason
+
+        (google.accessTokens + listOf("1//refresh-1", "secret-1")).forEach { secret -> assertFalse(secret in reason, reason) }
     }
 
     companion object {

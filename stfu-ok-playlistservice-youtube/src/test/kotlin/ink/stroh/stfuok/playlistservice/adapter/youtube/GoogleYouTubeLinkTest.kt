@@ -5,8 +5,11 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import ink.stroh.stfuok.playlistservice.testkit.InMemoryTokenStore
 import ink.stroh.stfuok.playlistservice.testkit.MutableClock
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -97,4 +100,25 @@ class GoogleYouTubeLinkTest {
         assertEquals(YouTubeResult.Kind.TEMPORARY, failure().kind)
     }
 
+
+    /** PS4 test 14 (P7): no failure text of a sign-in holds the code, the verifier, a token or the client secret. */
+    @ParameterizedTest
+    @ValueSource(strings = ["refused code", "dropped connection", "token endpoint 503", "no refresh token", "no youtube scope", "no channel", "channel list 500"])
+    fun `no failure text of a sign-in holds a secret`(script: String) {
+        when (script) {
+            "refused code" -> google.tokenAnswers += 400 to """{"error":"invalid_grant","error_description":"Bad Request"}"""
+            "dropped connection" -> google.tokenAnswers += 0 to ""
+            "token endpoint 503" -> google.tokenAnswers += 503 to """{"error":"internal_failure"}"""
+            "no refresh token" -> google.codeRefreshToken = null
+            "no youtube scope" -> google.grantedScope = "openid"
+            "no channel" -> google.channel = null
+            "channel list 500" -> google.answers += FakeServiceGoogle.error(500, "backendError")
+        }
+
+        val reason = failure().reason
+
+        (google.accessTokens + listOf("code-1", "verifier-1", "1//refresh-from-code", "secret-1")).forEach { secret ->
+            assertFalse(secret in reason, reason)
+        }
+    }
 }

@@ -98,7 +98,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
 - [x] 13 One case per row of P6, on a video call and an add (network drop, 500, 503, 429, 409,
       403 rateLimitExceeded, 403 quotaExceeded, 403 dailyLimitExceeded, 401, token endpoint
       invalid_grant, token endpoint 500, 400, 403 forbidden, 404 videoNotFound).
-- [ ] 14 No failure reason of tests 5-13 contains the access token, refresh token, code, verifier or
+- [x] 14 No failure reason of tests 5-13 contains the access token, refresh token, code, verifier or
       client secret used in the test.
 - [ ] 15 Every request carries the timeouts of P8; one 401 refreshes once and repeats once, a second
       401 is REVOKED.
