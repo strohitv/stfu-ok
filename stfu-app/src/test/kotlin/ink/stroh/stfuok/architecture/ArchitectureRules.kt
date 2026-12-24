@@ -165,7 +165,7 @@ object ArchitectureRules {
             .should().onlyDependOnClassesThat(
                 resideInAnyPackage(
                     "$root.playlistservice.api..", "$root.playlistservice.client..",
-                    "java..", "javax.net..", "kotlin..", "org.jetbrains.annotations..", "tools.jackson..",
+                    "java..", "javax.net..", "javax.security..", "kotlin..", "org.jetbrains.annotations..", "tools.jackson..",
                 ).`as`("the client module itself, the JDK, Kotlin or Jackson"),
             )
             .allowEmptyShould(true)
