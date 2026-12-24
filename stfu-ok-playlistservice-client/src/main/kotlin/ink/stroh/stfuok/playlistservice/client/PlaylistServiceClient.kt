@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
 import java.time.Instant
@@ -36,6 +37,9 @@ interface PlaylistServiceClient {
 
     /** A new task; the video and the playlist as an id or a link, no time means now. */
     fun createTask(task: TaskCreateJson): ClientResult<TaskJson>
+
+    /** A user's change of the task of [TaskEditJson.version]; the task starts again (DEC Q286). */
+    fun editTask(id: Long, edit: TaskEditJson): ClientResult<TaskJson>
 
     /** Deletes the task of [version]; a stale version gives VERSION_CONFLICT. */
     fun deleteTask(id: Long, version: Long): ClientResult<Unit>

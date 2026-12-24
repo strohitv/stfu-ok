@@ -7,6 +7,7 @@ import ink.stroh.stfuok.playlistservice.api.ErrorJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
 import tools.jackson.core.JacksonException
@@ -83,6 +84,9 @@ class HttpPlaylistServiceClient(
 
     override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> =
         keyed { exchange("POST", "/tasks", task, type = object : TypeReference<TaskJson>() {}) }
+
+    override fun editTask(id: Long, edit: TaskEditJson): ClientResult<TaskJson> =
+        keyed { exchange("PUT", "/tasks/$id", edit, type = object : TypeReference<TaskJson>() {}) }
 
     override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/tasks/$id?version=$version") }
 

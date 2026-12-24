@@ -5,6 +5,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskErrorJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
@@ -20,6 +21,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.Channel
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
 import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
@@ -116,6 +118,9 @@ class FakePlaylistServiceClient private constructor(private val service: Service
 
     override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> =
         keyed { answer(service.taskPort.create(TaskInput(ChannelId(task.channel), task.video, task.playlist, task.dueAt)), ::json) }
+
+    override fun editTask(id: Long, edit: TaskEditJson): ClientResult<TaskJson> =
+        keyed { answer(service.taskPort.edit(TaskId(id), edit.version, TaskEdit(edit.video, edit.playlist, edit.dueAt)), ::json) }
 
     override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { answer(service.taskPort.delete(TaskId(id), version)) { it } }
 

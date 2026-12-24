@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.client.TaskQuery
 import java.time.Instant
@@ -122,5 +123,20 @@ abstract class PlaylistServiceClientContract {
         assertEquals("INVALID_VIDEO", code(client().createTask(TaskCreateJson(channel.id, "no video", playlist))))
         assertEquals("INVALID_PLAYLIST", code(client().createTask(TaskCreateJson(channel.id, video, video))))
         assertEquals(emptyList<TaskJson>(), ok(client().tasks()))
+    }
+
+    protected fun createdTask(): TaskJson = ok(client().createTask(TaskCreateJson(linkChannel().id, video, playlist, planned)))
+
+    @Test
+    fun anEditStartsTheTaskAgainInTheNextVersionAndAStaleOrUnknownOneIsRefused() {
+        val task = createdTask()
+        val otherVideo = "aaaaaaaaaaa"
+
+        val edited = ok(client().editTask(task.id, TaskEditJson(task.version, "https://youtu.be/$otherVideo", playlist, later)))
+
+        assertEquals(listOf(otherVideo, "OPEN", 2L), listOf(edited.videoId, edited.state, edited.version))
+        assertEquals(later, edited.dueAt)
+        assertEquals("VERSION_CONFLICT", code(client().editTask(task.id, TaskEditJson(task.version, video, playlist, planned))))
+        assertEquals("TASK_NOT_FOUND", code(client().editTask(task.id + 99, TaskEditJson(1, video, playlist, planned))))
     }
 }
