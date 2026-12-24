@@ -69,7 +69,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       property.
 
 ## Contract (P10)
-- [ ] 4 YouTubePortContract: known and unknown video, known and unknown playlist, the channel's
+- [x] 4 YouTubePortContract: known and unknown video, known and unknown playlist, the channel's
       playlists in YouTube's order, contains false then add then contains true, add appends at the
       end. FakeYouTubeContractTest and GoogleYouTubeContractTest run it.
 
