@@ -150,9 +150,9 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [x] 29 Restart on the same folder: channels, tasks, access key and certificate are kept.
 
 ## CI and docs
-- [ ] 30 CI: the app ITs run in the ubuntu integration job; the owner-only file tests run in every job
+- [x] 30 CI: the app ITs run in the ubuntu integration job; the owner-only file tests run in every job
       (Windows ACL, macOS and Linux POSIX).
-- [ ] 31 README: running the service (java -jar, foreground, stop), the instance folder files
+- [x] 31 README: running the service (java -jar, foreground, stop), the instance folder files
       (playlistservice.properties, access-key, tls/, logs/, playlistservice.lock), every key with its
       default, the override order, TLS choices and the fingerprint, the access key and its renewal, the
       API overview with error codes.
