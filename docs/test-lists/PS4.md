@@ -80,7 +80,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       texts of P5; network failure and 5xx at the token endpoint: TEMPORARY.
 
 ## Calls (P4)
-- [ ] 7 video: title, public / unlisted / private, publishAt or none; unknown privacy -> PRIVATE;
+- [x] 7 video: title, public / unlisted / private, publishAt or none; unknown privacy -> PRIVATE;
       empty items -> null; part and id parameters as in P4.
 - [ ] 8 playlist by id and the channel's playlists over several pages (page size 50, fewer per page
       possible); empty items -> null.

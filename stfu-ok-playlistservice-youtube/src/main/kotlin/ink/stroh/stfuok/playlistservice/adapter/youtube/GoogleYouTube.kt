@@ -13,6 +13,7 @@ import com.google.api.services.youtube.YouTubeScopes
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
+import ink.stroh.stfuok.playlistservice.core.domain.Privacy
 import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TokenStore
@@ -20,6 +21,7 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubePort
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import java.io.IOException
 import java.time.Clock
+import java.time.Instant
 
 /**
  * [YouTubePort] on Google's client library (PS4): redeems the sign-in the window made with the service's own copy
@@ -56,10 +58,25 @@ class GoogleYouTube(
     }
 
     override fun playlists(channel: ChannelId): YouTubeResult<List<PlaylistInfo>> = todo
-    override fun video(channel: ChannelId, videoId: String): YouTubeResult<VideoInfo?> = todo
+    override fun video(channel: ChannelId, videoId: String): YouTubeResult<VideoInfo?> = withChannel(channel) { youTube ->
+        val found = youTube.videos().list(SNIPPET_STATUS).setId(listOf(videoId)).execute().items?.firstOrNull()
+        if (found == null) null else VideoInfo(found.snippet.title, privacyOf(found.status.privacyStatus), found.status.publishAt?.let { Instant.ofEpochMilli(it.value) })
+    }
     override fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?> = todo
     override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> = todo
     override fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit> = todo
+
+    /** Runs [call] with the YouTube client of [channel]'s stored sign-in. */
+    private fun <T> withChannel(channel: ChannelId, call: (YouTube) -> T): YouTubeResult<T> = classified {
+        val refreshToken = tokens.load(channel)
+        YouTubeResult.Ok(call(youTubeOf(credential().setRefreshToken(refreshToken))))
+    }
+
+    private fun privacyOf(status: String?): Privacy = when (status) {
+        "public" -> Privacy.PUBLIC
+        "unlisted" -> Privacy.UNLISTED
+        else -> Privacy.PRIVATE
+    }
 
     /** Turns what Google's library throws into a failure of the right kind (DEC Q283, PS4 P6). */
     private inline fun <T> classified(call: () -> YouTubeResult<T>): YouTubeResult<T> = try {
@@ -87,6 +104,7 @@ class GoogleYouTube(
     private companion object {
         val JSON: GsonFactory = GsonFactory.getDefaultInstance()
         val SNIPPET = listOf("snippet")
+        val SNIPPET_STATUS = listOf("snippet", "status")
         const val APPLICATION = "stfu-ok-playlistservice"
     }
 }

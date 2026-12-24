@@ -19,6 +19,9 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class FakeServiceGoogle : MockHttpTransport() {
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
+    /** Every YouTube call as "<method> <path>" with its decoded query, in order. */
+    val calls: MutableList<Pair<String, Map<String, String>>> = Collections.synchronizedList(mutableListOf())
+
     /** The Authorization header of every YouTube call, in order. */
     val authorizations: MutableList<String?> = Collections.synchronizedList(mutableListOf())
 
@@ -80,6 +83,7 @@ class FakeServiceGoogle : MockHttpTransport() {
             requests += "$method ${uri.path}${uri.rawQuery?.let { "?$it" }.orEmpty()} $body".trim()
             if (url == TOKEN_URL) return token(parameters(body))
             authorizations += getFirstHeaderValue("Authorization")
+            calls += "$method ${uri.path}" to parameters(uri.rawQuery)
             answers.poll()?.let { (status, answer) -> return scripted(status, answer) }
             return youTube(method, uri.path, parameters(uri.rawQuery), body)
         }
@@ -140,8 +144,10 @@ class FakeServiceGoogle : MockHttpTransport() {
     private fun json(status: Int, body: String): LowLevelHttpResponse =
         MockLowLevelHttpResponse().setStatusCode(status).setContentType("application/json; charset=UTF-8").setContent(body)
 
+    /** The decoded parameters; a repeated one (as the library sends lists) becomes one comma-separated value. */
     private fun parameters(text: String?): Map<String, String> = text.orEmpty().split('&').filter { '=' in it }
-        .associate { pair -> pair.split('=', limit = 2).let { decode(it[0]) to decode(it[1]) } }
+        .map { pair -> pair.split('=', limit = 2).let { decode(it[0]) to decode(it[1]) } }
+        .groupBy({ it.first }, { it.second }).mapValues { it.value.joinToString(",") }
 
     private fun decode(text: String) = URLDecoder.decode(text, Charsets.UTF_8)
 
