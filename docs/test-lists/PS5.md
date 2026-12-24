@@ -131,7 +131,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       version conflict 409, unknown task 404, invalid video or playlist 400 with its code.
 - [x] 22 Task JSON: every field of PlaylistTask (state, attempts, titles, last error code and detail,
       times as ISO-8601 UTC); a field the core left empty is null in the JSON.
-- [ ] 23 Quota and temporary YouTube failures of a use case: 503 with QUOTA_EXCEEDED or
+- [x] 23 Quota and temporary YouTube failures of a use case: 503 with QUOTA_EXCEEDED or
       YOUTUBE_UNAVAILABLE.
 - [ ] 24 Bad JSON, a missing field, a bad instant or id: 400 INVALID_REQUEST; unknown path 404; an
       unexpected exception 500 INTERNAL without a stack trace in the answer.

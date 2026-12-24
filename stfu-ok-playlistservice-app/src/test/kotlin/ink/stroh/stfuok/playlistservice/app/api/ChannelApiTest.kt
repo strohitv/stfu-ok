@@ -110,4 +110,23 @@ class ChannelApiTest(
         mvc.delete("/api/v1/channels/99") { header("Authorization", bearer) }.andExpect { status { isNotFound() } }
     }
 
+
+    /** PS5 test 23 (P11): an exhausted quota and an unavailable YouTube are 503 with their codes. */
+    @Test
+    fun `quota and temporary youtube failures are 503 with their codes`() {
+        val id = link()
+        youTube.playlists[ChannelId(id)] = YouTubeResult.Failed(YouTubeResult.Kind.QUOTA, "403 quotaExceeded: quota")
+        mvc.get("/api/v1/channels/$id/playlists") { header("Authorization", bearer) }.andExpect {
+            status { isServiceUnavailable() }
+            jsonPath("$.code") { value("QUOTA_EXCEEDED") }
+            jsonPath("$.category") { value("QUOTA") }
+        }
+
+        youTube.playlists[ChannelId(id)] = YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "503 backendError: later")
+        mvc.get("/api/v1/channels/$id/playlists") { header("Authorization", bearer) }.andExpect {
+            status { isServiceUnavailable() }
+            jsonPath("$.code") { value("YOUTUBE_UNAVAILABLE") }
+            jsonPath("$.category") { value("TEMPORARY_FAILURE") }
+        }
+    }
 }
