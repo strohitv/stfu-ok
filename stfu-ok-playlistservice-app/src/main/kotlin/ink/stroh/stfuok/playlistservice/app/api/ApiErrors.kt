@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.app.settings.ServiceSettingsException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.ErrorResponse
@@ -25,6 +26,10 @@ class ApiErrors {
 
     @ExceptionHandler(MissingServletRequestParameterException::class)
     fun missing(failure: MissingServletRequestParameterException) = invalidRequest("Missing ${failure.parameterName}")
+
+    /** An invalid setting value (PS5 P5); the message names key and value. */
+    @ExceptionHandler(ServiceSettingsException::class)
+    fun invalidSetting(failure: ServiceSettingsException) = invalidRequest(failure.message.orEmpty())
 
     @ExceptionHandler(NoResourceFoundException::class)
     fun unknownPath(): ResponseEntity<ErrorJson> =
