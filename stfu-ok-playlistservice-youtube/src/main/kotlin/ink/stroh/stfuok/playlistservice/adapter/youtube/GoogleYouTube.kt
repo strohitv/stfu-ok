@@ -148,7 +148,9 @@ class GoogleYouTube(
         val kind = when {
             e.statusCode == 403 && reason in QUOTA_REASONS -> YouTubeResult.Kind.QUOTA
             e.statusCode == 401 -> YouTubeResult.Kind.REVOKED
-            else -> YouTubeResult.Kind.TEMPORARY
+            e.statusCode >= 500 || e.statusCode in TEMPORARY_STATUS -> YouTubeResult.Kind.TEMPORARY
+            e.statusCode == 403 && reason in RATE_LIMIT_REASONS -> YouTubeResult.Kind.TEMPORARY
+            else -> YouTubeResult.Kind.PERMANENT
         }
         return YouTubeResult.Failed(kind, "${e.statusCode} $reason: ${e.details?.message}")
     }
@@ -178,6 +180,10 @@ class GoogleYouTube(
         val SNIPPET_STATUS = listOf("snippet", "status")
         const val VIDEO_KIND = "youtube#video"
         val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded")
+        val RATE_LIMIT_REASONS = setOf("rateLimitExceeded", "userRateLimitExceeded")
+
+        /** 409: YouTube's "aborted" on concurrent playlist inserts; 429: too many requests (PS4 P6). */
+        val TEMPORARY_STATUS = setOf(409, 429)
         const val APPLICATION = "stfu-ok-playlistservice"
     }
 }

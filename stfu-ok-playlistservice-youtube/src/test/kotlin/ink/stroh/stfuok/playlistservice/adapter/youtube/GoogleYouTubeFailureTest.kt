@@ -55,6 +55,11 @@ class GoogleYouTubeFailureTest {
             Case("403 dailyLimitExceeded", Kind.QUOTA, api = listOf(error(403, "dailyLimitExceeded"))),
             Case("401", Kind.REVOKED, api = listOf(error(401, "authError"), error(401, "authError"))),
             Case("token endpoint invalid_grant", Kind.REVOKED, token = listOf(400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}""")),
+            Case("400", Kind.PERMANENT, api = listOf(error(400, "invalidValue"))),
+            Case("403 forbidden", Kind.PERMANENT, api = listOf(error(403, "forbidden"))),
+            Case("404 videoNotFound", Kind.PERMANENT, api = listOf(error(404, "videoNotFound"))),
+            Case("404 playlistNotFound", Kind.PERMANENT, api = listOf(error(404, "playlistNotFound"))),
+            Case("403 playlist full", Kind.PERMANENT, api = listOf(error(403, "playlistContainsMaximumNumOfVideos"))),
             Case("token endpoint 500", Kind.TEMPORARY, token = listOf(500 to """{"error":"internal_failure"}""")),
         )
 

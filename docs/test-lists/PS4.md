@@ -95,7 +95,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
 - [x] 12 No token stored -> REVOKED without calling Google.
 
 ## Classification (P6, P7, P8)
-- [ ] 13 One case per row of P6, on a video call and an add (network drop, 500, 503, 429, 409,
+- [x] 13 One case per row of P6, on a video call and an add (network drop, 500, 503, 429, 409,
       403 rateLimitExceeded, 403 quotaExceeded, 403 dailyLimitExceeded, 401, token endpoint
       invalid_grant, token endpoint 500, 400, 403 forbidden, 404 videoNotFound).
 - [ ] 14 No failure reason of tests 5-13 contains the access token, refresh token, code, verifier or
