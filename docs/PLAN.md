@@ -482,10 +482,10 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         repository contract tests
   - [x] token store: the OS credential store where the running account can reach it, else an owner-only token
         file (Q291, Q311); no import of the old Derby data (Q296)
-- [ ] **PS4 Service YouTube adapter** Depends: PS2 | Read: DEC Q279, Q280, Q283, Q284 | Gate: test list
-  - [ ] video status, playlist and the channel's playlists, duplicate check, add to playlist; errors classified
+- [x] **PS4 Service YouTube adapter** Depends: PS2 | Read: DEC Q279, Q280, Q283, Q284 | Gate: test list
+  - [x] video status, playlist and the channel's playlists, duplicate check, add to playlist; errors classified
         as temporary, quota, permanent, revoked (Q283)
-  - [ ] code exchange (code, PKCE verifier, redirect URI) and refresh with the service's own client data, scope
+  - [x] code exchange (code, PKCE verifier, redirect URI) and refresh with the service's own client data, scope
         "youtube" only (Q279, Q280); tokens never logged
 - [ ] **PS5 Service app and API** Depends: PS3, PS4 | Read: DEC Q274-Q278, Q295, Q298, Q300, Q302, Q307-Q309 | Gate: test list
   - [ ] module stfu-ok-playlistservice-app: headless Spring Boot web app (Q276), never a window or tray (Q302),
