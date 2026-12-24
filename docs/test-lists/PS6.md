@@ -56,7 +56,7 @@ stores what the user accepts. The old service had no TLS and no client of this k
 Size: 1 build change, 1 refactoring and 28 items.
 
 ## Build and refactoring
-- [ ] B1 build: the module stfu-ok-playlistservice-client in the reactor before the app (no code yet).
+- [x] B1 build: the module stfu-ok-playlistservice-client in the reactor before the app (no code yet).
 - [ ] R1 refactoring: the wire types and constants move from app.api to the client module's api package; the
       mapping from core types (the "of" functions) stays in the app; every app test stays green unchanged.
 
