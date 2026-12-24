@@ -93,7 +93,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [x] 3 Defaults without a file; values from playlistservice.properties; a start argument and an
       environment variable win over the file.
 - [x] 4 reachable-from-other-computers: false binds 127.0.0.1, true binds all interfaces.
-- [ ] 5 Invalid port, log level, setup question, half a PEM pair, unreadable certificate or keystore,
+- [x] 5 Invalid port, log level, setup question, half a PEM pair, unreadable certificate or keystore,
       wrong keystore password: the start is refused naming key and value, never a password.
 - [x] 6 The settings writer changes one key atomically and keeps other keys and comments; a missing file
       is created with just that key.
