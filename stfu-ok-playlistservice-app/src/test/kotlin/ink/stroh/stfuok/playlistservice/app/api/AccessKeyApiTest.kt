@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.testapp.ApiTestConfiguration
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

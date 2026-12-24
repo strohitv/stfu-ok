@@ -1,6 +1,7 @@
-package ink.stroh.stfuok.playlistservice.app.api
+package ink.stroh.stfuok.playlistservice.testapp
 
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
+import ink.stroh.stfuok.playlistservice.app.api.ServiceVersion
 import ink.stroh.stfuok.playlistservice.app.settings.LogLevel
 import ink.stroh.stfuok.playlistservice.app.settings.RuntimeSettings
 import ink.stroh.stfuok.playlistservice.app.settings.SettingsFileWriter
@@ -9,7 +10,7 @@ import org.springframework.core.env.StandardEnvironment
 import java.nio.file.Files
 import org.springframework.context.annotation.Bean
 
-/** What the API slices need besides the controllers. */
+/** What the API slices need besides the controllers; outside the app's packages, so the real app never scans it. */
 @TestConfiguration(proxyBeanMethods = false)
 class ApiTestConfiguration {
     @Bean

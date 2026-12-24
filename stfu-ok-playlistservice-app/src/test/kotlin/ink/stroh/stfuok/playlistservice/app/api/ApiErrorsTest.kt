@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.testapp.FailingController
+import ink.stroh.stfuok.playlistservice.testapp.CoreTestConfiguration
+import ink.stroh.stfuok.playlistservice.testapp.ApiTestConfiguration
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -11,20 +14,11 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RestController
 import kotlin.test.assertFalse
 
-/** A controller that fails unexpectedly, for test 24. */
-@RestController
-class FailingController {
-    @GetMapping("/api/v1/boom")
-    fun boom(): String = error("geheimer Zustand")
-}
-
 /** PS5 test 24 (P11): malformed requests, unknown paths and unexpected failures get JSON errors. */
-@WebMvcTest(TaskController::class, FailingController::class)
-@Import(ApiTestConfiguration::class, CoreTestConfiguration::class)
+@WebMvcTest(TaskController::class)
+@Import(ApiTestConfiguration::class, CoreTestConfiguration::class, FailingController::class)
 class ApiErrorsTest(@Autowired private val mvc: MockMvc, @Autowired accessKey: AccessKey) {
     private val bearer = "Bearer ${ApiTestConfiguration.keyOf(accessKey)}"
 

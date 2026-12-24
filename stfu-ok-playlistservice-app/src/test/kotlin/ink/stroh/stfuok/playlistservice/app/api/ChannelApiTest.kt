@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.testapp.CoreTestConfiguration
+import ink.stroh.stfuok.playlistservice.testapp.ApiTestConfiguration
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest

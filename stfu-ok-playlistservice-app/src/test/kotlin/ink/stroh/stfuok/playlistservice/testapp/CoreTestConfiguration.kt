@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.playlistservice.app.api
+package ink.stroh.stfuok.playlistservice.testapp
 
 import ink.stroh.stfuok.playlistservice.core.application.ChannelService
 import ink.stroh.stfuok.playlistservice.core.application.TaskEngine

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.testapp.ApiTestConfiguration
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
 import ink.stroh.stfuok.playlistservice.app.settings.LogLevel
 import org.junit.jupiter.api.Test
