@@ -40,6 +40,13 @@ class ServiceEnvironmentPreparation(private val osName: String, private val home
         "logging.level.root" to settings.logLevel.name,
         "logging.logback.rollingpolicy.max-file-size" to "10MB",
         "logging.logback.rollingpolicy.total-size-cap" to "100MB",
+        // P10, PS3: the service migrates its own database; Spring Boot's Flyway must not do it a second time.
+        "spring.flyway.enabled" to "false",
+        // P1: a stop lets running requests and the running task finish, at most 30 s.
+        "server.shutdown" to "graceful",
+        "spring.lifecycle.timeout-per-shutdown-phase" to "30s",
+        // P11: no stack trace in any answer.
+        "server.error.include-stacktrace" to "never",
     )
 
     /** Gives the instance folder free again (the context closed, or the start failed). */

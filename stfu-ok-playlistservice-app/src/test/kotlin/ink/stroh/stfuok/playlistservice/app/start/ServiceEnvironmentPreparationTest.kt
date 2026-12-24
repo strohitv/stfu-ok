@@ -59,4 +59,17 @@ class ServiceEnvironmentPreparationTest {
         assertEquals("10MB", environment.getProperty("logging.logback.rollingpolicy.max-file-size"))
         assertEquals("100MB", environment.getProperty("logging.logback.rollingpolicy.total-size-cap"))
     }
+
+    /** PS5 tests 11, 12 and 24 (P1, P10, P11): Spring Boot's own keys for the service. */
+    @Test
+    fun `flyway auto-configuration is off, the stop is graceful and errors carry no stack trace`() {
+        val environment = environment()
+
+        prepare(environment)
+
+        assertEquals("false", environment.getProperty("spring.flyway.enabled"))
+        assertEquals("graceful", environment.getProperty("server.shutdown"))
+        assertEquals("30s", environment.getProperty("spring.lifecycle.timeout-per-shutdown-phase"))
+        assertEquals("never", environment.getProperty("server.error.include-stacktrace"))
+    }
 }
