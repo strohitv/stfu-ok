@@ -127,7 +127,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [x] 19 GET /version: version and apiVersion 1, without a key.
 - [x] 20 Channels: link (body to LinkRequest, 201 with the channel), list, playlists, unlink; a failed
       sign-in is 422 SIGN_IN_FAILED, an unknown channel 404 CHANNEL_NOT_FOUND.
-- [ ] 21 Tasks: create (201), list with every filter parameter, edit, retry, delete, delete all;
+- [x] 21 Tasks: create (201), list with every filter parameter, edit, retry, delete, delete all;
       version conflict 409, unknown task 404, invalid video or playlist 400 with its code.
 - [ ] 22 Task JSON: every field of PlaylistTask (state, attempts, titles, last error code and detail,
       times as ISO-8601 UTC); a field the core left empty is null in the JSON.
