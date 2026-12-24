@@ -74,4 +74,13 @@ abstract class PlaylistServiceClientContract {
         assertEquals(listOf(PlaylistJson("PL-1", "Musik"), PlaylistJson("PL-2", "Spiele")), ok(client().playlists(channel.id)))
         assertEquals("CHANNEL_NOT_FOUND", code(client().playlists(channel.id + 99)))
     }
+
+    @Test
+    fun unlinkRemovesTheChannelAndAnUnknownOneIsNotFound() {
+        val channel = linkChannel()
+
+        assertEquals(Unit, ok(client().unlink(channel.id)))
+        assertEquals(emptyList<ChannelJson>(), ok(client().channels()))
+        assertEquals("CHANNEL_NOT_FOUND", code(client().unlink(channel.id)))
+    }
 }

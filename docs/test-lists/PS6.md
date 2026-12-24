@@ -108,7 +108,7 @@ Size: 1 build change, 1 refactoring and 28 items.
 ## Fake and contract (P8)
 - [x] 21 FakePlaylistServiceClient: the PS2 core with the in-memory fakes; a known sign-in code links a
       channel; failNext(error) and failAll(error)/healed switch connection failures.
-- [ ] 22 Contract, channels: none at first; link with the accepted code lists the channel; a refused code
+- [x] 22 Contract, channels: none at first; link with the accepted code lists the channel; a refused code
       gives SIGN_IN_FAILED; playlists of a channel; unlink removes it; unknown channel CHANNEL_NOT_FOUND.
 - [ ] 23 Contract, tasks: create by id and by link, with dueAt or now; INVALID_VIDEO, INVALID_PLAYLIST; list
       with each filter field; edit (version + 1, OPEN again); retry; delete; a stale version

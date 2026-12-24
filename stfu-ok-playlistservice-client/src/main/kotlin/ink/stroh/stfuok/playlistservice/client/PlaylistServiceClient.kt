@@ -25,6 +25,9 @@ interface PlaylistServiceClient {
     /** Links the channel the user signed in to on this computer (DEC Q279); a refused code gives SIGN_IN_FAILED. */
     fun link(signIn: LinkJson): ClientResult<ChannelJson>
 
+    /** Removes [channel], its sign-in and its tasks. */
+    fun unlink(channel: Long): ClientResult<Unit>
+
     /** The playlists of [channel], read from YouTube by the service (DEC Q287). */
     fun playlists(channel: Long): ClientResult<List<PlaylistJson>>
 

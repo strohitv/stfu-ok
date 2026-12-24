@@ -93,6 +93,8 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     override fun link(signIn: LinkJson): ClientResult<ChannelJson> =
         keyed { answer(service.channelPort.link(LinkRequest(signIn.code, signIn.codeVerifier, signIn.redirectUri)), ::json) }
 
+    override fun unlink(channel: Long): ClientResult<Unit> = keyed { answer(service.channelPort.unlink(ChannelId(channel))) { it } }
+
     override fun playlists(channel: Long): ClientResult<List<PlaylistJson>> =
         keyed { answer(service.channelPort.playlists(ChannelId(channel))) { list -> list.map { PlaylistJson(it.id, it.title) } } }
 
