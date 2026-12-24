@@ -2,6 +2,9 @@ package ink.stroh.stfuok.playlistservice.testkit
 
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import ink.stroh.stfuok.playlistservice.client.ClientError
@@ -61,5 +64,14 @@ abstract class PlaylistServiceClientContract {
 
         assertEquals("SIGN_IN_FAILED", code(client().link(signIn)))
         assertEquals(emptyList<ChannelJson>(), ok(client().channels()))
+    }
+
+    @Test
+    fun theChannelsPlaylistsAreReadAndAnUnknownChannelIsNotFound() {
+        val channel = linkChannel()
+        youTube.playlists[ChannelId(channel.id)] = YouTubeResult.Ok(listOf(PlaylistInfo("PL-1", "Musik"), PlaylistInfo("PL-2", "Spiele")))
+
+        assertEquals(listOf(PlaylistJson("PL-1", "Musik"), PlaylistJson("PL-2", "Spiele")), ok(client().playlists(channel.id)))
+        assertEquals("CHANNEL_NOT_FOUND", code(client().playlists(channel.id + 99)))
     }
 }

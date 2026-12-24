@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.client
 
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
@@ -23,6 +24,9 @@ interface PlaylistServiceClient {
 
     /** Links the channel the user signed in to on this computer (DEC Q279); a refused code gives SIGN_IN_FAILED. */
     fun link(signIn: LinkJson): ClientResult<ChannelJson>
+
+    /** The playlists of [channel], read from YouTube by the service (DEC Q287). */
+    fun playlists(channel: Long): ClientResult<List<PlaylistJson>>
 
     /** The tasks [filter] selects; every set field narrows the result (DEC Q287). */
     fun tasks(filter: TaskQuery = TaskQuery()): ClientResult<List<TaskJson>>

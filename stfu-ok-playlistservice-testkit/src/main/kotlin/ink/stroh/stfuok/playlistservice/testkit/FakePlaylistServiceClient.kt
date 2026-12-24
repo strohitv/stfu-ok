@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.testkit
 import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskErrorJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -91,6 +92,9 @@ class FakePlaylistServiceClient private constructor(private val service: Service
 
     override fun link(signIn: LinkJson): ClientResult<ChannelJson> =
         keyed { answer(service.channelPort.link(LinkRequest(signIn.code, signIn.codeVerifier, signIn.redirectUri)), ::json) }
+
+    override fun playlists(channel: Long): ClientResult<List<PlaylistJson>> =
+        keyed { answer(service.channelPort.playlists(ChannelId(channel))) { list -> list.map { PlaylistJson(it.id, it.title) } } }
 
     override fun tasks(filter: TaskQuery): ClientResult<List<TaskJson>> = keyed {
         val states = filter.states.map { name ->

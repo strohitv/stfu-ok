@@ -5,6 +5,7 @@ import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.ErrorJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
@@ -71,6 +72,9 @@ class HttpPlaylistServiceClient(
 
     override fun link(signIn: LinkJson): ClientResult<ChannelJson> =
         keyed { exchange("POST", "/channels", signIn, type = object : TypeReference<ChannelJson>() {}) }
+
+    override fun playlists(channel: Long): ClientResult<List<PlaylistJson>> =
+        keyed { exchange("GET", "/channels/$channel/playlists", type = object : TypeReference<List<PlaylistJson>>() {}) }
 
     override fun tasks(filter: TaskQuery): ClientResult<List<TaskJson>> =
         keyed { exchange("GET", "/tasks${queryOf(filter)}", type = object : TypeReference<List<TaskJson>>() {}) }
