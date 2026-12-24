@@ -18,6 +18,10 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-persistence</artifactId>
         </dependency>
         <dependency>

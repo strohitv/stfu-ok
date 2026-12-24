@@ -19,3 +19,6 @@ data class SignInRequest(val user: String, val password: String) {
 
 /** Fixture: a data class without secrets. */
 data class UploadInfo(val title: String)
+
+/** Fixture: the generated toString of a data class prints the access key of the playlist service (PS6 P3). */
+data class ServiceLogin(val address: String, val accessKey: String)

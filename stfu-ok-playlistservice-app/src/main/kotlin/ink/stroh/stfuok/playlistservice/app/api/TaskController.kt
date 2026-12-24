@@ -1,6 +1,11 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.api.Api
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
+import ink.stroh.stfuok.playlistservice.api.TaskVersionJson
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskEdit
 import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
@@ -44,16 +49,16 @@ class TaskController(private val tasks: TaskPort) {
                 changedAfter = changedAfter,
             ),
         ),
-    ) { list -> list.map(TaskJson::of) }
+    ) { list -> list.map(PlaylistTask::toJson) }
 
     @PutMapping("${Api.BASE}/tasks/{id}")
     fun edit(@PathVariable id: Long, @RequestBody edit: TaskEditJson) =
-        ApiResults.answer(tasks.edit(TaskId(id), edit.version, TaskEdit(edit.video, edit.playlist, edit.dueAt)), json = TaskJson::of)
+        ApiResults.answer(tasks.edit(TaskId(id), edit.version, TaskEdit(edit.video, edit.playlist, edit.dueAt)), json = PlaylistTask::toJson)
 
     /** "Erneut versuchen" (DEC Q286). */
     @PostMapping("${Api.BASE}/tasks/{id}/retry")
     fun retry(@PathVariable id: Long, @RequestBody retry: TaskVersionJson) =
-        ApiResults.answer(tasks.retry(TaskId(id), retry.version), json = TaskJson::of)
+        ApiResults.answer(tasks.retry(TaskId(id), retry.version), json = PlaylistTask::toJson)
 
     @DeleteMapping("${Api.BASE}/tasks/{id}")
     fun delete(@PathVariable id: Long, @RequestParam version: Long) = ApiResults.empty(tasks.delete(TaskId(id), version))
@@ -64,5 +69,5 @@ class TaskController(private val tasks: TaskPort) {
 
     @PostMapping("${Api.BASE}/tasks")
     fun create(@RequestBody task: TaskCreateJson) =
-        ApiResults.answer(tasks.create(TaskInput(ChannelId(task.channel), task.video, task.playlist, task.dueAt)), HttpStatus.CREATED, TaskJson::of)
+        ApiResults.answer(tasks.create(TaskInput(ChannelId(task.channel), task.video, task.playlist, task.dueAt)), HttpStatus.CREATED, PlaylistTask::toJson)
 }

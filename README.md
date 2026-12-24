@@ -136,6 +136,7 @@ Flags:
 | `stfu-ok-playlistservice-credentials` | playlist service: the YouTube tokens in the OS secure storage or an owner-only token file (PS3) |
 | `stfu-ok-playlistservice-youtube` | playlist service: the code exchange, token refresh and YouTube calls on Google's client library (PS4) |
 | `stfu-ok-playlistservice-app` | STFU-OK Playlistservice: the headless Spring Boot web app with its HTTPS API (PS5) |
+| `stfu-ok-playlistservice-client` | playlist service: the API types shared by service and clients, the client port and its HTTPS client on java.net.http (PS6) |
 | `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
 | `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
@@ -200,7 +201,8 @@ violating and compliant fixtures in `architecture/fixture`.
 | Google types | `com.google.api.services..`, `com.google.api.client..` and `com.google.auth..` only in packages named `youtube` |
 | no static account holder | no static field that can change and whose name, owner or type mentions "account" |
 | keyring libraries | `com.github.javakeyring..` and `pt.davidafsilva.apple..` only in `adapter.credentials` |
-| no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, resumehandle), nor the value of a value class named like one |
+| no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, accesskey, resumehandle), nor the value of a value class named like one |
+| playlist service client stands alone | `playlistservice.api..` and `playlistservice.client..` use only themselves, the JDK, Kotlin and Jackson: no part of the service, no Spring (PS6) |
 
 Conventions the rules rely on: UI controllers end in `Controller`; the
 YouTube adapter lives in a package named `youtube`. Limits: secrets passed
@@ -2468,8 +2470,9 @@ or `stfu-adapter-youtube`.
 ## STFU-OK Playlistservice app and API (`stfu-ok-playlistservice-app`, step PS5)
 
 The service is its own headless program (DEC Q302): no window, no tray, the
-same on every machine. The client (PS6), the window in stfu-ok (PS7a), the
-control program (PS7c) and the service setup (PS9) come later.
+same on every machine. The client is described below (PS6); the window in
+stfu-ok (PS7a), the control program (PS7c) and the service setup (PS9) come
+later.
 
 - Running: `java -jar stfu-ok-playlistservice-app/target/stfu-ok-playlistservice-app-<version>-exec.jar`
   (the release name follows in G6). It runs in the foreground until stopped;
@@ -2534,6 +2537,61 @@ control program (PS7c) and the service setup (PS9) come later.
 - Tests: MockMvc slices on the core with the testkit fakes; full-app ITs
   (`PlaylistServiceIT`) start the real service on a temporary folder with
   SQLite, FakeYouTube and real HTTPS.
+
+## Playlist service client (`stfu-ok-playlistservice-client`, step PS6)
+
+What the window (PS7a), stfu-ok (PS7b, PS8) and the control program (PS7c)
+use to talk to the service. The caller gives address, access key and the
+remembered fingerprint and stores what the user accepts; the client stores
+nothing.
+
+- Module: package `playlistservice.api` holds the JSON types of the API
+  (`ChannelJson`, `TaskJson`, ...; the service uses the same classes) and
+  `Api.BASE` `/api/v1`, `Api.VERSION` 1. Package `playlistservice.client`
+  holds the port `PlaylistServiceClient` (one blocking, thread-safe call per
+  API call; never on the JavaFX thread) and `HttpPlaylistServiceClient` on
+  java.net.http and Jackson 3. Every call answers `ClientResult.Success` or
+  `ClientResult.Failure`, never an exception.
+- Address (X9): `host` or `host:port` (IPv6 in brackets) means HTTPS on that
+  port, default 45892; `https://host[:port][/prefix]` is used as given
+  (default 443, the prefix for a reverse proxy). Blank, `http://` or another
+  scheme, user info, query, fragment or a port outside 1..65535 give
+  `InvalidAddress` without a request.
+- Trust (DEC Q277, Q307), in this order: (1) the Java runtime's trust store
+  (the public CAs, Let's Encrypt among them) with the usual host-name check;
+  (2) the remembered SHA-256 fingerprint of the certificate, in the format
+  the service logs (`AB:CD:...`; any case, with or without `:` or spaces),
+  without host-name check; (3) else `UnknownCertificate(fingerprint,
+  subject)` when nothing is remembered (trust on first use: the caller shows
+  the fingerprint and connects again with it once the user accepts), or
+  `CertificateChanged(remembered, presented)` (refused, the caller warns).
+  The access key is sent only after the handshake; redirects are never
+  followed; there is no plain HTTP.
+- Version (DEC Q295): before the first keyed call of a client the client asks
+  `GET /version`; another `apiVersion` than 1 gives `IncompatibleVersion`
+  ("Version des Playlistservice passt nicht") and no keyed call is made. A
+  fitting answer is kept until a call is unreachable. `testConnection()`
+  ("Verbindung testen") always checks the version, then the key, and answers
+  version, API version and how the certificate was trusted.
+- Errors: `InvalidAddress`, `Unreachable(reason)` (refused, unknown host,
+  timeout, broken TLS), `UnknownCertificate`, `CertificateChanged`,
+  `IncompatibleVersion`, `AccessDenied` (401), `ServiceError(status, code,
+  category, detail)` with the service's codes unchanged, `UnexpectedAnswer`
+  (another status, a redirect, a body that is not the expected JSON).
+- Network: connect timeout 20 s, request timeout 60 s, the system's proxy
+  selection like the Updater, User-Agent `stfu-ok-playlistservice-client`.
+  DEBUG log lines hold method, path and status only, never the key, a
+  sign-in code or a verifier.
+- `renewAccessKey()` answers the new key once and the client uses it from
+  then on; the caller stores it.
+- Tests: the client's own tests run against loopback HTTPS stubs with test
+  certificates (BouncyCastle in test scope). `FakePlaylistServiceClient`
+  (testkit) runs the PS2 core with the in-memory fakes behind the port and
+  can fail like a connection (`failNext`, `failAll`, `heal`). The contract
+  `PlaylistServiceClientContract` runs on the fake and, as
+  `HttpClientContractIT`, on the HTTP client against the real service;
+  `ClientTrustIT` checks trust on first use, a changed certificate and a
+  CA-issued certificate on the real service.
 
 ## Run modes
 

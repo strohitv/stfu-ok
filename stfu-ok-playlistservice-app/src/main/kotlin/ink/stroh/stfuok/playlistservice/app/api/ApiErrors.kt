@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.app.api
 
+import ink.stroh.stfuok.playlistservice.api.ErrorJson
 import ink.stroh.stfuok.playlistservice.app.settings.ServiceSettingsException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

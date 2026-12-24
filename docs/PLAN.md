@@ -496,11 +496,11 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         change while running (Q309)
   - [x] HTTPS: own certificate when given (PEM or keystore), else a self-signed one created at first start (Q277,
         Q307); access key created at first start in an owner-only file, never logged, renewable (Q278)
-- [ ] **PS6 Client** Depends: PS5 | Read: DEC Q275, Q277, Q278, Q292, Q295, Q307 | Gate: test list
-  - [ ] shared module (API types and an HTTP client on java.net.http, Q292) behind a client port
-  - [ ] trust: a certificate the system trusts, else trust on first use with the remembered fingerprint, a
+- [x] **PS6 Client** Depends: PS5 | Read: DEC Q275, Q277, Q278, Q292, Q295, Q307 | Gate: test list (docs/test-lists/PS6.md)
+  - [x] shared module (API types and an HTTP client on java.net.http, Q292) behind a client port
+  - [x] trust: a certificate the system trusts, else trust on first use with the remembered fingerprint, a
         changed certificate refused with a warning (Q277, Q307); access key; API version check (Q295)
-  - [ ] contract tests of the client port against the real server
+  - [x] contract tests of the client port against the real server
 - [ ] **PS7a Playlist service window** Depends: PS6 | Read: DEC Q272, Q279, Q285-Q287, Q309 | Gate: test list
   - [ ] fx:root component in FXML, texts from bundles (German, English): status line, tab "Kanäle" (sign-in from
         the desktop, Q279; unlink), tab "Aufgaben" (filters, table, new, edit, delete, retry), task dialog with the
