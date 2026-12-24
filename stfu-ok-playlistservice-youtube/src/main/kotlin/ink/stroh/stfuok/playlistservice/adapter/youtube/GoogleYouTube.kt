@@ -3,11 +3,13 @@ package ink.stroh.stfuok.playlistservice.adapter.youtube
 import com.google.api.client.auth.oauth2.BearerToken
 import com.google.api.client.auth.oauth2.ClientParametersAuthentication
 import com.google.api.client.auth.oauth2.Credential
+import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.youtube.YouTube
+import com.google.api.services.youtube.YouTubeScopes
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
@@ -16,6 +18,7 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.TokenStore
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubePort
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
+import java.io.IOException
 import java.time.Clock
 
 /**
@@ -30,13 +33,26 @@ class GoogleYouTube(
 ) : YouTubePort {
     private val todo = YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "not yet")
 
-    override fun link(request: LinkRequest): YouTubeResult<LinkedChannel> {
-        val answer = GoogleAuthorizationCodeTokenRequest(transport, JSON, client.id, client.secret, request.code, request.redirectUri)
-            .set("code_verifier", request.codeVerifier)
-            .execute()
+    override fun link(request: LinkRequest): YouTubeResult<LinkedChannel> = classified { redeem(request) }
+
+    private fun redeem(request: LinkRequest): YouTubeResult<LinkedChannel> {
+        val answer = try {
+            GoogleAuthorizationCodeTokenRequest(transport, JSON, client.id, client.secret, request.code, request.redirectUri)
+                .set("code_verifier", request.codeVerifier)
+                .execute()
+        } catch (e: TokenResponseException) {
+            if (e.statusCode >= 500) throw e
+            return YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "Google refused the sign-in code: ${tokenError(e)}")
+        }
+        val refreshToken = answer.refreshToken
+            ?: return YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "offline access missing: Google gave no refresh token")
+        if (YouTubeScopes.YOUTUBE !in answer.scope.orEmpty().split(' ')) {
+            return YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "YouTube permission not granted (DEC Q280)")
+        }
         val credential = credential().setFromTokenResponse(answer)
-        val found = youTubeOf(credential).channels().list(SNIPPET).setMine(true).execute().items.first()
-        return YouTubeResult.Ok(LinkedChannel(found.id, found.snippet.title, answer.refreshToken))
+        val found = youTubeOf(credential).channels().list(SNIPPET).setMine(true).execute().items?.firstOrNull()
+            ?: return YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "the Google account has no YouTube channel")
+        return YouTubeResult.Ok(LinkedChannel(found.id, found.snippet.title, refreshToken))
     }
 
     override fun playlists(channel: ChannelId): YouTubeResult<List<PlaylistInfo>> = todo
@@ -44,6 +60,17 @@ class GoogleYouTube(
     override fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?> = todo
     override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> = todo
     override fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit> = todo
+
+    /** Turns what Google's library throws into a failure of the right kind (DEC Q283, PS4 P6). */
+    private inline fun <T> classified(call: () -> YouTubeResult<T>): YouTubeResult<T> = try {
+        call()
+    } catch (e: IOException) {
+        YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "${e.javaClass.simpleName}: ${e.message}")
+    }
+
+    /** Google's error code and description of a token answer, or the status; never a token. */
+    private fun tokenError(e: TokenResponseException): String =
+        e.details?.let { "${it.error} ${it.errorDescription.orEmpty()}".trim() } ?: "HTTP ${e.statusCode}"
 
     /** A credential that refreshes itself at Google's token endpoint with the service's client. */
     private fun credential(): Credential = Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
