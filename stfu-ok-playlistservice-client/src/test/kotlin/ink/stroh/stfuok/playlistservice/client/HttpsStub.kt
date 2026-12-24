@@ -14,7 +14,14 @@ import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 
 /** One request the stub received. */
-data class StubRequest(val method: String, val pathAndQuery: String, val authorization: String?, val contentType: String?, val body: String)
+data class StubRequest(
+    val method: String,
+    val pathAndQuery: String,
+    val authorization: String?,
+    val contentType: String?,
+    val body: String,
+    val userAgent: String? = null,
+)
 
 /** A loopback HTTPS server with [identity] that answers what a test sets and records what it received. */
 class HttpsStub(identity: TlsIdentity) : AutoCloseable {
@@ -57,6 +64,7 @@ class HttpsStub(identity: TlsIdentity) : AutoCloseable {
         requests += StubRequest(
             exchange.requestMethod, pathAndQuery, exchange.requestHeaders.getFirst("Authorization"),
             exchange.requestHeaders.getFirst("Content-Type"), exchange.requestBody.readAllBytes().decodeToString(),
+            exchange.requestHeaders.getFirst("User-Agent"),
         )
         val answer = answers["${exchange.requestMethod} $pathAndQuery"] ?: Answer(404, """{"code":"NOT_FOUND","category":"NOT_FOUND","detail":"stub"}""", emptyMap(), false)
         // A hanging answer waits until the stub closes, so a client timeout always comes first; no sleeping.

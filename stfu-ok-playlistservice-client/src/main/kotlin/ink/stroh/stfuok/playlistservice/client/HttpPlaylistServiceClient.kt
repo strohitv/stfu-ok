@@ -19,6 +19,7 @@ import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import java.io.IOException
+import java.net.ProxySelector
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.net.http.HttpClient
@@ -31,12 +32,16 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.X509ExtendedTrustManager
 
-/** PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307); timeouts as in DEC Q99 (P7). */
+/**
+ * PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307); timeouts as in DEC Q99 and the
+ * system's proxy selection like the Updater (DEC Q126, P7).
+ */
 class HttpPlaylistServiceClient(
     connection: PlaylistServiceConnection,
     systemTrust: X509ExtendedTrustManager = SystemTrust.runtime(),
     connectTimeout: Duration = Duration.ofSeconds(20),
     private val requestTimeout: Duration = Duration.ofSeconds(60),
+    proxy: ProxySelector = ProxySelector.getDefault() ?: HttpClient.Builder.NO_PROXY,
 ) : PlaylistServiceClient {
     private val typedAddress = connection.address
     private val address = ServiceAddress.parse(connection.address)
@@ -50,6 +55,7 @@ class HttpPlaylistServiceClient(
     private val http = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
         .connectTimeout(connectTimeout)
+        .proxy(proxy)
         .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) })
         .build()
 
@@ -146,6 +152,7 @@ class HttpPlaylistServiceClient(
         val address = address ?: return ClientResult.Failure(ClientError.InvalidAddress(typedAddress))
         val request = HttpRequest.newBuilder(address.api(path)).timeout(requestTimeout)
             .method(method, body?.let { HttpRequest.BodyPublishers.ofString(json.writeValueAsString(it)) } ?: HttpRequest.BodyPublishers.noBody())
+            .header("User-Agent", USER_AGENT)
             .apply { if (body != null) header("Content-Type", "application/json") }
             .apply { if (keyed) header("Authorization", "Bearer ${accessKey.get()}") }
             .build()
@@ -202,5 +209,9 @@ class HttpPlaylistServiceClient(
             remembered == null -> ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject)
             else -> ClientError.CertificateChanged(remembered, refusal.fingerprint)
         }
+    }
+
+    private companion object {
+        const val USER_AGENT = "stfu-ok-playlistservice-client"
     }
 }
