@@ -5,6 +5,7 @@ import ink.stroh.stfuok.playlistservice.app.settings.ServiceSettings
 import ink.stroh.stfuok.playlistservice.app.settings.ServiceSettingsException
 import ink.stroh.stfuok.playlistservice.app.settings.ServiceSettingsFile
 import org.springframework.core.env.ConfigurableEnvironment
+import org.springframework.core.env.MapPropertySource
 import java.nio.file.Path
 
 /**
@@ -12,6 +13,10 @@ import java.nio.file.Path
  * (one service per folder) and adds the settings file below start arguments and environment variables.
  */
 class ServiceEnvironmentPreparation(private val osName: String, private val home: String, private val variables: Map<String, String>) {
+    private companion object {
+        const val DEFAULTS = "playlistservice-defaults"
+    }
+
     private var lock: InstanceLock? = null
 
     fun prepare(environment: ConfigurableEnvironment) {
@@ -20,12 +25,22 @@ class ServiceEnvironmentPreparation(private val osName: String, private val home
             ?: throw ServiceStartException("Another STFU-OK Playlistservice already runs with the instance folder $folder")
         try {
             ServiceSettingsFile.addTo(environment, folder)
-            ServiceSettings.from(environment::getProperty)
+            val settings = ServiceSettings.from(environment::getProperty)
+            environment.propertySources.addLast(MapPropertySource(DEFAULTS, defaults(folder, settings)))
         } catch (failure: ServiceSettingsException) {
             release()
             throw ServiceStartException(failure.message.orEmpty())
         }
     }
+
+    /** Spring Boot's own keys that follow from the service settings; the lowest source. */
+    private fun defaults(folder: Path, settings: ServiceSettings): Map<String, Any> = mapOf(
+        // P9: English log in the instance folder, 10 files of 10 MB.
+        "logging.file.name" to folder.resolve("logs").resolve("playlistservice.log").toString(),
+        "logging.level.root" to settings.logLevel.name,
+        "logging.logback.rollingpolicy.max-file-size" to "10MB",
+        "logging.logback.rollingpolicy.total-size-cap" to "100MB",
+    )
 
     /** Gives the instance folder free again (the context closed, or the start failed). */
     fun release() {

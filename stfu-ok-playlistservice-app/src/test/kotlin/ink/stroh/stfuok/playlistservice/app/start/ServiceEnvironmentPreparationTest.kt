@@ -8,6 +8,7 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -45,5 +46,17 @@ class ServiceEnvironmentPreparationTest {
 
         assertTrue("stfu.playlistservice.server.port" in failure.message.orEmpty(), failure.message)
         prepare(environment(ServiceSettings.PORT to "4000"))
+    }
+
+    @Test
+    fun `the log goes to logs in the instance folder at the chosen level, ten files of 10 MB`() {
+        val environment = environment(ServiceSettings.LOG_LEVEL to "debug")
+
+        prepare(environment)
+
+        assertEquals("${folder.resolve("logs").resolve("playlistservice.log")}", environment.getProperty("logging.file.name"))
+        assertEquals("DEBUG", environment.getProperty("logging.level.root"))
+        assertEquals("10MB", environment.getProperty("logging.logback.rollingpolicy.max-file-size"))
+        assertEquals("100MB", environment.getProperty("logging.logback.rollingpolicy.total-size-cap"))
     }
 }
