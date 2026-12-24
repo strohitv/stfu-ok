@@ -132,6 +132,10 @@ class GoogleYouTube(
     /** Turns what Google's library throws into a failure of the right kind (DEC Q283, PS4 P6). */
     private inline fun <T> classified(call: () -> YouTubeResult<T>): YouTubeResult<T> = try {
         call()
+    } catch (e: TokenResponseException) {
+        // The refresh token was refused (expired or revoked): the channel needs a new sign-in (DEC Q283).
+        if (e.statusCode >= 500) YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "Google's token endpoint answered ${e.statusCode}")
+        else YouTubeResult.Failed(YouTubeResult.Kind.REVOKED, "Google refused the sign-in: ${tokenError(e)}")
     } catch (e: GoogleJsonResponseException) {
         failureOf(e)
     } catch (e: IOException) {
@@ -143,6 +147,7 @@ class GoogleYouTube(
         val reason = e.details?.errors?.firstOrNull()?.reason
         val kind = when {
             e.statusCode == 403 && reason in QUOTA_REASONS -> YouTubeResult.Kind.QUOTA
+            e.statusCode == 401 -> YouTubeResult.Kind.REVOKED
             else -> YouTubeResult.Kind.TEMPORARY
         }
         return YouTubeResult.Failed(kind, "${e.statusCode} $reason: ${e.details?.message}")

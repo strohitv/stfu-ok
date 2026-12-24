@@ -53,6 +53,8 @@ class GoogleYouTubeFailureTest {
             Case("403 userRateLimitExceeded", Kind.TEMPORARY, api = listOf(error(403, "userRateLimitExceeded"))),
             Case("403 quotaExceeded", Kind.QUOTA, api = listOf(error(403, "quotaExceeded"))),
             Case("403 dailyLimitExceeded", Kind.QUOTA, api = listOf(error(403, "dailyLimitExceeded"))),
+            Case("401", Kind.REVOKED, api = listOf(error(401, "authError"), error(401, "authError"))),
+            Case("token endpoint invalid_grant", Kind.REVOKED, token = listOf(400 to """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}""")),
             Case("token endpoint 500", Kind.TEMPORARY, token = listOf(500 to """{"error":"internal_failure"}""")),
         )
 
