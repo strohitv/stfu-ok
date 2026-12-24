@@ -3,6 +3,10 @@ package ink.stroh.stfuok.playlistservice.testkit
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskJson
+import ink.stroh.stfuok.playlistservice.client.TaskQuery
+import java.time.Instant
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
@@ -82,5 +86,41 @@ abstract class PlaylistServiceClientContract {
         assertEquals(Unit, ok(client().unlink(channel.id)))
         assertEquals(emptyList<ChannelJson>(), ok(client().channels()))
         assertEquals("CHANNEL_NOT_FOUND", code(client().unlink(channel.id)))
+    }
+
+    protected val video = "dQw4w9WgXcQ"
+    protected val playlist = "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"
+    /** Far ahead, so the real service's timer never runs a task during a test (the fake has no timer). */
+    protected val planned: Instant = Instant.parse("2099-01-01T10:00:00Z")
+    private val later: Instant = planned.plusSeconds(3600)
+
+    @Test
+    fun tasksAreCreatedByIdOrLinkAndListedWithEveryFilterField() {
+        val channel = linkChannel()
+        val byId = ok(client().createTask(TaskCreateJson(channel.id, video, playlist, planned)))
+        val byLink = ok(client().createTask(TaskCreateJson(channel.id, "https://youtu.be/$video", "https://www.youtube.com/playlist?list=$playlist", later)))
+
+        assertEquals(listOf(video, playlist, "OPEN", 0, 1L), listOf(byId.videoId, byId.playlistId, byId.state, byId.attempts, byId.version))
+        assertEquals(planned, byId.dueAt)
+        assertEquals(listOf(video, playlist), listOf(byLink.videoId, byLink.playlistId))
+        fun ids(filter: TaskQuery) = ok(client().tasks(filter)).map(TaskJson::id).toSet()
+        assertEquals(setOf(byId.id, byLink.id), ids(TaskQuery()))
+        assertEquals(setOf(byId.id, byLink.id), ids(TaskQuery(channel = channel.id, states = listOf("OPEN"))))
+        assertEquals(emptySet(), ids(TaskQuery(channel = channel.id + 99)))
+        assertEquals(emptySet(), ids(TaskQuery(states = listOf("DONE", "FAILED"))))
+        assertEquals(emptySet(), ids(TaskQuery(text = "no title has this")))
+        assertEquals(setOf(byId.id), ids(TaskQuery(from = planned, to = planned)))
+        assertEquals(setOf(byLink.id), ids(TaskQuery(ids = listOf(byLink.id))))
+        assertEquals(emptySet(), ids(TaskQuery(changedAfter = planned)))
+    }
+
+    @Test
+    fun aTaskNeedsAKnownChannelAVideoAndAPlaylist() {
+        val channel = linkChannel()
+
+        assertEquals("CHANNEL_NOT_FOUND", code(client().createTask(TaskCreateJson(channel.id + 99, video, playlist))))
+        assertEquals("INVALID_VIDEO", code(client().createTask(TaskCreateJson(channel.id, "no video", playlist))))
+        assertEquals("INVALID_PLAYLIST", code(client().createTask(TaskCreateJson(channel.id, video, video))))
+        assertEquals(emptyList<TaskJson>(), ok(client().tasks()))
     }
 }
