@@ -85,7 +85,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       request.
 - [x] 11 A plain HTTP server on the address gives Unreachable, never a request in clear text; a 3xx answer
       gives UnexpectedAnswer and the redirect target is not called.
-- [ ] 12 Connection refused, unknown host and an answer slower than an injected short timeout give
+- [x] 12 Connection refused, unknown host and an answer slower than an injected short timeout give
       Unreachable with a reason; no call throws.
 
 ## Access key and version (P2, P6, Q278, Q295)

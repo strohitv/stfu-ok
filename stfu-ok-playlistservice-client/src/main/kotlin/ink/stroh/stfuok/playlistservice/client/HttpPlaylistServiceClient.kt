@@ -7,14 +7,17 @@ import java.io.IOException
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Duration
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.X509ExtendedTrustManager
 
-/** PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307). */
+/** PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307); timeouts as in DEC Q99 (P7). */
 class HttpPlaylistServiceClient(
     connection: PlaylistServiceConnection,
     systemTrust: X509ExtendedTrustManager,
+    connectTimeout: Duration = Duration.ofSeconds(20),
+    private val requestTimeout: Duration = Duration.ofSeconds(60),
 ) : PlaylistServiceClient {
     private val address = ServiceAddress.parse(connection.address)
     private val trustedFingerprint = connection.trustedFingerprint
@@ -22,11 +25,12 @@ class HttpPlaylistServiceClient(
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     private val http = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
+        .connectTimeout(connectTimeout)
         .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) })
         .build()
 
     override fun version(): ClientResult<VersionJson> {
-        val request = HttpRequest.newBuilder(address!!.api("/version")).GET().build()
+        val request = HttpRequest.newBuilder(address!!.api("/version")).timeout(requestTimeout).GET().build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
             if (response.statusCode() != 200) {
