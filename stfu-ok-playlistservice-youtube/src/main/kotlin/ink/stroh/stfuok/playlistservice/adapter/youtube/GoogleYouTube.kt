@@ -3,6 +3,9 @@ package ink.stroh.stfuok.playlistservice.adapter.youtube
 import com.google.api.client.auth.oauth2.BearerToken
 import com.google.api.client.auth.oauth2.ClientParametersAuthentication
 import com.google.api.client.auth.oauth2.Credential
+import com.google.api.client.auth.oauth2.CredentialRefreshListener
+import com.google.api.client.auth.oauth2.TokenErrorResponse
+import com.google.api.client.auth.oauth2.TokenResponse
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
@@ -97,7 +100,10 @@ class GoogleYouTube(
     /** Runs [call] with the YouTube client of [channel]'s stored sign-in. */
     private fun <T> withChannel(channel: ChannelId, call: (YouTube) -> T): YouTubeResult<T> = classified {
         val refreshToken = tokens.load(channel)
-        val credential = credentials.getOrPut(channel) { credential().setRefreshToken(refreshToken) }
+        // A changed refresh token means the channel was linked again: its old access token is dropped.
+        val credential = credentials.compute(channel) { _, cached ->
+            cached?.takeIf { it.refreshToken == refreshToken } ?: credential(KeepRotatedRefreshToken(channel)).setRefreshToken(refreshToken)
+        }!!
         YouTubeResult.Ok(call(youTubeOf(credential)))
     }
 
@@ -120,8 +126,19 @@ class GoogleYouTube(
     private fun tokenError(e: TokenResponseException): String =
         e.details?.let { "${it.error} ${it.errorDescription.orEmpty()}".trim() } ?: "HTTP ${e.statusCode}"
 
+    /** Saves the refresh token when Google gave a new one with a refreshed access token (PS4 P3). */
+    private inner class KeepRotatedRefreshToken(private val channel: ChannelId) : CredentialRefreshListener {
+        override fun onTokenResponse(credential: Credential, tokenResponse: TokenResponse) {
+            val refreshToken = credential.refreshToken ?: return
+            if (refreshToken != tokens.load(channel)) tokens.save(channel, refreshToken)
+        }
+
+        override fun onTokenErrorResponse(credential: Credential, tokenErrorResponse: TokenErrorResponse?) = Unit
+    }
+
     /** A credential that refreshes itself at Google's token endpoint with the service's client. */
-    private fun credential(): Credential = Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
+    private fun credential(vararg listeners: CredentialRefreshListener): Credential = Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
+        .setRefreshListeners(listeners.toList())
         .setTransport(transport)
         .setJsonFactory(JSON)
         .setTokenServerEncodedUrl(GoogleOAuthConstants.TOKEN_SERVER_URL)

@@ -52,6 +52,26 @@ class GoogleYouTubeTokensTest {
         assertEquals(listOf("Bearer ya29.access-1", "Bearer ya29.access-2", "Bearer ya29.access-1"), google.authorizations.toList())
     }
 
+    @Test
+    fun `a new refresh token from google replaces the stored one`() {
+        google.refreshedRefreshToken = "1//refresh-rotated"
+
+        youTube.video(CHANNEL, "video000001")
+
+        assertEquals("1//refresh-rotated", tokens.load(CHANNEL))
+    }
+
+    @Test
+    fun `a channel linked again drops the cached access token`() {
+        youTube.video(CHANNEL, "video000001")
+        tokens.save(CHANNEL, "1//refresh-again")
+
+        youTube.video(CHANNEL, "video000001")
+
+        assertEquals(listOf("1//refresh-1", "1//refresh-again"), google.tokenForms.map { it["refresh_token"] })
+        assertEquals("Bearer ya29.access-2", google.authorizations.last())
+    }
+
     private companion object {
         val CHANNEL = ChannelId(7)
         val OTHER = ChannelId(8)
