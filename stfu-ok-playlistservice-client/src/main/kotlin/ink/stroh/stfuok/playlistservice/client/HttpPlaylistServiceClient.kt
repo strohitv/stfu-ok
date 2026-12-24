@@ -8,6 +8,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.X509ExtendedTrustManager
 
 /** PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307). */
@@ -16,9 +17,10 @@ class HttpPlaylistServiceClient(
     systemTrust: X509ExtendedTrustManager,
 ) : PlaylistServiceClient {
     private val address = ServiceAddress.parse(connection.address)
+    private val trust = ServiceTrustManager(systemTrust)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     private val http = HttpClient.newBuilder()
-        .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(systemTrust), null) })
+        .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) })
         .build()
 
     override fun version(): ClientResult<VersionJson> {
@@ -27,7 +29,12 @@ class HttpPlaylistServiceClient(
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
             ClientResult.Success(json.readValue(response.body(), VersionJson::class.java))
         } catch (failure: IOException) {
-            ClientResult.Failure(ClientError.Unreachable(failure.toString()))
+            val refusal = trust.takeRefusal()
+            if (failure is SSLHandshakeException && refusal != null) {
+                ClientResult.Failure(ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject))
+            } else {
+                ClientResult.Failure(ClientError.Unreachable(failure.toString()))
+            }
         }
     }
 }

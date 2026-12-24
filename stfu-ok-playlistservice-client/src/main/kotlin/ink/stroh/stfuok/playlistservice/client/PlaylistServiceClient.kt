@@ -22,4 +22,10 @@ sealed interface ClientResult<out T> {
 sealed interface ClientError {
     /** The service could not be reached or the connection broke; [reason] is for the log. */
     data class Unreachable(val reason: String) : ClientError
+
+    /**
+     * Neither the system trusts the certificate nor was a fingerprint remembered: the caller shows [fingerprint] and,
+     * when the user accepts it, connects again with it (trust on first use, DEC Q277).
+     */
+    data class UnknownCertificate(val fingerprint: String, val subject: String) : ClientError
 }
