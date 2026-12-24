@@ -39,6 +39,9 @@ sealed interface ClientError {
     /** The service presents another certificate than the remembered one: refused, the caller warns (DEC Q277). */
     data class CertificateChanged(val remembered: String, val presented: String) : ClientError
 
+    /** The service speaks another API version than this client ("Version des Playlistservice passt nicht", DEC Q295). */
+    data class IncompatibleVersion(val serviceVersion: String, val serviceApiVersion: Int, val clientApiVersion: Int) : ClientError
+
     /** The service refused the access key (401, DEC Q278): it is wrong or was renewed. */
     data object AccessDenied : ClientError
 

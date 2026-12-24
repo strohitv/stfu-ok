@@ -31,4 +31,12 @@ class AccessKeyAndVersionTest {
 
         assertEquals(ClientResult.Failure(ClientError.AccessDenied), client("wrong").channels())
     }
+
+    @Test
+    fun anotherApiVersionIsIncompatibleAndNoKeyedCallIsMade() {
+        stub.answer("GET", "/api/v1/version", 200, """{"version":"9.0.0","apiVersion":2}""")
+
+        assertEquals(ClientResult.Failure(ClientError.IncompatibleVersion("9.0.0", 2, 1)), client().channels())
+        assertEquals(emptyList(), stub.keyedRequests)
+    }
 }

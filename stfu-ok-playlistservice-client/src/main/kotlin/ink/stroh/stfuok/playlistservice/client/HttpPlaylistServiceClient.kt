@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.client
 
+import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
 import tools.jackson.core.type.TypeReference
@@ -35,7 +36,18 @@ class HttpPlaylistServiceClient(
 
     override fun version(): ClientResult<VersionJson> = exchange("GET", "/version", keyed = false, type = object : TypeReference<VersionJson>() {})
 
-    override fun channels(): ClientResult<List<ChannelJson>> = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
+    override fun channels(): ClientResult<List<ChannelJson>> = keyed { exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {}) }
+
+    /** P6: a keyed call only after the service answered the API version this client speaks. */
+    private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> =
+        when (val version = version()) {
+            is ClientResult.Failure -> version
+            is ClientResult.Success -> if (version.value.apiVersion == Api.VERSION) {
+                call()
+            } else {
+                ClientResult.Failure(ClientError.IncompatibleVersion(version.value.version, version.value.apiVersion, Api.VERSION))
+            }
+        }
 
     /** One call: the request, its answer as [type], or why it failed; never an exception. */
     private fun <T> exchange(method: String, path: String, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> {
