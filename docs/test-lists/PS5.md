@@ -104,7 +104,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [x] 8 A taken port ends the start naming the port and the key.
 - [ ] 9 The log file lies in logs/ of the instance folder; the access key, the certificate key and the
       Authorization header of test requests never appear in it.
-- [ ] 10 Single-thread executor: a use-case call and a timer run never overlap (fake gate); the scheduler
+- [x] 10 Single-thread executor: a use-case call and a timer run never overlap (fake gate); the scheduler
       adapter runs a task after its delay and a cancelled one never (manual clock contract, as PS2).
 - [ ] 11 At start tasks that became due while the service was off run once; the service database is
       migrated once (Flyway auto-configuration off).
