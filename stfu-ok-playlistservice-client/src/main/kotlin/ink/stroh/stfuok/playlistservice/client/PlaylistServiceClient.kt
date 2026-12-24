@@ -20,6 +20,9 @@ sealed interface ClientResult<out T> {
 
 /** Why a call failed (PS6 P2). */
 sealed interface ClientError {
+    /** The address is none the client may use (PS6 P4); no request was made. */
+    data class InvalidAddress(val address: String) : ClientError
+
     /** The service could not be reached or the connection broke; [reason] is for the log. */
     data class Unreachable(val reason: String) : ClientError
 

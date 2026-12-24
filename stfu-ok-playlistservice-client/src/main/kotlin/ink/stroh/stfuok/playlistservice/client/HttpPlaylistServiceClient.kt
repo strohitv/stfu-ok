@@ -19,6 +19,7 @@ class HttpPlaylistServiceClient(
     connectTimeout: Duration = Duration.ofSeconds(20),
     private val requestTimeout: Duration = Duration.ofSeconds(60),
 ) : PlaylistServiceClient {
+    private val typedAddress = connection.address
     private val address = ServiceAddress.parse(connection.address)
     private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
@@ -30,7 +31,8 @@ class HttpPlaylistServiceClient(
         .build()
 
     override fun version(): ClientResult<VersionJson> {
-        val request = HttpRequest.newBuilder(address!!.api("/version")).timeout(requestTimeout).GET().build()
+        val address = address ?: return ClientResult.Failure(ClientError.InvalidAddress(typedAddress))
+        val request = HttpRequest.newBuilder(address.api("/version")).timeout(requestTimeout).GET().build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
             if (response.statusCode() != 200) {
