@@ -84,7 +84,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       empty items -> null; part and id parameters as in P4.
 - [x] 8 playlist by id and the channel's playlists over several pages (page size 50, fewer per page
       possible); empty items -> null.
-- [ ] 9 contains sends playlistId and videoId and reads the items; add sends playlist, video kind
+- [x] 9 contains sends playlistId and videoId and reads the items; add sends playlist, video kind
       and id and no position.
 
 ## Tokens (P3)

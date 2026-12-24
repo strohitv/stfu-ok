@@ -11,6 +11,9 @@ import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.youtube.YouTube
 import com.google.api.services.youtube.YouTubeScopes
 import com.google.api.services.youtube.model.Playlist
+import com.google.api.services.youtube.model.PlaylistItem
+import com.google.api.services.youtube.model.PlaylistItemSnippet
+import com.google.api.services.youtube.model.ResourceId
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
@@ -34,8 +37,6 @@ class GoogleYouTube(
     private val transport: HttpTransport,
     private val clock: Clock,
 ) : YouTubePort {
-    private val todo = YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "not yet")
-
     override fun link(request: LinkRequest): YouTubeResult<LinkedChannel> = classified { redeem(request) }
 
     private fun redeem(request: LinkRequest): YouTubeResult<LinkedChannel> {
@@ -76,8 +77,18 @@ class GoogleYouTube(
         youTube.playlists().list(SNIPPET).setId(listOf(playlistId)).execute().items?.firstOrNull()
             ?.let(::playlistInfoOf)
     }
-    override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> = todo
-    override fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit> = todo
+    /** DEC Q284: one quota unit, the playlist items filtered by the video. */
+    override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> = withChannel(channel) { youTube ->
+        youTube.playlistItems().list(ID).setPlaylistId(playlistId).setVideoId(videoId).execute().items.orEmpty().isNotEmpty()
+    }
+    /** Without a position, so YouTube appends the video (PS4 P4). */
+    override fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit> = withChannel(channel) { youTube ->
+        val item = PlaylistItem().setSnippet(
+            PlaylistItemSnippet().setPlaylistId(playlistId).setResourceId(ResourceId().setKind(VIDEO_KIND).setVideoId(videoId)),
+        )
+        youTube.playlistItems().insert(SNIPPET, item).execute()
+        Unit
+    }
 
     /** Runs [call] with the YouTube client of [channel]'s stored sign-in. */
     private fun <T> withChannel(channel: ChannelId, call: (YouTube) -> T): YouTubeResult<T> = classified {
@@ -119,9 +130,11 @@ class GoogleYouTube(
     private companion object {
         val JSON: GsonFactory = GsonFactory.getDefaultInstance()
         val SNIPPET = listOf("snippet")
+        val ID = listOf("id")
         /** The most YouTube gives per page. */
         const val PAGE_SIZE = 50L
         val SNIPPET_STATUS = listOf("snippet", "status")
+        const val VIDEO_KIND = "youtube#video"
         const val APPLICATION = "stfu-ok-playlistservice"
     }
 }

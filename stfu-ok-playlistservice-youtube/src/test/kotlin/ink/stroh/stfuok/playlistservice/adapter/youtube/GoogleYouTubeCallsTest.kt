@@ -10,7 +10,9 @@ import ink.stroh.stfuok.playlistservice.testkit.MutableClock
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** PS4 tests 7-9: the video, playlist and playlist item calls (P4). */
 class GoogleYouTubeCallsTest {
@@ -77,6 +79,31 @@ class GoogleYouTubeCallsTest {
     @Test
     fun `a channel without playlists gives an empty list`() {
         assertEquals(emptyList(), ok(youTube.playlists(CHANNEL)))
+    }
+
+    @Test
+    fun `contains asks for the video in the playlist`() {
+        google.contents["PLaaaaaaaaaaaa"] = mutableListOf("video000001")
+
+        assertEquals(true, ok(youTube.contains(CHANNEL, "PLaaaaaaaaaaaa", "video000001")))
+        assertEquals(false, ok(youTube.contains(CHANNEL, "PLaaaaaaaaaaaa", "video000002")))
+        assertEquals(
+            "GET /youtube/v3/playlistItems" to mapOf("part" to "id", "playlistId" to "PLaaaaaaaaaaaa", "videoId" to "video000001"),
+            google.calls.first(),
+        )
+    }
+
+    @Test
+    fun `add appends the video without a position`() {
+        google.contents["PLaaaaaaaaaaaa"] = mutableListOf("video000001")
+
+        ok(youTube.add(CHANNEL, "PLaaaaaaaaaaaa", "video000002"))
+
+        assertEquals(listOf("video000001", "video000002"), google.contents["PLaaaaaaaaaaaa"]?.toList())
+        assertEquals("POST /youtube/v3/playlistItems" to mapOf("part" to "snippet"), google.calls.single())
+        val body = google.inserted.single()
+        assertTrue(""""kind":"youtube#video"""" in body, body)
+        assertFalse("position" in body, body)
     }
 
     private companion object {
