@@ -65,7 +65,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
 - [x] 2 Environment variables win; an id without a secret, a missing or unreadable file, a file
       without an "installed" client and damaged JSON each give "not configured" with the reason;
       the secret never appears in toString or a reason.
-- [ ] 3 The configuration bean refuses the start without a client, naming both variables and the
+- [x] 3 The configuration bean refuses the start without a client, naming both variables and the
       property.
 
 ## Contract (P10)
