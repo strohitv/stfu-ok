@@ -6,6 +6,8 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.ErrorJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
+import ink.stroh.stfuok.playlistservice.api.SettingsJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -95,6 +97,11 @@ class HttpPlaylistServiceClient(
     override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/tasks/$id?version=$version") }
 
     override fun deleteAllTasks(channel: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/channels/$channel/tasks") }
+
+    override fun settings(): ClientResult<SettingsJson> = keyed { exchange("GET", "/settings", type = object : TypeReference<SettingsJson>() {}) }
+
+    override fun changeSettings(change: SettingsChangeJson): ClientResult<SettingsJson> =
+        keyed { exchange("PUT", "/settings", change, type = object : TypeReference<SettingsJson>() {}) }
 
     private fun channelsCall() = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
 

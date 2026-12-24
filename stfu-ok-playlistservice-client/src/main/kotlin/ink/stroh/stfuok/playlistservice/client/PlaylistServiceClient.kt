@@ -3,6 +3,8 @@ package ink.stroh.stfuok.playlistservice.client
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
+import ink.stroh.stfuok.playlistservice.api.SettingsJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -49,6 +51,12 @@ interface PlaylistServiceClient {
 
     /** "Alle löschen": every task of [channel] (DEC Q285). */
     fun deleteAllTasks(channel: Long): ClientResult<Unit>
+
+    /** The settings that change while running (DEC Q309). */
+    fun settings(): ClientResult<SettingsJson>
+
+    /** Changes them at once; a missing field stays; an invalid value gives INVALID_REQUEST and changes nothing. */
+    fun changeSettings(change: SettingsChangeJson): ClientResult<SettingsJson>
 
     /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
     fun renewAccessKey(): ClientResult<String>

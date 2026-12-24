@@ -4,6 +4,8 @@ import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
+import ink.stroh.stfuok.playlistservice.api.SettingsJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskErrorJson
@@ -47,6 +49,7 @@ class FakePlaylistServiceClient private constructor(private val service: Service
         val taskPort = TaskService(channels, tasks, clock) {}
         var accessKey = "fake-access-key"
         var keyNumber = 0
+        var settings = SettingsJson("INFO", false, "ASK", false)
         val failures = ArrayDeque<ClientError>()
         var permanentFailure: ClientError? = null
     }
@@ -128,6 +131,18 @@ class FakePlaylistServiceClient private constructor(private val service: Service
 
     override fun deleteAllTasks(channel: Long): ClientResult<Unit> = keyed { answer(service.taskPort.deleteAll(ChannelId(channel))) { it } }
 
+    override fun settings(): ClientResult<SettingsJson> = keyed { ClientResult.Success(service.settings) }
+
+    /** As the service: names in any case, an invalid one changes nothing (PS5 P5). */
+    override fun changeSettings(change: SettingsChangeJson): ClientResult<SettingsJson> = keyed {
+        fun named(value: String?, names: List<String>, current: String): String? =
+            if (value == null) current else names.firstOrNull { it.equals(value, ignoreCase = true) }
+        val logLevel = named(change.logLevel, LOG_LEVELS, service.settings.logLevel) ?: return@keyed invalidRequest("Invalid log level")
+        val setupQuestion = named(change.setupQuestion, SETUP_QUESTIONS, service.settings.setupQuestion) ?: return@keyed invalidRequest("Invalid setup question")
+        service.settings = service.settings.copy(logLevel = logLevel, setupQuestion = setupQuestion)
+        ClientResult.Success(service.settings)
+    }
+
     override fun renewAccessKey(): ClientResult<String> = keyed {
         service.keyNumber++
         service.accessKey = "fake-access-key-${service.keyNumber}"
@@ -143,6 +158,9 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     private fun invalidRequest(detail: String) = ClientResult.Failure(ClientError.ServiceError(400, "INVALID_REQUEST", "INVALID_INPUT", detail))
 
     companion object {
+        private val LOG_LEVELS = listOf("TRACE", "DEBUG", "INFO", "WARN", "ERROR")
+        private val SETUP_QUESTIONS = listOf("ASK", "NEVER")
+
         /** The fingerprint testConnection reports. */
         const val FINGERPRINT = "FA:KE"
 

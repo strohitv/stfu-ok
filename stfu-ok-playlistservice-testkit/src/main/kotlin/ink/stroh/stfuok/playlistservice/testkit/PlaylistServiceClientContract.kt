@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.testkit
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -168,5 +169,17 @@ abstract class PlaylistServiceClientContract {
 
         assertEquals(Unit, ok(client().deleteAllTasks(channel.id)))
         assertEquals(emptyList<TaskJson>(), ok(client().tasks()))
+    }
+
+    @Test
+    fun theRunningSettingsAreReadAndChangedAndAnInvalidValueIsRefused() {
+        val before = ok(client().settings())
+
+        val changed = ok(client().changeSettings(SettingsChangeJson(logLevel = "DEBUG")))
+
+        assertEquals(before.copy(logLevel = "DEBUG"), changed)
+        assertEquals(changed, ok(client().settings()))
+        assertEquals("INVALID_REQUEST", code(client().changeSettings(SettingsChangeJson(logLevel = "LOUD"))))
+        assertEquals(changed, ok(client().settings()))
     }
 }
