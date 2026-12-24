@@ -23,6 +23,10 @@ internal class ServiceTrustManager(
     data class Refusal(val fingerprint: String, val subject: String)
 
     private val lastRefusal = AtomicReference<Refusal?>()
+    private val lastTrust = AtomicReference<ServiceTrust?>()
+
+    /** How the last accepted certificate was trusted. */
+    fun lastTrust(): ServiceTrust? = lastTrust.get()
 
     /** The last refusal, cleared by reading it. */
     fun takeRefusal(): Refusal? = lastRefusal.getAndSet(null)
@@ -39,10 +43,14 @@ internal class ServiceTrustManager(
     private fun decide(chain: Array<X509Certificate>, bySystem: () -> Unit) {
         try {
             bySystem()
+            lastTrust.set(ServiceTrust.System)
         } catch (refused: CertificateException) {
             val leaf = chain.first()
             val fingerprint = fingerprintOf(leaf)
-            if (remembered != null && normalized(fingerprint) == remembered) return
+            if (remembered != null && normalized(fingerprint) == remembered) {
+                lastTrust.set(ServiceTrust.Fingerprint(fingerprint))
+                return
+            }
             lastRefusal.set(Refusal(fingerprint, leaf.subjectX500Principal.name))
             throw refused
         }

@@ -11,8 +11,23 @@ interface PlaylistServiceClient {
     /** GET /version, the one call without the access key. */
     fun version(): ClientResult<VersionJson>
 
+    /** "Verbindung testen" (PS7b): always the version check, then a call with the access key. */
+    fun testConnection(): ClientResult<Connected>
+
     /** The channels the service holds a sign-in for. */
     fun channels(): ClientResult<List<ChannelJson>>
+}
+
+/** A working connection: the service's [version] (the same as stfu-ok's, DEC Q295) and how its certificate is trusted. */
+data class Connected(val version: String, val apiVersion: Int, val trust: ServiceTrust)
+
+/** How the client trusted the service's certificate (PS6 P5). */
+sealed interface ServiceTrust {
+    /** The system trusts it, for example Let's Encrypt (DEC Q307). */
+    data object System : ServiceTrust
+
+    /** By the fingerprint the user accepted on first use (DEC Q277). */
+    data class Fingerprint(val fingerprint: String) : ServiceTrust
 }
 
 /** The outcome of a call. */

@@ -38,20 +38,41 @@ class HttpPlaylistServiceClient(
 
     override fun version(): ClientResult<VersionJson> = exchange("GET", "/version", keyed = false, type = object : TypeReference<VersionJson>() {})
 
-    override fun channels(): ClientResult<List<ChannelJson>> = keyed { exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {}) }
+    override fun testConnection(): ClientResult<Connected> {
+        val version = when (val checked = checkVersion()) {
+            is ClientResult.Failure -> return checked
+            is ClientResult.Success -> checked.value
+        }
+        return when (val channels = channelsCall()) {
+            is ClientResult.Failure -> channels
+            is ClientResult.Success -> ClientResult.Success(Connected(version.version, version.apiVersion, trust.lastTrust() ?: ServiceTrust.System))
+        }
+    }
 
-    /** P6: a keyed call only after the service answered the API version this client speaks; kept until it is unreachable. */
+    override fun channels(): ClientResult<List<ChannelJson>> = keyed(::channelsCall)
+
+    private fun channelsCall() = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
+
+    /** P6: GET /version and whether this client speaks its API version; a fitting one is kept until a call is unreachable. */
+    private fun checkVersion(): ClientResult<VersionJson> {
+        val version = when (val answer = version()) {
+            is ClientResult.Failure -> return answer
+            is ClientResult.Success -> answer.value
+        }
+        if (version.apiVersion != Api.VERSION) {
+            versionFits.set(false)
+            return ClientResult.Failure(ClientError.IncompatibleVersion(version.version, version.apiVersion, Api.VERSION))
+        }
+        versionFits.set(true)
+        return ClientResult.Success(version)
+    }
+
+    /** A call with the access key, only after the version check. */
     private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> {
         if (!versionFits.get()) {
-            when (val version = version()) {
-                is ClientResult.Failure -> return version
-                is ClientResult.Success -> if (version.value.apiVersion != Api.VERSION) {
-                    return ClientResult.Failure(ClientError.IncompatibleVersion(version.value.version, version.value.apiVersion, Api.VERSION))
-                }
-            }
-            versionFits.set(true)
+            (checkVersion() as? ClientResult.Failure)?.let { return it }
         }
-        return call().also { if (it is ClientResult.Failure && it.error is ClientError.Unreachable) versionFits.set(false) }
+        return call()
     }
 
     /** One call: the request, its answer as [type], or why it failed; never an exception. */
@@ -77,7 +98,11 @@ class HttpPlaylistServiceClient(
         val refusal = trust.takeRefusal()
         val remembered = trustedFingerprint
         return when {
-            failure !is SSLHandshakeException || refusal == null -> ClientError.Unreachable(failure.toString())
+            failure !is SSLHandshakeException || refusal == null -> {
+                // The service may come back as another version (P6).
+                versionFits.set(false)
+                ClientError.Unreachable(failure.toString())
+            }
             remembered == null -> ClientError.UnknownCertificate(refusal.fingerprint, refusal.subject)
             else -> ClientError.CertificateChanged(remembered, refusal.fingerprint)
         }

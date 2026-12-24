@@ -61,4 +61,21 @@ class AccessKeyAndVersionTest {
         client.channels()
         assertEquals(2, versionChecks())
     }
+
+    @Test
+    fun testConnectionChecksVersionAndKeyAndTellsHowTheCertificateIsTrusted() {
+        assertEquals(ClientResult.Success(Connected("1.2.3", 1, ServiceTrust.Fingerprint(identity.fingerprint))), client().testConnection())
+
+        val ca = TestTls.Ca()
+        HttpsStub(ca.issue("localhost")).use { trusted ->
+            trusted.answer("GET", "/api/v1/channels", 200, "[]")
+            val bySystem = HttpPlaylistServiceClient(PlaylistServiceConnection("localhost:${trusted.port}", "the-key"), systemTrust = ca.trust())
+            assertEquals(ClientResult.Success(Connected("1.2.3", 1, ServiceTrust.System)), bySystem.testConnection())
+        }
+
+        stub.answer("GET", "/api/v1/channels", 401, """{"code":"ACCESS_DENIED","category":"ACCESS_DENIED","detail":"no"}""")
+        assertEquals(ClientResult.Failure(ClientError.AccessDenied), client("wrong").testConnection())
+        stub.answer("GET", "/api/v1/version", 200, """{"version":"9.0.0","apiVersion":2}""")
+        assertEquals(ClientResult.Failure(ClientError.IncompatibleVersion("9.0.0", 2, 1)), client().testConnection())
+    }
 }
