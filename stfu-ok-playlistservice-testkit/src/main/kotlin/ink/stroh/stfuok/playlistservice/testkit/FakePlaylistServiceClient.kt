@@ -1,0 +1,133 @@
+package ink.stroh.stfuok.playlistservice.testkit
+
+import ink.stroh.stfuok.playlistservice.api.Api
+import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskErrorJson
+import ink.stroh.stfuok.playlistservice.api.TaskJson
+import ink.stroh.stfuok.playlistservice.api.VersionJson
+import ink.stroh.stfuok.playlistservice.client.ClientError
+import ink.stroh.stfuok.playlistservice.client.ClientResult
+import ink.stroh.stfuok.playlistservice.client.Connected
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.client.ServiceTrust
+import ink.stroh.stfuok.playlistservice.client.TaskQuery
+import ink.stroh.stfuok.playlistservice.core.application.ChannelService
+import ink.stroh.stfuok.playlistservice.core.application.TaskService
+import ink.stroh.stfuok.playlistservice.core.domain.Channel
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
+import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
+import ink.stroh.stfuok.playlistservice.core.domain.TaskId
+import ink.stroh.stfuok.playlistservice.core.domain.TaskInput
+import ink.stroh.stfuok.playlistservice.core.domain.TaskState
+import ink.stroh.stfuok.playlistservice.core.port.inbound.ResultCategory
+import ink.stroh.stfuok.playlistservice.core.port.inbound.UseCaseResult
+import java.time.Clock
+
+/**
+ * PS6 P8 (a): the client port in memory for the tests of the window, stfu-ok and the control program. It runs the PS2
+ * core with the in-memory fakes, so it follows the service's rules by construction. Not thread-safe: tests call it from one thread at a time.
+ */
+class FakePlaylistServiceClient private constructor(private val service: Service, private val presentedKey: String?) : PlaylistServiceClient {
+
+    constructor(youTube: FakeYouTube = FakeYouTube(), clock: Clock = MutableClock(), version: String = "0.0.1-fake") :
+        this(Service(youTube, clock, version), null)
+
+    private class Service(val youTube: FakeYouTube, val clock: Clock, val version: String) {
+        val channels = InMemoryChannelRepository()
+        val tasks = InMemoryTaskRepository()
+        val channelPort = ChannelService(youTube, channels, InMemoryTokenStore(), tasks) {}
+        val taskPort = TaskService(channels, tasks, clock) {}
+        var accessKey = "fake-access-key"
+        var keyNumber = 0
+    }
+
+    /** The FakeYouTube behind the core: scripts sign-ins, videos and playlists. */
+    val youTube: FakeYouTube get() = service.youTube
+
+    /** The key the service accepts now. */
+    val accessKey: String get() = service.accessKey
+
+    /** A keyed call: a wrong key, or [call]. */
+    private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> {
+        if ((presentedKey ?: service.accessKey) != service.accessKey) return ClientResult.Failure(ClientError.AccessDenied)
+        return call()
+    }
+
+    override fun version(): ClientResult<VersionJson> = ClientResult.Success(VersionJson(service.version, Api.VERSION))
+
+    override fun testConnection(): ClientResult<Connected> =
+        keyed { ClientResult.Success(Connected(service.version, Api.VERSION, ServiceTrust.Fingerprint(FINGERPRINT))) }
+
+    override fun channels(): ClientResult<List<ChannelJson>> = keyed { answer(service.channelPort.channels()) { list -> list.map(::json) } }
+
+    override fun tasks(filter: TaskQuery): ClientResult<List<TaskJson>> = keyed {
+        val states = filter.states.map { name ->
+            TaskState.entries.firstOrNull { it.name == name } ?: return@keyed invalidRequest("Invalid value for state")
+        }
+        val core = TaskFilter(
+            channel = filter.channel?.let(::ChannelId),
+            states = states.toSet(),
+            text = filter.text,
+            from = filter.from,
+            to = filter.to,
+            ids = filter.ids.map(::TaskId).toSet(),
+            changedAfter = filter.changedAfter,
+        )
+        answer(service.taskPort.list(core)) { list -> list.map(::json) }
+    }
+
+    override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> =
+        keyed { answer(service.taskPort.create(TaskInput(ChannelId(task.channel), task.video, task.playlist, task.dueAt)), ::json) }
+
+    override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { answer(service.taskPort.delete(TaskId(id), version)) { it } }
+
+    override fun renewAccessKey(): ClientResult<String> = keyed {
+        service.keyNumber++
+        service.accessKey = "fake-access-key-${service.keyNumber}"
+        ClientResult.Success(service.accessKey)
+    }
+
+    private fun <T, R> answer(result: UseCaseResult<T>, json: (T) -> R): ClientResult<R> = when (result) {
+        is UseCaseResult.Success -> ClientResult.Success(json(result.value))
+        is UseCaseResult.Failure ->
+            ClientResult.Failure(ClientError.ServiceError(statusOf(result.code.category), result.code.name, result.code.category.name, result.detail))
+    }
+
+    private fun invalidRequest(detail: String) = ClientResult.Failure(ClientError.ServiceError(400, "INVALID_REQUEST", "INVALID_INPUT", detail))
+
+    companion object {
+        /** The fingerprint testConnection reports. */
+        const val FINGERPRINT = "FA:KE"
+
+        /** The HTTP status the service answers for a category (PS5 P11). */
+        private fun statusOf(category: ResultCategory): Int = when (category) {
+            ResultCategory.INVALID_INPUT -> 400
+            ResultCategory.NOT_FOUND -> 404
+            ResultCategory.CONFLICT -> 409
+            ResultCategory.AUTHORIZATION_REQUIRED -> 422
+            ResultCategory.QUOTA, ResultCategory.TEMPORARY_FAILURE -> 503
+        }
+
+        private fun json(channel: Channel) = ChannelJson(channel.id.value, channel.title, channel.youTubeChannelId, channel.needsSignIn)
+
+        private fun json(task: PlaylistTask) = TaskJson(
+            id = task.id.value,
+            channel = task.channel.value,
+            videoId = task.videoId,
+            playlistId = task.playlistId,
+            dueAt = task.dueAt,
+            state = task.state.name,
+            attempts = task.attempts,
+            version = task.version,
+            changedAt = task.changedAt,
+            videoTitle = task.videoTitle,
+            playlistTitle = task.playlistTitle,
+            lastError = task.lastError?.let { TaskErrorJson(it.code.name, it.detail) },
+            notPublicSince = task.notPublicSince,
+            temporaryFailures = task.temporaryFailures,
+            failingSince = task.failingSince,
+        )
+    }
+}

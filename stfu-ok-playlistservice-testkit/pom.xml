@@ -16,6 +16,11 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-core</artifactId>
         </dependency>
+        <!-- PS6 P8: the fake of the client port and the client contract -->
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-client</artifactId>
+        </dependency>
         <!-- compile scope on purpose: the contract test bases in main are used by other modules' tests -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
