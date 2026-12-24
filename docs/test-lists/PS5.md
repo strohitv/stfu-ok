@@ -90,7 +90,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       the app module on stfu-app's test classpath.
 
 ## Settings (P3-P5)
-- [ ] 3 Defaults without a file; values from playlistservice.properties; a start argument and an
+- [x] 3 Defaults without a file; values from playlistservice.properties; a start argument and an
       environment variable win over the file.
 - [ ] 4 reachable-from-other-computers: false binds 127.0.0.1, true binds all interfaces.
 - [ ] 5 Invalid port, log level, setup question, half a PEM pair, unreadable certificate or keystore,
