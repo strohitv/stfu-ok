@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.playlistservice.adapter.youtube
 
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.domain.Privacy
 import ink.stroh.stfuok.playlistservice.core.domain.VideoInfo
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
@@ -48,6 +49,34 @@ class GoogleYouTubeCallsTest {
     @Test
     fun `a video youtube does not list is null`() {
         assertEquals(null, ok(youTube.video(CHANNEL, "video000009")))
+    }
+
+    @Test
+    fun `a playlist is found by its id and an unknown one is null`() {
+        google.playlists += listOf("PLaaaaaaaaaaaa" to "Folgen", "PLbbbbbbbbbbbb" to "Shorts")
+
+        assertEquals(PlaylistInfo("PLbbbbbbbbbbbb", "Shorts"), ok(youTube.playlist(CHANNEL, "PLbbbbbbbbbbbb")))
+        assertEquals(null, ok(youTube.playlist(CHANNEL, "PLzzzzzzzzzzzz")))
+        assertEquals("GET /youtube/v3/playlists" to mapOf("id" to "PLbbbbbbbbbbbb", "part" to "snippet"), google.calls.first())
+    }
+
+    @Test
+    fun `the channel's playlists come from all pages in youtube's order`() {
+        val playlists = (1..120).map { "PL-%012d".format(it) to "Liste $it" }
+        google.playlists += playlists
+        google.playlistPageSize = 45
+
+        val found = ok(youTube.playlists(CHANNEL))
+
+        assertEquals(playlists.map { PlaylistInfo(it.first, it.second) }, found)
+        assertEquals(3, google.calls.size)
+        assertEquals(mapOf("mine" to "true", "part" to "snippet", "maxResults" to "50"), google.calls.first().second)
+        assertEquals("45", google.calls[1].second["pageToken"])
+    }
+
+    @Test
+    fun `a channel without playlists gives an empty list`() {
+        assertEquals(emptyList(), ok(youTube.playlists(CHANNEL)))
     }
 
     private companion object {

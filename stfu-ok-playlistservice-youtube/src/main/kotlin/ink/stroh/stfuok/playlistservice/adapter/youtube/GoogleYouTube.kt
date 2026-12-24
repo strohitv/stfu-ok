@@ -10,6 +10,7 @@ import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.youtube.YouTube
 import com.google.api.services.youtube.YouTubeScopes
+import com.google.api.services.youtube.model.Playlist
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
 import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
@@ -57,12 +58,24 @@ class GoogleYouTube(
         return YouTubeResult.Ok(LinkedChannel(found.id, found.snippet.title, refreshToken))
     }
 
-    override fun playlists(channel: ChannelId): YouTubeResult<List<PlaylistInfo>> = todo
+    override fun playlists(channel: ChannelId): YouTubeResult<List<PlaylistInfo>> = withChannel(channel) { youTube ->
+        buildList {
+            var page: String? = null
+            do {
+                val answer = youTube.playlists().list(SNIPPET).setMine(true).setMaxResults(PAGE_SIZE).setPageToken(page).execute()
+                answer.items.orEmpty().mapTo(this, ::playlistInfoOf)
+                page = answer.nextPageToken
+            } while (page != null)
+        }
+    }
     override fun video(channel: ChannelId, videoId: String): YouTubeResult<VideoInfo?> = withChannel(channel) { youTube ->
         val found = youTube.videos().list(SNIPPET_STATUS).setId(listOf(videoId)).execute().items?.firstOrNull()
         if (found == null) null else VideoInfo(found.snippet.title, privacyOf(found.status.privacyStatus), found.status.publishAt?.let { Instant.ofEpochMilli(it.value) })
     }
-    override fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?> = todo
+    override fun playlist(channel: ChannelId, playlistId: String): YouTubeResult<PlaylistInfo?> = withChannel(channel) { youTube ->
+        youTube.playlists().list(SNIPPET).setId(listOf(playlistId)).execute().items?.firstOrNull()
+            ?.let(::playlistInfoOf)
+    }
     override fun contains(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Boolean> = todo
     override fun add(channel: ChannelId, playlistId: String, videoId: String): YouTubeResult<Unit> = todo
 
@@ -71,6 +84,8 @@ class GoogleYouTube(
         val refreshToken = tokens.load(channel)
         YouTubeResult.Ok(call(youTubeOf(credential().setRefreshToken(refreshToken))))
     }
+
+    private fun playlistInfoOf(found: Playlist) = PlaylistInfo(found.id, found.snippet?.title.orEmpty())
 
     private fun privacyOf(status: String?): Privacy = when (status) {
         "public" -> Privacy.PUBLIC
@@ -104,6 +119,8 @@ class GoogleYouTube(
     private companion object {
         val JSON: GsonFactory = GsonFactory.getDefaultInstance()
         val SNIPPET = listOf("snippet")
+        /** The most YouTube gives per page. */
+        const val PAGE_SIZE = 50L
         val SNIPPET_STATUS = listOf("snippet", "status")
         const val APPLICATION = "stfu-ok-playlistservice"
     }
