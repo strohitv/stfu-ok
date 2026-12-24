@@ -6,7 +6,7 @@ import java.nio.file.Path
 
 /**
  * PS3 P5: where the service's PostgreSQL password comes from: the environment variable [VARIABLE] first, then the
- * password file named in the settings. Never database.properties, never a credential store.
+ * password file named in the settings. Never playlistservice.properties, never a credential store.
  */
 object ServicePostgresPassword {
     const val VARIABLE = "STFU_PLAYLISTSERVICE_DATABASE_PASSWORD"

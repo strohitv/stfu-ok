@@ -78,9 +78,9 @@ Size: 2 refactorings and 31 items. If you prefer, PLAN.md can split it into PS5a
 instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: R1, 13-31).
 
 ## Refactorings (one commit each, all tests green before and after)
-- [ ] R1 OwnerOnlyFiles (stfu-ok-playlistservice-credentials, now internal) becomes public, so the app
+- [x] R1 OwnerOnlyFiles (stfu-ok-playlistservice-credentials, now internal) becomes public, so the app
       module writes the access key and the TLS key with it; its tests stay.
-- [ ] R2 DatabasePropertiesFile reads playlistservice.properties instead of database.properties (P3);
+- [x] R2 DatabasePropertiesFile reads playlistservice.properties instead of database.properties (P3);
       PS3's tests follow the new name; README updated in test 31.
 
 ## Module, architecture and stfu-ok's scan (P1, P2)

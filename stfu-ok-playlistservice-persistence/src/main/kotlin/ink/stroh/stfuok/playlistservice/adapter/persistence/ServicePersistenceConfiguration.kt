@@ -12,7 +12,7 @@ import java.time.Clock
 
 /**
  * PS3 P11: the service's persistence for PS5 to import (no auto-configuration): the instance folder, the database
- * chosen by the stfu.playlistservice.database.* keys (command line, environment, then database.properties in the
+ * chosen by the stfu.playlistservice.database.* keys (command line, environment, then playlistservice.properties in the
  * folder), opened and migrated once at start, and the repositories.
  *
  * Deliberately no @Configuration: stfu-ok scans ink.stroh.stfuok and must never pick it up; PS5 brings it in with
@@ -27,7 +27,7 @@ class ServicePersistenceConfiguration {
 
     @Bean
     fun serviceDatabaseSettings(environment: Environment, @Qualifier(FOLDER_BEAN) folder: Path): ServiceDatabaseSettings =
-        ServiceDatabaseSettings.from(DatabasePropertiesFile.lookup(environment::getProperty, folder), folder)
+        ServiceDatabaseSettings.from(ServicePropertiesFile.lookup(environment::getProperty, folder), folder)
 
     /** Opened and migrated before any repository uses it (PS3 P7: SQLite backed up first). */
     @Bean

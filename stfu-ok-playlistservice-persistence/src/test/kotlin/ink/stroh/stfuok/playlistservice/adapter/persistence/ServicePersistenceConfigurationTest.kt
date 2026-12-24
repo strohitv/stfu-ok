@@ -35,7 +35,7 @@ class ServicePersistenceConfigurationTest {
 
     @Test
     fun theDatabaseFileInTheFolderChoosesTheDatabase() {
-        Files.writeString(folder.resolve("database.properties"), "stfu.playlistservice.database.vendor=mysql\n")
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.database.vendor=mysql\n")
 
         ApplicationContextRunner()
             .withUserConfiguration(ServicePersistenceConfiguration::class.java)
