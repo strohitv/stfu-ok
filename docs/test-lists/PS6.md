@@ -120,9 +120,9 @@ Size: 1 build change, 1 refactoring and 28 items.
       FullAppTestConfiguration, temporary instance folder, SQLite, FakeYouTube, fingerprint of tls/).
 
 ## Real service (ITs, P5)
-- [ ] 27 First connection: UnknownCertificate with exactly the fingerprint the service logs; with it remembered
+- [x] 27 First connection: UnknownCertificate with exactly the fingerprint the service logs; with it remembered
       the calls work; the service restarted with a new self-signed certificate gives CertificateChanged.
-- [ ] 28 The service with a given PEM certificate from a test CA, injected as system trust: works without a
+- [x] 28 The service with a given PEM certificate from a test CA, injected as system trust: works without a
       fingerprint (Q307).
 
 ## CI and docs
