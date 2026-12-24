@@ -121,7 +121,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
 - [ ] 16 First start creates the owner-only access-key file; later starts read it; an unreadable file
       refuses the start; the log names the file only.
 - [x] 17 No key or a wrong key: 401 ACCESS_DENIED on every /api/v1 path except /version.
-- [ ] 18 POST /access-key answers a new key, writes it; the old key gets 401 from then on.
+- [x] 18 POST /access-key answers a new key, writes it; the old key gets 401 from then on.
 
 ## API (P11), MockMvc on the core with the testkit fakes, plus one full-app IT per group
 - [x] 19 GET /version: version and apiVersion 1, without a key.
