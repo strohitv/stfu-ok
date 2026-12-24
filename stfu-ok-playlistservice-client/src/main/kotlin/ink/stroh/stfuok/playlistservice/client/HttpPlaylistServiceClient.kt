@@ -11,6 +11,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.X509ExtendedTrustManager
@@ -27,6 +28,7 @@ class HttpPlaylistServiceClient(
     private val accessKey = connection.accessKey
     private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
+    private val versionFits = AtomicBoolean(false)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     private val http = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
@@ -38,16 +40,19 @@ class HttpPlaylistServiceClient(
 
     override fun channels(): ClientResult<List<ChannelJson>> = keyed { exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {}) }
 
-    /** P6: a keyed call only after the service answered the API version this client speaks. */
-    private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> =
-        when (val version = version()) {
-            is ClientResult.Failure -> version
-            is ClientResult.Success -> if (version.value.apiVersion == Api.VERSION) {
-                call()
-            } else {
-                ClientResult.Failure(ClientError.IncompatibleVersion(version.value.version, version.value.apiVersion, Api.VERSION))
+    /** P6: a keyed call only after the service answered the API version this client speaks; kept until it is unreachable. */
+    private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> {
+        if (!versionFits.get()) {
+            when (val version = version()) {
+                is ClientResult.Failure -> return version
+                is ClientResult.Success -> if (version.value.apiVersion != Api.VERSION) {
+                    return ClientResult.Failure(ClientError.IncompatibleVersion(version.value.version, version.value.apiVersion, Api.VERSION))
+                }
             }
+            versionFits.set(true)
         }
+        return call().also { if (it is ClientResult.Failure && it.error is ClientError.Unreachable) versionFits.set(false) }
+    }
 
     /** One call: the request, its answer as [type], or why it failed; never an exception. */
     private fun <T> exchange(method: String, path: String, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> {

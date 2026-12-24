@@ -2,7 +2,9 @@ package ink.stroh.stfuok.playlistservice.client
 
 import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
+import java.time.Duration
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** PS6 items 13-17, P2, P6 (DEC Q278, Q295): the access key and the API version check. */
 class AccessKeyAndVersionTest {
@@ -38,5 +40,25 @@ class AccessKeyAndVersionTest {
 
         assertEquals(ClientResult.Failure(ClientError.IncompatibleVersion("9.0.0", 2, 1)), client().channels())
         assertEquals(emptyList(), stub.keyedRequests)
+    }
+
+    @Test
+    fun aFittingVersionIsAskedOncePerInstanceAndAgainAfterAnUnreachableService() {
+        val client = HttpPlaylistServiceClient(
+            PlaylistServiceConnection("localhost:${stub.port}", "the-key", identity.fingerprint),
+            systemTrust = TestTls.Ca().trust(),
+            requestTimeout = Duration.ofMillis(300),
+        )
+        fun versionChecks() = stub.requests.count { it.pathAndQuery == "/api/v1/version" }
+
+        client.channels()
+        client.channels()
+        assertEquals(1, versionChecks())
+
+        stub.answer("GET", "/api/v1/channels", 200, "[]", hang = true)
+        assertIs<ClientError.Unreachable>(assertIs<ClientResult.Failure>(client.channels()).error)
+        stub.answer("GET", "/api/v1/channels", 200, "[]")
+        client.channels()
+        assertEquals(2, versionChecks())
     }
 }
