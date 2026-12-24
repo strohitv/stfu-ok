@@ -100,7 +100,7 @@ Size: 1 build change, 1 refactoring and 28 items.
 ## Answers (P2)
 - [x] 18 Requests and answers use the shared types; instants as ISO-8601 UTC; unknown answer fields are
       ignored; a body that is not the expected JSON gives UnexpectedAnswer(status, reason).
-- [ ] 19 Each error answer gives ServiceError with status, code, category and detail unchanged; 204 gives
+- [x] 19 Each error answer gives ServiceError with status, code, category and detail unchanged; 204 gives
       Success(Unit).
 - [ ] 20 The task filter becomes query parameters: state and id repeated, instants ISO, text URL-encoded
       (spaces, "&", "ü").

@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.client
 import ink.stroh.stfuok.playlistservice.api.AccessKeyJson
 import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.ErrorJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
@@ -68,6 +69,8 @@ class HttpPlaylistServiceClient(
     override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> =
         keyed { exchange("POST", "/tasks", task, type = object : TypeReference<TaskJson>() {}) }
 
+    override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/tasks/$id?version=$version") }
+
     private fun channelsCall() = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
 
     /** P6: GET /version and whether this client speaks its API version; a fitting one is kept until a call is unreachable. */
@@ -92,24 +95,46 @@ class HttpPlaylistServiceClient(
         return call()
     }
 
-    /** One call: the request, its answer as [type], or why it failed; never an exception. */
-    private fun <T> exchange(method: String, path: String, body: Any? = null, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> {
+    /** One call whose answer is [type]; never an exception. */
+    private fun <T> exchange(method: String, path: String, body: Any? = null, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> =
+        respond(method, path, body, keyed, setOf(200, 201)) { read(it, type) }
+
+    /** One call answered with 204 No Content. */
+    private fun exchangeEmpty(method: String, path: String): ClientResult<Unit> =
+        respond(method, path, null, true, setOf(204)) { ClientResult.Success(Unit) }
+
+    private fun <T> respond(
+        method: String,
+        path: String,
+        body: Any?,
+        keyed: Boolean,
+        success: Set<Int>,
+        answer: (HttpResponse<String>) -> ClientResult<T>,
+    ): ClientResult<T> {
         val address = address ?: return ClientResult.Failure(ClientError.InvalidAddress(typedAddress))
         val request = HttpRequest.newBuilder(address.api(path)).timeout(requestTimeout)
             .method(method, body?.let { HttpRequest.BodyPublishers.ofString(json.writeValueAsString(it)) } ?: HttpRequest.BodyPublishers.noBody())
             .apply { if (body != null) header("Content-Type", "application/json") }
             .apply { if (keyed) header("Authorization", "Bearer ${accessKey.get()}") }
             .build()
-        return try {
-            val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-            when (response.statusCode()) {
-                200, 201 -> read(response, type)
-                401 -> ClientResult.Failure(ClientError.AccessDenied)
-                else -> ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
-            }
+        val response = try {
+            http.send(request, HttpResponse.BodyHandlers.ofString())
         } catch (failure: IOException) {
-            ClientResult.Failure(failed(failure))
+            return ClientResult.Failure(failed(failure))
         }
+        return when (response.statusCode()) {
+            in success -> answer(response)
+            401 -> ClientResult.Failure(ClientError.AccessDenied)
+            else -> ClientResult.Failure(errorOf(response))
+        }
+    }
+
+    /** An error answer of the API, or an unexpected one (another program on the address, a proxy page). */
+    private fun errorOf(response: HttpResponse<String>): ClientError = try {
+        val error = json.readValue(response.body(), ErrorJson::class.java)
+        ClientError.ServiceError(response.statusCode(), error.code, error.category, error.detail)
+    } catch (_: JacksonException) {
+        ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}")
     }
 
     private fun <T> read(response: HttpResponse<String>, type: TypeReference<T>): ClientResult<T> = try {

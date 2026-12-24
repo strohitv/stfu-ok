@@ -47,4 +47,13 @@ class AnswersTest {
         stub.answer("GET", "/api/v1/version", 200, """{"version":"1"}""")
         assertIs<ClientError.UnexpectedAnswer>(assertIs<ClientResult.Failure>(client.version()).error)
     }
+
+    @Test
+    fun anErrorAnswerIsAServiceErrorWithItsCodeAndNoContentIsUnit() {
+        stub.answer("DELETE", "/api/v1/tasks/7?version=2", 409, """{"code":"VERSION_CONFLICT","category":"CONFLICT","detail":"Task 7 changed"}""")
+        assertEquals(ClientResult.Failure(ClientError.ServiceError(409, "VERSION_CONFLICT", "CONFLICT", "Task 7 changed")), client.deleteTask(7, 2))
+
+        stub.answer("DELETE", "/api/v1/tasks/7?version=3", 204)
+        assertEquals(ClientResult.Success(Unit), client.deleteTask(7, 3))
+    }
 }

@@ -22,6 +22,9 @@ interface PlaylistServiceClient {
     /** A new task; the video and the playlist as an id or a link, no time means now. */
     fun createTask(task: TaskCreateJson): ClientResult<TaskJson>
 
+    /** Deletes the task of [version]; a stale version gives VERSION_CONFLICT. */
+    fun deleteTask(id: Long, version: Long): ClientResult<Unit>
+
     /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
     fun renewAccessKey(): ClientResult<String>
 }
@@ -64,6 +67,9 @@ sealed interface ClientError {
 
     /** The service speaks another API version than this client ("Version des Playlistservice passt nicht", DEC Q295). */
     data class IncompatibleVersion(val serviceVersion: String, val serviceApiVersion: Int, val clientApiVersion: Int) : ClientError
+
+    /** Any other error answer {code, category, detail} of the API (PS5 P11), codes passed on unchanged. */
+    data class ServiceError(val status: Int, val code: String, val category: String, val detail: String) : ClientError
 
     /** The service refused the access key (401, DEC Q278): it is wrong or was renewed. */
     data object AccessDenied : ClientError
