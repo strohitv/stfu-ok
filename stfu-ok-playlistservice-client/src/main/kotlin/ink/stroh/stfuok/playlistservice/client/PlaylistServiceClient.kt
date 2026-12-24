@@ -1,0 +1,25 @@
+package ink.stroh.stfuok.playlistservice.client
+
+import ink.stroh.stfuok.playlistservice.api.VersionJson
+
+/**
+ * PS6 P2: the client port of the playlist service, one operation per API call (PS5 P11). Calls block, so callers use
+ * worker threads (never the JavaFX thread); implementations are thread-safe and never throw.
+ */
+interface PlaylistServiceClient {
+    /** GET /version, the one call without the access key. */
+    fun version(): ClientResult<VersionJson>
+}
+
+/** The outcome of a call. */
+sealed interface ClientResult<out T> {
+    data class Success<out T>(val value: T) : ClientResult<T>
+
+    data class Failure(val error: ClientError) : ClientResult<Nothing>
+}
+
+/** Why a call failed (PS6 P2). */
+sealed interface ClientError {
+    /** The service could not be reached or the connection broke; [reason] is for the log. */
+    data class Unreachable(val reason: String) : ClientError
+}

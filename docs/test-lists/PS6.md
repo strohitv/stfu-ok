@@ -74,7 +74,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       no request is made.
 
 ## Trust (P5), against a loopback HTTPS stub with test certificates (BouncyCastle in test scope)
-- [ ] 6 A certificate from the injected system trust with a matching host name works without a fingerprint;
+- [x] 6 A certificate from the injected system trust with a matching host name works without a fingerprint;
       a remembered fingerprint is then ignored.
 - [ ] 7 The same certificate on a host name it does not name is not system-trusted: UnknownCertificate.
 - [ ] 8 Not trusted, nothing remembered: UnknownCertificate with the leaf's fingerprint in the service's

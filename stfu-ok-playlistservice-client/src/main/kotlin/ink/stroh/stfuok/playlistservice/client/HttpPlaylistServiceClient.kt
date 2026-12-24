@@ -1,0 +1,33 @@
+package ink.stroh.stfuok.playlistservice.client
+
+import ink.stroh.stfuok.playlistservice.api.VersionJson
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
+import java.io.IOException
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import javax.net.ssl.SSLContext
+import javax.net.ssl.X509ExtendedTrustManager
+
+/** PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307). */
+class HttpPlaylistServiceClient(
+    connection: PlaylistServiceConnection,
+    systemTrust: X509ExtendedTrustManager,
+) : PlaylistServiceClient {
+    private val address = ServiceAddress.parse(connection.address)
+    private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
+    private val http = HttpClient.newBuilder()
+        .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(systemTrust), null) })
+        .build()
+
+    override fun version(): ClientResult<VersionJson> {
+        val request = HttpRequest.newBuilder(address!!.api("/version")).GET().build()
+        return try {
+            val response = http.send(request, HttpResponse.BodyHandlers.ofString())
+            ClientResult.Success(json.readValue(response.body(), VersionJson::class.java))
+        } catch (failure: IOException) {
+            ClientResult.Failure(ClientError.Unreachable(failure.toString()))
+        }
+    }
+}
