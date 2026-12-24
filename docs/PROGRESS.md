@@ -12,5 +12,4 @@ Contract tasks use far-future times: the real service's timer would run due task
 CLAUDE.md/PROMPT.md: the gate test list is shown whole in the chat (owner request, branch docs/test-list-in-chat).
 Next: PS7a Playlist service window (Gate: test list). PS8 bridges stfu-core's port to the PS6 client.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
-Still open from before: Q260-Q271 (KB, YT, LR, H2), E13a release key and release notes (Q245).
-Main and tags step-F6..F18, step-PS1..PS6 not pushed.
+Still open: Q260-Q271 (KB, YT, LR, H2), E13a release key, notes (Q245). Main, tags F6..F18, PS1..PS6 not pushed.
