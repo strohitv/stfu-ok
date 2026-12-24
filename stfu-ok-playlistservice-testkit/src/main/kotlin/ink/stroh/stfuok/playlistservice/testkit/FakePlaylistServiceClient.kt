@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.testkit
 
 import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskErrorJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -16,6 +17,7 @@ import ink.stroh.stfuok.playlistservice.core.application.ChannelService
 import ink.stroh.stfuok.playlistservice.core.application.TaskService
 import ink.stroh.stfuok.playlistservice.core.domain.Channel
 import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.LinkRequest
 import ink.stroh.stfuok.playlistservice.core.domain.PlaylistTask
 import ink.stroh.stfuok.playlistservice.core.domain.TaskFilter
 import ink.stroh.stfuok.playlistservice.core.domain.TaskId
@@ -86,6 +88,9 @@ class FakePlaylistServiceClient private constructor(private val service: Service
         keyed { ClientResult.Success(Connected(service.version, Api.VERSION, ServiceTrust.Fingerprint(FINGERPRINT))) }
 
     override fun channels(): ClientResult<List<ChannelJson>> = keyed { answer(service.channelPort.channels()) { list -> list.map(::json) } }
+
+    override fun link(signIn: LinkJson): ClientResult<ChannelJson> =
+        keyed { answer(service.channelPort.link(LinkRequest(signIn.code, signIn.codeVerifier, signIn.redirectUri)), ::json) }
 
     override fun tasks(filter: TaskQuery): ClientResult<List<TaskJson>> = keyed {
         val states = filter.states.map { name ->

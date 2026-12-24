@@ -1,6 +1,9 @@
 package ink.stroh.stfuok.playlistservice.testkit
 
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
+import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import org.junit.jupiter.api.Test
@@ -27,5 +30,23 @@ abstract class PlaylistServiceClientContract {
     fun theServiceSpeaksApiVersionOneAndHasNoChannelsAtFirst() {
         assertEquals(1, ok(client().version()).apiVersion)
         assertEquals(emptyList<ChannelJson>(), ok(client().channels()))
+    }
+
+    protected val signIn = LinkJson("auth-code", "pkce-verifier", "http://127.0.0.1:50123/")
+
+    /** Links the channel "Kanal" (UC-1) as the window does after the user signed in (DEC Q279). */
+    protected fun linkChannel(): ChannelJson {
+        youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Kanal", "1//refresh"))
+        return ok(client().link(signIn))
+    }
+
+    @Test
+    fun aLinkedChannelIsListed() {
+        val channel = linkChannel()
+
+        assertEquals("Kanal", channel.title)
+        assertEquals("UC-1", channel.youTubeChannelId)
+        assertEquals(false, channel.needsSignIn)
+        assertEquals(listOf(channel), ok(client().channels()))
     }
 }
