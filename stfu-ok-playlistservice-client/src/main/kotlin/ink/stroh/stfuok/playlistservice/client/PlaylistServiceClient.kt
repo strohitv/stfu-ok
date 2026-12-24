@@ -16,6 +16,9 @@ interface PlaylistServiceClient {
 
     /** The channels the service holds a sign-in for. */
     fun channels(): ClientResult<List<ChannelJson>>
+
+    /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
+    fun renewAccessKey(): ClientResult<String>
 }
 
 /** A working connection: the service's [version] (the same as stfu-ok's, DEC Q295) and how its certificate is trusted. */

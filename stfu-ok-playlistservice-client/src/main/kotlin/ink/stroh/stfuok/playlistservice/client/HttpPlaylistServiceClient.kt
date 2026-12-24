@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.client
 
+import ink.stroh.stfuok.playlistservice.api.AccessKeyJson
 import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
@@ -12,6 +13,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.X509ExtendedTrustManager
@@ -25,7 +27,7 @@ class HttpPlaylistServiceClient(
 ) : PlaylistServiceClient {
     private val typedAddress = connection.address
     private val address = ServiceAddress.parse(connection.address)
-    private val accessKey = connection.accessKey
+    private val accessKey = AtomicReference(connection.accessKey)
     private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
     private val versionFits = AtomicBoolean(false)
@@ -50,6 +52,12 @@ class HttpPlaylistServiceClient(
     }
 
     override fun channels(): ClientResult<List<ChannelJson>> = keyed(::channelsCall)
+
+    override fun renewAccessKey(): ClientResult<String> =
+        when (val renewed = keyed { exchange("POST", "/access-key", type = object : TypeReference<AccessKeyJson>() {}) }) {
+            is ClientResult.Failure -> renewed
+            is ClientResult.Success -> ClientResult.Success(renewed.value.accessKey.also(accessKey::set))
+        }
 
     private fun channelsCall() = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
 
@@ -80,7 +88,7 @@ class HttpPlaylistServiceClient(
         val address = address ?: return ClientResult.Failure(ClientError.InvalidAddress(typedAddress))
         val request = HttpRequest.newBuilder(address.api(path)).timeout(requestTimeout)
             .method(method, HttpRequest.BodyPublishers.noBody())
-            .apply { if (keyed) header("Authorization", "Bearer $accessKey") }
+            .apply { if (keyed) header("Authorization", "Bearer ${accessKey.get()}") }
             .build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())

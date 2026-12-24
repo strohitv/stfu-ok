@@ -95,7 +95,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       and the keyed call is not made; a fitting version is asked once per instance, again after Unreachable.
 - [x] 16 testConnection gives Connected with version, apiVersion and the trust kind (SYSTEM, or FINGERPRINT
       with the fingerprint), else the first failure (version check, then the key).
-- [ ] 17 renewAccessKey answers the new key, and the instance uses it for every later call.
+- [x] 17 renewAccessKey answers the new key, and the instance uses it for every later call.
 
 ## Answers (P2)
 - [ ] 18 Requests and answers use the shared types; instants as ISO-8601 UTC; unknown answer fields are

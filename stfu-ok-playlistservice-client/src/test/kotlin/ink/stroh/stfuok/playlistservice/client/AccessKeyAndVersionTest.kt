@@ -78,4 +78,16 @@ class AccessKeyAndVersionTest {
         stub.answer("GET", "/api/v1/version", 200, """{"version":"9.0.0","apiVersion":2}""")
         assertEquals(ClientResult.Failure(ClientError.IncompatibleVersion("9.0.0", 2, 1)), client().testConnection())
     }
+
+    @Test
+    fun aRenewedKeyIsAnsweredAndUsedFromThenOn() {
+        stub.answer("POST", "/api/v1/access-key", 200, """{"accessKey":"the-new-key"}""")
+        val client = client()
+
+        assertEquals(ClientResult.Success("the-new-key"), client.renewAccessKey())
+        client.channels()
+
+        assertEquals("Bearer the-key", stub.requests.single { it.pathAndQuery == "/api/v1/access-key" }.authorization)
+        assertEquals("Bearer the-new-key", stub.requests.last().authorization)
+    }
 }
