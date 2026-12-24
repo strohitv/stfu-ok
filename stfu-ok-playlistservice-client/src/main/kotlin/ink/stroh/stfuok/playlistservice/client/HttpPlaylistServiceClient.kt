@@ -48,6 +48,7 @@ class HttpPlaylistServiceClient(
     private val accessKey = AtomicReference(connection.accessKey)
     private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
+    private val log = System.getLogger(HttpPlaylistServiceClient::class.java.name)
     private val versionFits = AtomicBoolean(false)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build())
         .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -161,6 +162,8 @@ class HttpPlaylistServiceClient(
         } catch (failure: IOException) {
             return ClientResult.Failure(failed(failure))
         }
+        // P7: method, path and status only; the query may hold a title the user searched for, the body a sign-in code.
+        log.log(System.Logger.Level.DEBUG, "{0} {1} {2}", method, address.api(path).rawPath, response.statusCode())
         return when (response.statusCode()) {
             in success -> answer(response)
             401 -> ClientResult.Failure(ClientError.AccessDenied)
