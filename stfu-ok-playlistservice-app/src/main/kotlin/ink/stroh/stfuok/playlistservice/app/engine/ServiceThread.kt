@@ -4,8 +4,7 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.playlistservice.core.port.outbound.SchedulerPort
 import java.time.Duration
 import java.util.concurrent.ExecutionException
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
@@ -13,9 +12,7 @@ import java.util.concurrent.TimeUnit
  * API ([call]), so the core never sees two calls at once.
  */
 class ServiceThread : SchedulerPort, AutoCloseable {
-    private val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
-        Thread(runnable, THREAD_NAME)
-    }
+    private val executor = ScheduledThreadPoolExecutor(1) { runnable -> Thread(runnable, THREAD_NAME) }
 
     override fun schedule(delay: Duration, task: () -> Unit): ScheduledTask {
         val future = executor.schedule(task, delay.toNanos(), TimeUnit.NANOSECONDS)
@@ -29,11 +26,21 @@ class ServiceThread : SchedulerPort, AutoCloseable {
         throw failure.cause ?: failure
     }
 
+    /** True once [close] began. */
+    val stopping: Boolean get() = executor.isShutdown
+
+    /**
+     * PS5 P1: no new runs start; a running one may finish within [STOP_TIMEOUT] (a YouTube call), then the thread is
+     * interrupted.
+     */
     override fun close() {
-        executor.shutdownNow()
+        executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false)
+        executor.shutdown()
+        if (!executor.awaitTermination(STOP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) executor.shutdownNow()
     }
 
     private companion object {
         const val THREAD_NAME = "playlistservice"
+        val STOP_TIMEOUT: Duration = Duration.ofSeconds(30)
     }
 }
