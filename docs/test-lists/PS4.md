@@ -100,7 +100,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       invalid_grant, token endpoint 500, 400, 403 forbidden, 404 videoNotFound).
 - [x] 14 No failure reason of tests 5-13 contains the access token, refresh token, code, verifier or
       client secret used in the test.
-- [ ] 15 Every request carries the timeouts of P8; one 401 refreshes once and repeats once, a second
+- [x] 15 Every request carries the timeouts of P8; one 401 refreshes once and repeats once, a second
       401 is REVOKED.
 
 ## Wiring and docs

@@ -108,7 +108,13 @@ class GoogleYouTube(
         // A changed refresh token means the channel was linked again: its old access token is dropped.
         val session = sessions.compute(channel) { _, cached -> cached?.takeIf { it.refreshToken == refreshToken } ?: Session(refreshToken, null) }!!
         val access = session.access?.takeIf { it.validAt(clock.instant()) } ?: refresh(channel, session)
-        YouTubeResult.Ok(call(youTubeOf(access.value)))
+        try {
+            YouTubeResult.Ok(call(youTubeOf(access.value)))
+        } catch (e: GoogleJsonResponseException) {
+            // YouTube refused the access token before it expired: one refresh and one repeat, no more (PS4 P8).
+            if (e.statusCode != 401) throw e
+            YouTubeResult.Ok(call(youTubeOf(refresh(channel, sessions.getValue(channel)).value)))
+        }
     }
 
     /** Gets a new access token; keeps a new refresh token if Google gave one (PS4 P3). */
