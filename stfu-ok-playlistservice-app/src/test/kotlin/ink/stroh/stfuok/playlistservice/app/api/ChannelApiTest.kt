@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
+import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -20,6 +21,8 @@ import kotlin.test.assertEquals
 
 /** PS5 test 20 (P11): link, list, playlists and unlink of channels. */
 @WebMvcTest(ChannelController::class)
+// Each test starts with empty fakes and a new key.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @Import(ApiTestConfiguration::class, CoreTestConfiguration::class)
 class ChannelApiTest(
     @Autowired private val mvc: MockMvc,

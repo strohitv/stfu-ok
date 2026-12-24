@@ -35,8 +35,11 @@ class CoreTestConfiguration {
     fun tokenStore() = InMemoryTokenStore()
 
     @Bean
-    fun taskEngine(tasks: InMemoryTaskRepository, channels: InMemoryChannelRepository, youTube: FakeYouTube, clock: MutableClock) =
-        TaskEngine(tasks, channels, youTube, ManualScheduler(clock), clock, FixedRandom(0))
+    fun scheduler(clock: MutableClock) = ManualScheduler(clock)
+
+    @Bean
+    fun taskEngine(tasks: InMemoryTaskRepository, channels: InMemoryChannelRepository, youTube: FakeYouTube, scheduler: ManualScheduler, clock: MutableClock) =
+        TaskEngine(tasks, channels, youTube, scheduler, clock, FixedRandom(0))
 
     @Bean
     fun channelPort(youTube: FakeYouTube, channels: InMemoryChannelRepository, tokens: InMemoryTokenStore, tasks: InMemoryTaskRepository, engine: TaskEngine): ChannelPort =

@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
+import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -20,6 +21,8 @@ import org.springframework.test.web.servlet.put
 
 /** PS5 test 21 (P11, DEC Q285, Q286): the task use cases through the API. */
 @WebMvcTest(TaskController::class)
+// Each test starts with empty fakes and a new key.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @Import(ApiTestConfiguration::class, CoreTestConfiguration::class)
 class TaskApiTest(
     @Autowired private val mvc: MockMvc,

@@ -5,12 +5,15 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
+import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
 import kotlin.test.assertEquals
 
 /** PS5 test 18 (P7): a new key is answered once and written; the old one stops working at once. */
 @WebMvcTest(AccessKeyController::class)
+// Each test starts with empty fakes and a new key.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @Import(ApiTestConfiguration::class)
 class AccessKeyRenewalApiTest(@Autowired private val mvc: MockMvc, @Autowired private val accessKey: AccessKey) {
 

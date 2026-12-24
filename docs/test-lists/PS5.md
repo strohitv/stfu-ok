@@ -129,7 +129,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       sign-in is 422 SIGN_IN_FAILED, an unknown channel 404 CHANNEL_NOT_FOUND.
 - [x] 21 Tasks: create (201), list with every filter parameter, edit, retry, delete, delete all;
       version conflict 409, unknown task 404, invalid video or playlist 400 with its code.
-- [ ] 22 Task JSON: every field of PlaylistTask (state, attempts, titles, last error code and detail,
+- [x] 22 Task JSON: every field of PlaylistTask (state, attempts, titles, last error code and detail,
       times as ISO-8601 UTC); a field the core left empty is null in the JSON.
 - [ ] 23 Quota and temporary YouTube failures of a use case: 503 with QUOTA_EXCEEDED or
       YOUTUBE_UNAVAILABLE.
