@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.playlistservice.client
 
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
 
 /**
@@ -16,6 +18,9 @@ interface PlaylistServiceClient {
 
     /** The channels the service holds a sign-in for. */
     fun channels(): ClientResult<List<ChannelJson>>
+
+    /** A new task; the video and the playlist as an id or a link, no time means now. */
+    fun createTask(task: TaskCreateJson): ClientResult<TaskJson>
 
     /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
     fun renewAccessKey(): ClientResult<String>

@@ -3,8 +3,11 @@ package ink.stroh.stfuok.playlistservice.client
 import ink.stroh.stfuok.playlistservice.api.AccessKeyJson
 import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
 import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import java.io.IOException
@@ -31,7 +34,9 @@ class HttpPlaylistServiceClient(
     private val trustedFingerprint = connection.trustedFingerprint
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
     private val versionFits = AtomicBoolean(false)
-    private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
+    private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build())
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .build()
     private val http = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER)
         .connectTimeout(connectTimeout)
@@ -59,6 +64,9 @@ class HttpPlaylistServiceClient(
             is ClientResult.Success -> ClientResult.Success(renewed.value.accessKey.also(accessKey::set))
         }
 
+    override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> =
+        keyed { exchange("POST", "/tasks", task, type = object : TypeReference<TaskJson>() {}) }
+
     private fun channelsCall() = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
 
     /** P6: GET /version and whether this client speaks its API version; a fitting one is kept until a call is unreachable. */
@@ -84,16 +92,17 @@ class HttpPlaylistServiceClient(
     }
 
     /** One call: the request, its answer as [type], or why it failed; never an exception. */
-    private fun <T> exchange(method: String, path: String, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> {
+    private fun <T> exchange(method: String, path: String, body: Any? = null, keyed: Boolean = true, type: TypeReference<T>): ClientResult<T> {
         val address = address ?: return ClientResult.Failure(ClientError.InvalidAddress(typedAddress))
         val request = HttpRequest.newBuilder(address.api(path)).timeout(requestTimeout)
-            .method(method, HttpRequest.BodyPublishers.noBody())
+            .method(method, body?.let { HttpRequest.BodyPublishers.ofString(json.writeValueAsString(it)) } ?: HttpRequest.BodyPublishers.noBody())
+            .apply { if (body != null) header("Content-Type", "application/json") }
             .apply { if (keyed) header("Authorization", "Bearer ${accessKey.get()}") }
             .build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
             when (response.statusCode()) {
-                200 -> ClientResult.Success(json.readValue(response.body(), type))
+                200, 201 -> ClientResult.Success(json.readValue(response.body(), type))
                 401 -> ClientResult.Failure(ClientError.AccessDenied)
                 else -> ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
             }
