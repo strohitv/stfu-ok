@@ -26,6 +26,7 @@ import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * [YouTubePort] on Google's client library (PS4): redeems the sign-in the window made with the service's own copy
@@ -37,6 +38,9 @@ class GoogleYouTube(
     private val transport: HttpTransport,
     private val clock: Clock,
 ) : YouTubePort {
+    /** The credential per channel, with the access token in memory only (PS4 P3). */
+    private val credentials = ConcurrentHashMap<ChannelId, Credential>()
+
     override fun link(request: LinkRequest): YouTubeResult<LinkedChannel> = classified { redeem(request) }
 
     private fun redeem(request: LinkRequest): YouTubeResult<LinkedChannel> {
@@ -93,7 +97,8 @@ class GoogleYouTube(
     /** Runs [call] with the YouTube client of [channel]'s stored sign-in. */
     private fun <T> withChannel(channel: ChannelId, call: (YouTube) -> T): YouTubeResult<T> = classified {
         val refreshToken = tokens.load(channel)
-        YouTubeResult.Ok(call(youTubeOf(credential().setRefreshToken(refreshToken))))
+        val credential = credentials.getOrPut(channel) { credential().setRefreshToken(refreshToken) }
+        YouTubeResult.Ok(call(youTubeOf(credential)))
     }
 
     private fun playlistInfoOf(found: Playlist) = PlaylistInfo(found.id, found.snippet?.title.orEmpty())

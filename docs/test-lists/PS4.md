@@ -88,7 +88,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       and id and no position.
 
 ## Tokens (P3)
-- [ ] 10 The first call refreshes with the stored refresh token and sends the new access token; the
+- [x] 10 The first call refreshes with the stored refresh token and sends the new access token; the
       next call before expiry does not refresh again; after expiry (injected clock) it refreshes.
 - [ ] 11 A new refresh token from Google is saved in the token store; a changed stored refresh
       token (linked again) drops the cached access token.
