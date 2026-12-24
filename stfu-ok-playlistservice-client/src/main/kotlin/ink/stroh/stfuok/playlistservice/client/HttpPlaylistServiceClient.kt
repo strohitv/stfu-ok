@@ -13,6 +13,8 @@ import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import java.io.IOException
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -65,6 +67,9 @@ class HttpPlaylistServiceClient(
             is ClientResult.Failure -> renewed
             is ClientResult.Success -> ClientResult.Success(renewed.value.accessKey.also(accessKey::set))
         }
+
+    override fun tasks(filter: TaskQuery): ClientResult<List<TaskJson>> =
+        keyed { exchange("GET", "/tasks${queryOf(filter)}", type = object : TypeReference<List<TaskJson>>() {}) }
 
     override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> =
         keyed { exchange("POST", "/tasks", task, type = object : TypeReference<TaskJson>() {}) }
@@ -127,6 +132,21 @@ class HttpPlaylistServiceClient(
             401 -> ClientResult.Failure(ClientError.AccessDenied)
             else -> ClientResult.Failure(errorOf(response))
         }
+    }
+
+    /** P2, item 20: the filter as query parameters, state and id repeated, every value URL-encoded. */
+    private fun queryOf(filter: TaskQuery): String {
+        val parameters = buildList {
+            filter.channel?.let { add("channel" to it.toString()) }
+            filter.states.forEach { add("state" to it) }
+            filter.text?.let { add("text" to it) }
+            filter.from?.let { add("from" to it.toString()) }
+            filter.to?.let { add("to" to it.toString()) }
+            filter.ids.forEach { add("id" to it.toString()) }
+            filter.changedAfter?.let { add("changedAfter" to it.toString()) }
+        }
+        if (parameters.isEmpty()) return ""
+        return parameters.joinToString("&", prefix = "?") { (name, value) -> "$name=${URLEncoder.encode(value, StandardCharsets.UTF_8)}" }
     }
 
     /** An error answer of the API, or an unexpected one (another program on the address, a proxy page). */

@@ -102,7 +102,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       ignored; a body that is not the expected JSON gives UnexpectedAnswer(status, reason).
 - [x] 19 Each error answer gives ServiceError with status, code, category and detail unchanged; 204 gives
       Success(Unit).
-- [ ] 20 The task filter becomes query parameters: state and id repeated, instants ISO, text URL-encoded
+- [x] 20 The task filter becomes query parameters: state and id repeated, instants ISO, text URL-encoded
       (spaces, "&", "ü").
 
 ## Fake and contract (P8)

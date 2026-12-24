@@ -56,4 +56,19 @@ class AnswersTest {
         stub.answer("DELETE", "/api/v1/tasks/7?version=3", 204)
         assertEquals(ClientResult.Success(Unit), client.deleteTask(7, 3))
     }
+
+    @Test
+    fun theTaskFilterBecomesQueryParameters() {
+        val query = "channel=3&state=OPEN&state=FAILED&text=Teil+1+%26+%C3%BC&from=2026-12-24T10%3A00%3A00Z" +
+            "&to=2026-12-25T10%3A00%3A00Z&id=7&id=8&changedAfter=2026-12-24T09%3A00%3A00Z"
+        stub.answer("GET", "/api/v1/tasks?$query", 200, "[$taskAnswer]")
+        stub.answer("GET", "/api/v1/tasks", 200, "[]")
+
+        val filter = TaskQuery(
+            channel = 3, states = listOf("OPEN", "FAILED"), text = "Teil 1 & ü", from = due, to = Instant.parse("2026-12-25T10:00:00Z"),
+            ids = listOf(7, 8), changedAfter = Instant.parse("2026-12-24T09:00:00Z"),
+        )
+        assertEquals(7L, assertIs<ClientResult.Success<List<TaskJson>>>(client.tasks(filter)).value.single().id)
+        assertEquals(ClientResult.Success(emptyList()), client.tasks(TaskQuery()))
+    }
 }

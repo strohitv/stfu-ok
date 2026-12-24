@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.api.VersionJson
+import java.time.Instant
 
 /**
  * PS6 P2: the client port of the playlist service, one operation per API call (PS5 P11). Calls block, so callers use
@@ -19,6 +20,9 @@ interface PlaylistServiceClient {
     /** The channels the service holds a sign-in for. */
     fun channels(): ClientResult<List<ChannelJson>>
 
+    /** The tasks [filter] selects; every set field narrows the result (DEC Q287). */
+    fun tasks(filter: TaskQuery = TaskQuery()): ClientResult<List<TaskJson>>
+
     /** A new task; the video and the playlist as an id or a link, no time means now. */
     fun createTask(task: TaskCreateJson): ClientResult<TaskJson>
 
@@ -28,6 +32,17 @@ interface PlaylistServiceClient {
     /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
     fun renewAccessKey(): ClientResult<String>
 }
+
+/** The task filter of GET /tasks (PS5 P11): [states] by name (OPEN, DONE, FAILED); every set field narrows the result. */
+data class TaskQuery(
+    val channel: Long? = null,
+    val states: List<String> = emptyList(),
+    val text: String? = null,
+    val from: Instant? = null,
+    val to: Instant? = null,
+    val ids: List<Long> = emptyList(),
+    val changedAfter: Instant? = null,
+)
 
 /** A working connection: the service's [version] (the same as stfu-ok's, DEC Q295) and how its certificate is trusted. */
 data class Connected(val version: String, val apiVersion: Int, val trust: ServiceTrust)
