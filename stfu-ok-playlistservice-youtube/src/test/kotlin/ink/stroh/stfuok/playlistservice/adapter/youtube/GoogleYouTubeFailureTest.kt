@@ -51,6 +51,8 @@ class GoogleYouTubeFailureTest {
             Case("409 aborted", Kind.TEMPORARY, api = listOf(error(409, "SERVICE_UNAVAILABLE"))),
             Case("403 rateLimitExceeded", Kind.TEMPORARY, api = listOf(error(403, "rateLimitExceeded"))),
             Case("403 userRateLimitExceeded", Kind.TEMPORARY, api = listOf(error(403, "userRateLimitExceeded"))),
+            Case("403 quotaExceeded", Kind.QUOTA, api = listOf(error(403, "quotaExceeded"))),
+            Case("403 dailyLimitExceeded", Kind.QUOTA, api = listOf(error(403, "dailyLimitExceeded"))),
             Case("token endpoint 500", Kind.TEMPORARY, token = listOf(500 to """{"error":"internal_failure"}""")),
         )
 

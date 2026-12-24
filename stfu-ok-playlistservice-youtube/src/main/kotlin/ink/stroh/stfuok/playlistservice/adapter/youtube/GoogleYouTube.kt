@@ -5,6 +5,7 @@ import com.google.api.client.auth.oauth2.RefreshTokenRequest
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.gson.GsonFactory
@@ -131,8 +132,20 @@ class GoogleYouTube(
     /** Turns what Google's library throws into a failure of the right kind (DEC Q283, PS4 P6). */
     private inline fun <T> classified(call: () -> YouTubeResult<T>): YouTubeResult<T> = try {
         call()
+    } catch (e: GoogleJsonResponseException) {
+        failureOf(e)
     } catch (e: IOException) {
         YouTubeResult.Failed(YouTubeResult.Kind.TEMPORARY, "${e.javaClass.simpleName}: ${e.message}")
+    }
+
+    /** YouTube's answer by status and reason (PS4 P6); the text is "<status> <reason>: <YouTube's message>". */
+    private fun failureOf(e: GoogleJsonResponseException): YouTubeResult.Failed {
+        val reason = e.details?.errors?.firstOrNull()?.reason
+        val kind = when {
+            e.statusCode == 403 && reason in QUOTA_REASONS -> YouTubeResult.Kind.QUOTA
+            else -> YouTubeResult.Kind.TEMPORARY
+        }
+        return YouTubeResult.Failed(kind, "${e.statusCode} $reason: ${e.details?.message}")
     }
 
     /** Google's error code and description of a token answer, or the status; never a token. */
@@ -159,6 +172,7 @@ class GoogleYouTube(
         const val PAGE_SIZE = 50L
         val SNIPPET_STATUS = listOf("snippet", "status")
         const val VIDEO_KIND = "youtube#video"
+        val QUOTA_REASONS = setOf("quotaExceeded", "dailyLimitExceeded")
         const val APPLICATION = "stfu-ok-playlistservice"
     }
 }
