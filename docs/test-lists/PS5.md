@@ -133,7 +133,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       times as ISO-8601 UTC); a field the core left empty is null in the JSON.
 - [x] 23 Quota and temporary YouTube failures of a use case: 503 with QUOTA_EXCEEDED or
       YOUTUBE_UNAVAILABLE.
-- [ ] 24 Bad JSON, a missing field, a bad instant or id: 400 INVALID_REQUEST; unknown path 404; an
+- [x] 24 Bad JSON, a missing field, a bad instant or id: 400 INVALID_REQUEST; unknown path 404; an
       unexpected exception 500 INTERNAL without a stack trace in the answer.
 - [ ] 25 Settings: GET gives log level and setup question with "overridden"; PUT changes the log level at
       once and writes the file; an invalid value is 400 and changes nothing.
