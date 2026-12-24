@@ -5,7 +5,10 @@ import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.security.KeyStore
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509ExtendedTrustManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -104,5 +107,18 @@ class TrustTest {
         } finally {
             plain.stop(0)
         }
+    }
+
+    @Test
+    fun aSystemTrustWithoutAnyCertificateStillLeavesTheFingerprint() {
+        val identity = TestTls.selfSigned("localhost")
+        val stub = stub(identity)
+        val empty = KeyStore.getInstance("PKCS12").apply { load(null, null) }
+        val nothing = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(empty) }
+            .trustManagers.filterIsInstance<X509ExtendedTrustManager>().single()
+
+        val client = HttpPlaylistServiceClient(PlaylistServiceConnection("localhost:${stub.port}", "key", identity.fingerprint), systemTrust = nothing)
+
+        assertEquals(ClientResult.Success(VersionJson("1.2.3", 1)), client.version())
     }
 }

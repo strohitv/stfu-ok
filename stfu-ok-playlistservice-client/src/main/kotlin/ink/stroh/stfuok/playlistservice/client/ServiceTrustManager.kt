@@ -44,7 +44,8 @@ internal class ServiceTrustManager(
         try {
             bySystem()
             lastTrust.set(ServiceTrust.System)
-        } catch (refused: CertificateException) {
+        } catch (refused: Exception) {
+            // A CertificateException, or a RuntimeException of a system trust without any certificate.
             val leaf = chain.first()
             val fingerprint = fingerprintOf(leaf)
             if (remembered != null && normalized(fingerprint) == remembered) {
@@ -52,7 +53,7 @@ internal class ServiceTrustManager(
                 return
             }
             lastRefusal.set(Refusal(fingerprint, leaf.subjectX500Principal.name))
-            throw refused
+            throw refused as? CertificateException ?: CertificateException("The system does not trust the certificate", refused)
         }
     }
 
