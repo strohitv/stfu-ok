@@ -122,6 +122,8 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     override fun editTask(id: Long, edit: TaskEditJson): ClientResult<TaskJson> =
         keyed { answer(service.taskPort.edit(TaskId(id), edit.version, TaskEdit(edit.video, edit.playlist, edit.dueAt)), ::json) }
 
+    override fun retryTask(id: Long, version: Long): ClientResult<TaskJson> = keyed { answer(service.taskPort.retry(TaskId(id), version), ::json) }
+
     override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { answer(service.taskPort.delete(TaskId(id), version)) { it } }
 
     override fun renewAccessKey(): ClientResult<String> = keyed {

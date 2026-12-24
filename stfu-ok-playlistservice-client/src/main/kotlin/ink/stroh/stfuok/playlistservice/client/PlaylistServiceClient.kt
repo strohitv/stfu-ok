@@ -41,6 +41,9 @@ interface PlaylistServiceClient {
     /** A user's change of the task of [TaskEditJson.version]; the task starts again (DEC Q286). */
     fun editTask(id: Long, edit: TaskEditJson): ClientResult<TaskJson>
 
+    /** "Erneut versuchen" for the task of [version] (DEC Q286). */
+    fun retryTask(id: Long, version: Long): ClientResult<TaskJson>
+
     /** Deletes the task of [version]; a stale version gives VERSION_CONFLICT. */
     fun deleteTask(id: Long, version: Long): ClientResult<Unit>
 

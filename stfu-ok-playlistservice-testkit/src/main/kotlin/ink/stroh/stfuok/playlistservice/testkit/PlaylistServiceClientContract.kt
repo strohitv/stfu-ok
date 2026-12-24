@@ -139,4 +139,15 @@ abstract class PlaylistServiceClientContract {
         assertEquals("VERSION_CONFLICT", code(client().editTask(task.id, TaskEditJson(task.version, video, playlist, planned))))
         assertEquals("TASK_NOT_FOUND", code(client().editTask(task.id + 99, TaskEditJson(1, video, playlist, planned))))
     }
+
+    @Test
+    fun retryStartsTheTaskAgainAndAStaleOrUnknownOneIsRefused() {
+        val task = createdTask()
+
+        val retried = ok(client().retryTask(task.id, task.version))
+
+        assertEquals(listOf("OPEN", 0, task.version + 1), listOf(retried.state, retried.attempts, retried.version))
+        assertEquals("VERSION_CONFLICT", code(client().retryTask(task.id, task.version)))
+        assertEquals("TASK_NOT_FOUND", code(client().retryTask(task.id + 99, 1)))
+    }
 }
