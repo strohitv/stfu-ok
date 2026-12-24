@@ -160,4 +160,13 @@ abstract class PlaylistServiceClientContract {
         assertEquals(emptyList<TaskJson>(), ok(client().tasks()))
         assertEquals("TASK_NOT_FOUND", code(client().deleteTask(task.id, task.version)))
     }
+
+    @Test
+    fun deleteAllRemovesEveryTaskOfTheChannel() {
+        val channel = linkChannel()
+        repeat(2) { ok(client().createTask(TaskCreateJson(channel.id, video, playlist, planned))) }
+
+        assertEquals(Unit, ok(client().deleteAllTasks(channel.id)))
+        assertEquals(emptyList<TaskJson>(), ok(client().tasks()))
+    }
 }

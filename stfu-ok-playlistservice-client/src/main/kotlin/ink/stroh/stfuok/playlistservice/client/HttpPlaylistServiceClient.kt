@@ -94,6 +94,8 @@ class HttpPlaylistServiceClient(
 
     override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/tasks/$id?version=$version") }
 
+    override fun deleteAllTasks(channel: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/channels/$channel/tasks") }
+
     private fun channelsCall() = exchange("GET", "/channels", type = object : TypeReference<List<ChannelJson>>() {})
 
     /** P6: GET /version and whether this client speaks its API version; a fitting one is kept until a call is unreachable. */

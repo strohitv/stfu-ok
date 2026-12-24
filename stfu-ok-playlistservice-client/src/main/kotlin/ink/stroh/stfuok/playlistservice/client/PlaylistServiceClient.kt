@@ -47,6 +47,9 @@ interface PlaylistServiceClient {
     /** Deletes the task of [version]; a stale version gives VERSION_CONFLICT. */
     fun deleteTask(id: Long, version: Long): ClientResult<Unit>
 
+    /** "Alle löschen": every task of [channel] (DEC Q285). */
+    fun deleteAllTasks(channel: Long): ClientResult<Unit>
+
     /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
     fun renewAccessKey(): ClientResult<String>
 }

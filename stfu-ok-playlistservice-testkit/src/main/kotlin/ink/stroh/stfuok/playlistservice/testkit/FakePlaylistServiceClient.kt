@@ -126,6 +126,8 @@ class FakePlaylistServiceClient private constructor(private val service: Service
 
     override fun deleteTask(id: Long, version: Long): ClientResult<Unit> = keyed { answer(service.taskPort.delete(TaskId(id), version)) { it } }
 
+    override fun deleteAllTasks(channel: Long): ClientResult<Unit> = keyed { answer(service.taskPort.deleteAll(ChannelId(channel))) { it } }
+
     override fun renewAccessKey(): ClientResult<String> = keyed {
         service.keyNumber++
         service.accessKey = "fake-access-key-${service.keyNumber}"
