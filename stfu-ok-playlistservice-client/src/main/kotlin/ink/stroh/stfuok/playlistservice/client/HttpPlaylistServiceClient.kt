@@ -34,7 +34,7 @@ import javax.net.ssl.X509ExtendedTrustManager
 /** PS6 P1: the client port on java.net.http, over HTTPS only (DEC Q277, Q307); timeouts as in DEC Q99 (P7). */
 class HttpPlaylistServiceClient(
     connection: PlaylistServiceConnection,
-    systemTrust: X509ExtendedTrustManager,
+    systemTrust: X509ExtendedTrustManager = SystemTrust.runtime(),
     connectTimeout: Duration = Duration.ofSeconds(20),
     private val requestTimeout: Duration = Duration.ofSeconds(60),
 ) : PlaylistServiceClient {
