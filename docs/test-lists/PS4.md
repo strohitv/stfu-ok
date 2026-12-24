@@ -74,7 +74,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       end. FakeYouTubeContractTest and GoogleYouTubeContractTest run it.
 
 ## Link (P5)
-- [ ] 5 The token request carries code, verifier, redirect URI and the client data (form checked);
+- [x] 5 The token request carries code, verifier, redirect URI and the client data (form checked);
       the answer gives channel id, title and the refresh token as credential.
 - [ ] 6 Refused code, missing refresh token, missing youtube scope, no channel: PERMANENT with the
       texts of P5; network failure and 5xx at the token endpoint: TEMPORARY.
