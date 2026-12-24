@@ -25,6 +25,12 @@ class ArchitectureTest {
         ArchitectureRules.playlistServiceIndependentOfStfuOk(root).check(production)
 
     @Test
+    fun webTypesOnlyInTheServiceApp() = ArchitectureRules.webTypesOnlyInTheServiceApp(root).check(production)
+
+    @Test
+    fun playlistServiceWithoutDesktopUi() = ArchitectureRules.playlistServiceWithoutDesktopUi(root).check(production)
+
+    @Test
     fun controllersUseOnlyInboundPortsAndViewModels() =
         ArchitectureRules.controllersUseOnlyInboundPortsAndViewModels(root).check(production)
 

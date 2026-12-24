@@ -487,14 +487,14 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         as temporary, quota, permanent, revoked (Q283)
   - [x] code exchange (code, PKCE verifier, redirect URI) and refresh with the service's own client data, scope
         "youtube" only (Q279, Q280); tokens never logged
-- [ ] **PS5 Service app and API** Depends: PS3, PS4 | Read: DEC Q274-Q278, Q295, Q298, Q300, Q302, Q307-Q309 | Gate: test list
-  - [ ] module stfu-ok-playlistservice-app: headless Spring Boot web app (Q276), never a window or tray (Q302),
+- [x] **PS5 Service app and API** Depends: PS3, PS4 | Read: DEC Q274-Q278, Q295, Q298, Q300, Q302, Q307-Q309 | Gate: test list
+  - [x] module stfu-ok-playlistservice-app: headless Spring Boot web app (Q276), never a window or tray (Q302),
         runs in the foreground (Q304); one instance per instance folder (Q274); logs in the instance folder
-  - [ ] settings file in the instance folder, overridden by start arguments and environment variables (Q309);
+  - [x] settings file in the instance folder, overridden by start arguments and environment variables (Q309);
         listens on localhost by default, "von anderen Computern erreichbar" opt-in (Q308)
-  - [ ] HTTP API /api/v1 with JSON (Q275) for the PS2 use cases, plus version (Q295) and the settings that may
+  - [x] HTTP API /api/v1 with JSON (Q275) for the PS2 use cases, plus version (Q295) and the settings that may
         change while running (Q309)
-  - [ ] HTTPS: own certificate when given (PEM or keystore), else a self-signed one created at first start (Q277,
+  - [x] HTTPS: own certificate when given (PEM or keystore), else a self-signed one created at first start (Q277,
         Q307); access key created at first start in an owner-only file, never logged, renewable (Q278)
 - [ ] **PS6 Client** Depends: PS5 | Read: DEC Q275, Q277, Q278, Q292, Q295, Q307 | Gate: test list
   - [ ] shared module (API types and an HTTP client on java.net.http, Q292) behind a client port

@@ -84,6 +84,22 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "playlistservice.adapter.persistence.CompliantServiceAdapter")
     }
 
+    /** PS5 P1: Spring web, the servlet API and Tomcat only in the service app. */
+    @Test
+    fun webRuleReportsWebTypesOutsideTheServiceApp() {
+        val rule = ArchitectureRules.webTypesOnlyInTheServiceApp(root)
+        assertReported(rule, "playlistservice.adapter.persistence.ServiceAdapterUsingWeb")
+        assertNotReported(rule, "playlistservice.app.CompliantServiceController", "playlistservice.adapter.persistence.CompliantServiceAdapter")
+    }
+
+    /** PS5 P1, DEC Q302: the playlist service never shows a window. */
+    @Test
+    fun desktopUiRuleReportsWindowTypesInThePlaylistService() {
+        val rule = ArchitectureRules.playlistServiceWithoutDesktopUi(root)
+        assertReported(rule, "playlistservice.app.ServiceAppUsingJavaFx", "playlistservice.adapter.persistence.ServiceAdapterUsingAwt")
+        assertNotReported(rule, "playlistservice.app.CompliantServiceController", "ui.CompliantController")
+    }
+
     @Test
     fun scriptingRuleReportsTheKotlinCompilerOutsideTheScriptAdapter() {
         val rule = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root)

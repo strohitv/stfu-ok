@@ -12,9 +12,9 @@ import java.nio.file.attribute.PosixFilePermissions
 /**
  * PS3 P9: files only their owner may read and write: POSIX 600 (Linux, macOS); on Windows an ACL with one entry,
  * for the running user (an elevated process's files may belong to the Administrators group), and no inherited
- * entries. Other file systems keep what they allow.
+ * entries. Other file systems keep what they allow. Public for the service app (access key, TLS key; PS5 R1).
  */
-internal object OwnerOnlyFiles {
+object OwnerOnlyFiles {
     private val OWNER_READ_WRITE = setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
 
     /** A new empty temporary file in [folder] that is owner-only from the start (POSIX) or before anything is written. */

@@ -135,6 +135,7 @@ Flags:
 | `stfu-ok-playlistservice-persistence` | playlist service: channels and tasks on SQLite or PostgreSQL in its own database (PS3) |
 | `stfu-ok-playlistservice-credentials` | playlist service: the YouTube tokens in the OS secure storage or an owner-only token file (PS3) |
 | `stfu-ok-playlistservice-youtube` | playlist service: the code exchange, token refresh and YouTube calls on Google's client library (PS4) |
+| `stfu-ok-playlistservice-app` | STFU-OK Playlistservice: the headless Spring Boot web app with its HTTPS API (PS5) |
 | `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
 | `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
@@ -2382,13 +2383,14 @@ what both programs share lives in `stfu-jdbc-support` and `stfu-os-secrets`.
   custom `$XDG_DATA_HOME` is not seen by a system service, so the setup
   (PS9) writes the folder into the service definition.
 - Database: SQLite file `playlistservice.db` in the folder by default, or
-  PostgreSQL. `database.properties` in the folder (optional) and the same
+  PostgreSQL. `playlistservice.properties` in the folder (optional; the
+  service's one settings file since PS5, formerly `database.properties`) and the same
   keys on the command line or in the environment (which win) choose it:
   `stfu.playlistservice.database.vendor` = `sqlite` | `postgresql`,
   `.postgresql.host` (`localhost`), `.port` (`5432`), `.name` and `.user`
   (both `stfu_ok_playlistservice`), `.password-file`. The password comes
   from `STFU_PLAYLISTSERVICE_DATABASE_PASSWORD` or the password file, never
-  from `database.properties`. A failed PostgreSQL connection ends the start
+  from `playlistservice.properties`. A failed PostgreSQL connection ends the start
   with one English message (host, port, database, user, kind of problem,
   never the password); there is no fallback to SQLite.
 - Schema: tables `channel` and `task`, Flyway migrations in
@@ -2462,6 +2464,76 @@ or `stfu-adapter-youtube`.
   (not part of the port); no test against the real API.
 - Wiring: `ServiceYouTubeConfiguration` carries no `@Configuration` on
   purpose (like PS3); the service app (PS5) imports it.
+
+## STFU-OK Playlistservice app and API (`stfu-ok-playlistservice-app`, step PS5)
+
+The service is its own headless program (DEC Q302): no window, no tray, the
+same on every machine. The client (PS6), the window in stfu-ok (PS7a), the
+control program (PS7c) and the service setup (PS9) come later.
+
+- Running: `java -jar stfu-ok-playlistservice-app/target/stfu-ok-playlistservice-app-<version>-exec.jar`
+  (the release name follows in G6). It runs in the foreground until stopped;
+  Ctrl+C or SIGTERM stop it gracefully (no new requests, a running task run
+  finishes, at most 30 s). A refused start ends with exit code 1 and one
+  English line: another service on the same instance folder (lock file
+  `playlistservice.lock`), a port in use, an invalid setting, an unusable
+  certificate or access key file. It needs the Google client data of PS4.
+- Instance folder (PS3): `playlistservice.properties` (settings, optional),
+  `access-key`, `tls/` (the self-signed certificate), `logs/playlistservice.log`
+  (English, 10 MB per file, 100 MB in all), `playlistservice.db`,
+  `tokens.properties`, `backups/`, `playlistservice.lock`.
+- Settings (DEC Q309): every key in `playlistservice.properties`; a start
+  argument (`--key=value`) or an environment variable (Spring's relaxed name,
+  e.g. `STFU_PLAYLISTSERVICE_SERVER_PORT`) wins over the file.
+  | Key (prefix `stfu.playlistservice.`) | Default | Meaning |
+  |---|---|---|
+  | `server.port` | 45892 | the HTTPS port |
+  | `server.reachable-from-other-computers` | false | false: only this computer (127.0.0.1); true: all interfaces (DEC Q308), protected by TLS and the access key; the OS firewall may ask |
+  | `tls.certificate`, `tls.private-key` | none | a PEM certificate (chain) and its unencrypted key |
+  | `tls.keystore`, `tls.keystore-password-file` | none | or a PKCS12 keystore; its password from `STFU_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD` or the file |
+  | `log-level` | info | trace, debug, info, warn, error |
+  | `setup-question` | ask | ask or never (the first-start question of PS9) |
+  | `database.*` | sqlite | see PS3 |
+  An invalid value refuses the start naming key and value, never a password.
+  Log level and setup question can also change through the API while the
+  service runs: they apply at once and are written into the file; an answer
+  says when a start argument or environment variable overrides the key at
+  the next start. Port, address, certificate and database need a restart.
+- HTTPS only (DEC Q277, Q307): a given certificate (for example Let's
+  Encrypt, or behind a reverse proxy such as nginx or Caddy) is used as it
+  is. Without one, the first start creates a self-signed certificate (EC
+  P-256, 10 years, `CN=STFU-OK Playlistservice`, names localhost, 127.0.0.1,
+  ::1 and the host name) in `tls/`, the key owner-only. Its SHA-256
+  fingerprint is logged at every start, so the user can compare it when the
+  client trusts it on first use (PS6). Plain HTTP gets no API answer (Tomcat
+  only answers its fixed 400 "requires TLS").
+- Access key (DEC Q278): 32 random bytes (Base64url) in the owner-only file
+  `access-key`, created at the first start; the log names the file, never
+  the key. Every call except `GET /api/v1/version` needs
+  `Authorization: Bearer <key>`. `POST /api/v1/access-key` creates a new key,
+  answers it once, and the old one stops working at once. An access-key file
+  that cannot be read refuses the start (no silent new key).
+- API `/api/v1` (DEC Q275), JSON, times as ISO-8601 UTC, states and codes by
+  name: `GET /version`; `GET|POST /channels` (link with code, codeVerifier,
+  redirectUri), `DELETE /channels/{id}`, `GET /channels/{id}/playlists`,
+  `DELETE /channels/{id}/tasks`; `GET /tasks` (query: channel, state, text,
+  from, to, id, changedAfter; state and id may repeat), `POST /tasks`,
+  `PUT /tasks/{id}`, `POST /tasks/{id}/retry`, `DELETE /tasks/{id}?version=`;
+  `GET|PUT /settings`; `POST /access-key`. Errors are
+  `{"code", "category", "detail"}`: INVALID_INPUT 400, NOT_FOUND 404,
+  CONFLICT 409, AUTHORIZATION_REQUIRED 422 (the YouTube sign-in),
+  QUOTA and TEMPORARY_FAILURE 503, ACCESS_DENIED 401, INVALID_REQUEST 400
+  (bad JSON, field or parameter; a wrong method or media type keeps 405 or
+  415), NOT_FOUND 404 (unknown path), INTERNAL 500 (details only in the log).
+  The codes never change. The old service's API is not kept (deliberate).
+- Inside: every use case and every timer run share one thread (PS2 P7), so
+  an answer may wait while a task run calls YouTube. At start the tasks that
+  became due while the service was off run once (DEC Q300). Spring Boot's
+  Flyway auto-configuration is off; the service migrates its own database.
+  stfu-ok's component scan leaves out `ink.stroh.stfuok.playlistservice`.
+- Tests: MockMvc slices on the core with the testkit fakes; full-app ITs
+  (`PlaylistServiceIT`) start the real service on a temporary folder with
+  SQLite, FakeYouTube and real HTTPS.
 
 ## Run modes
 

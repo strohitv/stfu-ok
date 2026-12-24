@@ -4,10 +4,26 @@ import ink.stroh.stfuok.startup.InstanceFolder
 import ink.stroh.stfuok.startup.Launcher
 import ink.stroh.stfuok.startup.ShowRequests
 import ink.stroh.stfuok.startup.SingleInstance
+import org.springframework.boot.autoconfigure.AutoConfigurationExcludeFilter
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.TypeExcludeFilter
 import org.springframework.boot.runApplication
+import org.springframework.context.annotation.ComponentScan
+import org.springframework.context.annotation.FilterType
 
+/**
+ * PS5 P2: the scan leaves out the playlist service, which is its own program with its own Spring Boot app in
+ * ink.stroh.stfuok.playlistservice (DEC Q302).
+ */
 @SpringBootApplication
+@ComponentScan(
+	excludeFilters = [
+		// Spring Boot's own two filters, which this scan replaces.
+		ComponentScan.Filter(type = FilterType.CUSTOM, classes = [TypeExcludeFilter::class]),
+		ComponentScan.Filter(type = FilterType.CUSTOM, classes = [AutoConfigurationExcludeFilter::class]),
+		ComponentScan.Filter(type = FilterType.REGEX, pattern = ["ink\\.stroh\\.stfuok\\.playlistservice\\..*"]),
+	],
+)
 class StfuOkApplication
 
 fun main(args: Array<String>) {

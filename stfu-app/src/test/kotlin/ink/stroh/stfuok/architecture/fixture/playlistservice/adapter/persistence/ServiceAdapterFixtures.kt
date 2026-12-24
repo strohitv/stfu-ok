@@ -12,3 +12,9 @@ class ServiceAdapterUsingStfuAdapter(val adapter: FixtureJdbcAdapter)
 
 /** Fixture: a playlist service adapter with its own technology only. */
 class CompliantServiceAdapter(val dataSource: DataSource)
+
+/** Fixture: a playlist service adapter that uses Spring web outside the service app. */
+class ServiceAdapterUsingWeb(val status: org.springframework.http.HttpStatus, val mapping: org.springframework.web.bind.annotation.RequestMapping?)
+
+/** Fixture: a playlist service adapter that uses AWT. */
+class ServiceAdapterUsingAwt(val point: java.awt.Point)
