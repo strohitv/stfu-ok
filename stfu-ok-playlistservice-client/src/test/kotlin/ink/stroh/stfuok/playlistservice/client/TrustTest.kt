@@ -1,7 +1,11 @@
 package ink.stroh.stfuok.playlistservice.client
 
 import ink.stroh.stfuok.playlistservice.api.VersionJson
+import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -68,5 +72,37 @@ class TrustTest {
         val failure = assertIs<ClientResult.Failure>(client("localhost:${stub.port}", before.fingerprint).version())
         assertEquals(ClientError.CertificateChanged(before.fingerprint, now.fingerprint), failure.error)
         assertEquals(emptyList(), stub.requests)
+    }
+
+    @Test
+    fun aRedirectIsNotFollowed() {
+        val identity = TestTls.selfSigned("localhost")
+        val target = stub(identity)
+        val stub = stub(identity)
+        stub.answer("GET", "/api/v1/version", 302, headers = mapOf("Location" to "https://localhost:${target.port}/api/v1/version"))
+
+        val failure = assertIs<ClientResult.Failure>(client("localhost:${stub.port}", identity.fingerprint).version())
+        assertEquals(302, assertIs<ClientError.UnexpectedAnswer>(failure.error).status)
+        assertEquals(emptyList(), target.requests)
+    }
+
+    @Test
+    fun aPlainHttpServerIsUnreachableAndGetsNoRequestInClearText() {
+        val received = CopyOnWriteArrayList<String>()
+        val plain = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
+            createContext("/") { exchange ->
+                received += exchange.requestURI.toString()
+                exchange.sendResponseHeaders(200, -1)
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val failure = assertIs<ClientResult.Failure>(client("localhost:${plain.address.port}", "00:11").version())
+            assertIs<ClientError.Unreachable>(failure.error)
+            assertEquals(emptyList(), received)
+        } finally {
+            plain.stop(0)
+        }
     }
 }

@@ -83,7 +83,7 @@ Size: 1 build change, 1 refactoring and 28 items.
       ":" or with spaces matches too.
 - [x] 10 Another fingerprint remembered: CertificateChanged(remembered, presented); the stub received no
       request.
-- [ ] 11 A plain HTTP server on the address gives Unreachable, never a request in clear text; a 3xx answer
+- [x] 11 A plain HTTP server on the address gives Unreachable, never a request in clear text; a 3xx answer
       gives UnexpectedAnswer and the redirect target is not called.
 - [ ] 12 Connection refused, unknown host and an answer slower than an injected short timeout give
       Unreachable with a reason; no call throws.

@@ -21,6 +21,7 @@ class HttpPlaylistServiceClient(
     private val trust = ServiceTrustManager(systemTrust, connection.trustedFingerprint)
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     private val http = HttpClient.newBuilder()
+        .followRedirects(HttpClient.Redirect.NEVER)
         .sslContext(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) })
         .build()
 
@@ -28,7 +29,11 @@ class HttpPlaylistServiceClient(
         val request = HttpRequest.newBuilder(address!!.api("/version")).GET().build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-            ClientResult.Success(json.readValue(response.body(), VersionJson::class.java))
+            if (response.statusCode() != 200) {
+                ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
+            } else {
+                ClientResult.Success(json.readValue(response.body(), VersionJson::class.java))
+            }
         } catch (failure: IOException) {
             val refusal = trust.takeRefusal()
             val remembered = trustedFingerprint
