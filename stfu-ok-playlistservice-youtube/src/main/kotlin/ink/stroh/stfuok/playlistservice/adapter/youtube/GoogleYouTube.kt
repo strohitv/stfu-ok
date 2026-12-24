@@ -1,14 +1,11 @@
 package ink.stroh.stfuok.playlistservice.adapter.youtube
 
-import com.google.api.client.auth.oauth2.BearerToken
 import com.google.api.client.auth.oauth2.ClientParametersAuthentication
-import com.google.api.client.auth.oauth2.Credential
-import com.google.api.client.auth.oauth2.CredentialRefreshListener
-import com.google.api.client.auth.oauth2.TokenErrorResponse
-import com.google.api.client.auth.oauth2.TokenResponse
+import com.google.api.client.auth.oauth2.RefreshTokenRequest
 import com.google.api.client.auth.oauth2.TokenResponseException
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest
 import com.google.api.client.googleapis.auth.oauth2.GoogleOAuthConstants
+import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.youtube.YouTube
@@ -41,8 +38,8 @@ class GoogleYouTube(
     private val transport: HttpTransport,
     private val clock: Clock,
 ) : YouTubePort {
-    /** The credential per channel, with the access token in memory only (PS4 P3). */
-    private val credentials = ConcurrentHashMap<ChannelId, Credential>()
+    /** The sign-in per channel; access tokens are kept in memory only (PS4 P3). */
+    private val sessions = ConcurrentHashMap<ChannelId, Session>()
 
     override fun link(request: LinkRequest): YouTubeResult<LinkedChannel> = classified { redeem(request) }
 
@@ -60,8 +57,7 @@ class GoogleYouTube(
         if (YouTubeScopes.YOUTUBE !in answer.scope.orEmpty().split(' ')) {
             return YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "YouTube permission not granted (DEC Q280)")
         }
-        val credential = credential().setFromTokenResponse(answer)
-        val found = youTubeOf(credential).channels().list(SNIPPET).setMine(true).execute().items?.firstOrNull()
+        val found = youTubeOf(answer.accessToken).channels().list(SNIPPET).setMine(true).execute().items?.firstOrNull()
             ?: return YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "the Google account has no YouTube channel")
         return YouTubeResult.Ok(LinkedChannel(found.id, found.snippet.title, refreshToken))
     }
@@ -97,17 +93,31 @@ class GoogleYouTube(
         Unit
     }
 
-    /** Runs [call] with the YouTube client of [channel]'s stored sign-in. */
+    /**
+     * Runs [call] with the YouTube client of [channel]'s stored sign-in. The access token is refreshed here, not by
+     * the library, which would swallow a failed refresh and call YouTube without a token.
+     */
     private fun <T> withChannel(channel: ChannelId, call: (YouTube) -> T): YouTubeResult<T> = classified {
         val refreshToken = tokens.load(channel) ?: run {
-            credentials.remove(channel)
+            sessions.remove(channel)
             return@classified YouTubeResult.Failed(YouTubeResult.Kind.REVOKED, "no sign-in stored for the channel")
         }
         // A changed refresh token means the channel was linked again: its old access token is dropped.
-        val credential = credentials.compute(channel) { _, cached ->
-            cached?.takeIf { it.refreshToken == refreshToken } ?: credential(KeepRotatedRefreshToken(channel)).setRefreshToken(refreshToken)
-        }!!
-        YouTubeResult.Ok(call(youTubeOf(credential)))
+        val session = sessions.compute(channel) { _, cached -> cached?.takeIf { it.refreshToken == refreshToken } ?: Session(refreshToken, null) }!!
+        val access = session.access?.takeIf { it.validAt(clock.instant()) } ?: refresh(channel, session)
+        YouTubeResult.Ok(call(youTubeOf(access.value)))
+    }
+
+    /** Gets a new access token; keeps a new refresh token if Google gave one (PS4 P3). */
+    private fun refresh(channel: ChannelId, session: Session): AccessToken {
+        val answer = RefreshTokenRequest(transport, JSON, GenericUrl(GoogleOAuthConstants.TOKEN_SERVER_URL), session.refreshToken)
+            .setClientAuthentication(ClientParametersAuthentication(client.id, client.secret))
+            .execute()
+        val access = AccessToken(answer.accessToken, clock.instant().plusSeconds(answer.expiresInSeconds ?: 0))
+        val refreshToken = answer.refreshToken ?: session.refreshToken
+        if (refreshToken != session.refreshToken) tokens.save(channel, refreshToken)
+        sessions[channel] = Session(refreshToken, access)
+        return access
     }
 
     private fun playlistInfoOf(found: Playlist) = PlaylistInfo(found.id, found.snippet?.title.orEmpty())
@@ -129,28 +139,17 @@ class GoogleYouTube(
     private fun tokenError(e: TokenResponseException): String =
         e.details?.let { "${it.error} ${it.errorDescription.orEmpty()}".trim() } ?: "HTTP ${e.statusCode}"
 
-    /** Saves the refresh token when Google gave a new one with a refreshed access token (PS4 P3). */
-    private inner class KeepRotatedRefreshToken(private val channel: ChannelId) : CredentialRefreshListener {
-        override fun onTokenResponse(credential: Credential, tokenResponse: TokenResponse) {
-            val refreshToken = credential.refreshToken ?: return
-            if (refreshToken != tokens.load(channel)) tokens.save(channel, refreshToken)
-        }
+    private fun youTubeOf(accessToken: String): YouTube = YouTube.Builder(transport, JSON) { request ->
+        request.headers.authorization = "Bearer $accessToken"
+    }.setApplicationName(APPLICATION).build()
 
-        override fun onTokenErrorResponse(credential: Credential, tokenErrorResponse: TokenErrorResponse?) = Unit
+    /** A channel's refresh token and, once refreshed, its access token. */
+    private class Session(val refreshToken: String, val access: AccessToken?)
+
+    /** An access token; it is refreshed a minute before it expires. */
+    private class AccessToken(val value: String, private val expiresAt: Instant) {
+        fun validAt(now: Instant) = now.isBefore(expiresAt.minusSeconds(60))
     }
-
-    /** A credential that refreshes itself at Google's token endpoint with the service's client. */
-    private fun credential(vararg listeners: CredentialRefreshListener): Credential = Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
-        .setRefreshListeners(listeners.toList())
-        .setTransport(transport)
-        .setJsonFactory(JSON)
-        .setTokenServerEncodedUrl(GoogleOAuthConstants.TOKEN_SERVER_URL)
-        .setClientAuthentication(ClientParametersAuthentication(client.id, client.secret))
-        .setClock { clock.millis() }
-        .build()
-
-    private fun youTubeOf(credential: Credential): YouTube =
-        YouTube.Builder(transport, JSON, credential).setApplicationName(APPLICATION).build()
 
     private companion object {
         val JSON: GsonFactory = GsonFactory.getDefaultInstance()

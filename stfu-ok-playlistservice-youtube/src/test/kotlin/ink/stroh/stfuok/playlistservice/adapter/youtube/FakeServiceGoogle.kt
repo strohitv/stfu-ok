@@ -85,6 +85,8 @@ class FakeServiceGoogle : MockHttpTransport() {
             authorizations += getFirstHeaderValue("Authorization")
             calls += "$method ${uri.path}" to parameters(uri.rawQuery)
             answers.poll()?.let { (status, answer) -> return scripted(status, answer) }
+            val bearer = getFirstHeaderValue("Authorization")?.removePrefix("Bearer ")
+            if (bearer !in accessTokens) return json(401, error(401, "authError", "Invalid Credentials").second)
             return youTube(method, uri.path, parameters(uri.rawQuery), body)
         }
     }
