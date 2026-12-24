@@ -52,6 +52,9 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     /** The key the service accepts now. */
     val accessKey: String get() = service.accessKey
 
+    /** A client of the same service that presents [key] instead of the current one. */
+    fun withKey(key: String): PlaylistServiceClient = FakePlaylistServiceClient(service, key)
+
     /** The next call fails with [error] (then calls work again). */
     fun failNext(error: ClientError) {
         service.failures.addLast(error)

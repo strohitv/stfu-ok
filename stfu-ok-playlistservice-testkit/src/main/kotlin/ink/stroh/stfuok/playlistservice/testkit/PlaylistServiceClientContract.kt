@@ -15,6 +15,12 @@ abstract class PlaylistServiceClientContract {
     /** A client of the service with its current access key. */
     protected abstract fun client(): PlaylistServiceClient
 
+    /** A client of the service that presents [key]. */
+    protected abstract fun clientWithKey(key: String): PlaylistServiceClient
+
+    /** The service's YouTube: scripts sign-ins, videos and playlists. */
+    protected abstract val youTube: FakeYouTube
+
     protected fun <T> ok(result: ClientResult<T>): T = assertIs<ClientResult.Success<T>>(result, "$result").value
 
     @Test
