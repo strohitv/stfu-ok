@@ -106,9 +106,9 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       Authorization header of test requests never appear in it.
 - [x] 10 Single-thread executor: a use-case call and a timer run never overlap (fake gate); the scheduler
       adapter runs a task after its delay and a cancelled one never (manual clock contract, as PS2).
-- [ ] 11 At start tasks that became due while the service was off run once; the service database is
+- [x] 11 At start tasks that became due while the service was off run once; the service database is
       migrated once (Flyway auto-configuration off).
-- [ ] 12 Graceful stop: a running task run finishes, then the context closes.
+- [x] 12 Graceful stop: a running task run finishes, then the context closes.
 
 ## TLS (P6)
 - [ ] 13 First start without a certificate creates the self-signed pair (EC P-256, 10 years, CN, SANs),
@@ -141,7 +141,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       requests included).
 
 ## Full app (ITs, failsafe, temporary instance folder, SQLite, FakeYouTube instead of Google)
-- [ ] 27 The app starts with the four configurations of PS3, PS4 and P1, serves /api/v1/version over
+- [x] 27 The app starts with the four configurations of PS3, PS4 and P1, serves /api/v1/version over
       HTTPS on 127.0.0.1 with the self-signed certificate (java.net.http client trusting exactly that
       certificate), and stops on context close.
 - [ ] 28 End to end: link a channel, create a task for a public video, the timer adds it, GET /tasks shows
