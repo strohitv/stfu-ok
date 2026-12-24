@@ -163,7 +163,7 @@ class ArchitectureRulesTest {
     @Test
     fun secretRuleReportsToStringMethodsThatPrintSecrets() {
         val rule = ArchitectureRules.noSecretsInToString(root)
-        assertReported(rule, "auth.SignInResult.toString", "auth.ClientConfig.toString", "auth.AccessToken.toString")
+        assertReported(rule, "auth.SignInResult.toString", "auth.ClientConfig.toString", "auth.AccessToken.toString", "auth.ServiceLogin.toString")
         assertNotReported(rule, "auth.SignInRequest.toString", "auth.UploadInfo.toString")
     }
 

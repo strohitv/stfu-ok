@@ -257,7 +257,7 @@ object ArchitectureRules {
             .and().areDeclaredInClassesThat().resideInAPackage("$root..")
             .should(notReadSecrets)
 
-    private val secretName = Regex("token|secret|password|passphrase|credential|apikey|resumehandle", RegexOption.IGNORE_CASE)
+    private val secretName = Regex("token|secret|password|passphrase|credential|apikey|accesskey|resumehandle", RegexOption.IGNORE_CASE)
 
     private val notReadSecrets = object : ArchCondition<JavaMethod>("not read secrets") {
         override fun check(method: JavaMethod, events: ConditionEvents) {
