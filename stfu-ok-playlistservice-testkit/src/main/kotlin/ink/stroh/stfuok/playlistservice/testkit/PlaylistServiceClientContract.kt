@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
+import ink.stroh.stfuok.playlistservice.client.ClientError
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import org.junit.jupiter.api.Test
@@ -48,5 +49,17 @@ abstract class PlaylistServiceClientContract {
         assertEquals("UC-1", channel.youTubeChannelId)
         assertEquals(false, channel.needsSignIn)
         assertEquals(listOf(channel), ok(client().channels()))
+    }
+
+    /** The error code of a call that failed with a service error. */
+    protected fun code(result: ClientResult<*>): String =
+        assertIs<ClientError.ServiceError>(assertIs<ClientResult.Failure>(result, "$result").error).code
+
+    @Test
+    fun aRefusedSignInIsSignInFailedAndLinksNothing() {
+        youTube.linkAnswer = YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "invalid_grant")
+
+        assertEquals("SIGN_IN_FAILED", code(client().link(signIn)))
+        assertEquals(emptyList<ChannelJson>(), ok(client().channels()))
     }
 }
