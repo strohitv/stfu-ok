@@ -84,7 +84,7 @@ instance, logs, threading: R2, 1-12) and PS5b (TLS, access key, API, ITs, docs: 
       PS3's tests follow the new name; README updated in test 31.
 
 ## Module, architecture and stfu-ok's scan (P1, P2)
-- [ ] 1 The module builds in the reactor; architecture rules: web types (Spring web, servlet, Tomcat) only
+- [x] 1 The module builds in the reactor; architecture rules: web types (Spring web, servlet, Tomcat) only
       in ink.stroh.stfuok.playlistservice.app; no JavaFX, AWT or Swing in any playlistservice package.
 - [x] 2 stfu-ok's scan excludes the playlist service; StfuOkApplicationIT's guard test stays green with
       the app module on stfu-app's test classpath.
