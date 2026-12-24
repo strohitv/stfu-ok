@@ -46,10 +46,10 @@ class HttpPlaylistServiceClient(
             .build()
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString())
-            if (response.statusCode() != 200) {
-                ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
-            } else {
-                ClientResult.Success(json.readValue(response.body(), type))
+            when (response.statusCode()) {
+                200 -> ClientResult.Success(json.readValue(response.body(), type))
+                401 -> ClientResult.Failure(ClientError.AccessDenied)
+                else -> ClientResult.Failure(ClientError.UnexpectedAnswer(response.statusCode(), "Status ${response.statusCode()}"))
             }
         } catch (failure: IOException) {
             ClientResult.Failure(failed(failure))

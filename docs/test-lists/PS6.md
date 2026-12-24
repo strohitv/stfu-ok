@@ -90,7 +90,7 @@ Size: 1 build change, 1 refactoring and 28 items.
 
 ## Access key and version (P2, P6, Q278, Q295)
 - [x] 13 Every keyed call sends "Authorization: Bearer <key>"; version sends no header.
-- [ ] 14 401 gives AccessDenied.
+- [x] 14 401 gives AccessDenied.
 - [ ] 15 The first keyed call asks GET /version first; apiVersion 2 gives IncompatibleVersion(version, 2, 1)
       and the keyed call is not made; a fitting version is asked once per instance, again after Unreachable.
 - [ ] 16 testConnection gives Connected with version, apiVersion and the trust kind (SYSTEM, or FINGERPRINT

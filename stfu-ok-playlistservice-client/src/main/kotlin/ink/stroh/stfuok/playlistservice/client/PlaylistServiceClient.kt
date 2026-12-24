@@ -39,6 +39,9 @@ sealed interface ClientError {
     /** The service presents another certificate than the remembered one: refused, the caller warns (DEC Q277). */
     data class CertificateChanged(val remembered: String, val presented: String) : ClientError
 
+    /** The service refused the access key (401, DEC Q278): it is wrong or was renewed. */
+    data object AccessDenied : ClientError
+
     /** An answer that is not what the API gives: another status, a redirect (never followed) or a body that does not fit. */
     data class UnexpectedAnswer(val status: Int, val reason: String) : ClientError
 }

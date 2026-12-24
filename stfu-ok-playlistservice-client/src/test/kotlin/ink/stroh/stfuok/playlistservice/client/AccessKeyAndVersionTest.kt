@@ -24,4 +24,11 @@ class AccessKeyAndVersionTest {
         assertEquals(listOf(null), stub.requests.filter { it.pathAndQuery == "/api/v1/version" }.map { it.authorization }.distinct())
         assertEquals("Bearer the-key", stub.requests.single { it.pathAndQuery == "/api/v1/channels" }.authorization)
     }
+
+    @Test
+    fun aRefusedKeyIsAccessDenied() {
+        stub.answer("GET", "/api/v1/channels", 401, """{"code":"ACCESS_DENIED","category":"ACCESS_DENIED","detail":"The access key is missing or wrong"}""")
+
+        assertEquals(ClientResult.Failure(ClientError.AccessDenied), client("wrong").channels())
+    }
 }
