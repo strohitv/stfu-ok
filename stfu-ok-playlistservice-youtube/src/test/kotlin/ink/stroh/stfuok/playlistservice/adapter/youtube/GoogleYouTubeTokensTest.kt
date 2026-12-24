@@ -72,6 +72,15 @@ class GoogleYouTubeTokensTest {
         assertEquals("Bearer ya29.access-2", google.authorizations.last())
     }
 
+    @Test
+    fun `without a stored token the channel needs a new sign-in and google is not called`() {
+        val failure = assertIs<YouTubeResult.Failed>(youTube.video(ChannelId(99), "video000001"))
+
+        assertEquals(YouTubeResult.Kind.REVOKED, failure.kind)
+        assertTrue("no sign-in stored" in failure.reason, failure.reason)
+        assertEquals(emptyList(), google.requests.toList())
+    }
+
     private companion object {
         val CHANNEL = ChannelId(7)
         val OTHER = ChannelId(8)

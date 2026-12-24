@@ -92,7 +92,7 @@ sign-in itself is the window's part (PS7a); wiring into the running service is P
       next call before expiry does not refresh again; after expiry (injected clock) it refreshes.
 - [x] 11 A new refresh token from Google is saved in the token store; a changed stored refresh
       token (linked again) drops the cached access token.
-- [ ] 12 No token stored -> REVOKED without calling Google.
+- [x] 12 No token stored -> REVOKED without calling Google.
 
 ## Classification (P6, P7, P8)
 - [ ] 13 One case per row of P6, on a video call and an add (network drop, 500, 503, 429, 409,

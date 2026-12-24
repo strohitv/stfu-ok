@@ -99,7 +99,10 @@ class GoogleYouTube(
 
     /** Runs [call] with the YouTube client of [channel]'s stored sign-in. */
     private fun <T> withChannel(channel: ChannelId, call: (YouTube) -> T): YouTubeResult<T> = classified {
-        val refreshToken = tokens.load(channel)
+        val refreshToken = tokens.load(channel) ?: run {
+            credentials.remove(channel)
+            return@classified YouTubeResult.Failed(YouTubeResult.Kind.REVOKED, "no sign-in stored for the channel")
+        }
         // A changed refresh token means the channel was linked again: its old access token is dropped.
         val credential = credentials.compute(channel) { _, cached ->
             cached?.takeIf { it.refreshToken == refreshToken } ?: credential(KeepRotatedRefreshToken(channel)).setRefreshToken(refreshToken)
