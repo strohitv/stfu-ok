@@ -38,6 +38,7 @@ class GoogleYouTube(
     private val tokens: TokenStore,
     private val transport: HttpTransport,
     private val clock: Clock,
+    private val timeouts: ServiceTimeouts = ServiceTimeouts(),
 ) : YouTubePort {
     /** The sign-in per channel; access tokens are kept in memory only (PS4 P3). */
     private val sessions = ConcurrentHashMap<ChannelId, Session>()
@@ -48,6 +49,7 @@ class GoogleYouTube(
         val answer = try {
             GoogleAuthorizationCodeTokenRequest(transport, JSON, client.id, client.secret, request.code, request.redirectUri)
                 .set("code_verifier", request.codeVerifier)
+                .setRequestInitializer(timeouts)
                 .execute()
         } catch (e: TokenResponseException) {
             if (e.statusCode >= 500) throw e
@@ -113,6 +115,7 @@ class GoogleYouTube(
     private fun refresh(channel: ChannelId, session: Session): AccessToken {
         val answer = RefreshTokenRequest(transport, JSON, GenericUrl(GoogleOAuthConstants.TOKEN_SERVER_URL), session.refreshToken)
             .setClientAuthentication(ClientParametersAuthentication(client.id, client.secret))
+            .setRequestInitializer(timeouts)
             .execute()
         val access = AccessToken(answer.accessToken, clock.instant().plusSeconds(answer.expiresInSeconds ?: 0))
         val refreshToken = answer.refreshToken ?: session.refreshToken
@@ -161,6 +164,7 @@ class GoogleYouTube(
 
     private fun youTubeOf(accessToken: String): YouTube = YouTube.Builder(transport, JSON) { request ->
         request.headers.authorization = "Bearer $accessToken"
+        timeouts.initialize(request)
     }.setApplicationName(APPLICATION).build()
 
     /** A channel's refresh token and, once refreshed, its access token. */
