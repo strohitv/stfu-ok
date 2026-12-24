@@ -150,4 +150,14 @@ abstract class PlaylistServiceClientContract {
         assertEquals("VERSION_CONFLICT", code(client().retryTask(task.id, task.version)))
         assertEquals("TASK_NOT_FOUND", code(client().retryTask(task.id + 99, 1)))
     }
+
+    @Test
+    fun deleteRemovesTheTaskOfItsVersionOnly() {
+        val task = createdTask()
+
+        assertEquals("VERSION_CONFLICT", code(client().deleteTask(task.id, task.version + 1)))
+        assertEquals(Unit, ok(client().deleteTask(task.id, task.version)))
+        assertEquals(emptyList<TaskJson>(), ok(client().tasks()))
+        assertEquals("TASK_NOT_FOUND", code(client().deleteTask(task.id, task.version)))
+    }
 }
