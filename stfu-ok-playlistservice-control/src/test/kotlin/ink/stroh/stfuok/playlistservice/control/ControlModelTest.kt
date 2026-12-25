@@ -89,4 +89,29 @@ class ControlModelTest {
         assertEquals(listOf("Den Playlistservice auf diesem Computer stoppen?", "Den Playlistservice auf diesem Computer stoppen?"), asked)
         assertEquals("läuft nicht", stopping.state.get())
     }
+
+    /** PS9 item 13: a service set up with the system's manager starts and stops through it. */
+    @Test
+    fun aSetUpServiceStartsAndStopsThroughItsManager(@org.junit.jupiter.api.io.TempDir folder: java.nio.file.Path) {
+        val managed = mutableListOf<String>()
+        val setup = object : ink.stroh.stfuok.playlistservice.setup.ServiceSetup {
+            override fun state() = ink.stroh.stfuok.playlistservice.setup.SetupState(ink.stroh.stfuok.playlistservice.setup.SetupKind.USER)
+            override fun setUpUser(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = Result.success(Unit)
+            override fun removeUser() = Result.success(Unit)
+            override fun start() = Result.success(Unit).also { managed += "start" }
+            override fun stop() = Result.success(Unit).also { managed += "stop" }
+        }
+        val service = ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient()
+        java.nio.file.Files.writeString(folder.resolve("access-key"), service.accessKey)
+        val controlled = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { ServiceTarget.Local(folder) }, starter = starter, clients = { service }, setup = setup,
+        ) { LocalServiceState.Stopped }.apply { ask = { true } }
+
+        controlled.start()
+        controlled.stop()
+
+        assertEquals(listOf("start", "stop"), managed)
+        assertEquals(emptyList(), launched)
+        assertEquals(false, service.stopped)
+    }
 }

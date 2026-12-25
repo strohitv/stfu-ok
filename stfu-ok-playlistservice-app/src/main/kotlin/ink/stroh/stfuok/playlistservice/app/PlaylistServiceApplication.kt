@@ -2,6 +2,8 @@ package ink.stroh.stfuok.playlistservice.app
 
 import ink.stroh.stfuok.playlistservice.app.start.ServiceEnvironmentPreparation
 import ink.stroh.stfuok.playlistservice.app.start.ServiceLauncher
+import ink.stroh.stfuok.playlistservice.app.start.ServiceSetupAtStart
+import ink.stroh.stfuok.playlistservice.setup.SetupQuestion
 import ink.stroh.stfuok.playlistservice.app.start.ServiceStartListener
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
@@ -22,6 +24,8 @@ object PlaylistService {
 
 /** Runs in the foreground until stopped (P1); a refused start ends with exit code 1 and one line (P8). */
 fun main(args: Array<String>) {
+    // PS9 (DEC Q306): asked before the start; a new user service runs the service from now on.
+    if (ServiceSetupAtStart.forThisStart(args) == SetupQuestion.Outcome.EXIT) return
     val code = ServiceLauncher.launch(System.err) { PlaylistService.application().run(*args) }
     if (code != 0) exitProcess(code)
 }

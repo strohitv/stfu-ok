@@ -24,12 +24,22 @@ class ControlViewTest {
 
     private var target: ServiceTarget? = null
 
+    private val setups = mutableListOf<ink.stroh.stfuok.playlistservice.setup.ServiceCommand>()
+    private val notSetUp = object : ink.stroh.stfuok.playlistservice.setup.ServiceSetup {
+        override fun state() = ink.stroh.stfuok.playlistservice.setup.SetupState(ink.stroh.stfuok.playlistservice.setup.SetupKind.NONE)
+        override fun setUpUser(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = Result.success(Unit).also { setups += command }
+        override fun removeUser() = Result.success(Unit)
+        override fun start() = Result.success(Unit)
+        override fun stop() = Result.success(Unit)
+    }
+    private var question: ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion? = null
+
     private fun view(locale: Locale = Locale.GERMAN): ControlView {
         val target = { this.target ?: ServiceTarget.Local(folder) }
         val texts = ControlTexts(locale)
         val model = ControlModel(texts, direct, direct, ticker, target, clients = { service }) { ServiceTarget.state(it) { service } }
         return ControlView(
-            ControlView.Context(texts, model, target, { service }, direct, direct, direct, ZoneId.of("Europe/Berlin"), { true }, ticker),
+            ControlView.Context(texts, model, target, { service }, direct, direct, direct, ZoneId.of("Europe/Berlin"), { true }, ticker, question),
         ).apply { keyNotStored = { key, _ -> warned += key } }
     }
 
@@ -79,5 +89,26 @@ class ControlViewTest {
         }
 
         assertEquals(listOf<Any>("de", true), shown)
+    }
+
+    /** PS9 item 19 (DEC Q306): the local service that is not set up asks whether it should run as a user service. */
+    @Test
+    fun theLocalServiceThatIsNotSetUpAsksAndAUserServiceIsSetUp() {
+        Files.writeString(folder.resolve("access-key"), service.accessKey)
+        val command = ink.stroh.stfuok.playlistservice.setup.ServiceCommand("/jdk/bin/java", "/opt/s.jar", folder.toString())
+        question = ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion(notSetUp, command)
+        val asked = mutableListOf<String>()
+
+        FxThread.run {
+            view().apply {
+                askSetup = { text, choices -> asked += text + " " + choices.joinToString(); ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion.Choice.USER }
+            }.open()
+        }
+
+        assertEquals(1, asked.size)
+        assertEquals(true, asked.single().startsWith("Der Playlistservice auf diesem Computer läuft nicht als Dienst."), asked.single())
+        assertEquals(true, asked.single().endsWith("Benutzerdienst, Nein, Nicht mehr fragen"), asked.single())
+        assertEquals(listOf(command), setups)
+        assertEquals(true, service.stopped)
     }
 }

@@ -2,6 +2,8 @@ package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
+import ink.stroh.stfuok.playlistservice.setup.SetupKind
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -28,6 +30,8 @@ class ControlModel(
     private val folders: (Path) -> Unit = { Desktop.getDesktop().open(it.toFile()) },
     private val starter: ServiceStarter? = null,
     private val clients: ((PlaylistServiceConnection) -> PlaylistServiceClient)? = null,
+    /** PS9 item 13: the system's service manager, when the service is set up with it. */
+    private val setup: ServiceSetup? = null,
     private val check: (ServiceTarget) -> LocalServiceState,
 ) {
     val state: StringProperty = SimpleStringProperty("")
@@ -85,7 +89,11 @@ class ControlModel(
         val starts = starter ?: return
         worker.execute {
             if (check(local) != LocalServiceState.Stopped) return@execute
-            if (!starts.start(local.folder)) fx.execute { tell(texts.text("start.noJar")) }
+            val managed = setup?.takeIf { it.state().kind != SetupKind.NONE }
+            when {
+                managed != null -> managed.start().onFailure { failure -> fx.execute { tell(failure.message.orEmpty()) } }
+                !starts.start(local.folder) -> fx.execute { tell(texts.text("start.noJar")) }
+            }
             refresh()
         }
     }
@@ -96,7 +104,8 @@ class ControlModel(
         val connect = clients ?: return
         if (!ask(texts.text("stop.question"))) return
         worker.execute {
-            local.connection().onSuccess { connect(it).stop() }
+            val managed = setup?.takeIf { it.state().kind != SetupKind.NONE }
+            if (managed != null) managed.stop() else local.connection().onSuccess { connect(it).stop() }
             refresh()
         }
     }

@@ -8,6 +8,9 @@ import ink.stroh.stfuok.notifications.DesktopNotifier
 import ink.stroh.stfuok.notifications.NoOpNotifier
 import ink.stroh.stfuok.notifications.NotificationsSession
 import ink.stroh.stfuok.notifications.TrayNotifier
+import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
+import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
+import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.playlistservice.window.ErrorTexts
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import javafx.application.Platform
@@ -100,8 +103,10 @@ class ControlUiStart(
 
     private fun showView(panel: JFXPanel) {
         val view = ControlView(
-            ControlView.Context(texts, model, targets, clients, worker, FxExecutor, Executors.newVirtualThreadPerTaskExecutor(), clock.zone, ::browse, ticker),
+            ControlView.Context(texts, model, targets, clients, worker, FxExecutor, Executors.newVirtualThreadPerTaskExecutor(), clock.zone, ::browse, ticker, setupQuestion()),
         )
+        view.askSetup = ::askSetup
+        view.tellSetup = { text -> Alert(Alert.AlertType.WARNING, text, ButtonType.OK).apply { headerText = null }.show() }
         model.tell = { text -> Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK).apply { headerText = null; title = texts.text("window.title") }.show() }
         model.ask = ::askOnFx
         view.keyNotStored = { key, text -> keyWarning(text, key) }
@@ -128,6 +133,24 @@ class ControlUiStart(
         }
         stage.scene = Scene(pane)
         stage.show()
+    }
+
+    /** PS9 item 19: the service JAR as for "Starten", the folder of the service on this computer. */
+    private fun setupQuestion(): ConnectedSetupQuestion? {
+        val stored = settings.load()
+        val jar = ServiceJar.find(stored.serviceJar, ServiceJar.own()) ?: return null
+        val folder = LocalService.folder(stored.serviceFolder, osName, System.getProperty("user.home"), System.getenv())
+        val java = Path.of(System.getProperty("java.home"), "bin", if (osName.lowercase().startsWith("windows")) "javaw.exe" else "java")
+        return ConnectedSetupQuestion(ServiceSetup.forThisComputer(), ServiceCommand(java.toString(), jar.toString(), folder.toString()))
+    }
+
+    private fun askSetup(question: String, choices: List<String>): ConnectedSetupQuestion.Choice? {
+        val buttons = choices.map { ButtonType(it) }
+        val chosen = Alert(Alert.AlertType.CONFIRMATION, question, *buttons.toTypedArray()).apply {
+            headerText = null
+            title = texts.text("window.title")
+        }.showAndWait().orElse(null) ?: return null
+        return ConnectedSetupQuestion.Choice.entries.getOrNull(buttons.indexOf(chosen))
     }
 
     private fun askOnFx(question: String): Boolean {

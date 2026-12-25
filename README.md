@@ -2719,6 +2719,43 @@ DEC Q281, Q288, Q254, Q321-Q323, test list docs/test-lists/PS8.md.
   the stored connection (PS7b); `FakePlaylistTaskPort` and
   `PlaylistTaskPortContract` in stfu-testkit.
 
+## Service setup (`stfu-ok-playlistservice-setup`, steps PS9a and PS9b)
+
+DEC Q293, Q304, Q306, Q310, Q311, Q324-Q329, test list docs/test-lists/PS9.md.
+
+- The service runs in the foreground; the system's service manager keeps it
+  running. Every definition starts the running Java with the running JAR,
+  `--stfu.playlistservice.folder=<folder>` and
+  `--stfu.playlistservice.managed`, and restarts it after a failure.
+- User service (PS9a): Linux with systemd a user unit
+  `~/.config/systemd/user/stfu-ok-playlistservice.service`
+  (`systemctl --user daemon-reload`, `enable --now`; lingering with
+  `loginctl enable-linger`, through pkexec when needed); macOS a LaunchAgent
+  `~/Library/LaunchAgents/ink.stroh.stfu-ok-playlistservice.plist`
+  (`launchctl bootstrap gui/<uid>`); Windows a Task Scheduler task
+  "STFU-OK Playlistservice" at log-on (`schtasks /Create /XML`). Other init
+  systems, FreeBSD and containers: the server guide (PS10).
+- State: "nicht eingerichtet", "Benutzerdienst" or "Systemdienst", read from
+  the definitions; a definition whose Java or JAR is gone is reported for
+  "Einrichtung erneuern". A failing command gives its output and leaves no
+  half-written definition. A set-up service starts and stops through its
+  manager (also the control program's "Starten" and "Stoppen").
+- The question (Q306): the service asks before it starts, only in a
+  terminal, without the managed flag (or systemd's INVOCATION_ID, launchd's
+  XPC_SERVICE_NAME), with setup-question=ask and without a definition:
+  "[b]enutzerdienst / [n]ein / nicht [m]ehr fragen" (German on a German
+  system, else English; "[s]ystemdienst" comes with PS9b). "Nicht mehr
+  fragen" writes setup-question=never into playlistservice.properties. The
+  control program asks the same when it shows the service on this computer,
+  stfu-ok's window when its address is this computer; their answer
+  "Benutzerdienst" stops the service started by hand first.
+- Manual checklist (not testable automatically):
+  - [ ] Linux: a start in a terminal asks; "b" leaves a running user service
+        (`systemctl --user status stfu-ok-playlistservice`); a new terminal
+        start does not ask; the control program starts and stops it.
+  - [ ] macOS: the same with `launchctl print gui/<uid>/ink.stroh.stfu-ok-playlistservice`.
+  - [ ] Windows: the same with the task in the Task Scheduler.
+
 ## STFU-OK Playlistservice, the control program (`stfu-ok-playlistservice-control`, step PS7c)
 
 The small desktop program of DEC Q302: the PS7a window without stfu-ok,

@@ -9,6 +9,8 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.playlistservice.client.HttpPlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
+import ink.stroh.stfuok.playlistservice.setup.SetupTexts
 import ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import ink.stroh.stfuok.playlistservice.window.WindowContext
@@ -46,6 +48,10 @@ class PlaylistServiceWindows(
     /** PS7b P9: a renewed key the credential store refused; the default warning shows it once to copy. */
     private val keyNotStored: (key: String, text: String) -> Unit = { key, text -> keyWarning(messages, text, key).show() },
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+    /** PS9 item 20 (DEC Q306): asked for a service on this computer that is not set up; null where it cannot be. */
+    private val setupQuestion: ConnectedSetupQuestion? = null,
+    private val askSetup: (question: String, choices: List<String>) -> ConnectedSetupQuestion.Choice? = { _, _ -> null },
+    private val tellSetup: (String) -> Unit = {},
 ) {
     private var stage: Stage? = null
 
@@ -95,7 +101,25 @@ class PlaylistServiceWindows(
 
     private fun content(stage: Stage, settings: PlaylistServiceClientSettings): Parent = when (settings) {
         PlaylistServiceClientSettings.NotSetUp -> notSetUp(stage)
-        is PlaylistServiceClientSettings.Ready -> PlaylistServiceWindow(context(stage, settings)).also(PlaylistServiceWindow::open)
+        is PlaylistServiceClientSettings.Ready -> PlaylistServiceWindow(context(stage, settings)).also {
+            it.open()
+            askSetupIfDue(settings)
+        }
+    }
+
+    /** PS9 item 20: only for an address of this computer; the answer runs on the worker. */
+    private fun askSetupIfDue(settings: PlaylistServiceClientSettings.Ready) {
+        val question = setupQuestion ?: return
+        if (!ConnectedSetupQuestion.isThisComputer(settings.address)) return
+        val client = clients(PlaylistServiceConnection(settings.address, settings.accessKey, settings.trustedFingerprint))
+        worker.execute {
+            if (!question.due(client)) return@execute
+            fx.execute {
+                val texts = SetupTexts(messages.locale)
+                val choice = askSetup(texts.text("question.window"), ConnectedSetupQuestion.Choice.entries.map { texts.text(it.textKey) }) ?: return@execute
+                worker.execute { question.answer(choice, client).onFailure { failure -> fx.execute { tellSetup(failure.message.orEmpty()) } } }
+            }
+        }
     }
 
     private fun context(stage: Stage, settings: PlaylistServiceClientSettings.Ready) = WindowContext(
