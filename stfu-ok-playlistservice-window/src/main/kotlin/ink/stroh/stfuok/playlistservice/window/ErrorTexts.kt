@@ -5,6 +5,12 @@ import ink.stroh.stfuok.playlistservice.client.ClientError
 /** PS7a P5, P8: the texts of the client's errors. */
 class ErrorTexts(private val texts: WindowTexts) {
 
+    /** The text of any error for a message: the connection state, else the service's code (P8). */
+    fun text(error: ClientError): String = connectionState(error) ?: when (error) {
+        is ClientError.ServiceError -> texts.text("error.general", error.code, error.detail)
+        else -> error.toString()
+    }
+
     /** The state text of a connection error, or null for an error of the work itself (a service error). */
     fun connectionState(error: ClientError): String? = when (error) {
         is ClientError.Unreachable -> texts.text("status.unreachable", error.reason)
