@@ -141,7 +141,8 @@ class WatchServiceDirectoryChangeSource internal constructor(
         }
         keys.getOrPut(key) { Registered(tree || alreadyTree) }.apply {
             this.tree = this.tree || tree
-            uses += Use(watch, role, directory)
+            // Listed and reported by its event, a new subdirectory comes here twice; each change must come once.
+            if (uses.none { it.watch === watch && it.role == role && it.directory == directory }) uses += Use(watch, role, directory)
         }
     }
 
@@ -205,13 +206,24 @@ class WatchServiceDirectoryChangeSource internal constructor(
 
     /** Linux: registers a new subdirectory, then reports what was written into it before (DEC F2, F5). */
     private fun added(service: WatchService, watch: Watch, directory: Path) {
-        val found = try {
-            directoriesIn(directory, recursive = true).onEach { attach(service, watch, it, Role.TREE, tree = false, skipDenied = true) }
+        try {
+            addTree(service, watch, directory)
         } catch (e: Exception) {
             LOG.log(System.Logger.Level.WARNING, "Cannot watch the new directory {0}: {1}", directory, reason(e))
-            return unavailable(watch, "cannot watch the new directory $directory: ${reason(e)}")
+            unavailable(watch, "cannot watch the new directory $directory: ${reason(e)}")
         }
-        found.flatMap { children(it) }.forEach { deliver(watch) { changed(FileChange.Created(it.toString())) } }
+    }
+
+    /**
+     * Registers [directory] before listing it: what appears later gives an event, what was there before is listed,
+     * and a listed subdirectory is registered the same way. Listing first would miss one created in between.
+     */
+    private fun addTree(service: WatchService, watch: Watch, directory: Path) {
+        attach(service, watch, directory, Role.TREE, tree = false, skipDenied = true)
+        for (child in children(directory)) {
+            deliver(watch) { changed(FileChange.Created(child.toString())) }
+            if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) addTree(service, watch, child)
+        }
     }
 
     private fun overflowed(service: WatchService, use: Use) {

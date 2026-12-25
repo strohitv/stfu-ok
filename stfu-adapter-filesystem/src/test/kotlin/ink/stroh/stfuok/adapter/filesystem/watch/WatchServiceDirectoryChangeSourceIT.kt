@@ -36,6 +36,10 @@ class WatchServiceDirectoryChangeSourceIT {
     private val threads = mutableListOf<Thread>()
     private val threadFactory = ThreadFactory { task -> Thread(task, "stfu-watch-test").apply { isDaemon = true; threads += this } }
     private var failRegistration: IOException? = null
+
+    /** Runs just before a directory is registered, to create what the race needs at that moment. */
+    private var beforeRegister: (Path) -> Unit = {}
+    private var afterRegister: (Path) -> Unit = {}
     private val sources = mutableListOf<WatchServiceDirectoryChangeSource>()
 
     private fun source(newService: () -> WatchService = { FileSystems.getDefault().newWatchService() }, fileTree: Boolean = windows) =
@@ -43,11 +47,13 @@ class WatchServiceDirectoryChangeSourceIT {
 
     private fun register(directory: Path, service: WatchService, tree: Boolean): WatchKey {
         failRegistration?.let { throw it }
+        beforeRegister(directory)
         val kinds = arrayOf<WatchEvent.Kind<*>>(
             java.nio.file.StandardWatchEventKinds.ENTRY_CREATE, java.nio.file.StandardWatchEventKinds.ENTRY_DELETE,
             java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY,
         )
-        return if (tree) directory.register(service, kinds, com.sun.nio.file.ExtendedWatchEventModifier.FILE_TREE) else directory.register(service, *kinds)
+        return (if (tree) directory.register(service, kinds, com.sun.nio.file.ExtendedWatchEventModifier.FILE_TREE) else directory.register(service, *kinds))
+            .also { afterRegister(directory) }
     }
 
     @AfterEach
@@ -78,6 +84,16 @@ class WatchServiceDirectoryChangeSourceIT {
     }
 
     private fun runAll() = generateSequence { pending.poll() }.forEach { it.run() }
+
+    /** Runs the listener calls until one of them is [signal], for up to 30 s (macOS polls). */
+    private fun awaitSignal(recorder: Recorder, signal: String) {
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (signal !in recorder.signals) {
+            if (System.nanoTime() > end) fail("no signal: $signal; seen: ${recorder.signals}")
+            runAll()
+            Thread.onSpinWait()
+        }
+    }
 
     private fun videos(): Path = Files.createDirectory(root.resolve("videos"))
 
@@ -177,5 +193,55 @@ class WatchServiceDirectoryChangeSourceIT {
         }
 
         assertTrue(recorder.signals.last().contains("User limit"), "${recorder.signals}")
+    }
+
+    /**
+     * The flaky contract test of PS10: a subdirectory that appears after its new parent was listed but before the
+     * parent is registered gives no event; it must still be watched, not only reported.
+     */
+    @Test
+    fun aSubdirectoryCreatedJustBeforeItsNewParentIsRegisteredIsWatched() {
+        val videos = videos()
+        val season = videos.resolve("season1")
+        val part = season.resolve("part2")
+        beforeRegister = { if (it == season) Files.createDirectory(part) }
+        val recorder = Recorder()
+        watch(source(fileTree = false), videos, recorder)
+
+        Files.createDirectory(season)
+        awaitSignal(recorder, FileChange.Created(part.toString()).toString())
+        Files.writeString(part.resolve("e1.mp4"), "video")
+
+        awaitSignal(recorder, FileChange.Created(part.resolve("e1.mp4").toString()).toString())
+    }
+
+    /**
+     * A subdirectory that is both listed and reported by an event is still watched once: each later change comes once.
+     * The file "sync" is handled only after the batch that registered part2 twice, so the counting starts after both.
+     */
+    @Test
+    fun aSubdirectoryCreatedJustAfterItsNewParentIsRegisteredReportsEachChangeOnce() {
+        val videos = videos()
+        val season = videos.resolve("season1")
+        val part = season.resolve("part2")
+        afterRegister = { if (it == season) Files.createDirectory(part) }
+        val recorder = Recorder()
+        watch(source(fileTree = false), videos, recorder)
+        fun created(path: Path) = FileChange.Created(path.toString()).toString()
+
+        Files.createDirectory(season)
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (recorder.signals.count { it == created(part) } < 2) {
+            if (System.nanoTime() > end) fail("part2 not listed and reported: ${recorder.signals}")
+            runAll()
+            Thread.onSpinWait()
+        }
+        Files.writeString(videos.resolve("sync"), "")
+        awaitSignal(recorder, created(videos.resolve("sync")))
+        Files.writeString(part.resolve("e1.mp4"), "video")
+        Files.writeString(part.resolve("e2.mp4"), "video")
+        awaitSignal(recorder, created(part.resolve("e2.mp4")))
+
+        assertEquals(1, recorder.signals.count { it == created(part.resolve("e1.mp4")) }, "${recorder.signals}")
     }
 }
