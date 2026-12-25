@@ -10,6 +10,7 @@ class ControlWindowTest {
     private val host = object : WindowHost {
         override fun show() { calls += "show" }
         override fun toFront() { calls += "toFront" }
+        override fun hide() { calls += "hide" }
     }
 
     @Test

@@ -1,0 +1,36 @@
+package ink.stroh.stfuok.playlistservice.control
+
+/**
+ * DEC X8, Q302: the program around its window: the tray icon comes at the start, the window shows unless the program
+ * was started with the login ([start] hidden); closing the window keeps the program in the background or ends it as
+ * [close] decides; "Beenden" removes the icon and [quit]s.
+ */
+class ControlShell(
+    private val host: WindowHost,
+    private val tray: ControlTray,
+    private val menu: TrayMenu,
+    private val texts: ControlTexts,
+    private val localActions: () -> Boolean,
+    private val close: CloseBehaviour,
+    private val quit: () -> Unit,
+) {
+    fun start(hidden: Boolean) {
+        tray.install(texts.text("window.title"), { menu.entries(texts, localActions()) }, ::open)
+        if (!hidden) open()
+    }
+
+    fun open() {
+        host.show()
+        host.toFront()
+    }
+
+    fun closeRequested() = when (close.closeRequested()) {
+        CloseBehaviour.Choice.BACKGROUND -> host.hide()
+        CloseBehaviour.Choice.QUIT -> quitProgram()
+    }
+
+    fun quitProgram() {
+        tray.remove()
+        quit()
+    }
+}

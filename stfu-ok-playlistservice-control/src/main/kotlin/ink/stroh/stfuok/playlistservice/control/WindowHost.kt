@@ -5,4 +5,6 @@ interface WindowHost {
     fun show()
 
     fun toFront()
+
+    fun hide()
 }
