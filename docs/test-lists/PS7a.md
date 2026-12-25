@@ -153,7 +153,7 @@ refresh, error texts: 19-34).
 ## Views (headless JavaFX)
 - [x] 33 The component loads its FXML views, shows the three tabs and the status line, and every control has
       its text from the bundle.
-- [ ] 34 A smoke test drives the component against the fake client: link a channel, create a task, retry,
+- [x] 34 A smoke test drives the component against the fake client: link a channel, create a task, retry,
       delete; the table follows.
 
 ## CI and docs
