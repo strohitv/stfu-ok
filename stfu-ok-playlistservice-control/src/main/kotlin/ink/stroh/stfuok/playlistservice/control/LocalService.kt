@@ -29,6 +29,9 @@ object LocalService {
 
         /** No instance folder, or the service never started there (no access-key file). */
         data object Missing : Reading
+
+        /** The folder is there but cannot be read; [reason] names the file, never the key. */
+        data class Unreadable(val reason: String) : Reading
     }
 
     fun folder(configured: Path?, osName: String, home: String, env: Map<String, String>): Path =
@@ -47,8 +50,19 @@ object LocalService {
     fun read(folder: Path): Reading {
         val keyFile = folder.resolve(ACCESS_KEY_FILE)
         if (!Files.exists(keyFile)) return Reading.Missing
-        val key = Files.readString(keyFile).trim()
-        return Reading.Found(PlaylistServiceConnection("localhost:${port(folder)}", key, fingerprint(certificate(folder))))
+        val key = reading(keyFile) { Files.readString(keyFile).trim() }.getOrElse { return Reading.Unreadable(it.message.orEmpty()) }
+        val certificate = certificate(folder)
+        val fingerprint = reading(certificate) { fingerprint(it) }.getOrElse { return Reading.Unreadable(it.message.orEmpty()) }
+        return Reading.Found(PlaylistServiceConnection("localhost:${port(folder)}", key, fingerprint))
+    }
+
+    /** [read] of [file]; a failure carries the file's name and the reason, never the content. */
+    private fun <T> reading(file: Path?, read: (Path?) -> T): Result<T> = try {
+        Result.success(read(file))
+    } catch (e: java.io.IOException) {
+        Result.failure(java.io.IOException("$file: ${e.javaClass.simpleName} ${e.message}"))
+    } catch (e: java.security.GeneralSecurityException) {
+        Result.failure(java.io.IOException("$file: ${e.javaClass.simpleName} ${e.message}"))
     }
 
     /**

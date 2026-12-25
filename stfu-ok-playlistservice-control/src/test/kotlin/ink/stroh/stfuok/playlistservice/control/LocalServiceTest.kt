@@ -80,4 +80,18 @@ class LocalServiceTest {
             ControlTexts(java.util.Locale.GERMAN).text("local.missing"),
         )
     }
+
+    @Test
+    fun anUnreadableKeyFileIsReportedWithoutCrashing() {
+        Files.createDirectories(folder.resolve("access-key"))
+
+        val unreadable = LocalService.read(folder)
+
+        val reason = (unreadable as LocalService.Reading.Unreadable).reason
+        assertEquals(true, "access-key" in reason, reason)
+        assertEquals(
+            "Der Zugangsschlüssel des Playlistservice kann nicht gelesen werden: x",
+            ControlTexts(java.util.Locale.GERMAN).text("local.unreadable", "x"),
+        )
+    }
 }
