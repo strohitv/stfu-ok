@@ -148,7 +148,7 @@ refresh, error texts: 19-34).
       general text with the code.
 - [x] 31 Client calls run on the worker executor, never on the JavaFX thread; view models change only on the
       JavaFX executor (recording executors in the model tests).
-- [ ] 32 Calls of one window run one after another (a slow call delays the next, no overlap).
+- [x] 32 Calls of one window run one after another (a slow call delays the next, no overlap).
 
 ## Views (headless JavaFX)
 - [ ] 33 The component loads its FXML views, shows the three tabs and the status line, and every control has
