@@ -7,6 +7,7 @@ import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
 import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.playlistservice.setup.SetupQuestion
 import ink.stroh.stfuok.playlistservice.setup.SetupTexts
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
@@ -26,13 +27,24 @@ object ServiceSetupAtStart {
             { key -> args.firstOrNull { it.startsWith("--$key=") }?.substringAfter('=') ?: System.getProperty(key) ?: env[key.uppercase().replace('.', '_')] },
             System.getProperty("os.name"), System.getProperty("user.home"), env,
         )
-        val jar = runCatching { Path.of(ServiceSetupAtStart::class.java.protectionDomain.codeSource.location.toURI()) }.getOrNull()
-            ?.takeIf { it.fileName.toString().endsWith(".jar") }?.toString()
+        val jar = runningJar(System.getProperty("java.class.path").orEmpty()) {
+            runCatching { Path.of(ServiceSetupAtStart::class.java.protectionDomain.codeSource.location.toURI()) }.getOrNull()
+        }
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         return run(
             args.toList(), env, console?.isTerminal == true, folder, ServiceSetup.forThisComputer(), jar, java, Locale.getDefault(),
             { console?.readLine() },
         ) { text -> if (text.endsWith(" ")) print(text) else println(text); System.out.flush() }
+    }
+
+    /**
+     * The JAR this process runs from: with java -jar the class path is that JAR; else the [codeSource] when it is a
+     * JAR (inside a Spring Boot JAR the code source is a nested path without a file name).
+     */
+    fun runningJar(classPath: String, codeSource: () -> Path?): String? {
+        val started = classPath.takeIf { it.endsWith(".jar") && File.pathSeparator !in it }?.let(Path::of)?.takeIf(Files::isRegularFile)
+        return started?.toAbsolutePath()?.toString()
+            ?: codeSource()?.takeIf { it.fileName?.toString()?.endsWith(".jar") == true }?.toString()
     }
 
     @Suppress("LongParameterList")

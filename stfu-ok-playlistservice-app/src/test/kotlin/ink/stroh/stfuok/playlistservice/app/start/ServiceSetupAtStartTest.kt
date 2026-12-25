@@ -49,4 +49,15 @@ class ServiceSetupAtStartTest {
         assertEquals(emptyList(), written)
         assertEquals(SetupQuestion.Outcome.CONTINUE, withoutJar)
     }
+
+    /** Started with java -jar, the class path is the JAR; the code source inside a Spring Boot JAR has no file name. */
+    @Test
+    fun theRunningJarIsTheClassPathOfAJavaJarStart(@TempDir folder: Path) {
+        val jar = Files.writeString(folder.resolve("stfu-ok-playlistservice.jar"), "")
+        val nested = Path.of(folder.root.toString())
+
+        assertEquals(jar.toAbsolutePath().toString(), ServiceSetupAtStart.runningJar(jar.toString()) { nested })
+        assertEquals(null, ServiceSetupAtStart.runningJar(folder.resolve("classes").toString()) { nested })
+        assertEquals(jar.toString(), ServiceSetupAtStart.runningJar(folder.resolve("classes").toString()) { jar })
+    }
 }
