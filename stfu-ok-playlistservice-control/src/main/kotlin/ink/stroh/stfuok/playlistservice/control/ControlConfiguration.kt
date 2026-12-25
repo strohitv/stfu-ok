@@ -71,6 +71,7 @@ class ControlConfiguration {
         starter = ServiceStarter(jar = { ServiceJar.find(settings.load().serviceJar, ServiceJar.own()) }),
         clients = clients,
         setup = ServiceSetup.forThisComputer(),
+        command = { LocalService.setupCommand(settings.load(), osName) },
     ) { ServiceTarget.state(it, clients) }
 
     @Bean

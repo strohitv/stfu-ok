@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.folders.ApplicationDataDirectory
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -32,6 +33,14 @@ object LocalService {
 
         /** The folder is there but cannot be read; [reason] names the file, never the key. */
         data class Unreadable(val reason: String) : Reading
+    }
+
+    /** PS9 items 19 and 34: what the service manager runs: this Java, the service JAR as for "Starten", the folder. */
+    fun setupCommand(settings: ControlSettings, osName: String, env: Map<String, String> = System.getenv()): ServiceCommand? {
+        val jar = ServiceJar.find(settings.serviceJar, ServiceJar.own()) ?: return null
+        val folder = folder(settings.serviceFolder, osName, System.getProperty("user.home"), env)
+        val java = Path.of(System.getProperty("java.home"), "bin", if (osName.lowercase().startsWith("windows")) "javaw.exe" else "java")
+        return ServiceCommand(java.toString(), jar.toString(), folder.toString())
     }
 
     fun folder(configured: Path?, osName: String, home: String, env: Map<String, String>): Path =

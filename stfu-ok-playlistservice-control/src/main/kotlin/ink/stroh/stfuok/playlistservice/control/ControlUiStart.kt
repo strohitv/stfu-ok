@@ -9,7 +9,6 @@ import ink.stroh.stfuok.notifications.NoOpNotifier
 import ink.stroh.stfuok.notifications.NotificationsSession
 import ink.stroh.stfuok.notifications.TrayNotifier
 import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
-import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
 import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.playlistservice.window.ErrorTexts
 import ink.stroh.stfuok.playlistservice.window.Ticker
@@ -135,14 +134,9 @@ class ControlUiStart(
         stage.show()
     }
 
-    /** PS9 item 19: the service JAR as for "Starten", the folder of the service on this computer. */
-    private fun setupQuestion(): ConnectedSetupQuestion? {
-        val stored = settings.load()
-        val jar = ServiceJar.find(stored.serviceJar, ServiceJar.own()) ?: return null
-        val folder = LocalService.folder(stored.serviceFolder, osName, System.getProperty("user.home"), System.getenv())
-        val java = Path.of(System.getProperty("java.home"), "bin", if (osName.lowercase().startsWith("windows")) "javaw.exe" else "java")
-        return ConnectedSetupQuestion(ServiceSetup.forThisComputer(), ServiceCommand(java.toString(), jar.toString(), folder.toString()))
-    }
+    /** PS9 item 19: asked with the command the model's setup actions use. */
+    private fun setupQuestion(): ConnectedSetupQuestion? =
+        LocalService.setupCommand(settings.load(), osName)?.let { ConnectedSetupQuestion(ServiceSetup.forThisComputer(), it) }
 
     private fun askSetup(question: String, choices: List<String>): ConnectedSetupQuestion.Choice? {
         val buttons = choices.map { ButtonType(it) }

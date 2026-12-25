@@ -63,7 +63,7 @@ Switching and removing
 - [x] 31 User → system service: the user definition is removed after the system one runs; and back.
 - [x] 32 Removing a user service stops it and deletes its definition.
 - [x] 33 Removing or changing a system service asks for admin rights again.
-- [ ] 34 The control program offers "Als Benutzerdienst einrichten", "Als Systemdienst einrichten", "Wechseln",
+- [x] 34 The control program offers "Als Benutzerdienst einrichten", "Als Systemdienst einrichten", "Wechseln",
        "Entfernen" and "Einrichtung erneuern" by the state.
 - [x] 35 The terminal and stfu-ok's "Systemdienst" answer use the same setup.
 - [x] 36 Start/stop of a system service through the manager (admin where the system needs it).

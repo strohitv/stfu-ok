@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
@@ -19,6 +20,7 @@
             <Button fx:id="start" text="%control.start" onAction="#start"/>
             <Button fx:id="stop" text="%control.stop" onAction="#stop"/>
             <Button fx:id="logs" text="%control.logs" onAction="#openLogs"/>
+            <MenuButton fx:id="service" text="%setup.menu"/>
             <Button fx:id="settings" text="%control.settings" onAction="#openSettings"/>
         </HBox>
     </top>
