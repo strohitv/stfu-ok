@@ -67,4 +67,4 @@ UI
 - [x] 29 The service route shows "Der Playlistservice ist nicht eingerichtet" while it is off.
 - [x] 30 New texts (German, English) and error texts; i18n checks green.
 Docs
-- [ ] 31 README: the step, the routes, failures and changes; PLAN ticked.
+- [x] 31 README: the step, the routes, failures and changes; PLAN ticked.

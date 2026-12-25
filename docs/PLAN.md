@@ -512,12 +512,12 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **PS7c Control program** Depends: PS7a | Read: DEC Q298, Q302, Q303, Q306, X8 | Gate: test list (docs/test-lists/PS7c.md, accepted; Q312-Q320)
   - [x] "STFU-OK Playlistservice": one instance, the window, tray icon, start with the login (setting), desktop
         notification of failed tasks (Q303), state, start and stop of a service on this computer, log folder
-- [ ] **PS8 Upload step in stfu-ok** Depends: PS6, PS7b | Read: DEC Q281, Q288, Q254 | Gate: test list
-  - [ ] per template one playlist and "direkt nach dem Upload" or "über den Playlistservice" (Q288); the
+- [x] **PS8 Upload step in stfu-ok** Depends: PS6, PS7b | Read: DEC Q281, Q288, Q254 | Gate: test list (docs/test-lists/PS8.md, accepted; Q321-Q323)
+  - [x] per template one playlist and "direkt nach dem Upload" or "über den Playlistservice" (Q288); the
         service account found by channel id, playlistServiceAccountId dropped by a migration (Q281)
-  - [ ] the PLAYLIST_SERVICE step creates the task (publishAt or now), keeps its id with the queue entry,
+  - [x] the PLAYLIST_SERVICE step creates the task (publishAt or now), keeps its id with the queue entry,
         updates it when playlist or publication time change (Q254), fails and retries like every step
-  - [ ] the old PlaylistScheduleService port and PlaylistServiceSettings replaced by the PS6 client port
+  - [x] the old PlaylistScheduleService port and PlaylistServiceSettings replaced by the PS6 client port
 - [ ] **PS9 Service setup** Depends: PS5, PS7c | Read: DEC Q293, Q304, Q306, Q310, Q311 | Gate: test list
   - [ ] "Benutzerdienst", "Systemdienst", "Nein", "Nicht mehr fragen" (Q304, Q306): in the terminal of a service
         started by hand, in the control program and in stfu-ok's window; the answer stored in the service settings
