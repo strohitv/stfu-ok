@@ -22,15 +22,15 @@ Definitions (PS9a: user service)
 - [x] 3 Windows: the task XML with a log-on trigger for the user, restart on failure, no time limit.
 - [x] 4 Paths with blanks and quotes are written correctly in each format.
 Setting up and the state
-- [ ] 5 Linux: writes the unit, then `systemctl --user daemon-reload` and `enable --now`.
-- [ ] 6 Linux: the lingering offer runs `loginctl enable-linger <user>` (through pkexec when needed).
-- [ ] 7 macOS: writes the plist, then `launchctl bootstrap gui/<uid> <plist>`.
-- [ ] 8 Windows: `schtasks /Create /TN ... /XML <file>` and starts the task.
-- [ ] 9 The state is "nicht eingerichtet", "Benutzerdienst" or "Systemdienst" from the files and the managers.
-- [ ] 10 A definition whose Java or JAR no longer exists is reported (Q329): "Einrichtung erneuern".
-- [ ] 11 A failing command gives its output as the text; nothing half-written stays (files written last are removed).
+- [x] 5 Linux: writes the unit, then `systemctl --user daemon-reload` and `enable --now`.
+- [x] 6 Linux: the lingering offer runs `loginctl enable-linger <user>` (through pkexec when needed).
+- [x] 7 macOS: writes the plist, then `launchctl bootstrap gui/<uid> <plist>`.
+- [x] 8 Windows: `schtasks /Create /TN ... /XML <file>` and starts the task.
+- [x] 9 The state is "nicht eingerichtet", "Benutzerdienst" or "Systemdienst" from the files and the managers.
+- [x] 10 A definition whose Java or JAR no longer exists is reported (Q329): "Einrichtung erneuern".
+- [x] 11 A failing command gives its output as the text; nothing half-written stays (files written last are removed).
 Start and stop through the manager
-- [ ] 12 A set-up service starts and stops with systemctl, launchctl or schtasks instead of the process and POST /stop.
+- [x] 12 A set-up service starts and stops with systemctl, launchctl or schtasks instead of the process and POST /stop.
 - [ ] 13 The control program uses them for "Starten" and "Stoppen" when a definition exists.
 The question (Q306, Q326, Q328)
 - [ ] 14 The service asks at start only with a console, without the managed flag and environment, with
