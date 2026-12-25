@@ -36,7 +36,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 10 An unreadable access-key file: its text, no crash, the key is never logged.
 
 ### Another service (Q314 c)
-- [ ] 41 Settings "Dienst": "auf diesem Computer" (default) or "anderer Dienst" with address, access key and
+- [x] 41 Settings "Dienst": "auf diesem Computer" (default) or "anderer Dienst" with address, access key and
        remembered certificate ("Vergessen"), "Verbindung testen" with the trust question as in stfu-ok (PS7b P5).
 - [x] 42 The key of another service is kept in the OS credential store (stfu-os-secrets), never in the file or log.
 - [x] 43 For another service the window connects with those values; a renewed key is stored.

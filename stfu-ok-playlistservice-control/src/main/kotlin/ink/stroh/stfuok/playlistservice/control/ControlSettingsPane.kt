@@ -1,0 +1,73 @@
+package ink.stroh.stfuok.playlistservice.control
+
+import javafx.fxml.FXML
+import javafx.fxml.FXMLLoader
+import javafx.scene.control.Button
+import javafx.scene.control.ComboBox
+import javafx.scene.control.Label
+import javafx.scene.control.PasswordField
+import javafx.scene.control.RadioButton
+import javafx.scene.control.TextField
+import javafx.scene.layout.VBox
+import javafx.util.StringConverter
+
+/** The settings dialog's view (DEC Q314 c, Q316, Q317, Q320) over [model]; [onClose] closes its window. */
+class ControlSettingsPane(private val texts: ControlTexts, private val model: ControlSettingsModel) : VBox() {
+    @FXML lateinit var local: RadioButton
+    @FXML lateinit var other: RadioButton
+    @FXML lateinit var serviceFolder: TextField
+    @FXML lateinit var serviceJar: TextField
+    @FXML lateinit var address: TextField
+    @FXML lateinit var accessKey: PasswordField
+    @FXML lateinit var certificate: Label
+    @FXML lateinit var forget: Button
+    @FXML lateinit var test: Button
+    @FXML lateinit var testResult: Label
+    @FXML lateinit var language: ComboBox<String>
+
+    var onClose: () -> Unit = {}
+
+    init {
+        FXMLLoader(ControlSettingsPane::class.java.getResource("/ui/playlistservice/playlistservice-control-settings.fxml"), texts.bundle).apply {
+            setRoot(this@ControlSettingsPane)
+            setController(this@ControlSettingsPane)
+            load()
+        }
+        model.load()
+        other.selectedProperty().bindBidirectional(model.other)
+        local.isSelected = !model.other.get()
+        serviceFolder.textProperty().bindBidirectional(model.serviceFolder)
+        serviceFolder.promptText = texts.text("settings.default")
+        serviceJar.textProperty().bindBidirectional(model.serviceJar)
+        serviceJar.promptText = texts.text("settings.default")
+        address.textProperty().bindBidirectional(model.otherService.address)
+        accessKey.textProperty().bindBidirectional(model.otherService.accessKey)
+        certificate.textProperty().bind(model.otherService.certificate)
+        testResult.textProperty().bind(model.otherService.testResult)
+        val othersOnly = other.selectedProperty().not()
+        listOf(serviceFolder, serviceJar).forEach { it.disableProperty().bind(other.selectedProperty()) }
+        listOf(address, accessKey, test).forEach { it.disableProperty().bind(othersOnly) }
+        forget.disableProperty().bind(othersOnly.or(model.otherService.fingerprint.isNull))
+        language.items.setAll("", "de", "en")
+        language.converter = object : StringConverter<String>() {
+            override fun toString(tag: String?) = texts.text(if (tag.isNullOrEmpty()) "settings.language.system" else "settings.language.$tag")
+            override fun fromString(text: String?) = language.items.firstOrNull { toString(it) == text }
+        }
+        language.valueProperty().bindBidirectional(model.language)
+        val saved = model.onSaved
+        model.onSaved = { settings ->
+            saved(settings)
+            onClose()
+        }
+    }
+
+    @FXML fun forget() = model.otherService.forget()
+
+    @FXML fun test() = model.otherService.testConnection()
+
+    @FXML fun save() {
+        model.save()
+    }
+
+    @FXML fun cancel() = onClose()
+}
