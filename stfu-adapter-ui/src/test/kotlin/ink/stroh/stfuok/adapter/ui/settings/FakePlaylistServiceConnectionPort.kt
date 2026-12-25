@@ -9,6 +9,9 @@ import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.CredentialKey
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import ink.stroh.stfuok.testkit.FakePlaylistServiceConnector
 import ink.stroh.stfuok.testkit.InMemoryCredentialStore
 import ink.stroh.stfuok.testkit.InMemoryPlaylistServiceSettingsRepository
@@ -18,7 +21,13 @@ class FakePlaylistServiceConnectionPort(private val onCore: () -> Boolean = { tr
     val settings = InMemoryPlaylistServiceSettingsRepository()
     val credentials = InMemoryCredentialStore()
     val connector = FakePlaylistServiceConnector()
-    private val service = PlaylistServiceConnectionService(settings, credentials, connector)
+    /** While true, the credential store refuses to save. */
+    var storeRefuses = false
+    private val store = object : CredentialStore by credentials {
+        override fun save(key: CredentialKey, secret: String) =
+            if (storeRefuses) throw CredentialStoreException("the keyring is locked") else credentials.save(key, secret)
+    }
+    private val service = PlaylistServiceConnectionService(settings, store, connector)
     val calls = mutableListOf<String>()
 
     private fun <T> record(name: String, call: () -> T): T {

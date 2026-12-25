@@ -14,6 +14,10 @@ import ink.stroh.stfuok.playlistservice.window.Ticker
 import ink.stroh.stfuok.playlistservice.window.WindowContext
 import javafx.scene.Parent
 import javafx.scene.Scene
+import javafx.scene.control.Alert
+import javafx.scene.control.Label
+import javafx.scene.control.TextField
+import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
 import java.time.ZoneId
@@ -38,6 +42,8 @@ class PlaylistServiceWindows(
     private val openSettings: (Window?) -> Unit,
     private val clients: (PlaylistServiceConnection) -> PlaylistServiceClient = ::HttpPlaylistServiceClient,
     private val stages: () -> Stage = ::Stage,
+    /** PS7b P9: a renewed key the credential store refused; the default warning shows it once to copy. */
+    private val keyNotStored: (key: String, text: String) -> Unit = { key, text -> keyWarning(messages, text, key).show() },
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
     private var stage: Stage? = null
@@ -75,12 +81,28 @@ class PlaylistServiceWindows(
         zone = zone,
         browser = browser,
         ticker = ticker,
-        onAccessKeyRenewed = {},
+        onAccessKeyRenewed = ::keyRenewed,
         openSettings = { openSettings(stage) },
     )
+
+    /** The service already uses [key]; if it cannot be stored, it must not get lost (PS7b P9). Never logged. */
+    private fun keyRenewed(key: String) = core.execute {
+        if (connection.storeRenewedKey(caller, key) is UseCaseResult.Failure) {
+            fx.execute { keyNotStored(key, messages.text("playlistService.keyNotStored")) }
+        }
+    }
 
     private fun notSetUp(stage: Stage) = views.loadWithController<PlaylistServiceNotSetUpController>("playlistservice-not-set-up").let { (root, controller) ->
         controller.onOpenSettings = { openSettings(stage) }
         root
+    }
+
+    companion object {
+        /** A warning with [text] and [key] in a field that can be copied but not edited (PS7b P9). */
+        fun keyWarning(messages: UiMessages, text: String, key: String): Alert = Alert(Alert.AlertType.WARNING).apply {
+            title = messages.text("playlistService.window.title")
+            headerText = null
+            dialogPane.content = VBox(8.0, Label(text).apply { isWrapText = true }, TextField(key).apply { isEditable = false })
+        }
     }
 }

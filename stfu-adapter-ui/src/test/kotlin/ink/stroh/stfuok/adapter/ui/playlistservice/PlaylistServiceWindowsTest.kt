@@ -30,6 +30,7 @@ class PlaylistServiceWindowsTest {
     private val stages = mutableListOf<Stage>()
     private val settingsOpenedOver = mutableListOf<Window?>()
     private var ticking = 0
+    private val unstored = mutableListOf<String>()
 
     private val windows = PlaylistServiceWindows(
         connection = connection,
@@ -45,6 +46,7 @@ class PlaylistServiceWindowsTest {
         openSettings = { settingsOpenedOver += it },
         clients = { service.withKey(it.accessKey) },
         stages = { Stage().also { stages += it } },
+        keyNotStored = { key, text -> unstored += "$text | $key" },
     )
 
     private fun texts(node: Node): List<String> = listOfNotNull((node as? Labeled)?.text?.takeIf { it.isNotEmpty() }) +
@@ -113,5 +115,43 @@ class PlaylistServiceWindowsTest {
         assertEquals(1 to 0, open to closed)
         assertEquals(listOf(false, true), stages.map { it.isShowing })
         FxThread.run { stages.forEach(Stage::close) }
+    }
+
+    private fun renewKey() = FxThread.run {
+        windows.open(null)
+        val window = stages.last().scene.root as PlaylistServiceWindow
+        window.ask = { true }
+        window.tell = {}
+        window.renewKey.fire()
+        stages.last().close()
+    }
+
+    @Test
+    fun aRenewedKeyIsStoredAndShownOnceWhenTheStoreRefusesIt() {
+        setUp()
+
+        renewKey()
+        val first = service.accessKey
+        val stored = connection.credentials.load(PlaylistServiceConnectionService.ACCESS_KEY)
+        connection.storeRefuses = true
+        renewKey()
+
+        assertEquals(first, stored)
+        assertEquals(first, connection.credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+        assertEquals(listOf("storeRenewedKey", "storeRenewedKey"), connection.calls.filter { it == "storeRenewedKey" })
+        assertEquals(
+            listOf("Der neue Zugangsschlüssel konnte nicht gespeichert werden. Bitte kopieren und aufbewahren: | ${service.accessKey}"),
+            unstored,
+        )
+    }
+
+    @Test
+    fun theWarningShowsTheKeyInAFieldThatCannotBeEdited() {
+        val field = FxThread.run {
+            val alert = PlaylistServiceWindows.keyWarning(messages, "the text", "new-key")
+            alert.dialogPane.content.lookup(".text-field") as javafx.scene.control.TextField
+        }
+
+        assertEquals("new-key" to false, field.text to field.isEditable)
     }
 }
