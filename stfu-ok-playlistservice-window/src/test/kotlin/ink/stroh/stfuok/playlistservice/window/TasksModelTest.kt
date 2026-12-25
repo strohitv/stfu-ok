@@ -16,6 +16,8 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** PS7a items 20-25, P6, P7: the tab "Aufgaben". */
 class TasksModelTest {
@@ -99,5 +101,24 @@ class TasksModelTest {
         model.shown()
         model.close()
         assertEquals(emptyList(), ticker.running)
+    }
+
+    private fun loaded(): TaskRow {
+        task(channel())
+        model.load()
+        settle(worker, fx)
+        return model.rows.single()
+    }
+
+    @Test
+    fun retryIsForFailedTasksAndReplacesTheRowWithTheNewVersion() {
+        val row = loaded()
+        assertFalse(model.canRetry(row))
+        assertTrue(model.canRetry(row.copy(task = row.task.copy(state = "FAILED"))))
+
+        model.retry(row)
+        settle(worker, fx)
+
+        assertEquals(listOf(row.task.version + 1), model.rows.map { it.task.version })
     }
 }

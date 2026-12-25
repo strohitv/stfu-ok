@@ -82,6 +82,31 @@ class TasksModel(
         }
     }
 
+    /** "Erneut versuchen" is for failed tasks (DEC Q286). */
+    fun canRetry(row: TaskRow) = row.task.state == "FAILED"
+
+    /** "Erneut versuchen" with the shown version; the answer replaces the row. */
+    fun retry(row: TaskRow) = worker.execute {
+        val result = client.retryTask(row.task.id, row.task.version)
+        fx.execute {
+            when (result) {
+                is ClientResult.Success -> replace(TaskRow.of(result.value, texts, zone))
+                is ClientResult.Failure -> failedAndReload(result.error)
+            }
+        }
+    }
+
+    private fun replace(row: TaskRow) {
+        val index = rows.indexOfFirst { it.task.id == row.task.id }
+        if (index >= 0) rows[index] = row else load()
+    }
+
+    /** A conflict or a gone task: the text, then the list as the service has it now. */
+    private fun failedAndReload(error: ClientError) {
+        failed(error)
+        load()
+    }
+
     private fun failed(error: ClientError) {
         connection.report(error)
         onError(errors.text(error))
