@@ -4,9 +4,11 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.ServiceTrust
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.StringBinding
@@ -69,7 +71,10 @@ class PlaylistServiceGroup(
     }
 
     private fun show(answer: UseCaseResult<ConnectionTestResult>) {
-        val result = (answer as? UseCaseResult.Success)?.value
+        val result = when (answer) {
+            is UseCaseResult.Success -> answer.value
+            is UseCaseResult.Failure -> return testResult.set(refusal(answer.error))
+        }
         testResult.set(
             when (result) {
                 is ConnectionTestResult.Connected -> messages.text(
@@ -87,10 +92,18 @@ class PlaylistServiceGroup(
                     warn(messages.text("settings.playlistService.changed.warning", result.remembered, result.presented))
                     messages.text("settings.playlistService.changed")
                 }
-                else -> ""
+                is ConnectionTestResult.Failed -> messages.text("settings.playlistService.failure.${result.kind}", result.detail.orEmpty())
             },
         )
     }
+
+    /** The text of a refusal; INVALID_SETTING names the field by its label (DEC P2). */
+    internal fun refusal(error: UseCaseError): String =
+        if (error.code == ErrorCode.INVALID_SETTING) {
+            messages.text("settings.playlistService.invalid", messages.text("settings.field.${error.parameters.first()}"))
+        } else {
+            messages.text(error.message)
+        }
 
     internal fun fill(view: PlaylistServiceConnectionView) {
         enabled.set(view.enabled)

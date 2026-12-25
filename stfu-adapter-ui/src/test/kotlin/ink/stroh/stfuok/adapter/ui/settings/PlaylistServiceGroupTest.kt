@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort
 import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.ServiceTrust
@@ -142,5 +143,27 @@ class PlaylistServiceGroupTest {
             ),
             reported,
         )
+    }
+
+    @Test
+    fun everyOtherFailureAndARefusalShowTheirText() {
+        storeConnection()
+        val group = opened()
+        val shown = ConnectionFailure.entries.map { kind ->
+            connection.connector.next = ConnectionTestResult.Failed(kind, if (kind == ConnectionFailure.ACCESS_DENIED) null else "d")
+            group.testConnection()
+            group.testResult.get()
+        }
+        connection.credentials.delete(PlaylistServiceConnectionService.ACCESS_KEY)
+        group.testConnection()
+
+        assertEquals(
+            listOf(
+                "Adresse ungültig: d", "Nicht erreichbar: d", "Zugangsschlüssel falsch", "Version des Playlistservice passt nicht: d",
+                "Fehler des Playlistservice: d", "Unerwartete Antwort des Playlistservice: d",
+            ),
+            shown,
+        )
+        assertEquals("Der Zugangsschlüssel des Playlistservice fehlt oder ist ungültig.", group.testResult.get())
     }
 }

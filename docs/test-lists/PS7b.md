@@ -128,7 +128,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 28 Unknown certificate asks with fingerprint and subject; "Ja" takes the fingerprint and tests again,
       "Nein" shows "Zertifikat nicht vertraut".
 - [x] 29 Changed certificate shows the warning with both fingerprints and the hint; the fingerprint stays.
-- [ ] 30 Every other failure shows its text.
+- [x] 30 Every other failure shows its text.
 - [ ] 31 Speichern saves the general settings, then the connection (key only when typed); success closes.
 - [ ] 32 A refused connection shows the field's label in the text and keeps the dialog open.
 - [ ] 33 After a successful save the "connection changed" callback runs once.
