@@ -17,6 +17,10 @@ interface PlaylistServiceConnectionPort {
     /** "Verbindung testen" with the values of the dialog, not the saved ones (PS7b P5). */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun testConnection(caller: CallerContext, check: PlaylistServiceConnectionCheck): UseCaseResult<ConnectionTestResult>
+
+    /** Keeps the key the window renewed (PS7a, PS7b P9); the service already uses it. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun storeRenewedKey(caller: CallerContext, accessKey: String): UseCaseResult<Unit>
 }
 
 /** The stored connection; [accessKeyStored] tells whether the credential store holds a key. */

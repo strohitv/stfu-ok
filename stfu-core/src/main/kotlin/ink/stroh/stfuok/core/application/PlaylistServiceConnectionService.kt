@@ -42,6 +42,9 @@ class PlaylistServiceConnectionService(
         return UseCaseResult.Success(connector.test(check.address, key, check.trustedFingerprint))
     }
 
+    override fun storeRenewedKey(caller: CallerContext, accessKey: String): UseCaseResult<Unit> =
+        storeKey(accessKey) ?: UseCaseResult.Success(Unit)
+
     /** Null when stored, else CREDENTIAL_STORE_FAILED with the store's reason (PS7b P4). */
     private fun storeKey(key: String): UseCaseResult.Failure? = try {
         credentials.save(ACCESS_KEY, key)

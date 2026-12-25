@@ -124,4 +124,16 @@ class PlaylistServiceConnectionServiceTest {
         assertEquals(invalid("playlistService.accessKey"), refused)
         assertEquals(listOf("playlists.example.org", "stored-key", null), connector.lastTest)
     }
+
+    @Test
+    fun aRenewedKeyReplacesTheStoredOneAndAFailingStoreIsReported() {
+        credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, "old-key")
+
+        val stored = service.storeRenewedKey(caller, "new-key")
+        val refused = PlaylistServiceConnectionService(settings, lockedStore, connector).storeRenewedKey(caller, "newer-key")
+
+        assertEquals(UseCaseResult.Success(Unit), stored)
+        assertEquals("new-key", credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.CREDENTIAL_STORE_FAILED, listOf("the keyring is locked"))), refused)
+    }
 }
