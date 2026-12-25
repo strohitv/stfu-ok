@@ -23,10 +23,12 @@
         <module>stfu-ok-playlistservice-testkit</module>
         <module>stfu-jdbc-support</module>
         <module>stfu-os-secrets</module>
+        <module>stfu-oauth-loopback</module>
         <module>stfu-ok-playlistservice-persistence</module>
         <module>stfu-ok-playlistservice-credentials</module>
         <module>stfu-ok-playlistservice-youtube</module>
         <module>stfu-ok-playlistservice-app</module>
+        <module>stfu-ok-playlistservice-window</module>
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
         <module>stfu-adapter-image</module>
@@ -125,9 +127,19 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ok-playlistservice-window</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcpkix-jdk18on</artifactId>
                 <version>${bouncycastle.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-oauth-loopback</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>

@@ -8,6 +8,7 @@ import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
 import ink.stroh.stfuok.playlistservice.api.SettingsJson
+import ink.stroh.stfuok.playlistservice.api.SignInJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -80,6 +81,8 @@ class HttpPlaylistServiceClient(
             is ClientResult.Failure -> renewed
             is ClientResult.Success -> ClientResult.Success(renewed.value.accessKey.also(accessKey::set))
         }
+
+    override fun signInData(): ClientResult<SignInJson> = keyed { exchange("GET", "/sign-in", type = object : TypeReference<SignInJson>() {}) }
 
     override fun link(signIn: LinkJson): ClientResult<ChannelJson> =
         keyed { exchange("POST", "/channels", signIn, type = object : TypeReference<ChannelJson>() {}) }

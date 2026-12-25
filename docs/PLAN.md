@@ -501,8 +501,8 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] trust: a certificate the system trusts, else trust on first use with the remembered fingerprint, a
         changed certificate refused with a warning (Q277, Q307); access key; API version check (Q295)
   - [x] contract tests of the client port against the real server
-- [ ] **PS7a Playlist service window** Depends: PS6 | Read: DEC Q272, Q279, Q285-Q287, Q309 | Gate: test list
-  - [ ] fx:root component in FXML, texts from bundles (German, English): status line, tab "Kanäle" (sign-in from
+- [x] **PS7a Playlist service window** Depends: PS6 | Read: DEC Q272, Q279, Q285-Q287, Q309 | Gate: test list (docs/test-lists/PS7a.md)
+  - [x] fx:root component in FXML, texts from bundles (German, English): status line, tab "Kanäle" (sign-in from
         the desktop, Q279; unlink), tab "Aufgaben" (filters, table, new, edit, delete, retry), task dialog with the
         channel's playlists or a link/id, service settings through the API (Q309)
 - [ ] **PS7b stfu-ok integration** Depends: PS7a | Read: DEC Q272, Q289, Q306 | Gate: test list

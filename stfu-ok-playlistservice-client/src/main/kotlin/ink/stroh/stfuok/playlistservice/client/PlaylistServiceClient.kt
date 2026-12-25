@@ -5,6 +5,7 @@ import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
 import ink.stroh.stfuok.playlistservice.api.SettingsJson
+import ink.stroh.stfuok.playlistservice.api.SignInJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
@@ -24,6 +25,9 @@ interface PlaylistServiceClient {
 
     /** The channels the service holds a sign-in for. */
     fun channels(): ClientResult<List<ChannelJson>>
+
+    /** The client id and scope for the sign-in on the desktop: the client the service redeems codes with (PS7a P3). */
+    fun signInData(): ClientResult<SignInJson>
 
     /** Links the channel the user signed in to on this computer (DEC Q279); a refused code gives SIGN_IN_FAILED. */
     fun link(signIn: LinkJson): ClientResult<ChannelJson>

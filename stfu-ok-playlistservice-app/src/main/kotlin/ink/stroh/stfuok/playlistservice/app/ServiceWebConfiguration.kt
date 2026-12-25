@@ -2,6 +2,9 @@ package ink.stroh.stfuok.playlistservice.app
 
 import ink.stroh.stfuok.playlistservice.adapter.persistence.ServicePersistenceConfiguration
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
+import ink.stroh.stfuok.playlistservice.adapter.youtube.ServiceGoogleClient
+import ink.stroh.stfuok.playlistservice.api.Api
+import ink.stroh.stfuok.playlistservice.api.SignInJson
 import ink.stroh.stfuok.playlistservice.app.api.ServiceVersion
 import ink.stroh.stfuok.playlistservice.app.server.ServerCustomizer
 import ink.stroh.stfuok.playlistservice.app.settings.RuntimeSettings
@@ -43,6 +46,10 @@ class ServiceWebConfiguration {
 
     @Bean
     fun serverCustomizer(settings: ServiceSettings, tls: TlsMaterial) = ServerCustomizer(settings, tls)
+
+    /** PS7a P3: the window signs in with the client this service redeems codes with; the id is not secret. */
+    @Bean
+    fun signIn(client: ServiceGoogleClient) = SignInJson(client.id, Api.YOUTUBE_SCOPE)
 
     /** DEC Q295: the build's version, the same as stfu-ok's. */
     @Bean

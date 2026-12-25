@@ -136,6 +136,8 @@ Flags:
 | `stfu-ok-playlistservice-credentials` | playlist service: the YouTube tokens in the OS secure storage or an owner-only token file (PS3) |
 | `stfu-ok-playlistservice-youtube` | playlist service: the code exchange, token refresh and YouTube calls on Google's client library (PS4) |
 | `stfu-ok-playlistservice-app` | STFU-OK Playlistservice: the headless Spring Boot web app with its HTTPS API (PS5) |
+| `stfu-ok-playlistservice-window` | the window of the playlist service: one fx:root component that stfu-ok and the control program show; talks to the service only through the client (PS7a) |
+| `stfu-oauth-loopback` | the desktop sign-in parts both programs use: the loopback receiver of Google's redirect, PKCE and the consent address (PS7a) |
 | `stfu-ok-playlistservice-client` | playlist service: the API types shared by service and clients, the client port and its HTTPS client on java.net.http (PS6) |
 | `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
 | `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
@@ -202,6 +204,7 @@ violating and compliant fixtures in `architecture/fixture`.
 | no static account holder | no static field that can change and whose name, owner or type mentions "account" |
 | keyring libraries | `com.github.javakeyring..` and `pt.davidafsilva.apple..` only in `adapter.credentials` |
 | no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, accesskey, resumehandle), nor the value of a value class named like one |
+| playlist service window stands alone | `playlistservice.window..` uses no stfu-ok package, no part of the service itself (core, app, adapters) and no Spring (PS7a); JavaFX is allowed there only, the headless service packages keep the no-desktop-UI rule |
 | playlist service client stands alone | `playlistservice.api..` and `playlistservice.client..` use only themselves, the JDK, Kotlin and Jackson: no part of the service, no Spring (PS6) |
 
 Conventions the rules rely on: UI controllers end in `Controller`; the
@@ -248,7 +251,8 @@ Adapter (`stfu-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
   a redirect to `http://127.0.0.1:<random port>`, PKCE (S256),
   `access_type=offline`, `prompt=consent` and a random `state`. The
   receiver (`LoopbackReceiver`) implements the library's
-  `VerificationCodeReceiver` on the JDK HTTP server, because the library's
+  `VerificationCodeReceiver` around the shared receiver of
+  `stfu-oauth-loopback` (JDK HTTP server, PS7a R1), because the library's
   `LocalServerReceiver` ignores `state` and cannot take a pasted address
   (DEC Q101). After the code exchange the channel is read with
   `channels.list(mine=true)`; a login without a channel ends as NO_CHANNEL.
@@ -2522,7 +2526,9 @@ later.
   `DELETE /channels/{id}/tasks`; `GET /tasks` (query: channel, state, text,
   from, to, id, changedAfter; state and id may repeat), `POST /tasks`,
   `PUT /tasks/{id}`, `POST /tasks/{id}/retry`, `DELETE /tasks/{id}?version=`;
-  `GET|PUT /settings`; `POST /access-key`. Errors are
+  `GET|PUT /settings`; `POST /access-key`; `GET /sign-in` (PS7a: the OAuth
+  client id the service redeems codes with and the scope, for the window's
+  sign-in). Errors are
   `{"code", "category", "detail"}`: INVALID_INPUT 400, NOT_FOUND 404,
   CONFLICT 409, AUTHORIZATION_REQUIRED 422 (the YouTube sign-in),
   QUOTA and TEMPORARY_FAILURE 503, ACCESS_DENIED 401, INVALID_REQUEST 400
@@ -2592,6 +2598,48 @@ nothing.
   `HttpClientContractIT`, on the HTTP client against the real service;
   `ClientTrustIT` checks trust on first use, a changed certificate and a
   CA-issued certificate on the real service.
+
+## Playlist service window (`stfu-ok-playlistservice-window`, step PS7a)
+
+One fx:root component, `PlaylistServiceWindow`, that stfu-ok (PS7b) and the
+control program (PS7c) both show (DEC Q272). It talks to the service only
+through the PS6 client, so it works the same for a service on this
+computer, in the LAN or on the internet.
+
+- The host passes a `WindowContext`: the client, the address it shows, the
+  locale, a worker executor (the window runs its calls one after another on
+  it, `SerialExecutor`), the JavaFX executor, a waiter for the sign-in's
+  redirect, the time zone, a browser function (answers whether it could
+  open the address), a `Ticker` for the refresh, the callback that stores a
+  renewed access key, and optionally "Einstellungen öffnen". It calls
+  `open()` when shown, `close()` when hidden, `switchLanguage(locale)` on a
+  language change (views built again in place; tab and filters kept).
+- Texts from the own bundle `i18n/playlistservice-window` (German base,
+  English); stfu-app's i18n checks cover it, and each module's FXML keys are
+  checked against that module's bundles.
+- Status line: address, version, state ("Verbunden", "Nicht erreichbar",
+  "Zertifikat unbekannt", "Zertifikat geändert", "Zugangsschlüssel falsch",
+  "Version des Playlistservice passt nicht", ...), "Erneut verbinden".
+- Tab "Kanäle": the linked channels; "Kanal verknüpfen ..." signs in on this
+  computer (DEC Q279): `GET /sign-in` gives the service's client id, the
+  shared loopback receiver (`stfu-oauth-loopback`, 127.0.0.1, random port,
+  "state" checked) waits for Google's redirect, PKCE S256; only code,
+  verifier and redirect URI go to the service. A pasted address finishes it
+  too (browser on another computer). "Verknüpfung lösen" asks first.
+- Tab "Aufgaben": filters (channel, state, text in the titles, from/to as
+  whole days in the system zone), the table (video, playlist, time, state,
+  attempts, last error as text), "Neu ...", "Bearbeiten ...", "Löschen",
+  "Erneut versuchen" (failed tasks), "Alle löschen" (the filter's channel).
+  The task dialog loads the channel's playlists through the service or
+  takes a typed link or id; a refusal keeps it open with its text, a
+  version conflict reloads the list. While shown, the tasks are read again
+  every 60 s.
+- Tab "Einstellungen" (DEC Q309): log level and the setup question, with a
+  hint when a start argument or environment variable overrides them;
+  "Neuen Zugangsschlüssel erstellen" hands the new key to the host.
+- Tests: view models against `FakePlaylistServiceClient` with queue
+  executors (threading visible), the component and a smoke test on
+  JavaFX's headless platform.
 
 ## Run modes
 

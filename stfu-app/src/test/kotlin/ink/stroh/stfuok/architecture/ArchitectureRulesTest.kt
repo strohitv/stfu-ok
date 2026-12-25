@@ -98,6 +98,20 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "playlistservice.client.CompliantClient")
     }
 
+    /** PS7a P1: the window shows JavaFX, uses the client only, nothing of stfu-ok and no Spring. */
+    @Test
+    fun windowRuleReportsUsesOfStfuOkSpringAndTheService() {
+        val rule = ArchitectureRules.playlistServiceWindowStandsAlone(root)
+        assertReported(
+            rule,
+            "playlistservice.window.WindowUsingSpring",
+            "playlistservice.window.WindowUsingStfuCore",
+            "playlistservice.window.WindowUsingServiceCore",
+        )
+        assertNotReported(rule, "playlistservice.window.CompliantWindow")
+        assertNotReported(ArchitectureRules.playlistServiceWithoutDesktopUi(root), "playlistservice.window.CompliantWindow")
+    }
+
     /** PS5 P1: Spring web, the servlet API and Tomcat only in the service app. */
     @Test
     fun webRuleReportsWebTypesOutsideTheServiceApp() {

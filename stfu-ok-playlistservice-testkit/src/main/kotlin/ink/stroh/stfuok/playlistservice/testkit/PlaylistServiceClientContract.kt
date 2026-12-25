@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.testkit
 
+import ink.stroh.stfuok.playlistservice.api.Api
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
@@ -33,6 +34,9 @@ abstract class PlaylistServiceClientContract {
 
     /** A client of the service that presents [key]. */
     protected abstract fun clientWithKey(key: String): PlaylistServiceClient
+
+    /** The OAuth client id the service redeems sign-in codes with (PS7a P3). */
+    protected abstract val serviceClientId: String
 
     /** The service's YouTube: scripts sign-ins, videos and playlists. */
     protected abstract val youTube: FakeYouTube
@@ -196,5 +200,13 @@ abstract class PlaylistServiceClientContract {
         assertEquals(newKey, accessKey())
         assertEquals(emptyList<ChannelJson>(), ok(client.channels()), "the renewing client goes on with the new key")
         assertEquals(ClientResult.Failure(ClientError.AccessDenied), clientWithKey(oldKey).channels())
+    }
+
+    @Test
+    fun theSignInDataNameTheServicesClientAndTheYouTubeScope() {
+        val signIn = ok(client().signInData())
+
+        assertEquals(serviceClientId, signIn.clientId)
+        assertEquals(Api.YOUTUBE_SCOPE, signIn.scope)
     }
 }

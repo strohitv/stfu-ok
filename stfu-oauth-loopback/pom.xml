@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-oauth-loopback</artifactId>
+    <name>stfu-oauth-loopback</name>
+    <description>The desktop sign-in parts both programs use: the loopback receiver of Google's redirect on the JDK
+        HTTP server (DEC Q4, Q101) and PKCE (PS7a P4). No dependency.</description>
+</project>

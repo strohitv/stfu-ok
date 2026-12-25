@@ -11,6 +11,11 @@
     <name>stfu-adapter-youtube</name>
     <description>YouTube adapter: Google's official client libraries for the YouTube Data API v3, the Gmail API and OAuth (spec/05, DEC Q94, Q111).</description>
     <dependencies>
+        <!-- PS7a R1: the loopback receiver shared with the playlist service window -->
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-oauth-loopback</artifactId>
+        </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-core</artifactId>
