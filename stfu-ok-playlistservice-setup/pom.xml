@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-ok-playlistservice-setup</artifactId>
+    <name>stfu-ok-playlistservice-setup</name>
+    <description>Setting the playlist service up as a user or system service on Linux (systemd), macOS (launchd) and
+        Windows (Task Scheduler), for the service, the control program and stfu-ok (PS9, DEC Q304, Q310, Q325). No
+        dependency.</description>
+</project>
