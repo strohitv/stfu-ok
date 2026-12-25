@@ -9,7 +9,10 @@ import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.playlistservice.client.HttpPlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow
 import ink.stroh.stfuok.playlistservice.window.Ticker
+import ink.stroh.stfuok.playlistservice.window.WindowContext
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -42,11 +45,30 @@ class PlaylistServiceWindows(
         core.execute {
             val settings = (connection.clientSettings(caller) as? UseCaseResult.Success)?.value ?: PlaylistServiceClientSettings.NotSetUp
             fx.execute {
-                stage.scene = Scene(notSetUp(stage))
+                stage.scene = Scene(content(stage, settings))
                 stage.show()
             }
         }
     }
+
+    private fun content(stage: Stage, settings: PlaylistServiceClientSettings): Parent = when (settings) {
+        PlaylistServiceClientSettings.NotSetUp -> notSetUp(stage)
+        is PlaylistServiceClientSettings.Ready -> PlaylistServiceWindow(context(stage, settings)).also(PlaylistServiceWindow::open)
+    }
+
+    private fun context(stage: Stage, settings: PlaylistServiceClientSettings.Ready) = WindowContext(
+        client = clients(PlaylistServiceConnection(settings.address, settings.accessKey, settings.trustedFingerprint)),
+        address = settings.address,
+        locale = messages.locale,
+        worker = worker,
+        fx = fx,
+        waiter = waiter,
+        zone = zone,
+        browser = browser,
+        ticker = ticker,
+        onAccessKeyRenewed = {},
+        openSettings = { openSettings(stage) },
+    )
 
     private fun notSetUp(stage: Stage) = views.loadWithController<PlaylistServiceNotSetUpController>("playlistservice-not-set-up").let { (root, controller) ->
         controller.onOpenSettings = { openSettings(stage) }

@@ -5,7 +5,10 @@ import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.settings.FakePlaylistServiceConnectionPort
+import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Button
@@ -16,6 +19,7 @@ import java.time.ZoneId
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** PS7b P7: "Verwalten" > "Playlistservice..." opens the PS7a window inside stfu-ok, or says it is not set up. */
 class PlaylistServiceWindowsTest {
@@ -58,6 +62,25 @@ class PlaylistServiceWindowsTest {
 
         assertEquals(listOf("Playlistservice", true, "Der Playlistservice ist nicht eingerichtet.", "Einstellungen öffnen"), shown)
         assertEquals(listOf<Window?>(stages.single()), settingsOpenedOver)
+        FxThread.run { stages.forEach(Stage::close) }
+    }
+
+    private fun setUp(address: String = "playlists.example.org") {
+        connection.settings.save(PlaylistServiceSettings(true, address, null))
+        connection.credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, service.accessKey)
+    }
+
+    @Test
+    fun withAConnectionThePlaylistServiceWindowShowsItsAddressAndConnects() {
+        setUp()
+
+        val status = FxThread.run {
+            windows.open(null)
+            val window = assertIs<PlaylistServiceWindow>(stages.single().scene.root)
+            listOf(window.statusAddress.text, window.statusState.text, stages.single().isShowing)
+        }
+
+        assertEquals(listOf("playlists.example.org", "Verbunden", true), status)
         FxThread.run { stages.forEach(Stage::close) }
     }
 }
