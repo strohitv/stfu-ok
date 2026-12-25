@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
@@ -26,6 +27,7 @@ import java.util.concurrent.Executor
 class SettingsModel(
     private val settings: SettingsPort,
     private val updates: UpdatePort,
+    private val connection: PlaylistServiceConnectionPort,
     private val messages: UiMessages,
     private val core: Executor,
     private val fx: Executor,
@@ -52,6 +54,9 @@ class SettingsModel(
     val language: StringProperty = SimpleStringProperty(messages.locale.language)
     private var storedLanguage: String? = null
 
+    /** Group "Playlistservice" (DEC Q289, PS7b P5, P6). */
+    val playlistService = PlaylistServiceGroup(messages)
+
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}
 
@@ -64,9 +69,11 @@ class SettingsModel(
     /** Reads the stored settings, then fills the fields and opens. */
     fun open() = core.execute {
         val options = (updates.options(caller) as? UseCaseResult.Success)?.value
+        val stored = (connection.connection(caller) as? UseCaseResult.Success)?.value
         when (val read = settings.settings(caller)) {
             is UseCaseResult.Success -> fx.execute {
                 fill(read.value)
+                stored?.let(playlistService::fill)
                 options?.let {
                     showReleaseNotes.set(it.showReleaseNotes)
                     includePreReleases.set(it.includePreReleases)

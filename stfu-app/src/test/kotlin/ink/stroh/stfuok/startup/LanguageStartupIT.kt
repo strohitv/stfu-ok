@@ -63,6 +63,7 @@ class LanguageStartupIT {
             val settings = ink.stroh.stfuok.adapter.ui.settings.SettingsModel(
                 context.getBean(ink.stroh.stfuok.core.port.inbound.SettingsPort::class.java),
                 context.getBean(ink.stroh.stfuok.core.port.inbound.UpdatePort::class.java),
+                context.getBean(ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort::class.java),
                 messages, now, now,
             )
             settings.open()

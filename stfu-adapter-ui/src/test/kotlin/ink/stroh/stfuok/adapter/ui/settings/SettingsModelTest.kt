@@ -24,7 +24,7 @@ class SettingsModelTest {
     private val reported = mutableListOf<String>()
 
     private val updates = ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort { where == "core" }
-    private fun model() = SettingsModel(port, updates, messages, marking("core"), marking("fx")).apply {
+    private fun model() = SettingsModel(port, updates, FakePlaylistServiceConnectionPort { where == "core" }, messages, marking("core"), marking("fx")).apply {
         onOpen = { reported += "$where open" }
         onError = { reported += "$where $it" }
         onClose = { reported += "$where close" }

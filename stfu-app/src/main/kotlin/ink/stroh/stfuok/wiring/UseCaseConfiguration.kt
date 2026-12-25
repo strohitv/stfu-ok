@@ -3,6 +3,7 @@ package ink.stroh.stfuok.wiring
 import ink.stroh.stfuok.core.application.TemplateBinService
 import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.export.JacksonExportWriter
+import ink.stroh.stfuok.adapter.playlistservice.ClientPlaylistServiceConnector
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
@@ -13,6 +14,7 @@ import ink.stroh.stfuok.core.application.MoveAfterUpload
 import ink.stroh.stfuok.core.application.NotificationService
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PlaylistService
+import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
 import ink.stroh.stfuok.core.application.CategoryLanguageService
 import ink.stroh.stfuok.core.application.PostUploadActions
 import ink.stroh.stfuok.core.application.QueueService
@@ -35,6 +37,7 @@ import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.ExportPort
 import ink.stroh.stfuok.core.port.inbound.ManualUploadPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistPort
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.CategoryLanguagePort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.RunControlPort
@@ -57,6 +60,8 @@ import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistRepository
 import ink.stroh.stfuok.core.port.outbound.CategoryLanguageRepository
 import ink.stroh.stfuok.core.port.outbound.CategoryLanguageSourcePort
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.PlaylistServiceConnector
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
 import ink.stroh.stfuok.core.port.outbound.ProcessWatcherPort
@@ -163,6 +168,19 @@ class UseCaseConfiguration {
         endActionSettings: EndActionSettingsRepository,
         uiSettings: UiSettingsRepository,
     ): SettingsPort = PermissionEnforcement.protect(SettingsPort::class.java, SettingsService(autoUploaderSettings, templateSettings, endActionSettings, uiSettings))
+
+    /** DEC Q289, PS7b P3: the connection to the playlist service; its access key stays in the credential store. */
+    @Bean
+    fun playlistServiceConnectionPort(
+        settings: PlaylistServiceSettingsRepository,
+        credentials: CredentialStore,
+        connector: PlaylistServiceConnector,
+    ): PlaylistServiceConnectionPort =
+        PermissionEnforcement.protect(PlaylistServiceConnectionPort::class.java, PlaylistServiceConnectionService(settings, credentials, connector))
+
+    /** PS7b P3: the connector on the PS6 client (HTTPS, the remembered certificate, DEC Q277). */
+    @Bean
+    fun playlistServiceConnector(): PlaylistServiceConnector = ClientPlaylistServiceConnector()
 
     @Bean
     fun watchPathPort(repository: WatchPathRepository, events: EventPublisher, rules: PathRules, templates: TemplateRepository): WatchPathPort =

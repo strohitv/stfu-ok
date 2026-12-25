@@ -1,0 +1,43 @@
+package ink.stroh.stfuok.adapter.ui.settings
+
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort
+import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The group "Playlistservice" of the settings dialog (DEC Q289, PS7b P5, P6). */
+class PlaylistServiceGroupTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private var where = "test"
+    private fun marking(name: String) = Executor { task -> val before = where; where = name; task.run(); where = before }
+    private val connection = FakePlaylistServiceConnectionPort { where == "core" }
+    private val reported = mutableListOf<String>()
+
+    private fun model() = SettingsModel(FakeSettingsPort(), FakeUpdatePort(), connection, messages, marking("core"), marking("fx")).apply {
+        onError = { reported += "$where $it" }
+    }
+
+    private fun opened() = model().apply { open() }.playlistService
+
+    @Test
+    fun openingFillsTheGroupWithAnEmptyKeyField() {
+        val fresh = opened()
+        connection.settings.save(PlaylistServiceSettings(true, "playlists.example.org", "AB:CD"))
+        connection.credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, "key-1")
+        val stored = opened()
+
+        assertEquals(
+            listOf<Any?>(false, "localhost", "", "nicht gespeichert", "Zertifikat: keines"),
+            listOf(fresh.enabled.get(), fresh.address.get(), fresh.accessKey.get(), fresh.accessKeyPrompt.get(), fresh.certificate.get()),
+        )
+        assertEquals(
+            listOf<Any?>(true, "playlists.example.org", "", "gespeichert", "Zertifikat: AB:CD"),
+            listOf(stored.enabled.get(), stored.address.get(), stored.accessKey.get(), stored.accessKeyPrompt.get(), stored.certificate.get()),
+        )
+        assertEquals(listOf("connection", "connection"), connection.calls)
+    }
+}

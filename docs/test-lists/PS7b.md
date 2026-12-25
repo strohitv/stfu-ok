@@ -118,7 +118,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 22 The export writes enabled, address and trustedFingerprint, no key, no host/port/user.
 
 ### Settings dialog (stfu-adapter-ui, model tests with QueueExecutor-like executors)
-- [ ] 23 Open fills the group: checkbox, address, empty key field with prompt "gespeichert"/"nicht gespeichert",
+- [x] 23 Open fills the group: checkbox, address, empty key field with prompt "gespeichert"/"nicht gespeichert",
       "Zertifikat: keines" or the fingerprint.
 - [ ] 24 The fields are disabled while "verwenden" is off; "Vergessen" only with a fingerprint.
 - [ ] 25 "Vergessen" clears the fingerprint in the dialog only; Abbrechen stores nothing.

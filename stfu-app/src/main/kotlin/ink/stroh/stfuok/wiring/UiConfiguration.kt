@@ -88,6 +88,7 @@ import ink.stroh.stfuok.adapter.ui.settings.SettingsDialogs
 import ink.stroh.stfuok.adapter.ui.settings.SettingsModel
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
@@ -321,8 +322,9 @@ class UiConfiguration {
         messages: UiMessages,
         settings: SettingsPort,
         updates: UpdatePort,
+        playlistService: PlaylistServiceConnectionPort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, updates, messages, core, FxExecutor()) })
+    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor()) })
 
     /** The settings dialog's controller; the dialog hands it its model. */
     @Bean
