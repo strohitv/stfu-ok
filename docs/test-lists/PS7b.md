@@ -152,4 +152,4 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 46 Smoke: the started app opens "Playlistservice..." and shows the not-set-up pane.
 
 ### Docs
-- [ ] 47 README: the settings group, the window in stfu-ok, the new module; PLAN PS7b item without Q306 (P10 a).
+- [x] 47 README: the settings group, the window in stfu-ok, the new module; PLAN PS7b item without Q306 (P10 a).
