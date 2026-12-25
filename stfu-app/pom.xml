@@ -123,12 +123,10 @@
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-client</artifactId>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-window</artifactId>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.tngtech.archunit</groupId>

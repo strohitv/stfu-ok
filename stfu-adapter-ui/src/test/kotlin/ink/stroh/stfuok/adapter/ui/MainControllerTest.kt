@@ -67,6 +67,7 @@ class MainControllerTest {
                 templates = { actions += "templates" },
                 templateBin = { actions += "templateBin" },
                 playlists = { actions += "playlists" },
+                playlistService = { actions += "playlistService" },
                 releaseNotes = { actions += "releaseNotes" },
                 started = { starts += "started" },
                 quitting = QuitModel(runs, now, now),
@@ -94,7 +95,7 @@ class MainControllerTest {
                 "Datei" to listOf("Einstellungen...", "---", "Beenden"),
                 "Verwalten" to listOf(
                     "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Template-Papierkorb...", "Pfade...",
-                    "Playlists...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
+                    "Playlists...", "Playlistservice...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
                 ),
                 "Hilfe / Support" to listOf("Neue Funktionen", "Logverzeichnis öffnen"),
             ),
@@ -113,7 +114,7 @@ class MainControllerTest {
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "templateBin", "paths", "playlists", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes", "logs"),
+            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "templateBin", "paths", "playlists", "playlistService", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes", "logs"),
             actions,
         )
         assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
@@ -145,6 +146,19 @@ class MainControllerTest {
         }
 
         assertEquals(listOf(true, true, true), entry)
+    }
+
+    /** PS7b P7: "Playlistservice..." needs no channel; without a connection the window says it is not set up. */
+    @Test
+    fun thePlaylistServiceEntryNeedsNoChannel() {
+        accounts.overview = accounts.overview.copy(accounts = emptyList())
+
+        val disabled = FxThread.run {
+            val bar = views.load("main").lookup(".menu-bar") as MenuBar
+            bar.menus[1].items.single { it.text == "Playlistservice..." }.isDisable
+        }
+
+        assertEquals(false, disabled)
     }
 
     /** DEC W3: the main view starts the release notes and the update check once it is loaded. */
