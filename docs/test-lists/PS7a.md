@@ -104,7 +104,7 @@ refresh, error texts: 19-34).
       one.
 
 ## Channels (P7, Q279)
-- [ ] 11 The list shows title, channel id and "(Anmeldung erforderlich)" for needsSignIn.
+- [x] 11 The list shows title, channel id and "(Anmeldung erforderlich)" for needsSignIn.
 - [ ] 12 "Kanal verknüpfen ..." reads the sign-in data, opens the dialog with the address and opens the browser
       through the host function; the redirect on the receiver links the channel with code, verifier and redirect
       URI; the list is read again and the dialog closes.
