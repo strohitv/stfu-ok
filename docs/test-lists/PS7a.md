@@ -94,7 +94,7 @@ refresh, error texts: 19-34).
 - [x] 5 Client port signInData() on the HTTP client and the fake (contract item).
 - [x] 6 PKCE: a 64-character verifier from the unreserved characters, its S256 challenge Base64url without
       padding (RFC 7636 test vector).
-- [ ] 7 The authorization address holds client_id, redirect_uri, response_type=code, the scope, code_challenge,
+- [x] 7 The authorization address holds client_id, redirect_uri, response_type=code, the scope, code_challenge,
       code_challenge_method=S256, state, access_type=offline and prompt=consent, URL-encoded.
 
 ## Status line (P5)
