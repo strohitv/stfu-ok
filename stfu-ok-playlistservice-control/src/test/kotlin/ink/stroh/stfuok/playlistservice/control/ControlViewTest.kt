@@ -22,12 +22,14 @@ class ControlViewTest {
     private val ticker = ManualTicker()
     private val warned = mutableListOf<String>()
 
+    private var target: ServiceTarget? = null
+
     private fun view(locale: Locale = Locale.GERMAN): ControlView {
-        val target = ServiceTarget.Local(folder)
+        val target = { this.target ?: ServiceTarget.Local(folder) }
         val texts = ControlTexts(locale)
-        val model = ControlModel(texts, direct, direct, ticker, { target }, clients = { service }) { ServiceTarget.state(it) { service } }
+        val model = ControlModel(texts, direct, direct, ticker, target, clients = { service }) { ServiceTarget.state(it) { service } }
         return ControlView(
-            ControlView.Context(texts, model, { target }, { service }, direct, direct, direct, ZoneId.of("Europe/Berlin"), { true }, ticker),
+            ControlView.Context(texts, model, target, { service }, direct, direct, direct, ZoneId.of("Europe/Berlin"), { true }, ticker),
         ).apply { keyNotStored = { key, _ -> warned += key } }
     }
 
@@ -62,5 +64,20 @@ class ControlViewTest {
         }
 
         assertEquals(listOf("Start", "running (version 1.2.3)", "Connected"), shown)
+    }
+
+    @Test
+    fun savedSettingsReconnectTheWindowWithTheNewService() {
+        Files.writeString(folder.resolve("access-key"), service.accessKey)
+
+        val shown = FxThread.run {
+            val view = view()
+            view.open()
+            target = ServiceTarget.Local(folder.resolve("none"))
+            view.reconnect()
+            listOf(view.locale.language, (view.content.center as javafx.scene.control.Label).text.startsWith("no playlist service"))
+        }
+
+        assertEquals(listOf<Any>("de", true), shown)
     }
 }

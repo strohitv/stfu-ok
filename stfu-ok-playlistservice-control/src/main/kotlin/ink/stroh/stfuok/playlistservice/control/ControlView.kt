@@ -79,6 +79,15 @@ class ControlView(private val context: Context) : BorderPane() {
         showService()
     }
 
+    /** The language the view speaks now. */
+    val locale: java.util.Locale get() = texts.locale
+
+    /** The settings were saved: the state is read again and the window connects to the chosen service. */
+    fun reconnect() {
+        context.model.refresh()
+        showService()
+    }
+
     fun close() {
         context.model.hidden()
         window?.close()
