@@ -2005,7 +2005,7 @@ take a language tag. A change of language needs a restart (Q137).
   (Uploads, Templates, Channel, Settings, Help) in the concept of KB1;
   (b) only shortcuts, the menu stays. Recommendation: (a).
 - [x] Q263 (KB4) "Taskbar entry": a tray icon (answered, DEC X8).
-- [ ] Q271 (KB4) Telling whether a tray icon can be seen. Java only says
+- [x] Q271 (KB4) Telling whether a tray icon can be seen. Java only says
   whether the desktop supports a tray (SystemTray.isSupported); some
   desktops (GNOME without an AppIndicator extension) report support but show
   nothing. Options: (a) trust isSupported, plus a setting "Kein Tray-Symbol
@@ -2019,15 +2019,15 @@ take a language tag. A change of language needs a restart (Q137).
   the user's own mail server instead and drop the scope; (c) drop mail
   notifications. Recommendation: decide after YT1 shows the cost; (b) is
   the likely way.
-- [ ] Q265 (YT2) Domain. Google needs a domain the owner verifies. Options:
+- [x] Q265 (YT2) Domain. Google needs a domain the owner verifies. Options:
   (a) <user>.github.io (verifiable through Search Console); (b) an own
   domain pointing to GitHub Pages. Recommendation: (b) if you have one,
   else (a).
-- [ ] Q266 (YT4) The client secret of a desktop app is not secret (Google
+- [x] Q266 (YT4) The client secret of a desktop app is not secret (Google
   says so for installed apps). Options: (a) shipped in the release build
   from a CI secret, never in the repository; self-built copies use their
   own client; (b) other. Recommendation: (a).
-- [ ] Q267 (LR1) Hosting. GitHub can do it: a signed apt repository and an
+- [x] Q267 (LR1) Hosting. GitHub can do it: a signed apt repository and an
   rpm repository are static files, so GitHub Pages (or a branch served by
   Pages) can host both, with the packages either in Pages (limit about
   1 GB per site, 100 MB per file) or downloaded from the GitHub release.
@@ -2036,9 +2036,9 @@ take a language tag. A change of language needs a restart (Q137).
   which builds and hosts apt and zypper repositories for free.
   Recommendation: (a), because it needs no server and CI can publish it;
   (b) if the files outgrow Pages.
-- [ ] Q268 (LR1) Package formats. Options: (a) .deb (Debian, Ubuntu) and
+- [x] Q268 (LR1) Package formats. Options: (a) .deb (Debian, Ubuntu) and
   .rpm (openSUSE, Fedora); (b) also Flatpak or AppImage. Recommendation: (a).
-- [ ] Q269 (LR3) How the app knows it came from a package. Options: (a) the
+- [x] Q269 (LR3) How the app knows it came from a package. Options: (a) the
   package build writes a marker into the installed files (for example
   install-source=package next to the JAR); (b) the app asks dpkg or rpm.
   Recommendation: (a).

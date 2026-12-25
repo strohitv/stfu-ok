@@ -1528,6 +1528,19 @@
   the user who set it up; the server guide also describes a dedicated
   account "stfu-ok-playlistservice" (owner: "good idea").
 
+## Answers ahead of KB, YT and LR (owner 2026-12-25)
+- Q271 (a): trust SystemTray.isSupported, plus a setting "Kein Tray-Symbol
+  sichtbar" that makes closing the window ask; KB4 still checks whether a
+  better test exists on Linux.
+- Q265 (a): the domain is <user>.github.io, verified through Search Console.
+- Q266 (a): the client secret goes into the release build from a CI secret,
+  never into the repository; self-built copies use their own client.
+- Q267 (a): GitHub Pages hosts the apt and rpm repositories; (b) the
+  owner's server only if the files outgrow Pages.
+- Q268 (a): .deb and .rpm only.
+- Q269 (a): the package build writes a marker into the installed files.
+- Still open: Q260-Q262, Q264, Q270.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
