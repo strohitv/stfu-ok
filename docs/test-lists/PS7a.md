@@ -138,7 +138,7 @@ refresh, error texts: 19-34).
       load leaves the combo for a typed link or id with the error text below.
 - [x] 27 Saving sends the chosen playlist's id, or the typed text unchanged; the video as typed; "Sofort" sends
       no time, else the chosen local time as an instant of the system zone.
-- [ ] 28 "Bearbeiten ..." fills video, playlist (title when known) and time from the row and sends edit with the
+- [x] 28 "Bearbeiten ..." fills video, playlist (title when known) and time from the row and sends edit with the
       row's version; the channel is fixed.
 - [ ] 29 A refusal keeps the dialog open with its text; VERSION_CONFLICT also reloads the list; success closes it
       and reads the tasks again.

@@ -3,6 +3,7 @@ package ink.stroh.stfuok.playlistservice.window
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import javafx.beans.property.BooleanProperty
@@ -54,21 +55,34 @@ class TaskDialogModel(
 
     private val errors = ErrorTexts(texts)
 
+    /** Only a new task chooses its channel; an edit keeps it (P7). */
+    val channelChangeable: Boolean = editing == null
+
     init {
         channel.addListener { _, _, chosen -> chosen?.let(::loadPlaylists) }
+        editing?.task?.let { task ->
+            video.set(task.videoId)
+            if (task.playlistTitle != null) playlistChoice.set(PlaylistJson(task.playlistId, task.playlistTitle!!)) else playlistText.set(task.playlistId)
+            immediately.set(false)
+            time.set(LocalDateTime.ofInstant(task.dueAt, zone))
+            channel.set(channels.firstOrNull { it.id == task.channel })
+        }
     }
 
-    /** "Speichern". */
+    /** "Speichern": a new task, or the edit of [editing] with the version read at opening (PS2 P5). */
     fun save() {
-        val chosen = channel.get() ?: return
-        val task = TaskCreateJson(
-            channel = chosen.id,
-            video = video.get(),
-            playlist = playlistChoice.get()?.id ?: playlistText.get(),
-            dueAt = if (immediately.get()) null else time.get()?.atZone(zone)?.toInstant(),
-        )
+        val typedVideo = video.get()
+        val playlist = playlistChoice.get()?.id ?: playlistText.get()
+        val dueAt = if (immediately.get()) null else time.get()?.atZone(zone)?.toInstant()
+        val edited = editing?.task
+        val chosen = channel.get()
+        if (edited == null && chosen == null) return
         worker.execute {
-            val result = client.createTask(task)
+            val result = if (edited != null) {
+                client.editTask(edited.id, TaskEditJson(edited.version, typedVideo, playlist, dueAt))
+            } else {
+                client.createTask(TaskCreateJson(chosen!!.id, typedVideo, playlist, dueAt))
+            }
             fx.execute {
                 when (result) {
                     is ClientResult.Success -> onSaved()

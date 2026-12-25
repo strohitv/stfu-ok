@@ -20,6 +20,8 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** PS7a items 26-29, P7 (DEC Q287): the task dialog. */
 class TaskDialogModelTest {
@@ -97,5 +99,30 @@ class TaskDialogModelTest {
             client.created,
         )
         assertEquals(2, saved)
+    }
+
+    @Test
+    fun editingFillsTheDialogFromTheRowAndSendsAnEditWithItsVersion() {
+        val channel = channel()
+        val task = (fake.createTask(TaskCreateJson(channel.id, "dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", Instant.parse("2099-01-01T10:00:00Z"))) as ClientResult.Success).value
+        val row = TaskRow.of(task.copy(playlistTitle = "Musik"), texts, zone)
+
+        val model = dialog(listOf(channel), editing = row)
+        settle(worker, fx)
+
+        assertEquals(channel, model.channel.get())
+        assertFalse(model.channelChangeable)
+        assertEquals("dQw4w9WgXcQ", model.video.get())
+        assertEquals(PlaylistJson("PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", "Musik"), model.playlistChoice.get())
+        assertFalse(model.immediately.get())
+        assertEquals(LocalDateTime.of(2099, 1, 1, 11, 0), model.time.get())
+        assertTrue(dialog(listOf(channel)).channelChangeable)
+
+        model.time.set(LocalDateTime.of(2099, 1, 2, 11, 0))
+        model.save()
+        settle(worker, fx)
+
+        assertEquals(listOf(task.id to TaskEditJson(task.version, "dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", Instant.parse("2099-01-02T10:00:00Z"))), client.edited)
+        assertEquals(1, saved)
     }
 }
