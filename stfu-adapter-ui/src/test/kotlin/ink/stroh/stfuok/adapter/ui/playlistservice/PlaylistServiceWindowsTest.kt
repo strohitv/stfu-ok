@@ -83,4 +83,17 @@ class PlaylistServiceWindowsTest {
         assertEquals(listOf("playlists.example.org", "Verbunden", true), status)
         FxThread.run { stages.forEach(Stage::close) }
     }
+
+    @Test
+    fun openingAgainKeepsTheOneWindow() {
+        val showing = FxThread.run {
+            windows.open(null)
+            windows.open(null)
+            stages.map { it.isShowing }
+        }
+
+        assertEquals(listOf(true), showing)
+        assertEquals(listOf("clientSettings"), connection.calls)
+        FxThread.run { stages.forEach(Stage::close) }
+    }
 }

@@ -40,8 +40,13 @@ class PlaylistServiceWindows(
     private val stages: () -> Stage = ::Stage,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
+    private var stage: Stage? = null
+
+    /** Opens the window, or brings the open one to the front. */
     fun open(owner: Window?) {
+        this.stage?.let { open -> return open.toFront() }
         val stage = stages().apply { title = messages.text("playlistService.window.title") }
+        this.stage = stage
         core.execute {
             val settings = (connection.clientSettings(caller) as? UseCaseResult.Success)?.value ?: PlaylistServiceClientSettings.NotSetUp
             fx.execute {
