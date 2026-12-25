@@ -46,12 +46,12 @@ class ControlModel(
     val setupActions: ObservableList<SetupAction> = FXCollections.observableArrayList()
 
     enum class SetupAction(val textKey: String) {
-        SET_UP_USER("service.setUpUser"),
-        SET_UP_SYSTEM("service.setUpSystem"),
-        SWITCH_TO_SYSTEM("service.switchToSystem"),
-        SWITCH_TO_USER("service.switchToUser"),
-        REMOVE("service.remove"),
-        RENEW("service.renew"),
+        SET_UP_USER("setup.setUpUser"),
+        SET_UP_SYSTEM("setup.setUpSystem"),
+        SWITCH_TO_SYSTEM("setup.switchToSystem"),
+        SWITCH_TO_USER("setup.switchToUser"),
+        REMOVE("setup.remove"),
+        RENEW("setup.renew"),
     }
 
     private var ticking: AutoCloseable? = null
@@ -125,6 +125,26 @@ class ControlModel(
         worker.execute {
             val managed = setup?.takeIf { it.state().kind != SetupKind.NONE }
             if (managed != null) managed.stop() else local.connection().onSuccess { connect(it).stop() }
+            refresh()
+        }
+    }
+
+    /** PS9 item 34: runs [action] on the worker; "Entfernen" asks first, a failure is told, the state is read again. */
+    fun runSetup(action: SetupAction) {
+        val system = setup ?: return
+        val service = command() ?: return
+        if (action == SetupAction.REMOVE && !ask(texts.text("setup.removeQuestion"))) return
+        worker.execute {
+            val kind = system.state().kind
+            val done = when (action) {
+                SetupAction.SET_UP_USER -> system.setUpUser(service)
+                SetupAction.SET_UP_SYSTEM -> system.setUpSystem(service)
+                SetupAction.SWITCH_TO_SYSTEM -> system.switchToSystem(service)
+                SetupAction.SWITCH_TO_USER -> system.switchToUser(service)
+                SetupAction.RENEW -> if (kind == SetupKind.SYSTEM) system.setUpSystem(service) else system.setUpUser(service)
+                SetupAction.REMOVE -> if (kind == SetupKind.SYSTEM) system.removeSystem() else system.removeUser()
+            }
+            done.onFailure { failure -> fx.execute { tell(texts.text("setup.failed", failure.message.orEmpty())) } }
             refresh()
         }
     }
