@@ -22,6 +22,8 @@ data class ControlSettings(
     val serviceJar: Path? = null,
     /** DEC Q271 (a): "Kein Tray-Symbol sichtbar"; closing the window then asks. */
     val noTray: Boolean = false,
+    /** DEC Q318: no notices of failed tasks (on by default). */
+    val noticesOff: Boolean = false,
 )
 
 /** The settings in control.properties in the program's folder; written to a temporary file first, then moved. */
@@ -39,6 +41,7 @@ class ControlSettingsFile(private val folder: Path) {
             otherFingerprint = properties.text(OTHER_FINGERPRINT),
             serviceJar = properties.text(SERVICE_JAR)?.let(Path::of),
             noTray = properties.text(NO_TRAY).toBoolean(),
+            noticesOff = properties.text(NOTICES_OFF).toBoolean(),
         )
     }
 
@@ -51,6 +54,7 @@ class ControlSettingsFile(private val folder: Path) {
         settings.otherFingerprint?.let { properties.setProperty(OTHER_FINGERPRINT, it) }
         settings.serviceJar?.let { properties.setProperty(SERVICE_JAR, it.toString()) }
         properties.setProperty(NO_TRAY, settings.noTray.toString())
+        properties.setProperty(NOTICES_OFF, settings.noticesOff.toString())
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, FILE_NAME, ".tmp")
         Files.newBufferedWriter(temporary).use { properties.store(it, "STFU-OK Playlistservice") }
@@ -68,5 +72,6 @@ class ControlSettingsFile(private val folder: Path) {
         private const val OTHER_FINGERPRINT = "otherService.fingerprint"
         private const val SERVICE_JAR = "service.jar"
         private const val NO_TRAY = "noTrayIcon"
+        private const val NOTICES_OFF = "noFailureNotices"
     }
 }

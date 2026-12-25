@@ -48,6 +48,7 @@
     </TitledPane>
     <TitledPane text="%settings.group.desktop" collapsible="false">
         <VBox spacing="8.0">
+            <CheckBox fx:id="notices" text="%settings.notices"/>
             <CheckBox fx:id="noTray" text="%settings.noTray"/>
         </VBox>
     </TitledPane>

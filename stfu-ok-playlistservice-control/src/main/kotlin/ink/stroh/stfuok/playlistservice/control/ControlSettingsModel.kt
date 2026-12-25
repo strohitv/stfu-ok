@@ -23,6 +23,9 @@ class ControlSettingsModel(
     /** DEC Q271 (a): "Kein Tray-Symbol sichtbar". */
     val noTray: BooleanProperty = SimpleBooleanProperty()
 
+    /** DEC Q318: notices of failed tasks (on by default). */
+    val notices: BooleanProperty = SimpleBooleanProperty(true)
+
     /** "anderer Dienst" instead of the service on this computer. */
     val other: BooleanProperty = SimpleBooleanProperty()
 
@@ -38,6 +41,7 @@ class ControlSettingsModel(
         language.set(stored.language.orEmpty())
         other.set(stored.service == ServiceMode.OTHER)
         noTray.set(stored.noTray)
+        notices.set(!stored.noticesOff)
         otherService.address.set(stored.otherAddress)
         otherService.fingerprint.set(stored.otherFingerprint)
         otherService.accessKey.set("")
@@ -52,6 +56,7 @@ class ControlSettingsModel(
             otherFingerprint = otherService.fingerprint.get(),
             serviceJar = serviceJar.get().pathOrNull(),
             noTray = noTray.get(),
+            noticesOff = !notices.get(),
         )
         otherService.accessKey.get().takeIf { it.isNotEmpty() }?.let { typed ->
             key.save(typed).onFailure { return onError(it.message.orEmpty()) }

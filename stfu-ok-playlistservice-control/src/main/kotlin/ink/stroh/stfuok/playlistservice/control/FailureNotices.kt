@@ -26,6 +26,8 @@ class FailureNotices(
     private val connection: () -> Result<PlaylistServiceConnection>,
     private val clients: (PlaylistServiceConnection) -> PlaylistServiceClient,
     private val log: System.Logger = System.getLogger(FailureNotices::class.java.name),
+    /** DEC Q318: the setting; switched off nothing is asked. */
+    private val enabled: () -> Boolean = { true },
     private val show: (title: String, text: String) -> Unit,
 ) {
     /** One log line per time the service cannot be asked, not one per minute. */
@@ -52,6 +54,7 @@ class FailureNotices(
 
     @Synchronized
     fun check() {
+        if (!enabled()) return
         val since = lastCheck ?: return storeLastCheck(clock.instant())
         val answer = connection().fold(
             { clients(it).tasks(TaskQuery(states = listOf(FAILED), changedAfter = since)) },

@@ -28,6 +28,7 @@ class FailureNoticesTest {
     private var failed = listOf<TaskJson>()
     private var refusing = false
     private val log = RecordingLogger()
+    private var enabled = true
     private val service = FakePlaylistServiceClient()
     private val client = object : PlaylistServiceClient by service {
         override fun tasks(query: TaskQuery): ClientResult<List<TaskJson>> {
@@ -41,7 +42,7 @@ class FailureNoticesTest {
 
     private fun notices(locale: Locale = Locale.GERMAN) = FailureNotices(
         ControlTexts(locale), ErrorTexts(WindowTexts(locale)), folder, clock,
-        connection = { Result.success(PlaylistServiceConnection("localhost", "k")) }, clients = { client }, log = log,
+        connection = { Result.success(PlaylistServiceConnection("localhost", "k")) }, clients = { client }, log = log, enabled = { enabled },
     ) { title, text -> shown += title to text }
 
     private fun task(id: Long, changed: String, video: String? = "Folge $id") = TaskJson(
@@ -109,5 +110,18 @@ class FailureNoticesTest {
         assertEquals(emptyList(), whileDown)
         assertEquals(1, shown.size)
         assertEquals(listOf("WARNING The failed tasks could not be read: Unreachable(reason=refused)"), log.entries)
+    }
+
+    @Test
+    fun switchedOffNoticesAskTheServiceNothing() {
+        enabled = false
+        val notices = notices()
+        notices.check()
+        clock.advance(Duration.ofMinutes(1))
+
+        notices.check()
+
+        assertEquals(emptyList(), queries)
+        assertEquals(false, ControlSettings().noticesOff)
     }
 }
