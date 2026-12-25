@@ -57,4 +57,21 @@ class SettingsModelTest {
         assertEquals(1, errors.size)
         assertEquals("LOUD", model.logLevel.get())
     }
+
+    @Test
+    fun aNewAccessKeyIsCreatedAfterTheQuestionAndHandedToTheHostOnce() {
+        val infos = mutableListOf<String>()
+        model.onInfo = { infos += it }
+        model.confirm = { false }
+        model.renewAccessKey()
+        settle(worker, fx)
+        assertEquals(emptyList(), renewed)
+
+        model.confirm = { it == "Einen neuen Zugangsschlüssel erstellen? Der bisherige gilt dann sofort nicht mehr." }
+        model.renewAccessKey()
+        settle(worker, fx)
+
+        assertEquals(listOf(fake.accessKey), renewed)
+        assertEquals(listOf("Der neue Zugangsschlüssel ist gespeichert. Andere Programme, die den Playlistservice nutzen, brauchen ihn auch."), infos)
+    }
 }

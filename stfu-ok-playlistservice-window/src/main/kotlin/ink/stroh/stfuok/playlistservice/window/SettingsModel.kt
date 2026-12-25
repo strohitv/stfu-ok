@@ -32,8 +32,31 @@ class SettingsModel(
     /** Shows a text in a message box; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
+    /** Shows an information; on the JavaFX thread. */
+    var onInfo: (String) -> Unit = {}
+
+    /** Asks a yes/no question; on the JavaFX thread. */
+    var confirm: (String) -> Boolean = { false }
+
     private val errors = ErrorTexts(texts)
     private var shown: SettingsJson? = null
+
+    /** "Neuen Zugangsschlüssel erstellen" (DEC Q278): the old key stops working at once, so it asks first. */
+    fun renewAccessKey() {
+        if (!confirm(texts.text("settings.renew.question"))) return
+        worker.execute {
+            val result = client.renewAccessKey()
+            fx.execute {
+                when (result) {
+                    is ClientResult.Success -> {
+                        onAccessKeyRenewed(result.value)
+                        onInfo(texts.text("settings.renew.done"))
+                    }
+                    is ClientResult.Failure -> failed(result.error)
+                }
+            }
+        }
+    }
 
     fun load() = worker.execute {
         val result = client.settings()
