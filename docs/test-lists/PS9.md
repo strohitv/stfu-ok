@@ -65,7 +65,7 @@ Switching and removing
 - [x] 33 Removing or changing a system service asks for admin rights again.
 - [ ] 34 The control program offers "Als Benutzerdienst einrichten", "Als Systemdienst einrichten", "Wechseln",
        "Entfernen" and "Einrichtung erneuern" by the state.
-- [ ] 35 The terminal and stfu-ok's "Systemdienst" answer use the same setup.
+- [x] 35 The terminal and stfu-ok's "Systemdienst" answer use the same setup.
 - [x] 36 Start/stop of a system service through the manager (admin where the system needs it).
 Architecture and docs (PS9b)
 - [ ] 37 i18n checks; FXML lists.

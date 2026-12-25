@@ -21,6 +21,7 @@ class SetupQuestion(
             val answer = read()?.trim()?.lowercase() ?: return Outcome.CONTINUE
             when (answer) {
                 texts.text("answer.user") -> return setUpUser()
+                texts.text("answer.system") -> return setUpSystem()
                 texts.text("answer.no") -> return Outcome.CONTINUE
                 texts.text("answer.never") -> return Outcome.CONTINUE.also { storeNever() }
             }
@@ -33,6 +34,12 @@ class SetupQuestion(
             Outcome.EXIT.also { write(texts.text("result.userSetUp")) }
         },
         { failure -> Outcome.CONTINUE.also { write(texts.text("result.userFailed", failure.message.orEmpty())) } },
+    )
+
+    /** PS9 item 35: the system service asks for administrator rights through the system's own prompt. */
+    private fun setUpSystem(): Outcome = setup.setUpSystem(command).fold(
+        { Outcome.EXIT.also { write(texts.text("result.systemSetUp")) } },
+        { failure -> Outcome.CONTINUE.also { write(texts.text("result.systemFailed", failure.message.orEmpty())) } },
     )
 
     /** DEC Q304: on Linux a user service runs without a login only with lingering, which is offered here. */

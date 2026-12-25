@@ -107,7 +107,7 @@ class ControlViewTest {
 
         assertEquals(1, asked.size)
         assertEquals(true, asked.single().startsWith("Der Playlistservice auf diesem Computer läuft nicht als Dienst."), asked.single())
-        assertEquals(true, asked.single().endsWith("Benutzerdienst, Nein, Nicht mehr fragen"), asked.single())
+        assertEquals(true, asked.single().endsWith("Benutzerdienst, Systemdienst, Nein, Nicht mehr fragen"), asked.single())
         assertEquals(listOf(command), setups)
         assertEquals(true, service.stopped)
     }
