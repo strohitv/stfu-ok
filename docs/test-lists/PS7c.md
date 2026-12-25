@@ -41,7 +41,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [ ] 44 For another service start, stop, the log folder and the lock-based state are not offered.
 
 ### State and window
-- [ ] 11 State "läuft" (version), "läuft nicht" (lock free), "läuft, aber nicht erreichbar" (lock held, no answer).
+- [x] 11 State "läuft" (version), "läuft nicht" (lock free), "läuft, aber nicht erreichbar" (lock held, no answer).
 - [ ] 12 The state is checked again every 10 s while the window is shown.
 - [ ] 13 The PS7a window shows the local service when it runs; a renewed key needs no storing (the service writes
        access-key) and the window reconnects with the new one.
