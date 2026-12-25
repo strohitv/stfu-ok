@@ -55,4 +55,21 @@ class ConnectionModelTest {
         assertEquals("Zugangsschlüssel falsch", model.state.get())
         assertFalse(model.connected.get())
     }
+
+    @Test
+    fun reconnectingWorksAgainAndTheSettingsCallbackIsOfferedOnlyWhenTheHostGivesOne() {
+        fake.failNext(ClientError.AccessDenied)
+        model.connect()
+        settle(worker, fx)
+        model.connect()
+        settle(worker, fx)
+        assertTrue(model.connected.get())
+
+        assertFalse(model.canOpenSettings)
+        var opened = 0
+        val hosted = ConnectionModel(fake, "pi.local", WindowTexts(Locale.GERMAN), worker, fx, openSettings = { opened++ })
+        assertTrue(hosted.canOpenSettings)
+        hosted.openSettings()
+        assertEquals(1, opened)
+    }
 }

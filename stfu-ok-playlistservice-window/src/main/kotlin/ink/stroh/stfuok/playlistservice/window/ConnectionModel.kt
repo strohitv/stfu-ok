@@ -19,7 +19,15 @@ class ConnectionModel(
     private val texts: WindowTexts,
     private val worker: Executor,
     private val fx: Executor,
+    private val openSettings: (() -> Unit)? = null,
 ) {
+    /** "Einstellungen öffnen" is shown only when the host has settings for address, key and certificate (PS7b). */
+    val canOpenSettings: Boolean get() = openSettings != null
+
+    fun openSettings() {
+        openSettings?.invoke()
+    }
+
     val version: StringProperty = SimpleStringProperty("")
     val state: StringProperty = SimpleStringProperty("")
     val connected: BooleanProperty = SimpleBooleanProperty(false)
