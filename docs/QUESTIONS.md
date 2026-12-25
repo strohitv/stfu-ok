@@ -2042,7 +2042,7 @@ take a language tag. A change of language needs a restart (Q137).
   package build writes a marker into the installed files (for example
   install-source=package next to the JAR); (b) the app asks dpkg or rpm.
   Recommendation: (a).
-- [ ] Q270 (H2) Checking the comments. Options: (a) detekt with its rule for
+- [x] Q270 (H2) Checking the comments. Options: (a) detekt with its rule for
   undocumented public functions and classes in the build (a new dependency);
   (b) an own architecture-style test that reads the sources. Recommendation:
   (a); Dokka can then make HTML from the same comments.
