@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -26,5 +27,23 @@ class LocalServiceTest {
         Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.server.port=8443\nstfu.playlistservice.log-level=debug\n")
 
         assertEquals(45892 to 8443, withoutFile to LocalService.port(folder))
+    }
+
+    private fun setUpService(port: Int? = null): TestCertificates.Pem {
+        val certificate = TestCertificates.selfSigned()
+        Files.writeString(folder.resolve("access-key"), "the-key\n")
+        Files.createDirectories(folder.resolve("tls"))
+        Files.writeString(folder.resolve("tls/self-signed-certificate.pem"), certificate.text)
+        port?.let { Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.server.port=$it\n") }
+        return certificate
+    }
+
+    @Test
+    fun theConnectionUsesLocalhostTheKeyFileAndTheSelfSignedCertificate() {
+        val certificate = setUpService(port = 8443)
+
+        val found = LocalService.read(folder)
+
+        assertEquals(LocalService.Reading.Found(PlaylistServiceConnection("localhost:8443", "the-key", certificate.fingerprint)), found)
     }
 }

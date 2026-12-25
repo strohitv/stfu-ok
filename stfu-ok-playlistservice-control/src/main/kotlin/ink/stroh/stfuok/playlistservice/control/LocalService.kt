@@ -1,8 +1,12 @@
 package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.folders.ApplicationDataDirectory
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 import java.util.Properties
 
 /**
@@ -14,6 +18,13 @@ object LocalService {
     const val SETTINGS_FILE = "playlistservice.properties"
     const val PORT_KEY = "stfu.playlistservice.server.port"
     const val DEFAULT_PORT = 45892
+    const val ACCESS_KEY_FILE = "access-key"
+    const val SELF_SIGNED_CERTIFICATE = "tls/self-signed-certificate.pem"
+
+    /** What the instance folder tells; the key is never in [toString]. */
+    sealed interface Reading {
+        data class Found(val connection: PlaylistServiceConnection) : Reading
+    }
 
     fun folder(configured: Path?, osName: String, home: String, env: Map<String, String>): Path =
         configured ?: ApplicationDataDirectory.of(osName, home, env).resolve(FOLDER_NAME)
@@ -26,4 +37,17 @@ object LocalService {
 
     /** The HTTPS port from the file; a port given only as start argument or environment variable is not seen (Q314). */
     fun port(folder: Path): Int = settings(folder).getProperty(PORT_KEY)?.trim()?.toIntOrNull() ?: DEFAULT_PORT
+
+    /** The connection to the service in [folder]: localhost on its port, its access key and its certificate. */
+    fun read(folder: Path): Reading {
+        val key = Files.readString(folder.resolve(ACCESS_KEY_FILE)).trim()
+        return Reading.Found(PlaylistServiceConnection("localhost:${port(folder)}", key, fingerprint(folder.resolve(SELF_SIGNED_CERTIFICATE))))
+    }
+
+    /** SHA-256 of the first certificate in [pem] as hex pairs with ":", as the service logs it (PS5 P6). */
+    private fun fingerprint(pem: Path): String? {
+        if (!Files.isRegularFile(pem)) return null
+        val certificate = Files.newInputStream(pem).use { CertificateFactory.getInstance("X.509").generateCertificates(it).first() as X509Certificate }
+        return MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString(":") { "%02X".format(it) }
+    }
 }

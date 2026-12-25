@@ -63,6 +63,12 @@
             <artifactId>stfu-ok-playlistservice-testkit</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Test certificates for the local service's tls/ folder. -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
