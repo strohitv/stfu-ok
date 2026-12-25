@@ -115,7 +115,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 20 Repository contract (SQLite, PostgreSQL): the new fields round-trip; defaults until saved; a blank
       fingerprint reads as none.
 - [ ] 21 Migration V10 removes playlistService.host/.port/.user and leaves other settings (both vendors).
-- [ ] 22 The export writes enabled, address and trustedFingerprint, no key, no host/port/user.
+- [x] 22 The export writes enabled, address and trustedFingerprint, no key, no host/port/user.
 
 ### Settings dialog (stfu-adapter-ui, model tests with QueueExecutor-like executors)
 - [ ] 23 Open fills the group: checkbox, address, empty key field with prompt "gespeichert"/"nicht gespeichert",

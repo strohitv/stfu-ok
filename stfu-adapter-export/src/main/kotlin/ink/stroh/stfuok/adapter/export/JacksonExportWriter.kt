@@ -220,9 +220,8 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
 
     private fun playlistService(settings: PlaylistServiceSettings): ObjectNode = mapper.createObjectNode().apply {
         put("enabled", settings.enabled)
-        put("host", settings.host)
-        put("port", settings.port)
-        put("user", settings.user)
+        put("address", settings.address)
+        put("trustedFingerprint", settings.trustedFingerprint)
     }
 }
 
