@@ -458,6 +458,23 @@ class TemplateEditModelTest {
         assertEquals(listOf(false, false, "", false), listOf(model.playlistTarget.add.get(), model.notifications.mail[0].get(), model.notifications.receiver.get(), model.dirty.get()))
     }
 
+    /** PS8 item 28 (DEC Q288): the route of the playlist is shown and saved with the template. */
+    @Test
+    fun theRouteOfThePlaylistIsShownAndSaved() {
+        templates.templates[1] = templates.templates[1].copy(addToPlaylist = true, playlistId = "PL1", playlistViaService = true)
+        model.open()
+        model.select(1)
+        val shown = model.playlistTarget.viaService.get()
+
+        model.playlistTarget.viaService.set(false)
+        val dirty = model.dirty.get()
+        model.save()
+
+        assertEquals(true to false, shown to templates.templates[1].playlistViaService)
+        assertEquals(true, dirty)
+        assertEquals(true, model.playlistTarget.serviceReady.get())
+    }
+
     /** DEC Q167, Q191: "Speichern" sends the playlist (also a kept unknown one) and the notification settings. */
     @Test
     fun savingSendsThePlaylistAndTheNotifications() {
@@ -489,5 +506,15 @@ class TemplateEditModelTest {
             kept.notifications,
         )
         assertEquals("PL1", templates.templates[1].playlistId)
+    }
+
+    /** PS8 item 29: the editor learns on open whether stfu-ok has a playlist service, for the hint of the service route. */
+    @Test
+    fun theEditorKnowsWhetherThePlaylistServiceIsSetUp() {
+        val withoutService = TemplateEditModel(accounts, templates, catalog, playlists, messages, marking("core"), marking("fx"), playlistServiceReady = { false })
+
+        withoutService.open()
+
+        assertEquals(false, withoutService.playlistTarget.serviceReady.get())
     }
 }

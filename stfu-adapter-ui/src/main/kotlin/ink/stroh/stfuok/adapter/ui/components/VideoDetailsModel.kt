@@ -152,7 +152,7 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
             notifications.mailReceiver,
             mailLogin,
         )
-        playlist.fill(details.playlistId != null, details.playlistId, playlists)
+        playlist.fill(details.playlistId != null, details.playlistId, playlists, details.playlistViaService)
     }
 
     /** The edited details; tags split at ",", trimmed, empty ones dropped (DEC Q39b). */
@@ -173,6 +173,7 @@ class VideoDetailsModel(private val messages: UiMessages, private val zone: Zone
         stabilize = stabilize.get(),
         madeForKids = madeForKids.get(),
         playlistId = playlist.playlistId().takeIf { playlist.add.get() },
+        playlistViaService = playlist.viaService.get(),
     )
 
     /** The edited notification settings, in the order of [NotificationEvent]. */

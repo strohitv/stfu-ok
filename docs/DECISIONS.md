@@ -1555,6 +1555,11 @@
   like stfu-ok. The setup question (Q306) in the control program moves to PS9 like stfu-ok's (PS7b P10).
 - The PS7c test list is accepted (docs/test-lists/PS7c.md).
 
+## Answers before PS8-PS10 (owner 2026-12-25)
+- Q321-Q332 (a) as recommended; the test lists of PS8, PS9 and PS10 are accepted. PS9 is split into PS9a (user
+  service, the question, start/stop through the manager) and PS9b (system service, switching, removing); the owner
+  asked for PS8, PS9a, PS9b and PS10 in a row.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows

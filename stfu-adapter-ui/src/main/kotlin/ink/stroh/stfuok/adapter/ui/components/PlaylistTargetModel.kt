@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.components
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -30,10 +31,21 @@ class PlaylistTargetModel(private val messages: UiMessages) {
     val noPlaylists: BooleanProperty = SimpleBooleanProperty(true)
     val hint: String = messages.text("playlistTarget.none")
 
+    /** PS8 P7 (DEC Q288): the playlist service adds the video once it is public, instead of the upload. */
+    val viaService: BooleanProperty = SimpleBooleanProperty(false)
+    val directText: String = messages.text("playlistTarget.direct")
+    val serviceText: String = messages.text("playlistTarget.viaService")
+
+    /** Whether stfu-ok has a playlist service (PS7b); the host sets it. */
+    val serviceReady: BooleanProperty = SimpleBooleanProperty(true)
+    val serviceHint: String = messages.text("playlistTarget.serviceNotSetUp")
+    val serviceHintShown: BooleanBinding = add.and(viaService).and(serviceReady.not())
+
     private var ids: List<String> = emptyList()
 
     /** DEC Q191: a stored playlist missing from [playlists] comes first as "Unbekannte Playlist (<id>)". */
-    fun fill(add: Boolean, playlistId: String?, playlists: List<PlaylistChoice>) {
+    fun fill(add: Boolean, playlistId: String?, playlists: List<PlaylistChoice>, viaService: Boolean = false) {
+        this.viaService.set(viaService)
         val unknown = playlistId?.takeIf { id -> playlists.none { it.id == id } }
         val entries = listOfNotNull(unknown?.let { PlaylistChoice(it, messages.text("playlistTarget.unknown", it)) }) + playlists
         ids = entries.map { it.id }

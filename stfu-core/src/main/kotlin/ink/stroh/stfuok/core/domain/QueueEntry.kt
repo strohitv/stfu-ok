@@ -39,6 +39,8 @@ data class QueueEntry(
     val changedDetails: Set<DetailField> = emptySet(),
     /** When a BROKE or QUOTA_REACHED job tries again (DEC Q143); null in every other state. */
     val retryAt: Instant? = null,
+    /** PS8 P3: the playlist service's task that adds the video to its playlist, once created. */
+    val playlistServiceTaskId: Long? = null,
 ) {
     /** Whether the upload routine may take this entry: waiting to start or to resume, and not skipped. */
     val readyForUpload: Boolean get() = !skipped && (state == JobState.NOT_STARTED || state == JobState.INTERRUPTED)

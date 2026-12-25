@@ -54,6 +54,17 @@ abstract class MigrationContract {
         """
         INSERT INTO template (id, account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
             privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, should_publish_at,
+            add_to_playlist, playlist_via_service, expert_mode, preparation_script, cleanup_script, extra_jars, mail_receiver)
+        VALUES (?, ?, '', '', '', '', '', 20, 'de', 'PRIVATE', 'YOUTUBE', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE,
+            FALSE, FALSE, FALSE, '', '', '', '')
+        """,
+    ).params(id, accountId).update()
+
+    /** A template as schema versions before 14 store it (with the old playlist service columns). */
+    private fun insertOldTemplate(id: Long, accountId: String, client: JdbcClient) = client.sql(
+        """
+        INSERT INTO template (id, account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
+            privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, should_publish_at,
             add_to_playlist, send_to_playlist_service, playlist_service_playlist_id, playlist_service_playlist_title,
             expert_mode, preparation_script, cleanup_script, extra_jars, mail_receiver)
         VALUES (?, ?, '', '', '', '', '', 20, 'de', 'PRIVATE', 'YOUTUBE', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE,
@@ -119,7 +130,7 @@ abstract class MigrationContract {
             Flyway.configure().dataSource(old).locations(location).target("6").load().migrate()
             val jdbc = JdbcClient.create(old)
             jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
-            insertTemplate(1, "a", jdbc)
+            insertOldTemplate(1, "a", jdbc)
             listOf(7L, 3L, 5L).forEach { id ->
                 jdbc.sql(
                     """
@@ -144,12 +155,30 @@ abstract class MigrationContract {
             Flyway.configure().dataSource(old).locations(location).target("9").load().migrate()
             val jdbc = JdbcClient.create(old)
             jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
-            listOf(7L, 3L, 5L).forEach { insertTemplate(it, "a", jdbc) }
+            listOf(7L, 3L, 5L).forEach { insertOldTemplate(it, "a", jdbc) }
 
             Flyway.configure().dataSource(old).locations(location).load().migrate()
 
             val order = jdbc.sql("SELECT id, position FROM template ORDER BY position").query { rs, _ -> rs.getLong("id") to rs.getLong("position") }.list()
             assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
+        }
+    }
+
+    /** PS8 P2: migration 14 keeps every template, its route, and drops the old separate service playlist and account. */
+    @Test
+    fun migrationFourteenKeepsTheTemplatesAndDropsTheOldPlaylistServiceColumns() {
+        emptyDatabase().use { old ->
+            Flyway.configure().dataSource(old).locations(location).target("13").load().migrate()
+            val jdbc = JdbcClient.create(old)
+            jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
+            insertOldTemplate(1, "a", jdbc)
+
+            Flyway.configure().dataSource(old).locations(location).load().migrate()
+
+            val columns = jdbc.sql("SELECT * FROM template").query { rs, _ -> (1..rs.metaData.columnCount).map { rs.metaData.getColumnName(it).lowercase() } }.list().single()
+            assertEquals(listOf(1L), jdbc.sql("SELECT id FROM template").query(Long::class.java).list())
+            assertEquals(true, "playlist_via_service" in columns, "$columns")
+            assertEquals(emptyList(), columns.filter { it.startsWith("playlist_service") || it == "send_to_playlist_service" })
         }
     }
 

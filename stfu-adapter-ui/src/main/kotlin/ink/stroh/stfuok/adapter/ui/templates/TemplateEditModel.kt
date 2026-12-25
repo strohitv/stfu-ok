@@ -59,6 +59,8 @@ class TemplateEditModel(
     private val core: Executor,
     private val fx: Executor,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+    /** PS8 P7: whether stfu-ok has a playlist service; read on the core executor when the window opens. */
+    private val playlistServiceReady: () -> Boolean = { true },
 ) {
     /** The names of the templates in use, in their order. */
     val entries: ObservableList<String> = FXCollections.observableArrayList()
@@ -146,7 +148,7 @@ class TemplateEditModel(
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
             autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, nextUpload, preparationScript, cleanupScript, extraJars,
-            playlistTarget.add, playlistTarget.selected, notifications.receiver, *notifications.desktop.toTypedArray(), *notifications.mail.toTypedArray(),
+            playlistTarget.add, playlistTarget.selected, playlistTarget.viaService, notifications.receiver, *notifications.desktop.toTypedArray(), *notifications.mail.toTypedArray(),
         ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
         privacy.addListener { _, _, index ->
             publishAtEnabled.set(PRIVACIES.getOrNull(index.toInt()) == Privacy.PRIVATE)
@@ -161,7 +163,9 @@ class TemplateEditModel(
         val readCategories = (catalog.categories(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
         val readLanguages = (catalog.languages(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
         val readPlaylists = (playlists.playlists(caller, connected) as? UseCaseResult.Success)?.value.orEmpty()
+        val serviceReady = playlistServiceReady()
         fx.execute {
+            playlistTarget.serviceReady.set(serviceReady)
             channel = connected
             categories = readCategories
             languages = readLanguages
@@ -375,6 +379,7 @@ class TemplateEditModel(
         publishTimes = publishTimes.toList(),
         addToPlaylist = playlistTarget.add.get(),
         playlistId = playlistTarget.playlistId(),
+        playlistViaService = playlistTarget.viaService.get(),
         notifications = NotificationSettings(
             desktop = NotificationEvent.entries.filterIndexed { index, _ -> notifications.desktopFlags()[index] }.toSet(),
             mail = NotificationEvent.entries.filterIndexed { index, _ -> notifications.mailFlags()[index] }.toSet(),
@@ -421,7 +426,7 @@ class TemplateEditModel(
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
-        playlistTarget.fill(template.addToPlaylist, template.playlistId, cachedPlaylists)
+        playlistTarget.fill(template.addToPlaylist, template.playlistId, cachedPlaylists, template.playlistViaService)
         notifications.fill(
             NotificationEvent.entries.map { it in template.notifications.desktop },
             NotificationEvent.entries.map { it in template.notifications.mail },
