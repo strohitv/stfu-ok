@@ -38,13 +38,87 @@ interface Autostart {
             if (argument.any { it.isWhitespace() || it == '"' }) "\"" + argument.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" else argument
     }
 
+    /** macOS: a LaunchAgent in ~/Library/LaunchAgents with RunAtLoad; launchd reads it at the next login. */
+    class LaunchAgent(private val file: Path) : Autostart {
+        override fun isOn() = Files.exists(file)
+
+        override fun switchOn(command: List<String>) {
+            Files.createDirectories(file.parent)
+            val arguments = command.joinToString("\n") { "        <string>${xml(it)}</string>" }
+            Files.writeString(
+                file,
+                """
+                |<?xml version="1.0" encoding="UTF-8"?>
+                |<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                |<plist version="1.0">
+                |<dict>
+                |    <key>Label</key>
+                |    <string>$LABEL</string>
+                |    <key>ProgramArguments</key>
+                |    <array>
+                |$arguments
+                |    </array>
+                |    <key>RunAtLoad</key>
+                |    <true/>
+                |</dict>
+                |</plist>
+                |""".trimMargin(),
+            )
+        }
+
+        override fun switchOff() {
+            Files.deleteIfExists(file)
+        }
+
+        private fun xml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    }
+
+    /**
+     * Windows: a shortcut in the user's Startup folder. Java cannot write .lnk files, so PowerShell's WScript.Shell
+     * creates it through [run]; removing it is a file delete.
+     */
+    class StartupShortcut(private val link: Path, private val run: (List<String>) -> Unit) : Autostart {
+        override fun isOn() = Files.exists(link)
+
+        override fun switchOn(command: List<String>) {
+            Files.createDirectories(link.parent)
+            val arguments = command.drop(1).joinToString(" ") { if (it.any(Char::isWhitespace)) "\"$it\"" else it }
+            val script = "\$s = (New-Object -ComObject WScript.Shell).CreateShortcut('${single(link.toString())}'); " +
+                "\$s.TargetPath = '${single(command.first())}'; \$s.Arguments = '${single(arguments)}'; \$s.Save()"
+            run(listOf("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script))
+        }
+
+        override fun switchOff() {
+            Files.deleteIfExists(link)
+        }
+
+        /** A PowerShell single-quoted string doubles its single quotes. */
+        private fun single(text: String) = text.replace("'", "''")
+    }
+
     companion object {
         const val NAME = "STFU-OK Playlistservice"
         const val ID = "stfu-ok-playlistservice-control"
+        const val LABEL = "ink.stroh.$ID"
 
-        fun of(osName: String, home: Path, env: Map<String, String>): Autostart {
-            val config = env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(Path::of) ?: home.resolve(".config")
-            return Xdg(config.resolve("autostart").resolve("$ID.desktop"))
+        fun of(
+            osName: String,
+            home: Path,
+            env: Map<String, String>,
+            run: (List<String>) -> Unit = { ProcessBuilder(it).redirectErrorStream(true).start().waitFor() },
+        ): Autostart {
+            val os = osName.lowercase()
+            return when {
+                os.startsWith("windows") -> {
+                    val appData = env["APPDATA"]?.takeIf { it.isNotBlank() }?.let(Path::of) ?: home.resolve("AppData").resolve("Roaming")
+                    StartupShortcut(appData.resolve("Microsoft/Windows/Start Menu/Programs/Startup").resolve("$NAME.lnk"), run)
+                }
+                os.startsWith("mac") -> LaunchAgent(home.resolve("Library/LaunchAgents").resolve("$LABEL.plist"))
+                else -> {
+                    val config = env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(Path::of) ?: home.resolve(".config")
+                    Xdg(config.resolve("autostart").resolve("$ID.desktop"))
+                }
+            }
         }
     }
 }
