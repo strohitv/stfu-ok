@@ -9,6 +9,7 @@ import ink.stroh.stfuok.playlistservice.client.TaskQuery
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -78,5 +79,25 @@ class TasksModelTest {
             client.queries.last(),
         )
         assertEquals(emptyList(), model.rows)
+    }
+
+    @Test
+    fun whileShownTheTasksAreReadEvery60SecondsWithTheCurrentFilter() {
+        model.shown()
+        settle(worker, fx)
+        assertEquals(listOf(Duration.ofSeconds(60)), ticker.running)
+        val before = client.queries.size
+
+        model.stateFilter.set("OPEN")
+        ticker.tick()
+        settle(worker, fx)
+        assertEquals(before + 1, client.queries.size)
+        assertEquals(listOf("OPEN"), client.queries.last().states)
+
+        model.hidden()
+        assertEquals(emptyList(), ticker.running)
+        model.shown()
+        model.close()
+        assertEquals(emptyList(), ticker.running)
     }
 }

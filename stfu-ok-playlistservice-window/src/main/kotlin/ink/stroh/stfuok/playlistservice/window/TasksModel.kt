@@ -10,6 +10,7 @@ import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executor
@@ -42,6 +43,21 @@ class TasksModel(
     var onError: (String) -> Unit = {}
 
     private val errors = ErrorTexts(texts)
+    private var refresh: AutoCloseable? = null
+
+    /** The window is shown: the tasks now and every [REFRESH] (P6), so the timer's results appear. */
+    fun shown() {
+        load()
+        if (refresh == null) refresh = ticker.every(REFRESH) { fx.execute { load() } }
+    }
+
+    /** The window is hidden: no more refreshes until it is shown again. */
+    fun hidden() {
+        refresh?.close()
+        refresh = null
+    }
+
+    fun close() = hidden()
 
     /** The filters as the API's query: whole days in [zone], both included. */
     fun query() = TaskQuery(
@@ -69,5 +85,9 @@ class TasksModel(
     private fun failed(error: ClientError) {
         connection.report(error)
         onError(errors.text(error))
+    }
+
+    private companion object {
+        val REFRESH: Duration = Duration.ofSeconds(60)
     }
 }

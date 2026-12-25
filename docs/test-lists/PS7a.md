@@ -126,7 +126,7 @@ refresh, error texts: 19-34).
       the last error as text plus detail.
 - [x] 20 Each filter becomes the TaskQuery (channel, state, text, from at 00:00 and to at 23:59:59.999 of the
       chosen days in the system zone); "Alle" sets nothing.
-- [ ] 21 "Aktualisieren" and the 60 s refresh read the tasks with the current filter; the refresh stops while
+- [x] 21 "Aktualisieren" and the 60 s refresh read the tasks with the current filter; the refresh stops while
       the window is hidden and after close.
 - [ ] 22 "Erneut versuchen" is enabled for Failed only and retries with the shown version; the row is replaced.
 - [ ] 23 "Löschen" asks; yes deletes with the shown version; VERSION_CONFLICT shows its text and reloads.
