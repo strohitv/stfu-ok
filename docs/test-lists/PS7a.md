@@ -99,7 +99,7 @@ refresh, error texts: 19-34).
 
 ## Status line (P5)
 - [x] 8 Opening calls testConnection: "Verbunden" with address and version, "Verbinde ..." while it runs.
-- [ ] 9 Each connection error kind gives its state text; a service error during work does not change the state.
+- [x] 9 Each connection error kind gives its state text; a service error during work does not change the state.
 - [ ] 10 "Erneut verbinden" connects again; "Einstellungen öffnen" calls the host callback and is hidden without
       one.
 

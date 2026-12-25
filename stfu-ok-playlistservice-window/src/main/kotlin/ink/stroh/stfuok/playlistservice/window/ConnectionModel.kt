@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.window
 
+import ink.stroh.stfuok.playlistservice.client.ClientError
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import javafx.beans.property.BooleanProperty
@@ -23,6 +24,15 @@ class ConnectionModel(
     val state: StringProperty = SimpleStringProperty("")
     val connected: BooleanProperty = SimpleBooleanProperty(false)
 
+    private val errors = ErrorTexts(texts)
+
+    /** A failed call of any part of the window: a connection error sets the state; on the JavaFX thread. */
+    fun report(error: ClientError) {
+        val text = errors.connectionState(error) ?: return
+        state.set(text)
+        connected.set(false)
+    }
+
     /** Tests the connection; called on the JavaFX thread. */
     fun connect() {
         state.set(texts.text("status.connecting"))
@@ -36,7 +46,7 @@ class ConnectionModel(
                         state.set(texts.text("status.connected"))
                         connected.set(true)
                     }
-                    is ClientResult.Failure -> Unit
+                    is ClientResult.Failure -> report(result.error)
                 }
             }
         }
