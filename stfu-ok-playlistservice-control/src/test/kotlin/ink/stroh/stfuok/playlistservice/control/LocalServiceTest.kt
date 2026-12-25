@@ -46,4 +46,26 @@ class LocalServiceTest {
 
         assertEquals(LocalService.Reading.Found(PlaylistServiceConnection("localhost:8443", "the-key", certificate.fingerprint)), found)
     }
+
+    @Test
+    fun aGivenCertificateIsUsedInsteadOfTheSelfSignedOneAndARelativePathCountsFromTheFolder() {
+        setUpService()
+        val given = TestCertificates.selfSigned()
+        Files.writeString(folder.resolve("issued.pem"), given.text)
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.tls.certificate=issued.pem\n")
+
+        val found = LocalService.read(folder) as LocalService.Reading.Found
+
+        assertEquals(given.fingerprint, found.connection.trustedFingerprint)
+    }
+
+    @Test
+    fun aKeystoreLeavesTheCertificateToTheSystemsTrust() {
+        setUpService()
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.tls.keystore=service.p12\n")
+
+        val found = LocalService.read(folder) as LocalService.Reading.Found
+
+        assertEquals(null, found.connection.trustedFingerprint)
+    }
 }

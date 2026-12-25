@@ -20,6 +20,8 @@ object LocalService {
     const val DEFAULT_PORT = 45892
     const val ACCESS_KEY_FILE = "access-key"
     const val SELF_SIGNED_CERTIFICATE = "tls/self-signed-certificate.pem"
+    const val CERTIFICATE_KEY = "stfu.playlistservice.tls.certificate"
+    const val KEYSTORE_KEY = "stfu.playlistservice.tls.keystore"
 
     /** What the instance folder tells; the key is never in [toString]. */
     sealed interface Reading {
@@ -41,12 +43,23 @@ object LocalService {
     /** The connection to the service in [folder]: localhost on its port, its access key and its certificate. */
     fun read(folder: Path): Reading {
         val key = Files.readString(folder.resolve(ACCESS_KEY_FILE)).trim()
-        return Reading.Found(PlaylistServiceConnection("localhost:${port(folder)}", key, fingerprint(folder.resolve(SELF_SIGNED_CERTIFICATE))))
+        return Reading.Found(PlaylistServiceConnection("localhost:${port(folder)}", key, fingerprint(certificate(folder))))
+    }
+
+    /**
+     * The certificate the service presents: a given PEM (a relative path counts from the folder), else the self-signed
+     * one. A keystore needs its password, so its certificate is left to the system's trust (null fingerprint).
+     */
+    private fun certificate(folder: Path): Path? {
+        val settings = settings(folder)
+        if (!settings.getProperty(KEYSTORE_KEY).isNullOrBlank()) return null
+        return settings.getProperty(CERTIFICATE_KEY)?.trim()?.takeIf { it.isNotEmpty() }?.let { folder.resolve(it) }
+            ?: folder.resolve(SELF_SIGNED_CERTIFICATE)
     }
 
     /** SHA-256 of the first certificate in [pem] as hex pairs with ":", as the service logs it (PS5 P6). */
-    private fun fingerprint(pem: Path): String? {
-        if (!Files.isRegularFile(pem)) return null
+    private fun fingerprint(pem: Path?): String? {
+        if (pem == null || !Files.isRegularFile(pem)) return null
         val certificate = Files.newInputStream(pem).use { CertificateFactory.getInstance("X.509").generateCertificates(it).first() as X509Certificate }
         return MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString(":") { "%02X".format(it) }
     }
