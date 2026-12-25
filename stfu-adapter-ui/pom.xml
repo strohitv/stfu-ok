@@ -40,9 +40,23 @@
             <groupId>org.fxmisc.richtext</groupId>
             <artifactId>richtextfx</artifactId>
         </dependency>
+        <!-- PS7b P7: the playlist service window and its client, used only in adapter.ui.playlistservice (P11). -->
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-window</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-client</artifactId>
+        </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-testkit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-testkit</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
