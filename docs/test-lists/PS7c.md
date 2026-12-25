@@ -11,7 +11,8 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 
 ### Shared desktop modules (Q313 a; refactorings with their tests moved)
 - [x] R1 InstanceLock, InstanceChannel and the "show" request move to a shared module; stfu-ok's tests stay green.
-- [x] R2 Desktop notifications (tray, D-Bus, choice) and opening a folder move to a shared module; same.
+- [x] R2 Desktop notifications (tray, D-Bus, choice) move to a shared module; same. (Opening a folder stays in
+      stfu-ok: ten lines, the control program has its own opener, item 14.)
 - [ ] B1 Module stfu-ok-playlistservice-control (package playlistservice.control, Spring Boot non-web, JavaFX in a
       Swing host); architecture rule: no stfu-ok package, no service internals, only the client and the window.
 
