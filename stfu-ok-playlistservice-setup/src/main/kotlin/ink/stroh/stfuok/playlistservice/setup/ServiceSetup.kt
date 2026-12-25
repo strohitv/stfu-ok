@@ -26,7 +26,10 @@ enum class SetupKind { NONE, USER, SYSTEM }
 data class SetupState(val kind: SetupKind, val stale: Boolean = false)
 
 /** A command failed; [message] is its output. */
-class SetupException(message: String) : RuntimeException(message)
+open class SetupException(message: String) : RuntimeException(message)
+
+/** PS9 item 29: the user refused or dismissed the admin prompt; nothing changed. */
+class AdminRefused(output: String) : SetupException(output)
 
 /** PS9 (DEC Q304, Q310): setting the service up with the service manager of this system. */
 interface ServiceSetup {
@@ -35,6 +38,18 @@ interface ServiceSetup {
     fun setUpUser(command: ServiceCommand): Result<Unit>
 
     fun removeUser(): Result<Unit>
+
+    /** PS9b (DEC Q310, Q311): a system service as the user who sets it up, through the admin prompt. */
+    fun setUpSystem(command: ServiceCommand): Result<Unit> = Result.failure(SetupException("no system service here"))
+
+    /** Asks for admin rights again (item 33). */
+    fun removeSystem(): Result<Unit> = Result.failure(SetupException("no system service here"))
+
+    /** Item 31: the user service goes only after the system service runs. */
+    fun switchToSystem(command: ServiceCommand): Result<Unit> = setUpSystem(command).mapCatching { removeUser().getOrThrow() }
+
+    /** Item 31, back: the system service goes first (both would want the same lock). */
+    fun switchToUser(command: ServiceCommand): Result<Unit> = removeSystem().mapCatching { setUpUser(command).getOrThrow() }
 
     /** Starts and stops the set-up service through its manager (item 12). */
     fun start(): Result<Unit>
@@ -53,10 +68,10 @@ interface ServiceSetup {
             val os = osName.lowercase()
             return when {
                 os.startsWith("windows") -> WindowsSetup(env["USERDOMAIN"]?.let { "$it\\$user" } ?: user, Path.of(System.getProperty("java.io.tmpdir")), runner)
-                os.startsWith("mac") -> MacSetup(home, Path.of("/"), uid ?: 0, runner)
+                os.startsWith("mac") -> MacSetup(home, Path.of("/"), uid ?: 0, runner, user = user, temp = Path.of(System.getProperty("java.io.tmpdir")))
                 Files.isDirectory(Path.of("/run/systemd/system")) -> {
                     val config = env["XDG_CONFIG_HOME"]?.takeIf { it.isNotBlank() }?.let(Path::of) ?: home.resolve(".config")
-                    LinuxSetup(config, Path.of("/etc"), user, runner)
+                    LinuxSetup(config, Path.of("/etc"), user, runner, desktop = !env["DISPLAY"].isNullOrBlank() || !env["WAYLAND_DISPLAY"].isNullOrBlank())
                 }
                 else -> null
             }
