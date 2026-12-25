@@ -142,6 +142,8 @@ class NotificationMailWriterTest {
                 "Die Anmeldung für den Kanal ist abgelaufen oder wurde widerrufen. Melde den Kanal neu an.",
                 "Die Videodatei wurde nicht gefunden.",
                 "YouTube hat das Thumbnail abgelehnt (erlaubt sind JPEG oder PNG bis 50 MiB). Das Video selbst ist hochgeladen.",
+                "Das Video soll über den Playlistservice in die Playlist, aber in stfu-ok ist kein Playlistservice eingerichtet (Einstellungen > Playlistservice). Das Video selbst ist hochgeladen.",
+                "Das Video soll über den Playlistservice in die Playlist, aber der Kanal ist dort nicht verknüpft. Das Video selbst ist hochgeladen.",
             ),
             reasons,
         )

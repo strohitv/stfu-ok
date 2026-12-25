@@ -25,6 +25,7 @@ import ink.stroh.stfuok.core.port.outbound.RunningStep
 import ink.stroh.stfuok.core.port.outbound.ScheduledTask
 import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import ink.stroh.stfuok.core.port.outbound.StepListener
+import ink.stroh.stfuok.core.port.outbound.PlaylistTaskPort
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
 import ink.stroh.stfuok.core.port.outbound.StepRequest
 import ink.stroh.stfuok.core.port.outbound.UploadPort
@@ -52,7 +53,11 @@ class UploadRoutine(
     private val postUpload: PostUploadActions,
     private val notifications: NotificationService,
     private val retry: UploadRetry = UploadRetry(),
+    /** PS8: the playlist service; without one the service route fails with PLAYLIST_SERVICE_NOT_SET_UP. */
+    playlistTasks: PlaylistTaskPort? = null,
 ) : BandwidthLimitPort {
+    private val playlistService = playlistTasks?.let(::PlaylistServiceStep)
+
     /** Whether the routine runs (C13 adds full run control). */
     private var started = false
 
@@ -177,6 +182,7 @@ class UploadRoutine(
 
     private fun run(job: QueueEntry, step: UploadStep) {
         events.publish(EventType.UPLOAD_STEP_STARTED, "queueEntry:${job.id.value}", job.accountId, mapOf("step" to step.name))
+        if (step == UploadStep.PLAYLIST_SERVICE) return runPlaylistService(job)
         val entry = if (step == UploadStep.VIDEO) withResumableSession(job) else job
         if (attempts[entry.id]?.step != step) attempts[entry.id] = Attempts(step)
         val listener = Listener(entry.id, step, entry.details, if (step == UploadStep.VIDEO) fingerprint(entry) else null)
@@ -184,6 +190,23 @@ class UploadRoutine(
         val request = StepRequest(entry.accountId, step, entry.videoFile, entry.videoId, entry.details, handle, limitFor(step), entry.changedDetails)
         runningStep = uploads.start(request, listener)
         throttledStep = runningStep.takeIf { step in THROTTLED }
+    }
+
+    /**
+     * PS8 P4, P5: the playlist service step runs here, not through the upload port; it answers at once. A success keeps
+     * the task id; a temporary failure is a failed attempt like any other step's.
+     */
+    private fun runPlaylistService(entry: QueueEntry) {
+        if (attempts[entry.id]?.step != UploadStep.PLAYLIST_SERVICE) attempts[entry.id] = Attempts(UploadStep.PLAYLIST_SERVICE)
+        val outcome = playlistService?.run(entry) ?: PlaylistServiceStep.Outcome.Failed(JobError.PLAYLIST_SERVICE_NOT_SET_UP)
+        when (outcome) {
+            is PlaylistServiceStep.Outcome.Succeeded -> {
+                val kept = queue.update(entry.copy(playlistServiceTaskId = outcome.taskId))!!
+                continueAfter(succeeded(kept, UploadStep.PLAYLIST_SERVICE, kept.details, null), UploadStep.PLAYLIST_SERVICE)
+            }
+            is PlaylistServiceStep.Outcome.Retry -> failedAttempt(entry, UploadStep.PLAYLIST_SERVICE)
+            is PlaylistServiceStep.Outcome.Failed -> fail(entry, outcome.error)
+        }
     }
 
     /** Drops the handle of a file that changed since its session started: the upload starts over (spec/05). */
@@ -256,11 +279,11 @@ class UploadRoutine(
         return open.firstOrNull { done == null || it > done } ?: open.firstOrNull()
     }
 
-    /** A step without anything to do counts as done (analysis/04 1.2); the playlist service is disabled in version 1 (ADD 5). */
+    /** A step without anything to do counts as done (analysis/04 1.2); the playlist goes one of two routes (DEC Q288). */
     private fun needed(entry: QueueEntry, step: UploadStep) = when (step) {
         UploadStep.THUMBNAIL -> entry.details.thumbnail?.let { fs.stat(it) } != null
-        UploadStep.PLAYLIST -> !entry.details.playlistId.isNullOrBlank()
-        UploadStep.PLAYLIST_SERVICE -> false
+        UploadStep.PLAYLIST -> !entry.details.playlistId.isNullOrBlank() && !entry.details.playlistViaService
+        UploadStep.PLAYLIST_SERVICE -> !entry.details.playlistId.isNullOrBlank() && entry.details.playlistViaService
         else -> true
     }
 

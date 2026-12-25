@@ -13,4 +13,10 @@ enum class JobError {
 
     /** The thumbnail failed the check or YouTube refused it (DEC Q104); not retried, the video is already uploaded. */
     THUMBNAIL_REJECTED,
+
+    /** PS8 P5: the template sends the playlist to the playlist service, but stfu-ok has no connection to one. */
+    PLAYLIST_SERVICE_NOT_SET_UP,
+
+    /** PS8 P5 (DEC Q281): the account's channel is not linked in the playlist service. */
+    PLAYLIST_SERVICE_CHANNEL_MISSING,
 }

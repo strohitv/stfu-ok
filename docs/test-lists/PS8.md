@@ -31,7 +31,8 @@ DEC Q281 and Q288 replace both (deliberate differences, no characterization test
 ## Tests
 Core port, fake and adapter
 - [x] 1 Contract: a linked channel is found by its YouTube channel id; an unknown one gives none.
-- [x] 2 Contract: create gives a task id; update changes playlist and time; delete removes it; isDone tells.
+- [x] 2 Contract: create gives a task id; update changes playlist and time; delete removes it; state tells done and
+      the playlist.
 - [x] 3 Contract: a connection that is not set up gives NotSetUp for every call.
 - [x] 4 Adapter: client errors map to TemporaryFailure (unreachable, quota, YouTube unavailable) or Refused (code).
 - [x] 5 Adapter: update reads the task's version first (PS2 P5) and edits with it.
@@ -43,8 +44,8 @@ Template and entry
 - [x] 10 Queueing takes the route from the template into the entry's details.
 - [x] 11 The entry's route and task id round-trip (queue repository contract, both vendors).
 Steps
-- [ ] 12 Direct route: PLAYLIST runs, PLAYLIST_SERVICE does not.
-- [ ] 13 Service route: PLAYLIST_SERVICE runs instead of PLAYLIST; no playlist: neither.
+- [x] 12 Direct route: PLAYLIST runs, PLAYLIST_SERVICE does not.
+- [x] 13 Service route: PLAYLIST_SERVICE runs instead of PLAYLIST; no playlist: neither.
 - [ ] 14 The step creates the task for the uploaded video id with the playlist and keeps the task id.
 - [ ] 15 A scheduled video's task is due at publishAt; an unscheduled one is due now (no time).
 - [ ] 16 The channel is found by the account's channel id (Q281).
