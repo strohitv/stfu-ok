@@ -3,6 +3,7 @@ package ink.stroh.stfuok.core.application
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -24,6 +25,7 @@ class PlaylistServiceConnectionService(
     }
 
     override fun saveConnection(caller: CallerContext, edit: EditPlaylistServiceConnection): UseCaseResult<PlaylistServiceConnectionView> {
+        if (edit.enabled && edit.address.isBlank()) return failure(ErrorCode.INVALID_SETTING, ADDRESS_FIELD)
         edit.accessKey?.let { credentials.save(ACCESS_KEY, it) }
         settings.save(PlaylistServiceSettings(edit.enabled, edit.address, edit.trustedFingerprint))
         return connection(caller)
@@ -32,5 +34,7 @@ class PlaylistServiceConnectionService(
     companion object {
         /** The global secret that holds the access key (PS7b P2). */
         val ACCESS_KEY = CredentialKey(null, "playlist-service-access-key")
+
+        private const val ADDRESS_FIELD = "playlistService.address"
     }
 }

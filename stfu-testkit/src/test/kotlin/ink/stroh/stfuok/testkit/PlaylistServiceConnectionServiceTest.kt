@@ -4,6 +4,8 @@ import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
@@ -44,5 +46,16 @@ class PlaylistServiceConnectionServiceTest {
 
         assertEquals("key-1", kept)
         assertEquals("key-2", credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+    }
+
+    private fun invalid(field: String) = UseCaseResult.Failure(UseCaseError(ErrorCode.INVALID_SETTING, listOf(field)))
+
+    @Test
+    fun switchedOnWithABlankAddressIsRefusedAndNothingIsStored() {
+        val saved = service.saveConnection(caller, EditPlaylistServiceConnection(true, "  ", null, "key-1"))
+
+        assertEquals(invalid("playlistService.address"), saved)
+        assertEquals(PlaylistServiceSettings(), settings.load())
+        assertEquals(null, credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
     }
 }
