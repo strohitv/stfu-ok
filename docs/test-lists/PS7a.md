@@ -144,7 +144,7 @@ refresh, error texts: 19-34).
       and reads the tasks again.
 
 ## Errors and threading (P6, P8)
-- [ ] 30 Every service code and task error code of P8 has a German and an English text; an unknown code shows the
+- [x] 30 Every service code and task error code of P8 has a German and an English text; an unknown code shows the
       general text with the code.
 - [ ] 31 Client calls run on the worker executor, never on the JavaFX thread; view models change only on the
       JavaFX executor (recording executors in the model tests).
