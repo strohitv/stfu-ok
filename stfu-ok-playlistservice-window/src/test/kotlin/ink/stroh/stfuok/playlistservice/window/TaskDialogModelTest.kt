@@ -14,6 +14,7 @@ import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
 import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
 import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
 import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
@@ -66,5 +67,35 @@ class TaskDialogModelTest {
         settle(worker, fx)
         assertEquals(emptyList(), model.playlists)
         assertEquals("YouTube ist gerade nicht erreichbar. Versuche es später noch einmal.", model.playlistError.get())
+    }
+
+    @Test
+    fun savingSendsTheChosenPlaylistsIdOrTheTypedTextAndTheTimeOfTheSystemZone() {
+        val channel = channel()
+        val model = dialog(listOf(channel))
+        model.channel.set(channel)
+        settle(worker, fx)
+
+        model.video.set("https://youtu.be/dQw4w9WgXcQ")
+        model.playlistChoice.set(PlaylistJson("PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", "Musik"))
+        model.immediately.set(true)
+        model.save()
+        settle(worker, fx)
+
+        model.playlistChoice.set(null)
+        model.playlistText.set("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf")
+        model.immediately.set(false)
+        model.time.set(LocalDateTime.of(2099, 1, 1, 11, 0))
+        model.save()
+        settle(worker, fx)
+
+        assertEquals(
+            listOf(
+                TaskCreateJson(channel.id, "https://youtu.be/dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", null),
+                TaskCreateJson(channel.id, "https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", Instant.parse("2099-01-01T10:00:00Z")),
+            ),
+            client.created,
+        )
+        assertEquals(2, saved)
     }
 }

@@ -136,7 +136,7 @@ refresh, error texts: 19-34).
 ## Task dialog (P7)
 - [x] 26 "Neu ..." offers the channels; choosing one loads its playlists into the combo (title shown); a failed
       load leaves the combo for a typed link or id with the error text below.
-- [ ] 27 Saving sends the chosen playlist's id, or the typed text unchanged; the video as typed; "Sofort" sends
+- [x] 27 Saving sends the chosen playlist's id, or the typed text unchanged; the video as typed; "Sofort" sends
       no time, else the chosen local time as an instant of the system zone.
 - [ ] 28 "Bearbeiten ..." fills video, playlist (title when known) and time from the row and sends edit with the
       row's version; the channel is fixed.

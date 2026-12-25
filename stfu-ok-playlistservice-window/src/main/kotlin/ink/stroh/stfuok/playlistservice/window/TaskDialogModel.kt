@@ -2,14 +2,18 @@ package ink.stroh.stfuok.playlistservice.window
 
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.Executor
 
@@ -34,6 +38,17 @@ class TaskDialogModel(
     /** Why the playlists could not be loaded; a typed link or id still works. */
     val playlistError: StringProperty = SimpleStringProperty("")
 
+    /** The video as link or id, sent as typed. */
+    val video: StringProperty = SimpleStringProperty("")
+
+    /** A playlist of [playlists], or null when the user typed a link or id into [playlistText]. */
+    val playlistChoice: ObjectProperty<PlaylistJson?> = SimpleObjectProperty(null)
+    val playlistText: StringProperty = SimpleStringProperty("")
+
+    /** "Sofort": no time is sent, the service takes now; else [time] in the system zone. */
+    val immediately: BooleanProperty = SimpleBooleanProperty(true)
+    val time: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(null)
+
     /** The dialog saved: it closes and the tasks are read again; on the JavaFX thread. */
     var onSaved: () -> Unit = {}
 
@@ -41,6 +56,26 @@ class TaskDialogModel(
 
     init {
         channel.addListener { _, _, chosen -> chosen?.let(::loadPlaylists) }
+    }
+
+    /** "Speichern". */
+    fun save() {
+        val chosen = channel.get() ?: return
+        val task = TaskCreateJson(
+            channel = chosen.id,
+            video = video.get(),
+            playlist = playlistChoice.get()?.id ?: playlistText.get(),
+            dueAt = if (immediately.get()) null else time.get()?.atZone(zone)?.toInstant(),
+        )
+        worker.execute {
+            val result = client.createTask(task)
+            fx.execute {
+                when (result) {
+                    is ClientResult.Success -> onSaved()
+                    is ClientResult.Failure -> Unit
+                }
+            }
+        }
     }
 
     private fun loadPlaylists(chosen: ChannelJson) {
