@@ -82,7 +82,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 ## Tests
 
 ### Core: PlaylistServiceConnectionService (stfu-core, fakes)
-- [ ] 1 connection() without saved data: off, address "localhost", no fingerprint, no key stored.
+- [x] 1 connection() without saved data: off, address "localhost", no fingerprint, no key stored.
 - [ ] 2 saveConnection stores enabled, address and fingerprint and the key under "playlist-service-access-key";
       connection() then says accessKeyStored and never contains the key.
 - [ ] 3 saveConnection with accessKey null keeps the stored key; with a new one replaces it.
