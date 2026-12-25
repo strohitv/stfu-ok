@@ -526,13 +526,15 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] system service with an admin prompt (Q310): pkexec or sudo and /etc/systemd/system, the macOS password
         dialog and a LaunchDaemon, UAC and a task at system start (S4U, Q327); runs as the user who set it up
         (Q311); "Systemdienst" in the question; switch and remove from the control program
-- [ ] **PS10 Delivery and server guide** Depends: PS9b | Read: DEC Q293-Q295, Q304, Q305, Q311 | Gate: test list
-  - [ ] stfu-ok-playlistservice.jar built and released with stfu-ok (same version, Q295), and the control
-        program's start entry in the desktop packages (Q293)
-  - [ ] server guide: the JAR on any machine with Java 25, other init systems (OpenRC, runit, s6, dinit, SysV,
+- [x] **PS10 Delivery and server guide** Depends: PS9b | Read: DEC Q293-Q295, Q304, Q305, Q311 | Gate: test list
+  - [x] stfu-ok-playlistservice.jar built and released with stfu-ok (same version, Q295), and the control
+        program's start entry in the desktop packages (Q293); PS10 writes the release-named JARs to
+        target/release/, the release and the start entry follow in G1-G3 and G6 (Q330 a)
+  - [x] server guide: the JAR on any machine with Java 25, other init systems (OpenRC, runit, s6, dinit, SysV,
         FreeBSD rc.d) with ready files, a dedicated account "stfu-ok-playlistservice" (Q311), certificates and
         reverse proxies (Q307), a Dockerfile (Q305)
-  - [ ] updates: the control program uses the Automatic Update, the service only reports a new version (Q294)
+  - [x] updates: the control program uses the Automatic Update, the service only reports a new version (Q294);
+        both come with E13b (Q331 a), the guide describes updating the service by hand
 
 ## Phase KB: Keyboard control and UI overhaul (owner request 2026-12-19, DEC X7)
 
@@ -579,6 +581,8 @@ So that the app is a verified Google OAuth client without the "unverified app" w
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
 - [ ] **G2 Linux build** Depends: G1 | Read: spec/13-packaging.md, spec/08-taskbar.md
   - [ ] .desktop file matching the taskbar adapter, installable package if feasible
+  - [ ] the control program's start entry ("STFU-OK Playlistservice", stfu-ok-playlistservice-control.jar) in the
+        packages of G1-G3 (DEC Q293, Q330 a)
 - [ ] **G3 macOS build** Depends: G1 | Read: spec/13-packaging.md
   - [ ] .app with embedded runtime
 - [ ] **G4 Run scripts** Depends: B2 | Read: spec/13-packaging.md
@@ -589,9 +593,13 @@ So that the app is a verified Google OAuth client without the "unverified app" w
 - [ ] **G6 Two JARs** (owner request 2026-12-19, DEC X7) Depends: G5 | Read: DEC X7
   - [ ] the app JAR built twice: stfu-ok.jar (without version, for debugging) and stfu-ok-<version>.jar (for the
         GitHub release and wherever a versioned file is needed)
+  - [ ] stfu-ok-playlistservice.jar and stfu-ok-playlistservice-control.jar (PS10, target/release/) as release
+        assets with the same version as stfu-ok (DEC Q295, Q330 a)
 - [ ] **E13b Updater in the packaged builds** (DEC Q122)
   Depends: E13a, G3 | Read: ADD section 10, spec/13-packaging.md
   - [ ] the whole update (check, download, verification, install, restart, release notes) verified in the packaged builds on Windows, macOS and Linux, fixes for what that shows
+  - [ ] the control program uses the Automatic Update as stfu-ok does; the playlist service only reports its
+        version, and stfu-ok and the control program show when a newer one exists (DEC Q294, Q331 a)
 
 ## Phase LR: Linux package repositories (owner request 2026-12-19, DEC X7)
 

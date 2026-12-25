@@ -2481,8 +2481,8 @@ same on every machine. The client is described below (PS6); the window in
 stfu-ok (PS7a), the control program (PS7c) and the service setup (PS9) come
 later.
 
-- Running: `java -jar stfu-ok-playlistservice-app/target/stfu-ok-playlistservice-app-<version>-exec.jar`
-  (the release name follows in G6). It runs in the foreground until stopped;
+- Running: `java -jar stfu-ok-playlistservice-app/target/release/stfu-ok-playlistservice.jar`
+  (the release name, PS10; the same as `...-<version>-exec.jar`). It runs in the foreground until stopped;
   Ctrl+C or SIGTERM stop it gracefully (no new requests, a running task run
   finishes, at most 30 s). A refused start ends with exit code 1 and one
   English line: another service on the same instance folder (lock file
@@ -2786,14 +2786,47 @@ DEC Q293, Q304, Q306, Q310, Q311, Q324-Q329, test list docs/test-lists/PS9.md.
   - [ ] Windows: the same with the UAC prompt and the task "STFU-OK
         Playlistservice (System)", which runs after a reboot before a log-on.
 
+## Delivery and server guide (step PS10)
+
+DEC Q293-Q295, Q304, Q305, Q311, Q330-Q332, test list docs/test-lists/PS10.md.
+
+- The build writes both runnable JARs under their release names (Q298):
+  `stfu-ok-playlistservice-app/target/release/stfu-ok-playlistservice.jar`
+  and `stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar`
+  (copies of the `-exec` JARs; `ReleaseJarIT` starts the service JAR, which
+  refuses to run without Google client data, and checks the control
+  program's main class). The control program finds the service JAR next to
+  its own JAR. Releasing them with stfu-ok, the start entry in the desktop
+  packages and the Automatic Update follow in G1-G3, G6 and E13b.
+- [docs/server-guide.md](docs/server-guide.md) (English): Java 25, running by
+  hand, a dedicated account `stfu-ok-playlistservice`, every service manager
+  with its ready file, certificates and reverse proxies, opening the port, the
+  container, updates.
+- Ready files in `packaging/playlistservice/`: systemd (system and user),
+  OpenRC, runit, s6, dinit, SysV init, FreeBSD rc.d, launchd (agent and
+  daemon), the Windows task (UTF-16, as Task Scheduler exports it), a
+  Dockerfile on `eclipse-temurin:25-jre` (non-root, volume `/data`, port
+  45892) with a compose file, nginx and Caddy examples. `ReadyFilesTest`
+  (setup module) checks that the systemd, launchd and Windows files are the
+  setup's own definitions and that every other file starts the same command,
+  the account and the restart per file, the container and proxy settings, and
+  that the guide links exactly these files.
+- Manual checklist (not testable automatically):
+  - [ ] `docker build` and `docker compose up -d` next to the release JAR; the
+        access key is in the volume; stfu-ok connects.
+  - [ ] Each init file on its system (at least systemd, OpenRC and FreeBSD):
+        the service starts at boot as `stfu-ok-playlistservice` and again
+        after `kill -9`.
+  - [ ] nginx and Caddy in front of a service on the same machine.
+
 ## STFU-OK Playlistservice, the control program (`stfu-ok-playlistservice-control`, step PS7c)
 
 The small desktop program of DEC Q302: the PS7a window without stfu-ok,
 control of the service on this computer, tray icon and notices of failed
 tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
 
-- Running (until packaging in G and PS10):
-  `java -jar stfu-ok-playlistservice-control/target/stfu-ok-playlistservice-control-<version>-exec.jar`.
+- Running (until packaging in G):
+  `java -jar stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar` (PS10).
   One instance per folder (`stfu-desktop-instance`, moved out of stfu-app):
   a second start shows the running one and ends with exit code 0.
   `--stfu.control.hidden` (the login start) keeps the window closed.

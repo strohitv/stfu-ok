@@ -80,7 +80,7 @@
                 <executions>
                     <!--
                         The runnable jar gets the classifier "exec": the plain jar stays the module's artifact, so
-                        stfu-app's architecture tests can load its classes. Its final name is G6's business.
+                        stfu-app's architecture tests can load its classes. The release name comes from the copy below (PS10).
                     -->
                     <execution>
                         <id>repackage</id>
