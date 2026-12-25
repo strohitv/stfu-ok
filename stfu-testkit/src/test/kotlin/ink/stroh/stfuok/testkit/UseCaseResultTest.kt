@@ -50,6 +50,7 @@ class UseCaseResultTest {
                 "UPDATE_VERIFICATION_FAILED NEEDS_ATTENTION error.updateVerificationFailed",
                 "UPDATE_INSTALL_FAILED NEEDS_ATTENTION error.updateInstallFailed",
                 "EXPORT_FAILED NEEDS_ATTENTION error.exportFailed",
+                "CREDENTIAL_STORE_FAILED NEEDS_ATTENTION error.credentialStoreFailed",
                 "GOOGLE_CLIENT_NOT_CONFIGURED NEEDS_ATTENTION error.googleClientNotConfigured",
                 "SIGN_IN_NOT_STARTED TEMPORARY_FAILURE error.signInNotStarted",
                 "ONLY_ONE_ACCOUNT INVALID_INPUT error.onlyOneAccount",
