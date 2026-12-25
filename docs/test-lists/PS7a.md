@@ -119,7 +119,7 @@ refresh, error texts: 19-34).
       fields and shows the answer; INVALID_REQUEST shows its text.
 - [x] 17 "Neuen Zugangsschlüssel erstellen" asks; yes renews, hands the key to the host callback once and shows
       the hint; no does nothing.
-- [ ] 18 A failed renewal shows its text and calls no callback.
+- [x] 18 A failed renewal shows its text and calls no callback.
 
 ## Tasks tab (P6, P7)
 - [ ] 19 The table shows video and playlist by title or id, time in the system zone, state and attempts as text,

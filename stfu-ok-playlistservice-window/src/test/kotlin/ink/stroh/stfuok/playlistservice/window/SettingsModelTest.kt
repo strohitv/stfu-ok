@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.window
 
 import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
 import ink.stroh.stfuok.playlistservice.api.SettingsJson
+import ink.stroh.stfuok.playlistservice.client.ClientError
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
@@ -73,5 +74,17 @@ class SettingsModelTest {
 
         assertEquals(listOf(fake.accessKey), renewed)
         assertEquals(listOf("Der neue Zugangsschlüssel ist gespeichert. Andere Programme, die den Playlistservice nutzen, brauchen ihn auch."), infos)
+    }
+
+    @Test
+    fun aFailedRenewalShowsItsTextAndCallsNoCallback() {
+        model.confirm = { true }
+        fake.failNext(ClientError.Unreachable("refused"))
+
+        model.renewAccessKey()
+        settle(worker, fx)
+
+        assertEquals(emptyList(), renewed)
+        assertEquals(listOf("Nicht erreichbar (refused)"), errors)
     }
 }
