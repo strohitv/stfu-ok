@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.startup
 
+import ink.stroh.stfuok.instance.SingleInstance
+
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

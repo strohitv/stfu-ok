@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.startup
+package ink.stroh.stfuok.instance
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

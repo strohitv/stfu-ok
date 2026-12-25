@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.startup
+package ink.stroh.stfuok.instance
 
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock

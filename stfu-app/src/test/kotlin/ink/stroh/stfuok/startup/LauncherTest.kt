@@ -1,10 +1,16 @@
 package ink.stroh.stfuok.startup
 
+import ink.stroh.stfuok.instance.SingleInstance
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.util.Properties
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LauncherTest {
+    @TempDir
+    lateinit var folder: Path
+
 
     @Test
     fun mainForwardsAllArgumentsUnchanged() {
@@ -44,5 +50,20 @@ class LauncherTest {
 
         assertEquals("false", seenAtStart)
         assertEquals("true", told.getProperty("java.awt.headless"))
+    }
+
+    /** main(): the first start runs the app; a later one ends with exit code 0 without starting it. */
+    @Test
+    fun theLauncherStartsOnlyTheFirstInstance() {
+        val started = mutableListOf<String>()
+        val exits = mutableListOf<Int>()
+        val claim = SingleInstance(folder).claim { }
+
+        Launcher.launch(arrayOf(), java.util.Properties(), instance = { SingleInstance(folder).claim { } }, exit = { exits += it }) { started += "second" }
+        claim?.close()
+        Launcher.launch(arrayOf(), java.util.Properties(), instance = { SingleInstance(folder).claim { } }, exit = { exits += it }) { started += "third" }
+
+        assertEquals(listOf("third"), started)
+        assertEquals(listOf(0), exits)
     }
 }

@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.startup
+package ink.stroh.stfuok.instance
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -22,20 +22,5 @@ class SingleInstanceTest {
         assertEquals(null, second)
         assertEquals("first", shown.poll(10, TimeUnit.SECONDS))
         first?.close()
-    }
-
-    /** main(): the first start runs the app; a later one ends with exit code 0 without starting it. */
-    @Test
-    fun theLauncherStartsOnlyTheFirstInstance() {
-        val started = mutableListOf<String>()
-        val exits = mutableListOf<Int>()
-        val claim = SingleInstance(folder).claim { }
-
-        Launcher.launch(arrayOf(), java.util.Properties(), instance = { SingleInstance(folder).claim { } }, exit = { exits += it }) { started += "second" }
-        claim?.close()
-        Launcher.launch(arrayOf(), java.util.Properties(), instance = { SingleInstance(folder).claim { } }, exit = { exits += it }) { started += "third" }
-
-        assertEquals(listOf("third"), started)
-        assertEquals(listOf(0), exits)
     }
 }

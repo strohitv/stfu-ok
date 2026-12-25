@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.startup
+package ink.stroh.stfuok.instance
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

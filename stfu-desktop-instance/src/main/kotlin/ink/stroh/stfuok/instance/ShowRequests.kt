@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.startup
+package ink.stroh.stfuok.instance
 
 /**
  * Hands "show" from the instance listener, which starts before Spring, to the main window (DEC Q229, X2); a request

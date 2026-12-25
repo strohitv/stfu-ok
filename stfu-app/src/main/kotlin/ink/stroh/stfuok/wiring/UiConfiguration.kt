@@ -9,7 +9,7 @@ import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinModel
 import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
 import ink.stroh.stfuok.adapter.ui.host.BackgroundHint
-import ink.stroh.stfuok.startup.ShowRequests
+import ink.stroh.stfuok.instance.ShowRequests
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
 import javafx.application.Platform
