@@ -40,7 +40,7 @@ Template and entry
 - [x] 7 Template: the route round-trips (repository contract, SQLite and PostgreSQL); defaults to direct.
 - [x] 8 Migration V14 keeps every template and drops the three old columns (both vendors).
 - [x] 9 Export: playlistViaService instead of the four old fields.
-- [ ] 10 Queueing takes the route from the template into the entry's details.
+- [x] 10 Queueing takes the route from the template into the entry's details.
 - [x] 11 The entry's route and task id round-trip (queue repository contract, both vendors).
 Steps
 - [ ] 12 Direct route: PLAYLIST runs, PLAYLIST_SERVICE does not.

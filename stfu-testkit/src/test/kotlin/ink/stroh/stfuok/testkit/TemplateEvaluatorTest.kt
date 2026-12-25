@@ -88,6 +88,17 @@ class TemplateEvaluatorTest {
         assertEquals(listOf(null, "PL1"), listOf(off.playlistId, on.playlistId))
     }
 
+    /** PS8 item 10 (DEC Q288, Q321): the entry takes the template's route of its playlist. */
+    @Test
+    fun theEntryTakesTheTemplatesPlaylistRoute() {
+        val direct = template.copy(addToPlaylist = true, playlistId = "PL1")
+
+        val viaService = evaluator.evaluate(direct.copy(playlistViaService = true), "/videos/a.mp4").details
+
+        assertEquals(false to true, evaluator.evaluate(direct, "/videos/a.mp4").details.playlistViaService to viaService.playlistViaService)
+        assertEquals("PL1", viaService.playlistId)
+    }
+
     /** DEC QL14: a compile error, runtime error or timeout empties only its own block; the rest goes on. */
     @Test
     fun aFailingBlockGivesAnEmptyResultAndTheRestGoesOn() {
