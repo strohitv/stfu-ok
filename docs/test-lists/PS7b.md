@@ -94,7 +94,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 9 test() passes address, given key and fingerprint to the connector and returns its answer.
 - [x] 10 test() without a key uses the stored one; with none at all → INVALID_SETTING playlistService.accessKey.
 - [x] 11 storeRenewedKey replaces the stored key; a failing store → CREDENTIAL_STORE_FAILED.
-- [ ] 12 clientSettings: NotSetUp when off, when the address is blank or when no key is stored; else Ready with
+- [x] 12 clientSettings: NotSetUp when off, when the address is blank or when no key is stored; else Ready with
       the stored values; Ready.toString contains no key.
 - [ ] 13 A caller with READ only is refused for saveConnection, test, storeRenewedKey and clientSettings.
 

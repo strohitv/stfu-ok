@@ -8,6 +8,7 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -16,6 +17,7 @@ import ink.stroh.stfuok.core.port.outbound.CredentialStore
 import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** DEC Q289, PS7b P2-P4: the connection to the playlist service, kept by the settings dialog. */
 class PlaylistServiceConnectionServiceTest {
@@ -135,5 +137,22 @@ class PlaylistServiceConnectionServiceTest {
         assertEquals(UseCaseResult.Success(Unit), stored)
         assertEquals("new-key", credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.CREDENTIAL_STORE_FAILED, listOf("the keyring is locked"))), refused)
+    }
+
+    @Test
+    fun theWindowGetsTheStoredConnectionOnlyWhenItIsSetUp() {
+        fun clientSettings() = (service.clientSettings(caller) as UseCaseResult.Success).value
+        val off = clientSettings()
+        settings.save(PlaylistServiceSettings(true, " ", null))
+        credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, "key-1")
+        val blank = clientSettings()
+        settings.save(PlaylistServiceSettings(true, "playlists.example.org", "AB:CD"))
+        val ready = assertIs<PlaylistServiceClientSettings.Ready>(clientSettings())
+        credentials.delete(PlaylistServiceConnectionService.ACCESS_KEY)
+
+        assertEquals(listOf(PlaylistServiceClientSettings.NotSetUp, PlaylistServiceClientSettings.NotSetUp), listOf(off, blank))
+        assertEquals(listOf("playlists.example.org", "key-1", "AB:CD"), listOf(ready.address, ready.accessKey, ready.trustedFingerprint))
+        assertEquals(false, "key-1" in ready.toString())
+        assertEquals(PlaylistServiceClientSettings.NotSetUp, clientSettings())
     }
 }

@@ -21,6 +21,20 @@ interface PlaylistServiceConnectionPort {
     /** Keeps the key the window renewed (PS7a, PS7b P9); the service already uses it. */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun storeRenewedKey(caller: CallerContext, accessKey: String): UseCaseResult<Unit>
+
+    /** What the window connects with (PS7b P3, P7); only for callers that may change the connection. */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun clientSettings(caller: CallerContext): UseCaseResult<PlaylistServiceClientSettings>
+}
+
+/** The window's connection: not set up (off, no address or no key), or ready. */
+sealed interface PlaylistServiceClientSettings {
+    data object NotSetUp : PlaylistServiceClientSettings
+
+    /** toString leaves the key out. */
+    class Ready(val address: String, val accessKey: String, val trustedFingerprint: String?) : PlaylistServiceClientSettings {
+        override fun toString() = "Ready(address=$address, trustedFingerprint=$trustedFingerprint)"
+    }
 }
 
 /** The stored connection; [accessKeyStored] tells whether the credential store holds a key. */

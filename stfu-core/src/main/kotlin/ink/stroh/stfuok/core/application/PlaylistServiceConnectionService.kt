@@ -5,6 +5,7 @@ import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
@@ -44,6 +45,13 @@ class PlaylistServiceConnectionService(
 
     override fun storeRenewedKey(caller: CallerContext, accessKey: String): UseCaseResult<Unit> =
         storeKey(accessKey) ?: UseCaseResult.Success(Unit)
+
+    override fun clientSettings(caller: CallerContext): UseCaseResult<PlaylistServiceClientSettings> {
+        val stored = settings.load()
+        val key = credentials.load(ACCESS_KEY)
+        if (!stored.enabled || stored.address.isBlank() || key == null) return UseCaseResult.Success(PlaylistServiceClientSettings.NotSetUp)
+        return UseCaseResult.Success(PlaylistServiceClientSettings.Ready(stored.address, key, stored.trustedFingerprint))
+    }
 
     /** Null when stored, else CREDENTIAL_STORE_FAILED with the store's reason (PS7b P4). */
     private fun storeKey(key: String): UseCaseResult.Failure? = try {
