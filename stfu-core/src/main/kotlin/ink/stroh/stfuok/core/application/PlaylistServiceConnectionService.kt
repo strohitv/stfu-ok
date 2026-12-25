@@ -28,6 +28,7 @@ class PlaylistServiceConnectionService(
 
     override fun saveConnection(caller: CallerContext, edit: EditPlaylistServiceConnection): UseCaseResult<PlaylistServiceConnectionView> {
         if (edit.enabled && (edit.address.isBlank() || !connector.isValidAddress(edit.address))) return failure(ErrorCode.INVALID_SETTING, ADDRESS_FIELD)
+        if (edit.enabled && edit.accessKey == null && credentials.load(ACCESS_KEY) == null) return failure(ErrorCode.INVALID_SETTING, ACCESS_KEY_FIELD)
         edit.accessKey?.let { credentials.save(ACCESS_KEY, it) }
         settings.save(PlaylistServiceSettings(edit.enabled, edit.address, edit.trustedFingerprint))
         return connection(caller)
@@ -38,5 +39,6 @@ class PlaylistServiceConnectionService(
         val ACCESS_KEY = CredentialKey(null, "playlist-service-access-key")
 
         private const val ADDRESS_FIELD = "playlistService.address"
+        private const val ACCESS_KEY_FIELD = "playlistService.accessKey"
     }
 }
