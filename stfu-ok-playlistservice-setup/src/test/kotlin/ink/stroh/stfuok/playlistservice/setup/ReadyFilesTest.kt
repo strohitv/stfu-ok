@@ -33,6 +33,30 @@ class ReadyFilesTest {
         }
     }
 
+    /**
+     * PS10 item 3 (DEC Q311 b): a system service runs as the account stfu-ok-playlistservice (macOS and Windows as
+     * the user who installs it) and starts again after a failure. runit and s6 always start a run script again;
+     * SysV init cannot (the guide says so).
+     */
+    @Test
+    fun eachInitFileNamesTheAccountAndRestartsAfterAFailure() {
+        val expected = mapOf(
+            "systemd/system/stfu-ok-playlistservice.service" to listOf("User=$ACCOUNT", "Restart=on-failure"),
+            "systemd/user/stfu-ok-playlistservice.service" to listOf("Restart=on-failure"),
+            "openrc/stfu-ok-playlistservice" to listOf("command_user=\"$ACCOUNT\"", "supervisor=supervise-daemon"),
+            "runit/run" to listOf("exec chpst -u $ACCOUNT "),
+            "s6/run" to listOf("s6-setuidgid $ACCOUNT"),
+            "dinit/stfu-ok-playlistservice" to listOf("run-as = $ACCOUNT", "restart = true"),
+            "sysv/stfu-ok-playlistservice" to listOf("--chuid $ACCOUNT", "does not start a service again after a failure"),
+            "freebsd/stfu_ok_playlistservice" to listOf("-u $ACCOUNT -r "),
+            "launchd/agent/ink.stroh.stfu-ok-playlistservice.plist" to listOf("<key>KeepAlive</key>"),
+            "launchd/daemon/ink.stroh.stfu-ok-playlistservice.plist" to listOf("<key>UserName</key>", "<key>KeepAlive</key>"),
+        )
+        for ((file, marks) in expected) for (mark in marks) assertTrue(mark in text(file), "$file lacks $mark")
+        val task = String(Files.readAllBytes(ready.resolve("windows/stfu-ok-playlistservice-task.xml")), Charsets.UTF_16)
+        assertTrue("<RestartOnFailure>" in task && "<LogonType>S4U</LogonType>" in task, task)
+    }
+
     companion object {
         const val ACCOUNT = "stfu-ok-playlistservice"
         val SERVER = ServiceCommand(
