@@ -154,4 +154,24 @@ class PlaylistServiceWindowsTest {
 
         assertEquals("new-key" to false, field.text to field.isEditable)
     }
+
+    @Test
+    fun aLanguageChangeSwitchesTheOpenWindowAndItsTitle() {
+        val notSetUp = FxThread.run {
+            windows.open(null)
+            messages.switchTo(UiLanguage("en"))
+            val stage = stages.single()
+            listOf(stage.title) + texts(stage.scene.root).also { stage.close() }
+        }
+        setUp()
+        val connected = FxThread.run {
+            windows.open(null)
+            messages.switchTo(UiLanguage("de"))
+            val stage = stages.last()
+            listOf(stage.title, (stage.scene.root as PlaylistServiceWindow).statusState.text).also { stage.close() }
+        }
+
+        assertEquals(listOf("Playlist service", "The playlist service is not set up.", "Open the settings"), notSetUp)
+        assertEquals(listOf("Playlistservice", "Verbunden"), connected)
+    }
 }

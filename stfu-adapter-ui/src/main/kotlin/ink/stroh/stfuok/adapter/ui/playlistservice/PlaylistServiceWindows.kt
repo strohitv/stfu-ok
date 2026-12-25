@@ -21,6 +21,7 @@ import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
 import java.time.ZoneId
+import java.util.Locale
 import java.util.concurrent.Executor
 
 /**
@@ -47,6 +48,21 @@ class PlaylistServiceWindows(
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
     private var stage: Stage? = null
+
+    init {
+        messages.onSwitch(::switchLanguage)
+    }
+
+    /** DEC X5, F16: the open window shows its texts in [locale]. */
+    private fun switchLanguage(locale: Locale) {
+        val stage = stage ?: return
+        stage.title = messages.text("playlistService.window.title")
+        when (val root = stage.scene?.root) {
+            is PlaylistServiceWindow -> root.switchLanguage(locale)
+            null -> Unit
+            else -> stage.scene.root = notSetUp(stage)
+        }
+    }
 
     /** Opens the window, or brings the open one to the front. */
     fun open(owner: Window?) {
