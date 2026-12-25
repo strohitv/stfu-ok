@@ -13,7 +13,8 @@ import javafx.beans.property.StringProperty
 
 /**
  * The group "Playlistservice" of the settings dialog (DEC Q289, PS7b P5, P6). The key field starts empty: an empty
- * field keeps the stored key, its prompt tells whether one is stored. JavaFX thread only.
+ * field keeps the stored key, its prompt tells whether one is stored. Another address forgets the certificate.
+ * JavaFX thread only.
  */
 class PlaylistServiceGroup(private val messages: UiMessages) {
     val enabled: BooleanProperty = SimpleBooleanProperty()
@@ -28,6 +29,10 @@ class PlaylistServiceGroup(private val messages: UiMessages) {
         { messages.text("settings.playlistService.certificate", fingerprint.get() ?: messages.text("settings.playlistService.certificate.none")) },
         fingerprint,
     )
+
+    init {
+        address.addListener { _, _, _ -> forget() }
+    }
 
     /** "Vergessen": the next test asks again; only "Speichern" stores it (PS7b P5). */
     fun forget() = fingerprint.set(null)

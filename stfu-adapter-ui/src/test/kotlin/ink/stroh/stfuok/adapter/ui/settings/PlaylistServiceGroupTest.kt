@@ -57,4 +57,15 @@ class PlaylistServiceGroupTest {
         assertEquals("AB:CD", connection.settings.load().trustedFingerprint)
         assertEquals(listOf("connection"), connection.calls)
     }
+
+    @Test
+    fun anotherAddressForgetsTheCertificateOfTheOldOne() {
+        storeConnection()
+        val group = opened()
+        val kept = group.fingerprint.get()
+
+        group.address.set("other.example.org")
+
+        assertEquals("AB:CD" to null, kept to group.fingerprint.get())
+    }
 }
