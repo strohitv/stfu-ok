@@ -170,6 +170,18 @@ object ArchitectureRules {
             )
             .allowEmptyShould(true)
 
+    /**
+     * PS7a P1: the window (shown by stfu-ok and by the control program) talks to the service only through the client;
+     * it uses no part of stfu-ok, no part of the service itself and no Spring.
+     */
+    fun playlistServiceWindowStandsAlone(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.playlistservice.window..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                "$root.core..", "$root.adapter..", "org.springframework..",
+                *listOf("core", "app", "adapter", "testkit", "testapp").map { "$root.playlistservice.$it.." }.toTypedArray(),
+            )
+            .allowEmptyShould(true)
+
     /** PS5 P1: Spring web, the servlet API and Tomcat appear only in the service app (DEC Q276). */
     fun webTypesOnlyInTheServiceApp(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
