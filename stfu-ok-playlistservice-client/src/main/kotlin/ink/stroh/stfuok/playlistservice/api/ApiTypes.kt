@@ -8,7 +8,16 @@ object Api {
 
     /** Rises only with a change clients must know about (DEC Q295). */
     const val VERSION = 1
+
+    /** The one scope a channel sign-in asks for (DEC Q279, Q280). */
+    const val YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube"
 }
+
+/**
+ * The answer of GET /api/v1/sign-in (PS7a P3): the OAuth client id the service redeems codes with (not secret) and
+ * the scope; the window signs in with them on the desktop (DEC Q279).
+ */
+data class SignInJson(val clientId: String, val scope: String)
 
 /** The answer of GET /api/v1/version. */
 data class VersionJson(val version: String, val apiVersion: Int)

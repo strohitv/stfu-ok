@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.playlistservice.testapp
 
+import ink.stroh.stfuok.playlistservice.api.Api
+import ink.stroh.stfuok.playlistservice.api.SignInJson
 import ink.stroh.stfuok.playlistservice.app.access.AccessKey
 import ink.stroh.stfuok.playlistservice.app.api.ServiceVersion
 import ink.stroh.stfuok.playlistservice.app.settings.LogLevel
@@ -15,6 +17,9 @@ import org.springframework.context.annotation.Bean
 class ApiTestConfiguration {
     @Bean
     fun serviceVersion() = ServiceVersion("9.9.9-test")
+
+    @Bean
+    fun signIn() = SignInJson("client-id-test.apps.googleusercontent.com", Api.YOUTUBE_SCOPE)
 
     /** A key in a fresh folder; tests read it with [keyOf]. */
     @Bean
