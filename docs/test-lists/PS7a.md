@@ -115,7 +115,7 @@ refresh, error texts: 19-34).
       does nothing.
 
 ## Settings (P7, Q309)
-- [ ] 16 The tab shows log level and setup question with the override hints; "Speichern" sends only changed
+- [x] 16 The tab shows log level and setup question with the override hints; "Speichern" sends only changed
       fields and shows the answer; INVALID_REQUEST shows its text.
 - [ ] 17 "Neuen Zugangsschlüssel erstellen" asks; yes renews, hands the key to the host callback once and shows
       the hint; no does nothing.
