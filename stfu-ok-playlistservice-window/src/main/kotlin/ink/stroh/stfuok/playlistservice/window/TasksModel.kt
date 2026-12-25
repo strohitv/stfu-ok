@@ -113,6 +113,24 @@ class TasksModel(
         }
     }
 
+    /** "Alle löschen" needs one channel in the filter (DEC Q285). */
+    fun canDeleteAll() = channelFilter.get() != null
+
+    /** "Alle löschen": every task of the filter's channel, after the question naming [channelTitle]. */
+    fun deleteAll(channelTitle: String) {
+        val channel = channelFilter.get() ?: return
+        if (!confirm(texts.text("tasks.deleteAll.question", channelTitle))) return
+        worker.execute {
+            val result = client.deleteAllTasks(channel)
+            fx.execute {
+                when (result) {
+                    is ClientResult.Success -> load()
+                    is ClientResult.Failure -> failedAndReload(result.error)
+                }
+            }
+        }
+    }
+
     private fun replace(row: TaskRow) {
         val index = rows.indexOfFirst { it.task.id == row.task.id }
         if (index >= 0) rows[index] = row else load()

@@ -144,4 +144,24 @@ class TasksModelTest {
         assertEquals(emptyList(), model.rows)
         assertEquals(List(3) { "Diese Aufgabe löschen?" }, questions)
     }
+
+    @Test
+    fun deleteAllNeedsAChannelInTheFilterAsksWithItsTitleAndDeletesAllOfIt() {
+        val channel = channel()
+        repeat(2) { task(channel) }
+        model.load()
+        settle(worker, fx)
+        assertFalse(model.canDeleteAll())
+
+        model.channelFilter.set(channel)
+        assertTrue(model.canDeleteAll())
+        val questions = mutableListOf<String>()
+        model.confirm = { questions += it; true }
+        model.deleteAll("Kanal")
+        settle(worker, fx)
+
+        assertEquals(listOf("Alle Aufgaben des Kanals Kanal löschen?"), questions)
+        assertEquals(emptyList(), model.rows)
+        assertEquals(emptyList(), (fake.tasks() as ClientResult.Success).value)
+    }
 }

@@ -130,7 +130,7 @@ refresh, error texts: 19-34).
       the window is hidden and after close.
 - [x] 22 "Erneut versuchen" is enabled for Failed only and retries with the shown version; the row is replaced.
 - [x] 23 "Löschen" asks; yes deletes with the shown version; VERSION_CONFLICT shows its text and reloads.
-- [ ] 24 "Alle löschen" is enabled only with a channel in the filter, asks with its title, deletes all of it.
+- [x] 24 "Alle löschen" is enabled only with a channel in the filter, asks with its title, deletes all of it.
 - [ ] 25 Buttons that need a selection are disabled without one; all actions are disabled while not connected.
 
 ## Task dialog (P7)
