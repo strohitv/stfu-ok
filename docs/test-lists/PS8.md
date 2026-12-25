@@ -30,9 +30,9 @@ DEC Q281 and Q288 replace both (deliberate differences, no characterization test
 
 ## Tests
 Core port, fake and adapter
-- [ ] 1 Contract: a linked channel is found by its YouTube channel id; an unknown one gives none.
-- [ ] 2 Contract: create gives a task id; update changes playlist and time; delete removes it; isDone tells.
-- [ ] 3 Contract: a connection that is not set up gives NotSetUp for every call.
+- [x] 1 Contract: a linked channel is found by its YouTube channel id; an unknown one gives none.
+- [x] 2 Contract: create gives a task id; update changes playlist and time; delete removes it; isDone tells.
+- [x] 3 Contract: a connection that is not set up gives NotSetUp for every call.
 - [ ] 4 Adapter: client errors map to TemporaryFailure (unreachable, quota, YouTube unavailable) or Refused (code).
 - [ ] 5 Adapter: update reads the task's version first (PS2 P5) and edits with it.
 - [ ] 6 The old PlaylistScheduleService types are gone; the architecture tests stay green.
