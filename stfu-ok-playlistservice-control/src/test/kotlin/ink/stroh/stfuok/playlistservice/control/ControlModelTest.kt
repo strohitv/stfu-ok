@@ -12,7 +12,10 @@ class ControlModelTest {
     private val ticker = ManualTicker()
     private var state: LocalServiceState = LocalServiceState.Stopped
     private var target: ServiceTarget = ServiceTarget.Local(java.nio.file.Path.of("service"))
-    private val model = ControlModel(ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }) { state }
+    private val opened = mutableListOf<java.nio.file.Path>()
+    private val told = mutableListOf<String>()
+    private val model = ControlModel(ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, folders = { opened.add(it) }) { state }
+        .apply { tell = { told += it } }
 
     @Test
     fun whileShownTheStateIsCheckedEveryTenSeconds() {
@@ -37,5 +40,17 @@ class ControlModelTest {
         model.refresh()
 
         assertEquals(true to false, local to model.localActions.get())
+    }
+
+    @Test
+    fun theLogFolderOfTheLocalServiceOpensOrItsAbsenceIsSaid(@org.junit.jupiter.api.io.TempDir folder: java.nio.file.Path) {
+        target = ServiceTarget.Local(folder)
+        model.openLogs()
+        java.nio.file.Files.createDirectories(folder.resolve("logs"))
+
+        model.openLogs()
+
+        assertEquals(listOf(folder.resolve("logs")), opened)
+        assertEquals(listOf("Der Playlistservice hat noch kein Logverzeichnis: ${folder.resolve("logs")}"), told)
     }
 }

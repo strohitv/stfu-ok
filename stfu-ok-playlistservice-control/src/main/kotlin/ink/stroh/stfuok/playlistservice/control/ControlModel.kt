@@ -5,6 +5,9 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import java.awt.Desktop
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 
@@ -19,12 +22,17 @@ class ControlModel(
     private val fx: Executor,
     private val ticker: Ticker,
     private val target: () -> ServiceTarget,
+    /** Opens a folder in the file manager (java.awt.Desktop in the app); throws when it cannot. */
+    private val folders: (Path) -> Unit = { Desktop.getDesktop().open(it.toFile()) },
     private val check: (ServiceTarget) -> LocalServiceState,
 ) {
     val state: StringProperty = SimpleStringProperty("")
     val localActions: BooleanProperty = SimpleBooleanProperty()
 
     private var ticking: AutoCloseable? = null
+
+    /** Shows a message on the JavaFX thread (an information dialog in the app). */
+    var tell: (String) -> Unit = {}
 
     fun shown() {
         refresh()
@@ -45,7 +53,22 @@ class ControlModel(
         }
     }
 
+    /** "Logverzeichnis öffnen": the logs folder of the service on this computer (PS5: logs/ in its folder). */
+    fun openLogs() {
+        val local = target() as? ServiceTarget.Local ?: return
+        val logs = local.folder.resolve(LOGS)
+        worker.execute {
+            val failure = when {
+                !Files.isDirectory(logs) -> texts.text("logs.missing", logs)
+                else -> runCatching { folders(logs) }.exceptionOrNull()?.let { texts.text("logs.failed", logs, it.message.orEmpty()) }
+            }
+            failure?.let { fx.execute { tell(it) } }
+        }
+    }
+
     private companion object {
+        const val LOGS = "logs"
+
         val PERIOD: Duration = Duration.ofSeconds(10)
     }
 }
