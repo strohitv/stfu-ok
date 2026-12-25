@@ -31,7 +31,7 @@ Setting up and the state
 - [x] 11 A failing command gives its output as the text; nothing half-written stays (files written last are removed).
 Start and stop through the manager
 - [x] 12 A set-up service starts and stops with systemctl, launchctl or schtasks instead of the process and POST /stop.
-- [ ] 13 The control program uses them for "Starten" and "Stoppen" when a definition exists.
+- [x] 13 The control program uses them for "Starten" and "Stoppen" when a definition exists.
 The question (Q306, Q326, Q328)
 - [ ] 14 The service asks at start only with a console, without the managed flag and environment, with
        setup-question=ask and without a definition.

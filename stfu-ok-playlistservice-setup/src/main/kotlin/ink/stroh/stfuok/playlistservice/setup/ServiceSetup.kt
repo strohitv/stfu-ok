@@ -42,6 +42,12 @@ interface ServiceSetup {
     fun stop(): Result<Unit>
 
     companion object {
+        /** The setup of the computer this program runs on, for the running user. */
+        fun forThisComputer(): ServiceSetup? = of(
+            System.getProperty("os.name"), Path.of(System.getProperty("user.home")), System.getenv(), System.getProperty("user.name"),
+            runCatching { com.sun.security.auth.module.UnixSystem().uid.toInt() }.getOrNull(),
+        )
+
         /** The setup for this system, or null where the guide applies (DEC Q304: no systemd, FreeBSD, containers). */
         fun of(osName: String, home: Path, env: Map<String, String>, user: String, uid: Int?, runner: CommandRunner = ProcessRunner): ServiceSetup? {
             val os = osName.lowercase()

@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.ossecrets.OsPasswordEntries
 import ink.stroh.stfuok.playlistservice.client.HttpPlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.playlistservice.window.ErrorTexts
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import ink.stroh.stfuok.playlistservice.window.WindowTexts
@@ -69,6 +70,7 @@ class ControlConfiguration {
         texts, worker, FxExecutor, ticker, targets,
         starter = ServiceStarter(jar = { ServiceJar.find(settings.load().serviceJar, ServiceJar.own()) }),
         clients = clients,
+        setup = ServiceSetup.forThisComputer(),
     ) { ServiceTarget.state(it, clients) }
 
     @Bean
