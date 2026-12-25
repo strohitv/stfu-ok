@@ -75,4 +75,11 @@ class PlaylistServiceConnectionServiceTest {
         assertEquals(invalid("playlistService.accessKey"), saved)
         assertEquals(PlaylistServiceSettings(), settings.load())
     }
+
+    @Test
+    fun switchedOffAnyAddressIsStoredWithoutAKeyOrACheck() {
+        val saved = service.saveConnection(caller, EditPlaylistServiceConnection(false, "http://old", null, null))
+
+        assertEquals(UseCaseResult.Success(PlaylistServiceConnectionView(false, "http://old", null, false)), saved)
+    }
 }
