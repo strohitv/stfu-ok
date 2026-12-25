@@ -16,6 +16,9 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.info.BuildProperties
 import org.springframework.boot.logging.LoggingSystem
+import ink.stroh.stfuok.playlistservice.app.start.ContextStop
+import ink.stroh.stfuok.playlistservice.app.start.ServiceStop
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.ConfigurableEnvironment
@@ -28,6 +31,10 @@ import java.time.Clock
 @Configuration(proxyBeanMethods = false)
 class ServiceWebConfiguration {
     private val log = System.getLogger(ServiceWebConfiguration::class.java.name)
+
+    /** PS7c item 18: POST /api/v1/stop ends the service like Ctrl+C. */
+    @Bean
+    fun serviceStop(context: ConfigurableApplicationContext): ServiceStop = ContextStop(context)
 
     @Bean
     fun serviceSettings(environment: ConfigurableEnvironment): ServiceSettings = ServiceSettings.from(environment::getProperty)

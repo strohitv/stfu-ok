@@ -39,6 +39,17 @@ class ApiTestConfiguration {
         return RuntimeSettings(environment, SettingsFileWriter(folder)) { applied.levels += it }
     }
 
+    /** PS7c item 18: stops the slices asked for. */
+    @Bean
+    fun recordedStops() = RecordedStops()
+
+    @Bean
+    fun serviceStop(stops: RecordedStops) = ink.stroh.stfuok.playlistservice.app.start.ServiceStop { stops.count++ }
+
+    class RecordedStops {
+        var count = 0
+    }
+
     class AppliedLogLevels {
         val levels = mutableListOf<LogLevel>()
     }

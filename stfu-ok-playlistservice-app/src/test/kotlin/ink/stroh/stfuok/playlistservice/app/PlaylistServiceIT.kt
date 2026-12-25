@@ -199,4 +199,22 @@ class PlaylistServiceIT {
         assertFailsWith<ConnectException> { get(client, "/api/v1/version") }
         assertEquals(emptyList(), flywayBeans)
     }
+
+    /** PS7c item 18: POST /stop answers 202, then the service ends gracefully and frees its lock. */
+    @Test
+    fun aStopRequestEndsTheServiceAndFreesItsLock() {
+        val context = start()
+        val client = client(selfSigned())
+        val key = java.nio.file.Files.readString(folder.resolve("access-key")).trim()
+
+        val answer = send(client, "POST", "/api/v1/stop", key)
+        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30)
+        while (context.isActive && System.nanoTime() < deadline) Thread.onSpinWait()
+
+        assertEquals(202, answer.statusCode())
+        assertEquals(false, context.isActive)
+        val lock = ink.stroh.stfuok.playlistservice.app.start.InstanceLock.claim(folder)
+        assertEquals(true, lock != null)
+        lock?.close()
+    }
 }
