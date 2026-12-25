@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -110,5 +111,17 @@ class PlaylistServiceConnectionServiceTest {
 
         assertEquals(UseCaseResult.Success(ConnectionTestResult.UnknownCertificate("AB:CD", "CN=playlists")), tested)
         assertEquals(listOf("playlists.example.org", "key-9", "EF:01"), connector.lastTest)
+    }
+
+    @Test
+    fun aTestWithoutAKeyUsesTheStoredOneAndWithoutAnyIsRefused() {
+        val refused = service.testConnection(caller, PlaylistServiceConnectionCheck("playlists.example.org", null, null))
+        credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, "stored-key")
+        connector.next = ConnectionTestResult.Failed(ConnectionFailure.UNREACHABLE)
+
+        service.testConnection(caller, PlaylistServiceConnectionCheck("playlists.example.org", null, null))
+
+        assertEquals(invalid("playlistService.accessKey"), refused)
+        assertEquals(listOf("playlists.example.org", "stored-key", null), connector.lastTest)
     }
 }

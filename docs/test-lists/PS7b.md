@@ -92,7 +92,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 7 Off: any address and no key are stored without a check.
 - [x] 8 A failing credential store → CREDENTIAL_STORE_FAILED; the settings are not stored either.
 - [x] 9 test() passes address, given key and fingerprint to the connector and returns its answer.
-- [ ] 10 test() without a key uses the stored one; with none at all → INVALID_SETTING playlistService.accessKey.
+- [x] 10 test() without a key uses the stored one; with none at all → INVALID_SETTING playlistService.accessKey.
 - [ ] 11 storeRenewedKey replaces the stored key; a failing store → CREDENTIAL_STORE_FAILED.
 - [ ] 12 clientSettings: NotSetUp when off, when the address is blank or when no key is stored; else Ready with
       the stored values; Ready.toString contains no key.

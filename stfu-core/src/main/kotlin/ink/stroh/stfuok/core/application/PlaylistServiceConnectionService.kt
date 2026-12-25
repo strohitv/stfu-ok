@@ -38,7 +38,7 @@ class PlaylistServiceConnectionService(
     }
 
     override fun testConnection(caller: CallerContext, check: PlaylistServiceConnectionCheck): UseCaseResult<ConnectionTestResult> {
-        val key = check.accessKey ?: credentials.load(ACCESS_KEY).orEmpty()
+        val key = check.accessKey ?: credentials.load(ACCESS_KEY) ?: return failure(ErrorCode.INVALID_SETTING, ACCESS_KEY_FIELD)
         return UseCaseResult.Success(connector.test(check.address, key, check.trustedFingerprint))
     }
 
