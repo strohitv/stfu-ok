@@ -17,10 +17,10 @@ systems and containers (guide, PS10).
 
 ## Tests
 Definitions (PS9a: user service)
-- [ ] 1 Linux: the user unit (~/.config/systemd/user) with ExecStart as P2, Restart=on-failure, WantedBy=default.target.
-- [ ] 2 macOS: the LaunchAgent (~/Library/LaunchAgents) with ProgramArguments, RunAtLoad and KeepAlive.
-- [ ] 3 Windows: the task XML with a log-on trigger for the user, restart on failure, no time limit.
-- [ ] 4 Paths with blanks and quotes are written correctly in each format.
+- [x] 1 Linux: the user unit (~/.config/systemd/user) with ExecStart as P2, Restart=on-failure, WantedBy=default.target.
+- [x] 2 macOS: the LaunchAgent (~/Library/LaunchAgents) with ProgramArguments, RunAtLoad and KeepAlive.
+- [x] 3 Windows: the task XML with a log-on trigger for the user, restart on failure, no time limit.
+- [x] 4 Paths with blanks and quotes are written correctly in each format.
 Setting up and the state
 - [ ] 5 Linux: writes the unit, then `systemctl --user daemon-reload` and `enable --now`.
 - [ ] 6 Linux: the lingering offer runs `loginctl enable-linger <user>` (through pkexec when needed).
