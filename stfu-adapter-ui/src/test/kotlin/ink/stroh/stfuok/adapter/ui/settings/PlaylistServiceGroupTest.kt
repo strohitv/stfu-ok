@@ -4,7 +4,9 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort
 import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
+import ink.stroh.stfuok.core.domain.ServiceTrust
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +19,11 @@ class PlaylistServiceGroupTest {
     private val connection = FakePlaylistServiceConnectionPort { where == "core" }
     private val reported = mutableListOf<String>()
 
-    private fun model() = SettingsModel(FakeSettingsPort(), FakeUpdatePort(), connection, messages, marking("core"), marking("fx")).apply {
+    private val queued = ArrayDeque<Runnable>()
+    private val coreQueue = Executor { task -> queued += Runnable { val before = where; where = "core"; task.run(); where = before } }
+    private fun runCore() { while (queued.isNotEmpty()) queued.removeFirst().run() }
+
+    private fun model(core: Executor = marking("core")) = SettingsModel(FakeSettingsPort(), FakeUpdatePort(), connection, messages, core, marking("fx")).apply {
         onError = { reported += "$where $it" }
     }
 
@@ -67,5 +73,28 @@ class PlaylistServiceGroupTest {
         group.address.set("other.example.org")
 
         assertEquals("AB:CD" to null, kept to group.fingerprint.get())
+    }
+
+    @Test
+    fun aTestShowsThatItRunsAndThenTheVersionAndWhyTheServiceIsTrusted() {
+        storeConnection(fingerprint = null)
+        val group = model(coreQueue).apply { open() }.playlistService
+        runCore()
+        val shown = mutableListOf<String>()
+
+        for (trust in ServiceTrust.entries) {
+            connection.connector.next = ConnectionTestResult.Connected("1.2.3", trust)
+            group.testConnection()
+            shown += group.testResult.get()
+            runCore()
+            shown += group.testResult.get()
+        }
+
+        assertEquals(
+            listOf("Teste ...", "Verbunden, Version 1.2.3, vom System vertraut", "Teste ...", "Verbunden, Version 1.2.3, gemerktes Zertifikat"),
+            shown,
+        )
+        assertEquals(listOf("playlists.example.org", "key-1", null), connection.connector.lastTest)
+        assertEquals(listOf("connection", "testConnection", "testConnection"), connection.calls)
     }
 }

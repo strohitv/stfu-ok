@@ -1,7 +1,13 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.ConnectionTestResult
+import ink.stroh.stfuok.core.domain.ServiceTrust
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.StringBinding
 import javafx.beans.property.BooleanProperty
@@ -10,13 +16,20 @@ import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import java.util.concurrent.Executor
 
 /**
  * The group "Playlistservice" of the settings dialog (DEC Q289, PS7b P5, P6). The key field starts empty: an empty
  * field keeps the stored key, its prompt tells whether one is stored. Another address forgets the certificate.
  * JavaFX thread only.
  */
-class PlaylistServiceGroup(private val messages: UiMessages) {
+class PlaylistServiceGroup(
+    private val connection: PlaylistServiceConnectionPort,
+    private val messages: UiMessages,
+    private val core: Executor,
+    private val fx: Executor,
+    private val caller: CallerContext,
+) {
     val enabled: BooleanProperty = SimpleBooleanProperty()
     val address: StringProperty = SimpleStringProperty("")
     val accessKey: StringProperty = SimpleStringProperty("")
@@ -30,12 +43,38 @@ class PlaylistServiceGroup(private val messages: UiMessages) {
         fingerprint,
     )
 
+    /** The answer of the last "Verbindung testen". */
+    val testResult: StringProperty = SimpleStringProperty("")
+
     init {
         address.addListener { _, _, _ -> forget() }
     }
 
     /** "Vergessen": the next test asks again; only "Speichern" stores it (PS7b P5). */
     fun forget() = fingerprint.set(null)
+
+    /** "Verbindung testen" with the values in the dialog (PS7b P5); the port runs on the core executor. */
+    fun testConnection() {
+        testResult.set(messages.text("settings.playlistService.testing"))
+        val check = PlaylistServiceConnectionCheck(address.get(), fingerprint.get(), accessKey.get().ifEmpty { null })
+        core.execute {
+            val answer = connection.testConnection(caller, check)
+            fx.execute { show(answer) }
+        }
+    }
+
+    private fun show(answer: UseCaseResult<ConnectionTestResult>) {
+        val result = (answer as? UseCaseResult.Success)?.value
+        testResult.set(
+            when (result) {
+                is ConnectionTestResult.Connected -> messages.text(
+                    if (result.trust == ServiceTrust.SYSTEM) "settings.playlistService.connected.system" else "settings.playlistService.connected.fingerprint",
+                    result.version,
+                )
+                else -> ""
+            },
+        )
+    }
 
     internal fun fill(view: PlaylistServiceConnectionView) {
         enabled.set(view.enabled)

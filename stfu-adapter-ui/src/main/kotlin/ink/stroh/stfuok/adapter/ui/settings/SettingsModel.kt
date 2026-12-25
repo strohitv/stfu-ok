@@ -55,7 +55,7 @@ class SettingsModel(
     private var storedLanguage: String? = null
 
     /** Group "Playlistservice" (DEC Q289, PS7b P5, P6). */
-    val playlistService = PlaylistServiceGroup(messages)
+    val playlistService = PlaylistServiceGroup(connection, messages, core, fx, caller)
 
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}

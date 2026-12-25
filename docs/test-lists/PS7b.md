@@ -123,7 +123,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 24 The fields are disabled while "verwenden" is off; "Vergessen" only with a fingerprint.
 - [x] 25 "Vergessen" clears the fingerprint in the dialog only; Abbrechen stores nothing.
 - [x] 26 Changing the address clears the remembered fingerprint in the dialog.
-- [ ] 27 "Verbindung testen" shows "Teste ..." and then "Verbunden, Version 1.2.3, vom System vertraut" or
+- [x] 27 "Verbindung testen" shows "Teste ..." and then "Verbunden, Version 1.2.3, vom System vertraut" or
       "..., gemerktes Zertifikat".
 - [ ] 28 Unknown certificate asks with fingerprint and subject; "Ja" takes the fingerprint and tests again,
       "Nein" shows "Zertifikat nicht vertraut".

@@ -79,6 +79,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
         playlistServiceKey.textProperty().bindBidirectional(group.accessKey)
         playlistServiceKey.promptTextProperty().bind(group.accessKeyPrompt)
         playlistServiceCertificate.textProperty().bind(group.certificate)
+        playlistServiceTestResult.textProperty().bind(group.testResult)
         val off = playlistServiceOn.selectedProperty().not()
         listOf(playlistServiceAddress, playlistServiceKey, testConnectionButton).forEach { it.disableProperty().bind(off) }
         forgetCertificateButton.disableProperty().bind(off.or(group.fingerprint.isNull))
@@ -118,6 +119,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
 
     /** "Verbindung testen" (PS7b P5). */
     @FXML fun testConnection() {
+        model?.playlistService?.testConnection()
     }
 
     /** "Abbrechen": closes without saving. */
