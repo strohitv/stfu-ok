@@ -19,6 +19,8 @@ class JdbcPlaylistServiceSettingsRepository(
             host = values.text("host", defaults.host),
             port = values.optionalInt("port", defaults.port) { it in 1..65535 },
             user = values.text("user", defaults.user),
+            address = values.text("address", defaults.address),
+            trustedFingerprint = values.optionalText("trustedFingerprint", defaults.trustedFingerprint),
         )
     }
 
@@ -29,6 +31,8 @@ class JdbcPlaylistServiceSettingsRepository(
             "host" to settings.host,
             "port" to settings.port?.toString().orEmpty(),
             "user" to settings.user,
+            "address" to settings.address,
+            "trustedFingerprint" to settings.trustedFingerprint.orEmpty(),
         ),
     )
 

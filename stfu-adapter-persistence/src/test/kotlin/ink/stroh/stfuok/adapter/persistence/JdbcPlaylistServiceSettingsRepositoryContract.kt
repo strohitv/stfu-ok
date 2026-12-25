@@ -37,4 +37,13 @@ abstract class JdbcPlaylistServiceSettingsRepositoryContract : PlaylistServiceSe
         assertEquals(PlaylistServiceSettings(host = "playlists.local"), loaded)
         assertEquals(listOf("WARNING Invalid stored setting playlistService.port; using its default"), log.entries)
     }
+
+    /** PS7b P2: an empty stored fingerprint means no remembered certificate. */
+    @Test
+    fun anEmptyStoredFingerprintReadsAsNone() {
+        store("playlistService.address", "playlists.local")
+        store("playlistService.trustedFingerprint", "")
+
+        assertEquals(PlaylistServiceSettings(address = "playlists.local"), createRepository().load())
+    }
 }

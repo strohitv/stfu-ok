@@ -9,4 +9,8 @@ data class PlaylistServiceSettings(
     val host: String = "",
     val port: Int? = null,
     val user: String = "",
+    /** PS7b P1, P2: the service's address as the user enters it; the client adds https and the default port. */
+    val address: String = "localhost",
+    /** PS7b P2, DEC Q277: the fingerprint of the certificate trusted on first use, or null. */
+    val trustedFingerprint: String? = null,
 )
