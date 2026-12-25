@@ -70,5 +70,5 @@ Switching and removing
 Architecture and docs (PS9b)
 - [ ] 37 i18n checks; FXML lists.
 - [ ] 38 README: system service per OS, switching, removing; manual checklist per OS.
-- [ ] 39 The setup works against a fake runner in a full control-program context (smoke).
+- [x] 39 The setup works against a fake runner in a full control-program context (smoke).
 - [ ] 40 PLAN: PS9b ticked.

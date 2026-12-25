@@ -66,13 +66,17 @@ class ControlConfiguration {
         targets: () -> ServiceTarget,
         clients: ClientFactory,
         settings: ControlSettingsFile,
+        setups: ServiceSetups,
     ) = ControlModel(
         texts, worker, FxExecutor, ticker, targets,
         starter = ServiceStarter(jar = { ServiceJar.find(settings.load().serviceJar, ServiceJar.own()) }),
         clients = clients,
-        setup = ServiceSetup.forThisComputer(),
+        setup = setups.forThisComputer(),
         command = { LocalService.setupCommand(settings.load(), osName) },
     ) { ServiceTarget.state(it, clients) }
+
+    @Bean
+    fun serviceSetups(): ServiceSetups = ServiceSetups(ServiceSetup::forThisComputer)
 
     @Bean
     fun autostart(): Autostart = Autostart.of(osName, Path.of(home), System.getenv())

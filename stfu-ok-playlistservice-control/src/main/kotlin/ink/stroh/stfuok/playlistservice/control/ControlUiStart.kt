@@ -9,7 +9,6 @@ import ink.stroh.stfuok.notifications.NoOpNotifier
 import ink.stroh.stfuok.notifications.NotificationsSession
 import ink.stroh.stfuok.notifications.TrayNotifier
 import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
-import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.playlistservice.window.ErrorTexts
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import javafx.application.Platform
@@ -59,6 +58,7 @@ class ControlUiStart(
     private val ticker: Ticker,
     @Qualifier("controlFolder") private val folder: Path,
     private val settings: ControlSettingsFile,
+    private val setups: ServiceSetups,
     private val key: OtherServiceKey,
     private val autostart: Autostart,
     private val clock: Clock,
@@ -136,7 +136,7 @@ class ControlUiStart(
 
     /** PS9 item 19: asked with the command the model's setup actions use. */
     private fun setupQuestion(): ConnectedSetupQuestion? =
-        LocalService.setupCommand(settings.load(), osName)?.let { ConnectedSetupQuestion(ServiceSetup.forThisComputer(), it) }
+        LocalService.setupCommand(settings.load(), osName)?.let { ConnectedSetupQuestion(setups.forThisComputer(), it) }
 
     private fun askSetup(question: String, choices: List<String>): ConnectedSetupQuestion.Choice? {
         val buttons = choices.map { ButtonType(it) }
