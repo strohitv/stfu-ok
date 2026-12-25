@@ -114,4 +114,46 @@ class ControlModelTest {
         assertEquals(emptyList(), launched)
         assertEquals(false, service.stopped)
     }
+
+    /** PS9 item 34: the setup actions of the service on this computer follow the state of its setup. */
+    @Test
+    fun theSetupActionsFollowTheStateOfTheSetup() {
+        val setup = RecordingSetup()
+        val command = ink.stroh.stfuok.playlistservice.setup.ServiceCommand("java", "service.jar", "service")
+        val controlled = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, setup = setup, command = { command },
+        ) { state }
+        fun offered(kind: ink.stroh.stfuok.playlistservice.setup.SetupKind, stale: Boolean = false): List<ControlModel.SetupAction> {
+            setup.current = ink.stroh.stfuok.playlistservice.setup.SetupState(kind, stale)
+            controlled.refresh()
+            return controlled.setupActions.toList()
+        }
+
+        assertEquals(listOf(ControlModel.SetupAction.SET_UP_USER, ControlModel.SetupAction.SET_UP_SYSTEM), offered(ink.stroh.stfuok.playlistservice.setup.SetupKind.NONE))
+        assertEquals(listOf(ControlModel.SetupAction.SWITCH_TO_SYSTEM, ControlModel.SetupAction.REMOVE), offered(ink.stroh.stfuok.playlistservice.setup.SetupKind.USER))
+        assertEquals(
+            listOf(ControlModel.SetupAction.SWITCH_TO_SYSTEM, ControlModel.SetupAction.REMOVE, ControlModel.SetupAction.RENEW),
+            offered(ink.stroh.stfuok.playlistservice.setup.SetupKind.USER, stale = true),
+        )
+        assertEquals(listOf(ControlModel.SetupAction.SWITCH_TO_USER, ControlModel.SetupAction.REMOVE), offered(ink.stroh.stfuok.playlistservice.setup.SetupKind.SYSTEM))
+        target = ServiceTarget.Other("playlists.example.org", null, OtherServiceKey { error("not used") })
+        assertEquals(emptyList(), offered(ink.stroh.stfuok.playlistservice.setup.SetupKind.NONE))
+    }
+
+    /** A setup that records what is asked of it; [current] is its state. */
+    private class RecordingSetup : ink.stroh.stfuok.playlistservice.setup.ServiceSetup {
+        var current = ink.stroh.stfuok.playlistservice.setup.SetupState(ink.stroh.stfuok.playlistservice.setup.SetupKind.NONE)
+        var failure: String? = null
+        val calls = mutableListOf<String>()
+        private fun record(call: String): Result<Unit> = (failure?.let { Result.failure<Unit>(ink.stroh.stfuok.playlistservice.setup.SetupException(it)) } ?: Result.success(Unit)).also { calls += call }
+        override fun state() = current
+        override fun setUpUser(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = record("setUpUser ${command.jar}")
+        override fun removeUser() = record("removeUser")
+        override fun setUpSystem(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = record("setUpSystem ${command.jar}")
+        override fun removeSystem() = record("removeSystem")
+        override fun switchToSystem(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = record("switchToSystem ${command.jar}")
+        override fun switchToUser(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = record("switchToUser ${command.jar}")
+        override fun start() = record("start")
+        override fun stop() = record("stop")
+    }
 }
