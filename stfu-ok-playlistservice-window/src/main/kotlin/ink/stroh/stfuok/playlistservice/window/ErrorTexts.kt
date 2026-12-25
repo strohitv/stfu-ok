@@ -7,7 +7,8 @@ class ErrorTexts(private val texts: WindowTexts) {
 
     /** The text of any error for a message: the connection state, else the service's code (P8). */
     fun text(error: ClientError): String = connectionState(error) ?: when (error) {
-        is ClientError.ServiceError -> texts.text("error.general", error.code, error.detail)
+        is ClientError.ServiceError ->
+            if (texts.bundle.containsKey("error.${error.code}")) texts.text("error.${error.code}") else texts.text("error.general", error.code, error.detail)
         else -> error.toString()
     }
 

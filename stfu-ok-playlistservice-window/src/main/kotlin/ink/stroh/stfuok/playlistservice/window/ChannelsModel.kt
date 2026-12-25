@@ -87,11 +87,17 @@ class ChannelsModel(
                             onSignInFinished()
                             load()
                         }
-                        is ClientResult.Failure -> Unit
+                        is ClientResult.Failure -> {
+                            connection.report(linked.error)
+                            session.error.set(errors.text(linked.error))
+                        }
                     }
                 }
             }
-            else -> Unit
+            Redirect.WrongState -> session.error.set(texts.text("signIn.wrongState"))
+            Redirect.Denied -> session.error.set(texts.text("signIn.denied"))
+            is Redirect.Error -> session.error.set(texts.text("signIn.failed", redirect.reason))
+            Redirect.Cancelled -> Unit
         }
     }
 

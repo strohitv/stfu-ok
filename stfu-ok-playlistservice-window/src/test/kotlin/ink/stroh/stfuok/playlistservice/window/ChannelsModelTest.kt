@@ -15,6 +15,7 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** PS7a items 11-15, P7 (DEC Q279): the tab "Kanäle". */
 class ChannelsModelTest {
@@ -29,17 +30,16 @@ class ChannelsModelTest {
     private val model = ChannelsModel(fake, texts, worker, fx, connection, browser = { opened += it; browserWorks }, waiter = waiter)
 
     private var session: SignInSession? = null
+    private val sessions = mutableListOf<SignInSession>()
     private var finished = 0
 
     init {
-        model.onSignInStarted = { session = it }
+        model.onSignInStarted = { session = it; sessions += it }
         model.onSignInFinished = { finished++ }
     }
 
     @AfterTest
-    fun cancel() {
-        session?.cancel()
-    }
+    fun cancel() = sessions.forEach(SignInSession::cancel)
 
     private fun parameters(address: String): Map<String, String> =
         URI(address).rawQuery.split("&").associate { it.substringBefore("=") to URLDecoder.decode(it.substringAfter("="), Charsets.UTF_8) }
@@ -86,5 +86,52 @@ class ChannelsModelTest {
         assertEquals(query["code_challenge"], Pkce.challenge(request.codeVerifier))
         assertEquals(listOf("Kanal (UC-1)"), model.rows.map { it.text })
         assertEquals(1, finished)
+    }
+
+    /** Starts a sign-in and gives its session and its consent parameters. */
+    private fun started(): Pair<SignInSession, Map<String, String>> {
+        model.startLink()
+        settle(worker, fx)
+        val started = session!!
+        session = null
+        return started to parameters(started.address)
+    }
+
+    private fun finish() {
+        waiter.runAll()
+        settle(worker, fx)
+    }
+
+    @Test
+    fun aPastedAddressFinishesLikeTheRedirectAndEveryFailureShowsItsTextWithoutLinking() {
+        fake.youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Kanal", "1//r"))
+        val (pasted, pastedQuery) = started()
+        pasted.paste("http://127.0.0.1:1/?state=${pastedQuery["state"]}&code=code-2")
+        finish()
+        assertEquals("code-2", fake.youTube.linkRequests.single().code)
+        assertEquals(1, finished)
+
+        val (foreign, _) = started()
+        foreign.paste("http://127.0.0.1:1/?state=someone-else&code=code-3")
+        finish()
+        assertEquals("Diese Antwort gehört nicht zu dieser Anmeldung. Bitte starte die Anmeldung neu.", foreign.error.get())
+
+        val (denied, deniedQuery) = started()
+        denied.paste("http://127.0.0.1:1/?state=${deniedQuery["state"]}&error=access_denied")
+        finish()
+        assertEquals("Du hast den Zugriff bei Google nicht erlaubt.", denied.error.get())
+
+        fake.youTube.linkAnswer = YouTubeResult.Failed(YouTubeResult.Kind.PERMANENT, "invalid_grant")
+        val (refused, refusedQuery) = started()
+        refused.paste("http://127.0.0.1:1/?state=${refusedQuery["state"]}&code=code-4")
+        finish()
+        assertEquals("Google hat die Anmeldung abgelehnt. Bitte melde dich noch einmal an.", refused.error.get())
+
+        val (cancelled, _) = started()
+        cancelled.cancel()
+        finish()
+        assertEquals("", cancelled.error.get())
+        assertEquals(1, finished)
+        assertTrue(fake.youTube.linkRequests.map { it.code } == listOf("code-2", "code-4"))
     }
 }
