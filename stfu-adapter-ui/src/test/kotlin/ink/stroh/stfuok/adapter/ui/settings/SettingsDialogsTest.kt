@@ -21,6 +21,7 @@ class SettingsDialogsTest {
     private val reported = mutableListOf<String>()
     private val stages = mutableListOf<Stage>()
     private val connection = FakePlaylistServiceConnectionPort()
+    private var changed = 0
     private val dialogs = SettingsDialogs(
         FxmlViews(messages) { SettingsController() },
         messages,
@@ -28,6 +29,7 @@ class SettingsDialogsTest {
         showError = { reported += "error $it" },
         askTrust = { question -> reported += "ask ${question.lines().first()}"; true },
         stages = { Stage().also { stages += it } },
+        connectionChanged = { changed++ },
     )
 
     private fun save(stage: Stage) = stage.scene.root.lookupAll(".button").map { it as Button }.first { it.text == "Speichern" }.fire()
@@ -45,6 +47,7 @@ class SettingsDialogsTest {
 
         assertEquals(listOf("Einstellungen", true, Modality.WINDOW_MODAL), opened)
         assertEquals(false, showing)
+        assertEquals(1, changed)
         assertEquals(listOf("settings", "saveSettings"), port.calls)
     }
 

@@ -63,6 +63,9 @@ class SettingsModel(
     /** Gets the German text of a refusal, on the JavaFX thread; the app shows a warning dialog (DEC P7). */
     var onError: (String) -> Unit = {}
 
+    /** Called on the JavaFX thread after a successful save: an open playlist service window connects again (PS7b P7). */
+    var onConnectionChanged: () -> Unit = {}
+
     /** Called on the JavaFX thread when the dialog must close. */
     var onClose: () -> Unit = {}
 
@@ -106,6 +109,7 @@ class SettingsModel(
                         return@execute fx.execute { onError(playlistService.refusal(refused.error)) }
                     }
                     fx.execute {
+                        onConnectionChanged()
                         messages.switchTo(UiLanguage(chosen))
                         onClose()
                     }

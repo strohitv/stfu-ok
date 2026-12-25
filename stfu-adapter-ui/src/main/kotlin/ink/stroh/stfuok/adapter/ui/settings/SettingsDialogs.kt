@@ -34,6 +34,8 @@ class SettingsDialogs(
         }.showAndWait().orElse(no) == yes
     },
     private val stages: () -> Stage = ::Stage,
+    /** PS7b P7: told after a successful save, so an open playlist service window connects again. */
+    private val connectionChanged: () -> Unit = {},
 ) {
     fun open(owner: Window?) {
         val model = models()
@@ -49,6 +51,7 @@ class SettingsDialogs(
         model.onClose = stage::hide
         model.onError = showError
         model.playlistService.askTrust = askTrust
+        model.onConnectionChanged = connectionChanged
         model.open()
     }
 }

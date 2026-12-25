@@ -211,4 +211,16 @@ class PlaylistServiceGroupTest {
 
         assertEquals(listOf("fx Die Adresse des Playlistservice fehlt oder ist ungültig."), reported)
     }
+
+    @Test
+    fun aSuccessfulSaveTellsThatTheConnectionChangedOnce() {
+        val model = model().apply { open() }
+        model.onConnectionChanged = { reported += "$where changed" }
+
+        model.save()
+        model.playlistService.enabled.set(true)
+        model.save()
+
+        assertEquals(listOf("fx changed", "fx close", "fx Der Zugangsschlüssel des Playlistservice fehlt oder ist ungültig."), reported)
+    }
 }
