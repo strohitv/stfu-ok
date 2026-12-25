@@ -1,0 +1,70 @@
+package ink.stroh.stfuok.playlistservice.window
+
+import ink.stroh.stfuok.playlistservice.api.ChannelJson
+import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.api.PlaylistJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
+import ink.stroh.stfuok.playlistservice.api.TaskJson
+import ink.stroh.stfuok.playlistservice.client.ClientError
+import ink.stroh.stfuok.playlistservice.client.ClientResult
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.core.domain.ChannelId
+import ink.stroh.stfuok.playlistservice.core.domain.PlaylistInfo
+import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
+import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
+import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** PS7a items 26-29, P7 (DEC Q287): the task dialog. */
+class TaskDialogModelTest {
+    private val fake = FakePlaylistServiceClient()
+
+    /** The fake, recording what the dialog sends. */
+    private val client = object : PlaylistServiceClient by fake {
+        val created = mutableListOf<TaskCreateJson>()
+        val edited = mutableListOf<Pair<Long, TaskEditJson>>()
+
+        override fun createTask(task: TaskCreateJson): ClientResult<TaskJson> = fake.createTask(task).also { created += task }
+
+        override fun editTask(id: Long, edit: TaskEditJson): ClientResult<TaskJson> = fake.editTask(id, edit).also { edited += id to edit }
+    }
+    private val worker = QueueExecutor()
+    private val fx = QueueExecutor()
+    private val texts = WindowTexts(Locale.GERMAN)
+    private val zone = ZoneId.of("Europe/Berlin")
+    private val connection = ConnectionModel(fake, "pi.local", texts, worker, fx)
+    private var saved = 0
+
+    private fun channel(): ChannelJson {
+        fake.youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Kanal", "1//r"))
+        return (fake.link(LinkJson("c", "v", "http://127.0.0.1:1")) as ClientResult.Success).value
+    }
+
+    private fun dialog(channels: List<ChannelJson>, editing: TaskRow? = null) =
+        TaskDialogModel(client, texts, worker, fx, connection, zone, channels, editing).apply { onSaved = { saved++ } }
+
+    @Test
+    fun aNewTaskOffersTheChannelsAndLoadsThePlaylistsOfTheChosenOne() {
+        val channel = channel()
+        fake.youTube.playlists[ChannelId(channel.id)] = YouTubeResult.Ok(listOf(PlaylistInfo("PL-1", "Musik")))
+        val model = dialog(listOf(channel))
+
+        assertEquals(listOf(channel), model.channels)
+        model.channel.set(channel)
+        settle(worker, fx)
+        assertEquals(listOf(PlaylistJson("PL-1", "Musik")), model.playlists)
+        assertEquals("", model.playlistError.get())
+
+        fake.failNext(ClientError.ServiceError(503, "YOUTUBE_UNAVAILABLE", "TEMPORARY_FAILURE", "down"))
+        model.channel.set(null)
+        model.channel.set(channel)
+        settle(worker, fx)
+        assertEquals(emptyList(), model.playlists)
+        assertEquals("YouTube ist gerade nicht erreichbar. Versuche es später noch einmal.", model.playlistError.get())
+    }
+}

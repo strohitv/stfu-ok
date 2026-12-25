@@ -134,7 +134,7 @@ refresh, error texts: 19-34).
 - [x] 25 Buttons that need a selection are disabled without one; all actions are disabled while not connected.
 
 ## Task dialog (P7)
-- [ ] 26 "Neu ..." offers the channels; choosing one loads its playlists into the combo (title shown); a failed
+- [x] 26 "Neu ..." offers the channels; choosing one loads its playlists into the combo (title shown); a failed
       load leaves the combo for a typed link or id with the error text below.
 - [ ] 27 Saving sends the chosen playlist's id, or the typed text unchanged; the video as typed; "Sofort" sends
       no time, else the chosen local time as an instant of the system zone.
