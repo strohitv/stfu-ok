@@ -9,4 +9,7 @@ class ClientPlaylistServiceConnectorContractTest : PlaylistServiceConnectorContr
     private val service = FakePlaylistServiceClient()
 
     override fun connector(): PlaylistServiceConnector = ClientPlaylistServiceConnector { connection -> service.withKey(connection.accessKey) }
+    override val address = "playlists.example.org"
+    override val accessKey get() = service.accessKey
+    override val version = "0.0.1-fake"
 }
