@@ -32,6 +32,11 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-youtube</artifactId>
         </dependency>
+        <!-- PS9: the setup question in the terminal. -->
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-setup</artifactId>
+        </dependency>
         <!-- DEC Q276: Spring Boot web (embedded Tomcat), only in this module. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

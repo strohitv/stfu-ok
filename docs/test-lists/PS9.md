@@ -33,13 +33,13 @@ Start and stop through the manager
 - [x] 12 A set-up service starts and stops with systemctl, launchctl or schtasks instead of the process and POST /stop.
 - [x] 13 The control program uses them for "Starten" and "Stoppen" when a definition exists.
 The question (Q306, Q326, Q328)
-- [ ] 14 The service asks at start only with a console, without the managed flag and environment, with
+- [x] 14 The service asks at start only with a console, without the managed flag and environment, with
        setup-question=ask and without a definition.
-- [ ] 15 The terminal question offers "[b]enutzerdienst / [s]ystemdienst / [n]ein / nicht [m]ehr fragen" (German on
+- [x] 15 The terminal question offers "[b]enutzerdienst / [s]ystemdienst / [n]ein / nicht [m]ehr fragen" (German on
        a German system, else English); an unknown answer asks again.
-- [ ] 16 "Benutzerdienst" sets it up and tells the user to end this start (the manager now runs the service).
-- [ ] 17 "Nein" goes on; "Nicht mehr fragen" writes setup-question=never into the settings file.
-- [ ] 18 With setup-question=never or a definition the service never asks.
+- [x] 16 "Benutzerdienst" sets it up and tells the user to end this start (the manager now runs the service).
+- [x] 17 "Nein" goes on; "Nicht mehr fragen" writes setup-question=never into the settings file.
+- [x] 18 With setup-question=never or a definition the service never asks.
 - [ ] 19 The control program asks when it shows the local service and the service is not set up and asks are allowed
        (API settings); "Nicht mehr fragen" goes through PUT /settings.
 - [ ] 20 stfu-ok's window asks the same when its address is this computer (localhost, 127.0.0.1, ::1).
