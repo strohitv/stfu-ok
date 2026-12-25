@@ -40,10 +40,7 @@
           "nextUploadSuggestion" : "2026-12-14T18:00",
           "addToPlaylist" : true,
           "playlistId" : "PL1",
-          "sendToPlaylistService" : false,
-          "playlistServiceAccountId" : null,
-          "playlistServicePlaylistId" : "",
-          "playlistServicePlaylistTitle" : "",
+          "playlistViaService" : false,
           "plannedVideos" : [
             {
               "name" : "Teil 2",

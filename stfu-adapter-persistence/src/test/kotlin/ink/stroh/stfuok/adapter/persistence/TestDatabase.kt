@@ -26,10 +26,10 @@ object TestDatabase {
             """
             INSERT INTO template (account_id, name, title, description, tags, thumbnail_path, category_id,
                 default_language, privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels,
-                stabilize, should_publish_at, add_to_playlist, send_to_playlist_service, playlist_service_playlist_id,
-                playlist_service_playlist_title, expert_mode, preparation_script, cleanup_script, extra_jars, mail_receiver)
+                stabilize, should_publish_at, add_to_playlist, playlist_via_service, expert_mode, preparation_script,
+                cleanup_script, extra_jars, mail_receiver)
             VALUES (?, '', '', '', '', '', 20, 'de', 'PRIVATE', 'YOUTUBE', TRUE, FALSE, TRUE, FALSE, FALSE, FALSE,
-                FALSE, FALSE, '', '', FALSE, '', '', '', '')
+                FALSE, FALSE, FALSE, '', '', '', '')
             """,
         ).param(TestAccounts.A.id.value).update()
         check(JdbcClient.create(dataSource).sql("SELECT id FROM template").query(Long::class.java).single() == 1L) { "the seeded template must get id 1" }

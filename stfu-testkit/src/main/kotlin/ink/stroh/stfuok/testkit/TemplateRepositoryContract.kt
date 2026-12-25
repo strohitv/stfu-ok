@@ -79,8 +79,7 @@ abstract class TemplateRepositoryContract {
             publicStatsViewable = true, notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true, shouldPublishAt = true,
             publishTimes = listOf(PublishTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 0), 0), PublishTime(DayOfWeek.MONDAY, LocalTime.of(17, 30), 1)),
             nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00"), addToPlaylist = true, playlistId = "PL1",
-            sendToPlaylistService = true, playlistServiceAccountId = 7, playlistServicePlaylistId = "PL2",
-            playlistServicePlaylistTitle = "Dienst", plannedVideos = listOf(
+            playlistViaService = true, plannedVideos = listOf(
                 PlannedVideo("Teil 2", linkedMapOf("Titel" to "Boss", "Ort" to "Höhle")),
                 PlannedVideo("Teil 1", emptyMap()),
             ),
