@@ -17,7 +17,8 @@ class PlaylistServiceConnectionServiceTest {
     private val caller = CallerContext.LOCAL_DESKTOP
     private val settings = InMemoryPlaylistServiceSettingsRepository()
     private val credentials = InMemoryCredentialStore()
-    private val service = PlaylistServiceConnectionService(settings, credentials)
+    private val connector = FakePlaylistServiceConnector()
+    private val service = PlaylistServiceConnectionService(settings, credentials, connector)
 
     @Test
     fun withoutSavedDataTheServiceIsOffAndPointsToThisComputerWithoutKeyOrCertificate() {
@@ -57,5 +58,13 @@ class PlaylistServiceConnectionServiceTest {
         assertEquals(invalid("playlistService.address"), saved)
         assertEquals(PlaylistServiceSettings(), settings.load())
         assertEquals(null, credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+    }
+
+    @Test
+    fun switchedOnWithAnAddressTheConnectorRefusesIsRefused() {
+        val saved = service.saveConnection(caller, EditPlaylistServiceConnection(true, "http://playlists.example.org", null, "key-1"))
+
+        assertEquals(invalid("playlistService.address"), saved)
+        assertEquals(PlaylistServiceSettings(), settings.load())
     }
 }

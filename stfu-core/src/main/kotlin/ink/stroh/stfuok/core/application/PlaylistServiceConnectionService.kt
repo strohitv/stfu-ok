@@ -9,12 +9,14 @@ import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.PlaylistServiceConnector
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 
 /** PS7b P2-P4: keeps the connection settings and the access key (credential store, DEC Q278) of the playlist service. */
 class PlaylistServiceConnectionService(
     private val settings: PlaylistServiceSettingsRepository,
     private val credentials: CredentialStore,
+    private val connector: PlaylistServiceConnector,
 ) : PlaylistServiceConnectionPort {
 
     override fun connection(caller: CallerContext): UseCaseResult<PlaylistServiceConnectionView> {
@@ -25,7 +27,7 @@ class PlaylistServiceConnectionService(
     }
 
     override fun saveConnection(caller: CallerContext, edit: EditPlaylistServiceConnection): UseCaseResult<PlaylistServiceConnectionView> {
-        if (edit.enabled && edit.address.isBlank()) return failure(ErrorCode.INVALID_SETTING, ADDRESS_FIELD)
+        if (edit.enabled && (edit.address.isBlank() || !connector.isValidAddress(edit.address))) return failure(ErrorCode.INVALID_SETTING, ADDRESS_FIELD)
         edit.accessKey?.let { credentials.save(ACCESS_KEY, it) }
         settings.save(PlaylistServiceSettings(edit.enabled, edit.address, edit.trustedFingerprint))
         return connection(caller)
