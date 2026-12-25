@@ -48,4 +48,19 @@ class ControlViewTest {
         assertEquals(listOf("läuft (Version 1.2.3)", "Verbunden"), shown)
         assertEquals(emptyList(), warned)
     }
+
+    @Test
+    fun aLanguageChangeSwitchesTheProgramsTextsAndTheWindow() {
+        Files.writeString(folder.resolve("access-key"), service.accessKey)
+
+        val shown = FxThread.run {
+            val view = view()
+            view.open()
+            view.switchLanguage(Locale.ENGLISH)
+            val window = assertIs<PlaylistServiceWindow>(view.content.center)
+            listOf(view.start.text, view.state.text, window.statusState.text)
+        }
+
+        assertEquals(listOf("Start", "running (version 1.2.3)", "Connected"), shown)
+    }
 }

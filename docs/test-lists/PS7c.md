@@ -49,7 +49,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
        access-key) and the window reconnects with the new one.
 - [x] 14 "Logverzeichnis öffnen" opens the service's logs folder; a missing folder says so.
 - [x] 15 "Einstellungen" (the program's own): instance folder, language; saved in control.properties.
-- [ ] 16 A language change switches the program's texts and the PS7a window.
+- [x] 16 A language change switches the program's texts and the PS7a window.
 
 ### Start and stop (Q315 a, Q316 a)
 - [x] 18 Service API: POST /api/v1/stop with the key answers 202 and ends the service gracefully; without the key

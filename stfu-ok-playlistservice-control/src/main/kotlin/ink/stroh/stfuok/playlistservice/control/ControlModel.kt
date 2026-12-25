@@ -19,7 +19,7 @@ import java.util.concurrent.Executor
  * Start, stop and the log folder exist only for the service on this computer (DEC Q314 c).
  */
 class ControlModel(
-    private val texts: ControlTexts,
+    private var texts: ControlTexts,
     private val worker: Executor,
     private val fx: Executor,
     private val ticker: Ticker,
@@ -40,6 +40,12 @@ class ControlModel(
 
     /** Asks a yes/no question on the JavaFX thread. */
     var ask: (String) -> Boolean = { false }
+
+    /** DEC X5: the texts of another language; the state line is read again. */
+    fun switchTexts(texts: ControlTexts) {
+        this.texts = texts
+        refresh()
+    }
 
     fun shown() {
         refresh()

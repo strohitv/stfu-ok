@@ -46,15 +46,31 @@ class ControlView(private val context: Context) : BorderPane() {
     var onSettings: () -> Unit = {}
 
     private var window: PlaylistServiceWindow? = null
+    private var texts = context.texts
 
     init {
-        FXMLLoader(ControlView::class.java.getResource("/ui/playlistservice/playlistservice-control.fxml"), context.texts.bundle).apply {
+        build()
+    }
+
+    private fun build() {
+        children.clear()
+        FXMLLoader(ControlView::class.java.getResource("/ui/playlistservice/playlistservice-control.fxml"), texts.bundle).apply {
             setRoot(this@ControlView)
             setController(this@ControlView)
             load()
         }
         state.textProperty().bind(context.model.state)
         listOf(start, stop, logs).forEach { it.disableProperty().bind(context.model.localActions.not()) }
+    }
+
+    /** DEC X5: every text in [locale]; the service's window keeps its state and switches too. */
+    fun switchLanguage(locale: java.util.Locale) {
+        val shown = content.center
+        texts = ControlTexts(locale)
+        build()
+        context.model.switchTexts(texts)
+        window?.switchLanguage(locale)
+        content.center = shown
     }
 
     /** Shown: the state is read and the window of the chosen service connects. */
@@ -81,14 +97,14 @@ class ControlView(private val context: Context) : BorderPane() {
     private fun windowContext(target: ServiceTarget, connection: PlaylistServiceConnection) = WindowContext(
         client = context.clients(connection),
         address = connection.address,
-        locale = context.texts.locale,
+        locale = texts.locale,
         worker = context.worker,
         fx = context.fx,
         waiter = context.waiter,
         zone = context.zone,
         browser = context.browser,
         ticker = context.ticker,
-        onAccessKeyRenewed = { key -> target.keyRenewed(key).onFailure { keyNotStored(key, context.texts.text("key.notStored")) } },
+        onAccessKeyRenewed = { key -> target.keyRenewed(key).onFailure { keyNotStored(key, texts.text("key.notStored")) } },
         openSettings = { onSettings() },
     )
 
