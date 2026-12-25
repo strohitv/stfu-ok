@@ -39,6 +39,8 @@ class HttpClientContractIT : PlaylistServiceClientContract() {
     @AfterEach
     fun stop() = context.close()
 
+    override val serviceClientId = "id-it"
+
     override val youTube: FakeYouTube get() = context.getBean(FakeYouTube::class.java)
 
     override fun accessKey(): String = Files.readString(folder.resolve("access-key")).trim()

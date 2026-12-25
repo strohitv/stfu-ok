@@ -91,7 +91,7 @@ refresh, error texts: 19-34).
 ## Sign-in data and receiver (P3, P4)
 - [x] 4 Service: GET /api/v1/sign-in with the key answers the client id the service redeems with and the scope
       "https://www.googleapis.com/auth/youtube"; without the key 401 (MockMvc and the PS6 contract).
-- [ ] 5 Client port signInData() on the HTTP client and the fake (contract item).
+- [x] 5 Client port signInData() on the HTTP client and the fake (contract item).
 - [ ] 6 PKCE: a 64-character verifier from the unreserved characters, its S256 challenge Base64url without
       padding (RFC 7636 test vector).
 - [ ] 7 The authorization address holds client_id, redirect_uri, response_type=code, the scope, code_challenge,

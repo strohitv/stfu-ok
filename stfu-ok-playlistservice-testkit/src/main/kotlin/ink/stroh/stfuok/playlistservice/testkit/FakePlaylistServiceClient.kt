@@ -6,6 +6,7 @@ import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.SettingsChangeJson
 import ink.stroh.stfuok.playlistservice.api.SettingsJson
+import ink.stroh.stfuok.playlistservice.api.SignInJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskErrorJson
@@ -95,6 +96,8 @@ class FakePlaylistServiceClient private constructor(private val service: Service
 
     override fun channels(): ClientResult<List<ChannelJson>> = keyed { answer(service.channelPort.channels()) { list -> list.map(::json) } }
 
+    override fun signInData(): ClientResult<SignInJson> = keyed { ClientResult.Success(SignInJson(CLIENT_ID, Api.YOUTUBE_SCOPE)) }
+
     override fun link(signIn: LinkJson): ClientResult<ChannelJson> =
         keyed { answer(service.channelPort.link(LinkRequest(signIn.code, signIn.codeVerifier, signIn.redirectUri)), ::json) }
 
@@ -160,6 +163,9 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     companion object {
         private val LOG_LEVELS = listOf("TRACE", "DEBUG", "INFO", "WARN", "ERROR")
         private val SETUP_QUESTIONS = listOf("ASK", "NEVER")
+
+        /** The client id signInData answers. */
+        const val CLIENT_ID = "fake-client-id.apps.googleusercontent.com"
 
         /** The fingerprint testConnection reports. */
         const val FINGERPRINT = "FA:KE"
