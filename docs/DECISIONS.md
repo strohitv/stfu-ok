@@ -1539,7 +1539,11 @@
   owner's server only if the files outgrow Pages.
 - Q268 (a): .deb and .rpm only.
 - Q269 (a): the package build writes a marker into the installed files.
-- Still open: Q260-Q262, Q264, Q270.
+- Q270 (a): detekt with its rules for undocumented public classes,
+  functions and properties checks the KDoc in the build (a new dependency);
+  Dokka can make HTML from the same comments. The owner accepted that the
+  community Maven plugin may lag behind a new Kotlin release.
+- Still open: Q260-Q262, Q264.
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
