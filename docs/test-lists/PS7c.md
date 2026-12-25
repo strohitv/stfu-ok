@@ -55,7 +55,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 18 Service API: POST /api/v1/stop with the key answers 202 and ends the service gracefully; without the key
        401 (contract on the fake and the real service).
 - [x] 19 Client port stop(); the fake records it and stops answering.
-- [ ] 20 "Starten" runs java -jar <service JAR> with the instance folder as a separate process; only while it is
+- [x] 20 "Starten" runs java -jar <service JAR> with the instance folder as a separate process; only while it is
        not running.
 - [ ] 21 The JAR is found next to the program's JAR, else from the setting; none found: its text.
 - [ ] 22 "Stoppen" asks first, then calls stop; the state turns to "läuft nicht".

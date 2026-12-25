@@ -24,6 +24,7 @@ class ControlModel(
     private val target: () -> ServiceTarget,
     /** Opens a folder in the file manager (java.awt.Desktop in the app); throws when it cannot. */
     private val folders: (Path) -> Unit = { Desktop.getDesktop().open(it.toFile()) },
+    private val starter: ServiceStarter? = null,
     private val check: (ServiceTarget) -> LocalServiceState,
 ) {
     val state: StringProperty = SimpleStringProperty("")
@@ -63,6 +64,17 @@ class ControlModel(
                 else -> runCatching { folders(logs) }.exceptionOrNull()?.let { texts.text("logs.failed", logs, it.message.orEmpty()) }
             }
             failure?.let { fx.execute { tell(it) } }
+        }
+    }
+
+    /** "Starten" (DEC Q315 a): only the service on this computer, only while it does not run. */
+    fun start() {
+        val local = target() as? ServiceTarget.Local ?: return
+        val starts = starter ?: return
+        worker.execute {
+            if (check(local) != LocalServiceState.Stopped) return@execute
+            if (!starts.start(local.folder)) fx.execute { tell(texts.text("start.noJar")) }
+            refresh()
         }
     }
 

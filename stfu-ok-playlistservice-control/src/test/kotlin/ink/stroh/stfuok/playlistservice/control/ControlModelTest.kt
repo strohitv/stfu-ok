@@ -14,7 +14,10 @@ class ControlModelTest {
     private var target: ServiceTarget = ServiceTarget.Local(java.nio.file.Path.of("service"))
     private val opened = mutableListOf<java.nio.file.Path>()
     private val told = mutableListOf<String>()
-    private val model = ControlModel(ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, folders = { opened.add(it) }) { state }
+    private val launched = mutableListOf<List<String>>()
+    private var serviceJar: java.nio.file.Path? = java.nio.file.Path.of("/opt/stfu/stfu-ok-playlistservice.jar")
+    private val starter = ServiceStarter(java.nio.file.Path.of("/jdk/bin/java"), { serviceJar }) { launched += it }
+    private val model = ControlModel(ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, folders = { opened.add(it) }, starter = starter) { state }
         .apply { tell = { told += it } }
 
     @Test
@@ -52,5 +55,18 @@ class ControlModelTest {
 
         assertEquals(listOf(folder.resolve("logs")), opened)
         assertEquals(listOf("Der Playlistservice hat noch kein Logverzeichnis: ${folder.resolve("logs")}"), told)
+    }
+
+    @Test
+    fun startingRunsTheServiceJarWithItsFolderOnlyWhileItIsNotRunning() {
+        target = ServiceTarget.Local(java.nio.file.Path.of("/data/stfu-ok-playlistservice"))
+        model.start()
+        state = LocalServiceState.Running("1.2.3")
+        model.start()
+
+        assertEquals(
+            listOf(listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfu.playlistservice.folder=/data/stfu-ok-playlistservice")),
+            launched.map { command -> command.map { it.replace('\\', '/') } },
+        )
     }
 }
