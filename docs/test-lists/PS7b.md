@@ -96,7 +96,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 11 storeRenewedKey replaces the stored key; a failing store → CREDENTIAL_STORE_FAILED.
 - [x] 12 clientSettings: NotSetUp when off, when the address is blank or when no key is stored; else Ready with
       the stored values; Ready.toString contains no key.
-- [ ] 13 A caller with READ only is refused for saveConnection, test, storeRenewedKey and clientSettings.
+- [x] 13 A caller with READ only is refused for saveConnection, test, storeRenewedKey and clientSettings.
 
 ### Connector contract (stfu-testkit contract; fake and adapter)
 - [ ] 14 Contract: a valid address passes isValidAddress, "http://x", "x:0" and "" do not.

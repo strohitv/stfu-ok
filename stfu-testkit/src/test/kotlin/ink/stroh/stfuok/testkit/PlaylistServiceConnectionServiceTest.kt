@@ -1,10 +1,14 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
 import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.CallerKind
+import ink.stroh.stfuok.core.port.inbound.Permission
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
@@ -154,5 +158,18 @@ class PlaylistServiceConnectionServiceTest {
         assertEquals(listOf("playlists.example.org", "key-1", "AB:CD"), listOf(ready.address, ready.accessKey, ready.trustedFingerprint))
         assertEquals(false, "key-1" in ready.toString())
         assertEquals(PlaylistServiceClientSettings.NotSetUp, clientSettings())
+    }
+
+    @Test
+    fun aReaderMayReadTheConnectionButNotChangeTestOrUseIt() {
+        val port = PermissionEnforcement.protect(PlaylistServiceConnectionPort::class.java, service)
+        val reader = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ))
+        val denied = UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION")))
+
+        assertIs<UseCaseResult.Success<*>>(port.connection(reader))
+        assertEquals(denied, port.saveConnection(reader, EditPlaylistServiceConnection(false, "localhost", null, null)))
+        assertEquals(denied, port.testConnection(reader, PlaylistServiceConnectionCheck("localhost", null, "key")))
+        assertEquals(denied, port.storeRenewedKey(reader, "key"))
+        assertEquals(denied, port.clientSettings(reader))
     }
 }
