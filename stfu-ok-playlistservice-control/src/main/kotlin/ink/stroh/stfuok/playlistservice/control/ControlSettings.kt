@@ -56,7 +56,7 @@ class ControlSettingsFile(private val folder: Path) {
         private const val SERVICE_FOLDER = "service.folder"
         private const val LANGUAGE = "language"
         private const val SERVICE = "service"
-        private const val OTHER_ADDRESS = "other.address"
-        private const val OTHER_FINGERPRINT = "other.fingerprint"
+        private const val OTHER_ADDRESS = "otherService.address"
+        private const val OTHER_FINGERPRINT = "otherService.fingerprint"
     }
 }
