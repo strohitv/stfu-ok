@@ -60,6 +60,6 @@ class ClientPlaylistTaskPortTest {
 
         assertEquals(PlaylistTaskResult.Done(Unit), updated)
         assertEquals(listOf(TaskEditJson(4, "v2", "p2", null)), edits)
-        assertEquals(PlaylistTaskResult.Done(true), port.isDone(7))
+        assertEquals(PlaylistTaskResult.Done(ink.stroh.stfuok.core.port.outbound.PlaylistTaskState(true, "p")), port.state(7))
     }
 }

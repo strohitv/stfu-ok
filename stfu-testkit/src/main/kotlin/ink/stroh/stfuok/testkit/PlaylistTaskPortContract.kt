@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.port.outbound.PlaylistTaskPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistTaskResult
+import ink.stroh.stfuok.core.port.outbound.PlaylistTaskState
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import kotlin.test.assertEquals
@@ -38,12 +39,12 @@ abstract class PlaylistTaskPortContract {
         val channel = ok(port.channelOf(LINKED))!!
 
         val task = ok(port.create(channel, video, playlist, planned))
-        val open = ok(port.isDone(task))
+        val open = ok(port.state(task))
         ok(port.update(task, video, otherPlaylist, planned.plusSeconds(60)))
         ok(port.delete(task))
 
-        assertEquals(false, open)
-        assertIs<PlaylistTaskResult.Refused>(port.isDone(task))
+        assertEquals(PlaylistTaskState(false, playlist), open)
+        assertIs<PlaylistTaskResult.Refused>(port.state(task))
     }
 
     @Test
@@ -52,7 +53,7 @@ abstract class PlaylistTaskPortContract {
 
         assertEquals(
             List(5) { PlaylistTaskResult.NotSetUp },
-            listOf(port.channelOf(LINKED), port.create(1, video, playlist, null), port.update(1, video, playlist, null), port.delete(1), port.isDone(1)),
+            listOf(port.channelOf(LINKED), port.create(1, video, playlist, null), port.update(1, video, playlist, null), port.delete(1), port.state(1)),
         )
     }
 

@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.port.outbound.PlaylistTaskPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistTaskResult
+import ink.stroh.stfuok.core.port.outbound.PlaylistTaskState
 import java.time.Instant
 
 /** The playlist service as the upload step sees it (PS8 P1): linked channels and tasks in maps; switches for failures. */
@@ -53,7 +54,7 @@ class FakePlaylistTaskPort : PlaylistTaskPort {
         if (tasks.remove(taskId) == null) PlaylistTaskResult.Refused("TASK_NOT_FOUND") else PlaylistTaskResult.Done(Unit)
     }
 
-    override fun isDone(taskId: Long) = answer("isDone $taskId") {
-        tasks[taskId]?.let { PlaylistTaskResult.Done(it.done) } ?: PlaylistTaskResult.Refused("TASK_NOT_FOUND")
+    override fun state(taskId: Long) = answer("state $taskId") {
+        tasks[taskId]?.let { PlaylistTaskResult.Done(PlaylistTaskState(it.done, it.playlistId)) } ?: PlaylistTaskResult.Refused("TASK_NOT_FOUND")
     }
 }

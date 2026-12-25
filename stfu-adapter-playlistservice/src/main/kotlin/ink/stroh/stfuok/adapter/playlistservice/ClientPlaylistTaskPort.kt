@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.playlistservice
 
 import ink.stroh.stfuok.core.port.outbound.PlaylistTaskPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistTaskResult
+import ink.stroh.stfuok.core.port.outbound.PlaylistTaskState
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.client.ClientError
@@ -46,10 +47,10 @@ class ClientPlaylistTaskPort(
         }
     }
 
-    override fun isDone(taskId: Long) = calling { client ->
+    override fun state(taskId: Long) = calling { client ->
         when (val read = task(client, taskId)) {
-            is PlaylistTaskResult.Done -> PlaylistTaskResult.Done(read.value.state == DONE)
-            else -> @Suppress("UNCHECKED_CAST") (read as PlaylistTaskResult<Boolean>)
+            is PlaylistTaskResult.Done -> PlaylistTaskResult.Done(PlaylistTaskState(read.value.state == DONE, read.value.playlistId))
+            else -> @Suppress("UNCHECKED_CAST") (read as PlaylistTaskResult<PlaylistTaskState>)
         }
     }
 

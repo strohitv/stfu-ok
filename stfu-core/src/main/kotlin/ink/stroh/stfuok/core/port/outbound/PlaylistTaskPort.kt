@@ -17,9 +17,11 @@ interface PlaylistTaskPort {
 
     fun delete(taskId: Long): PlaylistTaskResult<Unit>
 
-    /** Whether the service already added the video (the task is done). */
-    fun isDone(taskId: Long): PlaylistTaskResult<Boolean>
+    /** Whether the service already added the video (the task is done), and to which playlist. */
+    fun state(taskId: Long): PlaylistTaskResult<PlaylistTaskState>
 }
+
+data class PlaylistTaskState(val done: Boolean, val playlistId: String)
 
 sealed interface PlaylistTaskResult<out T> {
     data class Done<out T>(val value: T) : PlaylistTaskResult<T>
