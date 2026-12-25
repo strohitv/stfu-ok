@@ -58,7 +58,8 @@ System service (PS9b, Q310 a, Q311 a, Q327)
 - [x] 28 Windows: the task XML with a boot trigger, logon type S4U as the user, restart on failure; created through
        an elevated PowerShell (UAC).
 - [x] 29 A refused admin prompt changes nothing and says so.
-- [ ] 30 The service notes the token file is used where the OS store is unreachable without a login (Q311 a).
+- [x] 30 The service notes the token file is used where the OS store is unreachable without a login (Q311 a). Covered by the PS3 test
+       ChoosingTokenStoreTest.withoutTheOsStoreTheFileIsUsedAndTheReasonIsLoggedAtInfo.
 Switching and removing
 - [x] 31 User → system service: the user definition is removed after the system one runs; and back.
 - [x] 32 Removing a user service stops it and deletes its definition.
@@ -68,7 +69,7 @@ Switching and removing
 - [x] 35 The terminal and stfu-ok's "Systemdienst" answer use the same setup.
 - [x] 36 Start/stop of a system service through the manager (admin where the system needs it).
 Architecture and docs (PS9b)
-- [ ] 37 i18n checks; FXML lists.
-- [ ] 38 README: system service per OS, switching, removing; manual checklist per OS.
+- [x] 37 i18n checks; FXML lists.
+- [x] 38 README: system service per OS, switching, removing; manual checklist per OS.
 - [x] 39 The setup works against a fake runner in a full control-program context (smoke).
-- [ ] 40 PLAN: PS9b ticked.
+- [x] 40 PLAN: PS9b ticked.

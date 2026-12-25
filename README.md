@@ -2743,18 +2743,48 @@ DEC Q293, Q304, Q306, Q310, Q311, Q324-Q329, test list docs/test-lists/PS9.md.
 - The question (Q306): the service asks before it starts, only in a
   terminal, without the managed flag (or systemd's INVOCATION_ID, launchd's
   XPC_SERVICE_NAME), with setup-question=ask and without a definition:
-  "[b]enutzerdienst / [n]ein / nicht [m]ehr fragen" (German on a German
-  system, else English; "[s]ystemdienst" comes with PS9b). "Nicht mehr
-  fragen" writes setup-question=never into playlistservice.properties. The
-  control program asks the same when it shows the service on this computer,
-  stfu-ok's window when its address is this computer; their answer
-  "Benutzerdienst" stops the service started by hand first.
+  "[b]enutzerdienst / [s]ystemdienst / [n]ein / nicht [m]ehr fragen"
+  (German on a German system, else English). "Nicht mehr fragen" writes
+  setup-question=never into playlistservice.properties. The control program
+  asks the same when it shows the service on this computer, stfu-ok's window
+  when its address is this computer; their answers "Benutzerdienst" and
+  "Systemdienst" stop the service started by hand first.
+- System service (PS9b, Q310, Q311, Q327): it starts with the computer and
+  runs as the user who set it up (so it keeps that user's folder and tokens).
+  The system's own admin prompt is asked for every change; a refused prompt
+  changes nothing and says so. Linux: `/etc/systemd/system/stfu-ok-playlistservice.service`
+  with `User=`, written through pkexec (desktop) or sudo (terminal), then
+  `systemctl daemon-reload` and `enable --now`. macOS: the LaunchDaemon
+  `/Library/LaunchDaemons/ink.stroh.stfu-ok-playlistservice.plist` with
+  `UserName`, through osascript "with administrator privileges". Windows: the
+  task "STFU-OK Playlistservice (System)" with a boot trigger, logon type S4U
+  as the user and restart on failure, created through an elevated PowerShell
+  (UAC). Without a login the OS secret store is often unreachable; the service
+  then keeps the tokens in its owner-only token file and says so at INFO
+  (PS3, Q311 a).
+- The control program's menu "Dienst" (PS9b) offers by the state: "Als
+  Benutzerdienst einrichten" and "Als Systemdienst einrichten" (not set up);
+  "Zum Systemdienst wechseln" or "Zum Benutzerdienst wechseln", "Entfernen"
+  (asks first, stops the service) and, for a definition whose Java or JAR is
+  gone, "Einrichtung erneuern". Switching to the system service removes the
+  user definition only after the system service runs; switching back removes
+  the system service first (only one service can use the folder), then sets up
+  the user service.
 - Manual checklist (not testable automatically):
   - [ ] Linux: a start in a terminal asks; "b" leaves a running user service
         (`systemctl --user status stfu-ok-playlistservice`); a new terminal
         start does not ask; the control program starts and stops it.
   - [ ] macOS: the same with `launchctl print gui/<uid>/ink.stroh.stfu-ok-playlistservice`.
   - [ ] Windows: the same with the task in the Task Scheduler.
+  - [ ] Linux: "s" (desktop: the pkexec dialog; terminal: sudo) leaves a
+        running system service (`systemctl status stfu-ok-playlistservice`)
+        that runs after a reboot without a login; cancelling the prompt
+        changes nothing; "Dienst" switches to the user service and back and
+        removes it.
+  - [ ] macOS: the same with the password dialog and
+        `sudo launchctl print system/ink.stroh.stfu-ok-playlistservice`.
+  - [ ] Windows: the same with the UAC prompt and the task "STFU-OK
+        Playlistservice (System)", which runs after a reboot before a log-on.
 
 ## STFU-OK Playlistservice, the control program (`stfu-ok-playlistservice-control`, step PS7c)
 
