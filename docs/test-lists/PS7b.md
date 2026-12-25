@@ -85,7 +85,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 1 connection() without saved data: off, address "localhost", no fingerprint, no key stored.
 - [x] 2 saveConnection stores enabled, address and fingerprint and the key under "playlist-service-access-key";
       connection() then says accessKeyStored and never contains the key.
-- [ ] 3 saveConnection with accessKey null keeps the stored key; with a new one replaces it.
+- [x] 3 saveConnection with accessKey null keeps the stored key; with a new one replaces it.
 - [ ] 4 On with a blank address → INVALID_SETTING playlistService.address, nothing stored.
 - [ ] 5 On with an address the connector calls invalid → INVALID_SETTING playlistService.address.
 - [ ] 6 On without a stored or given key → INVALID_SETTING playlistService.accessKey.

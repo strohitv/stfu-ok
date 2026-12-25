@@ -33,4 +33,16 @@ class PlaylistServiceConnectionServiceTest {
         assertEquals("key-1", credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
         assertEquals(false, "key-1" in EditPlaylistServiceConnection(true, "a", null, "key-1").toString())
     }
+
+    @Test
+    fun withoutAKeyTheStoredOneStaysAndANewOneReplacesIt() {
+        service.saveConnection(caller, EditPlaylistServiceConnection(true, "playlists.example.org", null, "key-1"))
+
+        service.saveConnection(caller, EditPlaylistServiceConnection(true, "playlists.example.org", null, null))
+        val kept = credentials.load(PlaylistServiceConnectionService.ACCESS_KEY)
+        service.saveConnection(caller, EditPlaylistServiceConnection(true, "playlists.example.org", null, "key-2"))
+
+        assertEquals("key-1", kept)
+        assertEquals("key-2", credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+    }
 }
