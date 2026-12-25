@@ -33,7 +33,11 @@ data class VideoDetails(
     fun stepsAffectedBy(changed: VideoDetails): Set<UploadStep> = buildSet {
         if (thumbnail != changed.thumbnail) add(UploadStep.THUMBNAIL)
         if (changedFields(changed).isNotEmpty()) add(UploadStep.DETAILS)
-        if (playlistId != changed.playlistId) add(UploadStep.PLAYLIST)
+        if (playlistId != changed.playlistId || playlistViaService != changed.playlistViaService) add(UploadStep.PLAYLIST)
+        // PS8 P6 (DEC Q254, Q322, Q323): the playlist service's task follows playlist, route and publication time.
+        if (playlistId != changed.playlistId || playlistViaService != changed.playlistViaService || publishAt != changed.publishAt) {
+            add(UploadStep.PLAYLIST_SERVICE)
+        }
     }
 
     /** The fields of the details step whose value differs in [changed] (SC17). */

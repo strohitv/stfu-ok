@@ -1,6 +1,11 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.ArchiveService
+import ink.stroh.stfuok.core.application.QueueService
+import ink.stroh.stfuok.core.domain.Template
+import ink.stroh.stfuok.core.domain.TemplateId
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditDetails
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.application.UploadRoutine
@@ -29,6 +34,13 @@ class PlaylistServiceStepTest {
         ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
         testNotifications(), UploadRetry(), tasks,
     )
+
+    private val queueService = QueueService(queue, InMemoryTemplateRepository(Template(TemplateId(1), TestAccounts.A.id)), events, testVideoQueuing(queue, events), FakeThumbnailPreview())
+
+    private fun edit(entry: QueueEntry, change: (VideoDetails) -> VideoDetails) {
+        val current = queue.find(entry.id)!!
+        queueService.editDetails(CallerContext.LOCAL_DESKTOP, EditDetails(entry.id, current.version, change(current.details))).orFail()
+    }
 
     private fun queued(details: VideoDetails): QueueEntry {
         fs.file("/videos/a.mp4")
@@ -164,5 +176,19 @@ class PlaylistServiceStepTest {
 
         assertEquals(calls, tasks.calls.size)
         assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)!!.state)
+    }
+
+    @Test
+    fun anotherPlaylistUpdatesTheOpenTask() {
+        val entry = queued(viaService)
+        uploadVideoAndDetails()
+        val task = queue.find(entry.id)!!.playlistServiceTaskId!!
+
+        edit(entry) { it.copy(playlistId = "PL2") }
+
+        assertEquals("PL2", tasks.tasks.getValue(task).playlistId)
+        assertEquals(task, queue.find(entry.id)!!.playlistServiceTaskId)
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)!!.state)
+        assertEquals(1, tasks.tasks.size)
     }
 }

@@ -283,7 +283,8 @@ class UploadRoutine(
     private fun needed(entry: QueueEntry, step: UploadStep) = when (step) {
         UploadStep.THUMBNAIL -> entry.details.thumbnail?.let { fs.stat(it) } != null
         UploadStep.PLAYLIST -> !entry.details.playlistId.isNullOrBlank() && !entry.details.playlistViaService
-        UploadStep.PLAYLIST_SERVICE -> !entry.details.playlistId.isNullOrBlank() && entry.details.playlistViaService
+        UploadStep.PLAYLIST_SERVICE ->
+            (!entry.details.playlistId.isNullOrBlank() && entry.details.playlistViaService) || entry.playlistServiceTaskId != null
         else -> true
     }
 

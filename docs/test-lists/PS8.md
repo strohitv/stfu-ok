@@ -54,7 +54,7 @@ Steps
 - [x] 19 Unreachable: a failed attempt, retried like the other steps; after the last attempt UPLOAD_FAILED.
 - [x] 20 A done step is not run again after a restart (task id kept).
 Changes (Q254, Q322, Q323)
-- [ ] 21 Changing the playlist of a successful entry reopens PLAYLIST_SERVICE and updates the open task.
+- [x] 21 Changing the playlist of a successful entry reopens PLAYLIST_SERVICE and updates the open task.
 - [ ] 22 Changing publishAt updates the open task's time.
 - [ ] 23 A done task and a new playlist: a new task, the new id is kept.
 - [ ] 24 A done task and only a new time: nothing is sent.
