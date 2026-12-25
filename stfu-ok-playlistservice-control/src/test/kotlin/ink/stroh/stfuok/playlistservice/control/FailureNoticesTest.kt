@@ -73,4 +73,19 @@ class FailureNoticesTest {
         assertEquals(6, shown.size)
         assertEquals("Playlist-Aufgabe fehlgeschlagen" to "und 3 weitere fehlgeschlagene Aufgaben", shown.last())
     }
+
+    @Test
+    fun theLastCheckIsStoredSoARestartRepeatsNothingButShowsWhatFailedMeanwhile() {
+        val first = notices()
+        first.check()
+        failed = listOf(task(1, "2026-12-25T10:00:30Z"))
+        clock.advance(Duration.ofMinutes(1))
+        first.check()
+        failed = failed + task(2, "2026-12-25T10:05:00Z")
+        clock.advance(Duration.ofMinutes(10))
+
+        notices().check()
+
+        assertEquals(listOf("Folge 1", "Folge 2"), shown.map { it.second.substringBefore(" →") })
+    }
 }
