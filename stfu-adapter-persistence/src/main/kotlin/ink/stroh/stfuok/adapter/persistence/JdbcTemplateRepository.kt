@@ -30,13 +30,11 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             """
             INSERT INTO template (account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
                 privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, made_for_kids,
-                should_publish_at, next_upload_suggestion, add_to_playlist, playlist_id, send_to_playlist_service,
-                playlist_service_account_id, playlist_service_playlist_id, playlist_service_playlist_title, expert_mode,
+                should_publish_at, next_upload_suggestion, add_to_playlist, playlist_id, playlist_via_service, expert_mode,
                 preparation_script, cleanup_script, extra_jars, mail_receiver, position)
             VALUES (:accountId, :name, :title, :description, :tags, :thumbnailPath, :categoryId, :defaultLanguage,
                 :privacy, :license, :embeddable, :publicStatsViewable, :notifySubscribers, :autoLevels, :stabilize, :madeForKids,
-                :shouldPublishAt, :nextUploadSuggestion, :addToPlaylist, :playlistId, :sendToPlaylistService,
-                :playlistServiceAccountId, :playlistServicePlaylistId, :playlistServicePlaylistTitle, :expertMode,
+                :shouldPublishAt, :nextUploadSuggestion, :addToPlaylist, :playlistId, :playlistViaService, :expertMode,
                 :preparationScript, :cleanupScript, :extraJars, :mailReceiver, (SELECT COALESCE(MAX(position), 0) + 1 FROM template))
             """,
         )
@@ -56,9 +54,8 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
                 privacy = :privacy, license = :license, embeddable = :embeddable, public_stats_viewable = :publicStatsViewable,
                 notify_subscribers = :notifySubscribers, auto_levels = :autoLevels, stabilize = :stabilize,
                 made_for_kids = :madeForKids, should_publish_at = :shouldPublishAt, next_upload_suggestion = :nextUploadSuggestion,
-                add_to_playlist = :addToPlaylist, playlist_id = :playlistId, send_to_playlist_service = :sendToPlaylistService,
-                playlist_service_account_id = :playlistServiceAccountId, playlist_service_playlist_id = :playlistServicePlaylistId,
-                playlist_service_playlist_title = :playlistServicePlaylistTitle, expert_mode = :expertMode,
+                add_to_playlist = :addToPlaylist, playlist_id = :playlistId, playlist_via_service = :playlistViaService,
+                expert_mode = :expertMode,
                 preparation_script = :preparationScript, cleanup_script = :cleanupScript, extra_jars = :extraJars,
                 mail_receiver = :mailReceiver
             WHERE id = :id
@@ -109,10 +106,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
         .param("nextUploadSuggestion", template.nextUploadSuggestion?.toString())
         .param("addToPlaylist", template.addToPlaylist)
         .param("playlistId", template.playlistId)
-        .param("sendToPlaylistService", template.sendToPlaylistService)
-        .param("playlistServiceAccountId", template.playlistServiceAccountId)
-        .param("playlistServicePlaylistId", template.playlistServicePlaylistId)
-        .param("playlistServicePlaylistTitle", template.playlistServicePlaylistTitle)
+        .param("playlistViaService", template.playlistViaService)
         .param("expertMode", template.expertMode)
         .param("preparationScript", template.preparationScript)
         .param("cleanupScript", template.cleanupScript)
@@ -194,10 +188,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             nextUploadSuggestion = getString("next_upload_suggestion")?.let(LocalDateTime::parse),
             addToPlaylist = getBoolean("add_to_playlist"),
             playlistId = getString("playlist_id"),
-            sendToPlaylistService = getBoolean("send_to_playlist_service"),
-            playlistServiceAccountId = getLong("playlist_service_account_id").takeUnless { wasNull() },
-            playlistServicePlaylistId = getString("playlist_service_playlist_id"),
-            playlistServicePlaylistTitle = getString("playlist_service_playlist_title"),
+            playlistViaService = getBoolean("playlist_via_service"),
             plannedVideos = plannedVideos(id),
             expertMode = getBoolean("expert_mode"),
             preparationScript = getString("preparation_script"),

@@ -165,4 +165,15 @@ class VideoDetailsModelTest {
         assertEquals(notifications.copy(mail = setOf(ink.stroh.stfuok.core.domain.NotificationEvent.UPLOAD_FAILED)), model.notificationSettings())
         assertEquals(null, model.details().playlistId)
     }
+
+    /** PS8 item 28 (DEC Q321): the entry's route of its playlist is shown and edited. */
+    @Test
+    fun theEntrysRouteIsShownAndEdited() {
+        model.fill(details.copy(playlistId = "PL1", playlistViaService = true), NotificationSettings(), categories, languages, listOf(PlaylistChoice("PL1", "LP")), mailLogin = false, newUpload = false)
+        val shown = model.playlist.viaService.get()
+
+        model.playlist.viaService.set(false)
+
+        assertEquals(true to false, shown to model.details().playlistViaService)
+    }
 }

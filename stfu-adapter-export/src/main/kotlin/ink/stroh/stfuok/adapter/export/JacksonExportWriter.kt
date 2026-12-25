@@ -101,10 +101,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("nextUploadSuggestion", template.nextUploadSuggestion?.toString())
         put("addToPlaylist", template.addToPlaylist)
         put("playlistId", template.playlistId)
-        put("sendToPlaylistService", template.sendToPlaylistService)
-        put("playlistServiceAccountId", template.playlistServiceAccountId)
-        put("playlistServicePlaylistId", template.playlistServicePlaylistId)
-        put("playlistServicePlaylistTitle", template.playlistServicePlaylistTitle)
+        put("playlistViaService", template.playlistViaService)
         putArray("plannedVideos").apply {
             template.plannedVideos.forEach { planned ->
                 addObject().apply {

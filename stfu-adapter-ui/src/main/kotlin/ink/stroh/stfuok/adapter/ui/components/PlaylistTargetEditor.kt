@@ -6,6 +6,7 @@ import javafx.fxml.FXMLLoader
 import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
+import javafx.scene.control.RadioButton
 import javafx.scene.layout.VBox
 import java.util.ResourceBundle
 
@@ -20,6 +21,9 @@ class PlaylistTargetEditor(bundle: ResourceBundle) : VBox() {
     @FXML lateinit var add: CheckBox
     @FXML lateinit var playlist: ComboBox<String>
     @FXML lateinit var hint: Label
+    @FXML lateinit var direct: RadioButton
+    @FXML lateinit var viaService: RadioButton
+    @FXML lateinit var serviceHint: Label
 
     init {
         FXMLLoader(PlaylistTargetEditor::class.java.getResource("/ui/components/playlist-target-editor.fxml"), bundle).apply {
@@ -39,5 +43,12 @@ class PlaylistTargetEditor(bundle: ResourceBundle) : VBox() {
         hint.text = model.hint
         hint.visibleProperty().bind(model.noPlaylists)
         hint.managedProperty().bind(model.noPlaylists)
+        viaService.selectedProperty().bindBidirectional(model.viaService)
+        direct.isSelected = !model.viaService.get()
+        model.viaService.addListener { _, _, service -> direct.isSelected = !service }
+        listOf(direct, viaService).forEach { it.disableProperty().bind(model.choiceEnabled.not()) }
+        serviceHint.text = model.serviceHint
+        serviceHint.visibleProperty().bind(model.serviceHintShown)
+        serviceHint.managedProperty().bind(model.serviceHintShown)
     }
 }

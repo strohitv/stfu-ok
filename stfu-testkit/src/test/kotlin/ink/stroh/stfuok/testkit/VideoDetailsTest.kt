@@ -29,11 +29,16 @@ class VideoDetailsTest {
             "embeddable" to before.copy(embeddable = false),
             "publicStats" to before.copy(publicStats = false),
             "playlist" to before.copy(playlistId = "PL1"),
+            "route" to before.copy(playlistViaService = true),
         )
 
+        // PS8 P6: playlist, route and publication time also re-run the playlist service's step.
+        val service = setOf(UploadStep.PLAYLIST, UploadStep.PLAYLIST_SERVICE)
         assertEquals(
-            mapOf("thumbnail" to setOf(UploadStep.THUMBNAIL), "playlist" to setOf(UploadStep.PLAYLIST)) +
-                (changes.keys - setOf("thumbnail", "playlist")).associateWith { setOf(UploadStep.DETAILS) },
+            mapOf(
+                "thumbnail" to setOf(UploadStep.THUMBNAIL), "playlist" to service, "route" to service,
+                "publishAt" to setOf(UploadStep.DETAILS, UploadStep.PLAYLIST_SERVICE),
+            ) + (changes.keys - setOf("thumbnail", "playlist", "route", "publishAt")).associateWith { setOf(UploadStep.DETAILS) },
             changes.mapValues { (_, changed) -> before.stepsAffectedBy(changed) },
         )
         assertEquals(emptySet(), before.stepsAffectedBy(before))

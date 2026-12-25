@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-25: PS6, PS7a, PS7b, PS7c done (tags step-PS6..step-PS7c). PS7c CI green on all four jobs at once.
-PS7c (owner: one step, Q314 c, Q313/Q315-Q320 a): module stfu-ok-playlistservice-control (package
-playlistservice.control, Spring Boot non-web, runnable -exec.jar): ControlLauncher (one instance), ControlFolder,
-ControlSettings(File) in control.properties, LocalService (instance folder: port, access-key, certificate fingerprint),
-ServiceTarget (local or OtherService with OtherServiceKey in the OS store), LocalServiceState (lock + answer),
-ControlModel (state 10 s, start via ServiceStarter/ServiceJar, stop via new POST /api/v1/stop + client stop(), logs),
-ControlView + ControlSettingsPane (FXML), CloseBehaviour/ControlShell/TrayMenu/AwtControlTray, FailureNotices
-(60 s, max 5, notices.properties), Autostart (XDG, LaunchAgent, Startup shortcut), ControlUiStart (desktop glue,
-manual checklist in README). Shared modules: stfu-desktop-instance, stfu-desktop-notifications, stfu-os-folders;
-OsPasswordEntries in stfu-os-secrets. Rules: control program and shared modules stand alone.
-Next: PS8 upload step in stfu-ok (Gate: test list); PS9 then needs Q306's question in stfu-ok and the control program.
+Last session: 2026-12-25: PS6, PS7a-c and PS8 done (tags step-PS6 .. step-PS8); owner away, asked for PS8, PS9a,
+PS9b and PS10 in a row (Q321-Q332 all (a), test lists accepted). PS8 CI green on all four jobs at once.
+PS8: Template.playlistViaService (migration 14 drops the old service playlist/account), VideoDetails.playlistViaService
+and QueueEntry.playlistServiceTaskId (migration 15); core PlaylistTaskPort (channelOf/create/update/delete/state),
+adapter ClientPlaylistTaskPort (PS6 client, stored PS7b connection), fake + contract; PlaylistServiceStep in the
+UploadRoutine (create; follow changes: update, new task for another playlist, delete for direct/no playlist);
+JobErrors PLAYLIST_SERVICE_NOT_SET_UP, PLAYLIST_SERVICE_CHANNEL_MISSING; route in the playlist target editor.
+PS9a is under way on step/ps9a-user-service (module stfu-ok-playlistservice-setup: definitions, Linux/Mac/Windows
+user service, state, manager start/stop, terminal question, question in control program and stfu-ok).
+Next: finish PS9a, then PS9b (system service), then PS10 (JARs, ready files, server guide).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q260-Q262, Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.

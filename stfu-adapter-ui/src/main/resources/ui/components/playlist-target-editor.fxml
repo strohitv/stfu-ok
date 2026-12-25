@@ -3,6 +3,8 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.HBox?>
 
 <!-- "Vom Uploader hinzufügen lassen" of the old W6 tab "Playlists" (DEC Q190-Q192, Q196); the Kotlin class
@@ -12,5 +14,13 @@
         <CheckBox fx:id="add" text="%playlistTarget.add"/>
         <ComboBox fx:id="playlist" prefWidth="320.0"/>
     </HBox>
+    <fx:define>
+        <ToggleGroup fx:id="route"/>
+    </fx:define>
+    <HBox spacing="12.0" alignment="CENTER_LEFT">
+        <RadioButton fx:id="direct" text="%playlistTarget.direct" toggleGroup="$route" selected="true"/>
+        <RadioButton fx:id="viaService" text="%playlistTarget.viaService" toggleGroup="$route"/>
+    </HBox>
     <Label fx:id="hint"/>
+    <Label fx:id="serviceHint"/>
 </fx:root>

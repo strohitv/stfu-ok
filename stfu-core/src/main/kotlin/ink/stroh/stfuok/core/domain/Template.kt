@@ -35,10 +35,8 @@ data class Template(
     val nextUploadSuggestion: LocalDateTime? = null,
     val addToPlaylist: Boolean = false,
     val playlistId: String? = null,
-    val sendToPlaylistService: Boolean = false,
-    val playlistServiceAccountId: Long? = null,
-    val playlistServicePlaylistId: String = "",
-    val playlistServicePlaylistTitle: String = "",
+    /** DEC Q288 (a): the playlist is added by the playlist service once the video is public, not directly. */
+    val playlistViaService: Boolean = false,
     val plannedVideos: List<PlannedVideo> = emptyList(),
     val expertMode: Boolean = false,
     val preparationScript: String = "",

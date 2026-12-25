@@ -47,6 +47,7 @@ class TemplateEvaluator(
             embeddable = template.embeddable,
             publicStats = template.publicStatsViewable,
             playlistId = template.playlistId.takeIf { template.addToPlaylist },
+            playlistViaService = template.playlistViaService,
             notifySubscribers = template.notifySubscribers,
             autoLevels = template.autoLevels,
             stabilize = template.stabilize,

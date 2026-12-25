@@ -898,13 +898,10 @@ class UploadRoutineTest {
         assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)?.state) // stays in the queue (DEC Q253)
     }
 
-    /** ADD 6, DEC Q52: the playlist-service step stays skipped in version 1, even when the template asks for it. */
+    /** PS8 item 13: the service route without a playlist runs neither playlist step. */
     @Test
-    fun thePlaylistServiceStepIsSkippedEvenWhenTheTemplateAsksForIt() {
-        val template = Template(
-            TemplateId(7), TestAccounts.A.id, sendToPlaylistService = true, playlistServiceAccountId = 3,
-            playlistServicePlaylistId = "PL-later", playlistServicePlaylistTitle = "Später",
-        )
+    fun theServiceRouteWithoutAPlaylistRunsNeitherPlaylistStep() {
+        val template = Template(TemplateId(7), TestAccounts.A.id, playlistViaService = true)
         fs.file("/videos/a.mp4")
         testVideoQueuing(queue, events, InMemoryTemplateRepository(template)).add(template, "/videos/a.mp4")
         routine.start()

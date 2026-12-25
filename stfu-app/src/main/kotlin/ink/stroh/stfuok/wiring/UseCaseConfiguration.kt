@@ -4,6 +4,12 @@ import ink.stroh.stfuok.core.application.TemplateBinService
 import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.export.JacksonExportWriter
 import ink.stroh.stfuok.adapter.playlistservice.ClientPlaylistServiceConnector
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
+import ink.stroh.stfuok.core.port.outbound.PlaylistTaskPort
+import ink.stroh.stfuok.adapter.playlistservice.ClientPlaylistTaskPort
 import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.AutoUploaderService
 import ink.stroh.stfuok.core.application.EventBus
@@ -354,7 +360,17 @@ class UseCaseConfiguration {
         archiveService: ArchiveService,
         postUploadActions: PostUploadActions,
         notifications: NotificationService,
-    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService, postUploadActions, notifications)
+        playlistTasks: PlaylistTaskPort,
+    ): UploadRoutine = UploadRoutine(queue, uploads, fs, scheduler, clock, random, events, archiveService, postUploadActions, notifications, playlistTasks = playlistTasks)
+
+    /** PS8 P1: the upload step's playlist service, with the connection stored in the settings (PS7b). */
+    @Bean
+    fun playlistTaskPort(connection: PlaylistServiceConnectionPort): PlaylistTaskPort = ClientPlaylistTaskPort({
+        when (val stored = (connection.clientSettings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value) {
+            is PlaylistServiceClientSettings.Ready -> PlaylistServiceConnection(stored.address, stored.accessKey, stored.trustedFingerprint)
+            else -> null
+        }
+    })
 
     @Bean
     fun postUploadActions(sessions: ScriptSessions, fs: FileSystemPort, rules: PathRules): PostUploadActions =

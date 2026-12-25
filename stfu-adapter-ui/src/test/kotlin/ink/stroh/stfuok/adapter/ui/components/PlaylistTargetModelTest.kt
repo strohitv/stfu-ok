@@ -51,4 +51,19 @@ class PlaylistTargetModelTest {
         assertEquals(listOf(true, "Keine Playlists geladen", null, true), empty)
         assertEquals(false to -1, model.noPlaylists.get() to model.selected.get())
     }
+
+    /** PS8 P7 (DEC Q288): the playlist goes directly after the upload or through the playlist service. */
+    @Test
+    fun theRouteIsFilledAndTheServiceHintShowsOnlyForTheServiceRouteWhileItIsNotSetUp() {
+        model.fill(add = true, playlistId = "PL1", playlists = cached, viaService = true)
+        val filled = model.viaService.get()
+        model.serviceReady.set(false)
+        val notSetUp = model.serviceHintShown.get()
+        model.viaService.set(false)
+
+        assertEquals(true to true, filled to notSetUp)
+        assertEquals(false, model.serviceHintShown.get())
+        assertEquals("Der Playlistservice ist nicht eingerichtet (Einstellungen > Playlistservice).", model.serviceHint)
+        assertEquals(listOf("direkt nach dem Upload", "über den Playlistservice, sobald das Video öffentlich ist"), listOf(model.directText, model.serviceText))
+    }
 }

@@ -20,6 +20,8 @@ data class VideoDetails(
     val publicStats: Boolean? = null,
     val thumbnail: String? = null,
     val playlistId: String? = null,
+    /** DEC Q288 (a), Q321 (a): the playlist service adds [playlistId] once the video is public, not the upload. */
+    val playlistViaService: Boolean = false,
     /** Insert options only (analysis/03 1.3): they cannot change after the upload. */
     val notifySubscribers: Boolean = true,
     val autoLevels: Boolean = false,
@@ -31,7 +33,11 @@ data class VideoDetails(
     fun stepsAffectedBy(changed: VideoDetails): Set<UploadStep> = buildSet {
         if (thumbnail != changed.thumbnail) add(UploadStep.THUMBNAIL)
         if (changedFields(changed).isNotEmpty()) add(UploadStep.DETAILS)
-        if (playlistId != changed.playlistId) add(UploadStep.PLAYLIST)
+        if (playlistId != changed.playlistId || playlistViaService != changed.playlistViaService) add(UploadStep.PLAYLIST)
+        // PS8 P6 (DEC Q254, Q322, Q323): the playlist service's task follows playlist, route and publication time.
+        if (playlistId != changed.playlistId || playlistViaService != changed.playlistViaService || publishAt != changed.publishAt) {
+            add(UploadStep.PLAYLIST_SERVICE)
+        }
     }
 
     /** The fields of the details step whose value differs in [changed] (SC17). */

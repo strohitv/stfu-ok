@@ -1357,13 +1357,8 @@ Manual checklist (start the app, queue a video with desktop events
   (E6a); YouTube's 409 `videoAlreadyInPlaylist` counts as success and is
   logged at INFO (DEC Q102), other answers map like the other steps
   (quota waits, other 4xx are rejected, server errors are retried).
-- Playlist service (ADD 6, DEC Q52): design only. The outbound
-  `PlaylistScheduleService` port, `PlaylistServiceSettings` (off by
-  default; the password will go to the credential store) and the
-  template's service fields exist; there is no adapter, UI or wiring, and
-  the PLAYLIST_SERVICE step is always skipped. The old app linked a channel
-  by sending the app's OAuth client secret to the service; that handover
-  needs a redesign in which the service authorizes itself.
+- Playlist service: since PS8 the playlist can go through the playlist
+  service instead (see "Upload step through the playlist service").
 
 ## Categories and languages
 
@@ -2693,6 +2688,36 @@ window (DEC Q272, Q289).
   window; after "Speichern" in the settings it connects again.
 - Not here: the upload step (PS8), the control program (PS7c), setting up
   the service as an OS service and its question in stfu-ok's window (PS9).
+
+## Upload step through the playlist service (step PS8)
+
+DEC Q281, Q288, Q254, Q321-Q323, test list docs/test-lists/PS8.md.
+
+- One playlist per template (Q288 a) and its route: "direkt nach dem
+  Upload" (the PLAYLIST step, as before) or "über den Playlistservice,
+  sobald das Video öffentlich ist" (`Template.playlistViaService`). The old
+  separate service playlist and service account are gone (migration 14).
+  A queue entry takes the route from its template and its editor shows it
+  too (Q321 a); the entry keeps the service's task id (migration 15).
+- The step PLAYLIST_SERVICE runs instead of PLAYLIST on the service route,
+  in the routine itself (`PlaylistServiceStep`, it answers at once). It
+  finds the service's channel by the account's channel id (Q281 a),
+  creates the task for the uploaded video, due at publishAt when the
+  video is scheduled, else now, and keeps the task id.
+- Failures: unreachable, quota or a refusal are a failed attempt and are
+  retried like every step (after the last one UPLOAD_FAILED). No playlist
+  service set up (`PLAYLIST_SERVICE_NOT_SET_UP`) or the channel not linked
+  there (`PLAYLIST_SERVICE_CHANNEL_MISSING`) fail the entry at once, with
+  their texts in the queue and in the mails.
+- Changes (Q254, Q322, Q323): changing playlist, route or publication time
+  re-runs the step. An open task follows (updated; deleted for the direct
+  route or without a playlist); a done task gets a new one for another
+  playlist, nothing for another time only.
+- Core port `PlaylistTaskPort` (replaces the design-only
+  `PlaylistScheduleService`): `channelOf`, `create`, `update`, `delete`,
+  `state`; the adapter `ClientPlaylistTaskPort` uses the PS6 client with
+  the stored connection (PS7b); `FakePlaylistTaskPort` and
+  `PlaylistTaskPortContract` in stfu-testkit.
 
 ## STFU-OK Playlistservice, the control program (`stfu-ok-playlistservice-control`, step PS7c)
 

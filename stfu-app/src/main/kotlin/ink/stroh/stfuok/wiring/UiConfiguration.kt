@@ -96,6 +96,9 @@ import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
 import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
 import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
+import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
@@ -288,8 +291,13 @@ class UiConfiguration {
         templates: TemplatePort,
         catalog: CategoryLanguagePort,
         playlists: PlaylistPort,
+        playlistService: PlaylistServiceConnectionPort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): TemplatesDialogs = TemplatesDialogs(views, messages, { TemplateEditModel(accounts, templates, catalog, playlists, messages, core, FxExecutor()) })
+    ): TemplatesDialogs = TemplatesDialogs(views, messages, {
+        TemplateEditModel(accounts, templates, catalog, playlists, messages, core, FxExecutor()) {
+            (playlistService.clientSettings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value is PlaylistServiceClientSettings.Ready
+        }
+    })
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
