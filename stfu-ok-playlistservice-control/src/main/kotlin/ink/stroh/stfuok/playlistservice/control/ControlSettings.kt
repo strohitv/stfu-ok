@@ -67,6 +67,6 @@ class ControlSettingsFile(private val folder: Path) {
         private const val OTHER_ADDRESS = "otherService.address"
         private const val OTHER_FINGERPRINT = "otherService.fingerprint"
         private const val SERVICE_JAR = "service.jar"
-        private const val NO_TRAY = "tray.notVisible"
+        private const val NO_TRAY = "noTrayIcon"
     }
 }
