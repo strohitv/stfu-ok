@@ -46,13 +46,13 @@ Template and entry
 Steps
 - [x] 12 Direct route: PLAYLIST runs, PLAYLIST_SERVICE does not.
 - [x] 13 Service route: PLAYLIST_SERVICE runs instead of PLAYLIST; no playlist: neither.
-- [ ] 14 The step creates the task for the uploaded video id with the playlist and keeps the task id.
-- [ ] 15 A scheduled video's task is due at publishAt; an unscheduled one is due now (no time).
-- [ ] 16 The channel is found by the account's channel id (Q281).
-- [ ] 17 Not set up: the entry fails at once with PLAYLIST_SERVICE_NOT_SET_UP and its text.
-- [ ] 18 Channel not linked in the service: PLAYLIST_SERVICE_CHANNEL_MISSING and its text.
-- [ ] 19 Unreachable: a failed attempt, retried like the other steps; after the last attempt UPLOAD_FAILED.
-- [ ] 20 A done step is not run again after a restart (task id kept).
+- [x] 14 The step creates the task for the uploaded video id with the playlist and keeps the task id.
+- [x] 15 A scheduled video's task is due at publishAt; an unscheduled one is due now (no time).
+- [x] 16 The channel is found by the account's channel id (Q281).
+- [x] 17 Not set up: the entry fails at once with PLAYLIST_SERVICE_NOT_SET_UP and its text.
+- [x] 18 Channel not linked in the service: PLAYLIST_SERVICE_CHANNEL_MISSING and its text.
+- [x] 19 Unreachable: a failed attempt, retried like the other steps; after the last attempt UPLOAD_FAILED.
+- [x] 20 A done step is not run again after a restart (task id kept).
 Changes (Q254, Q322, Q323)
 - [ ] 21 Changing the playlist of a successful entry reopens PLAYLIST_SERVICE and updates the open task.
 - [ ] 22 Changing publishAt updates the open task's time.

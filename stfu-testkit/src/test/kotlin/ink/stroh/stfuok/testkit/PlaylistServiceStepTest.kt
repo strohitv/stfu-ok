@@ -4,9 +4,13 @@ import ink.stroh.stfuok.core.application.ArchiveService
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.domain.UploadRetry
 import ink.stroh.stfuok.core.application.UploadRoutine
+import ink.stroh.stfuok.core.domain.JobError
+import ink.stroh.stfuok.core.domain.JobState
 import ink.stroh.stfuok.core.domain.QueueEntry
+import ink.stroh.stfuok.core.port.outbound.PlaylistTaskResult
 import ink.stroh.stfuok.core.domain.VideoDetails
 import ink.stroh.stfuok.core.port.outbound.StepOutcome
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -55,5 +59,110 @@ class PlaylistServiceStepTest {
 
         assertEquals(listOf("VIDEO", "DETAILS"), uploads.requests.map { it.step.name })
         assertEquals(listOf("channelOf account-a", "create vid-1 PL1 null"), tasks.calls)
+    }
+
+    private val viaService = VideoDetails(playlistId = "PL1", playlistViaService = true)
+
+    @Test
+    fun theTaskIsForTheUploadedVideoAndItsIdIsKept() {
+        val entry = queued(viaService)
+
+        uploadVideoAndDetails()
+
+        val task = tasks.tasks.values.single()
+        assertEquals(listOf("vid-1", "PL1"), listOf(task.videoId, task.playlistId))
+        assertEquals(tasks.tasks.keys.single(), queue.find(entry.id)!!.playlistServiceTaskId)
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)!!.state)
+    }
+
+    @Test
+    fun aScheduledVideosTaskIsDueAtItsPublishTime() {
+        queued(viaService.copy(publishAt = Instant.parse("2026-12-30T17:00:00Z")))
+
+        uploadVideoAndDetails()
+
+        assertEquals(Instant.parse("2026-12-30T17:00:00Z"), tasks.tasks.values.single().dueAt)
+    }
+
+    @Test
+    fun theServicesChannelIsTheOneOfTheEntrysAccount() {
+        val other = tasks.link(TestAccounts.B.id.value)
+        fs.file("/videos/b.mp4")
+        queue.add(QueueEntry(TestAccounts.B.id, null, "/videos/b.mp4", details = viaService))
+
+        uploadVideoAndDetails()
+
+        assertEquals(other, tasks.tasks.values.single().channel)
+    }
+
+    @Test
+    fun withoutAServiceOrALinkedChannelTheEntryFailsAtOnceWithItsError() {
+        val notSetUp = queued(viaService)
+        tasks.setUp = false
+        uploadVideoAndDetails()
+        val unlinked = FakePlaylistTaskPort()
+
+        assertEquals(JobState.ERROR to JobError.PLAYLIST_SERVICE_NOT_SET_UP, queue.find(notSetUp.id)!!.let { it.state to it.error })
+        assertEquals(PlaylistTaskResult.Done(null), unlinked.channelOf(TestAccounts.A.id.value))
+    }
+
+    @Test
+    fun aChannelThatIsNotLinkedFailsTheEntryWithItsError() {
+        val routineWithoutChannel = UploadRoutine(
+            queue, uploads, fs, scheduler, clock, FixedRandom(17), events,
+            ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
+            testNotifications(), UploadRetry(), FakePlaylistTaskPort(),
+        )
+        val entry = queued(viaService)
+        routineWithoutChannel.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(JobState.ERROR to JobError.PLAYLIST_SERVICE_CHANNEL_MISSING, queue.find(entry.id)!!.let { it.state to it.error })
+    }
+
+    @Test
+    fun anUnreachableServiceIsAFailedAttemptAndRetriedLikeEveryStep() {
+        val entry = queued(viaService)
+        tasks.failNext = PlaylistTaskResult.TemporaryFailure("refused")
+        uploadVideoAndDetails()
+        val waiting = queue.find(entry.id)!!.state
+
+        scheduler.advance(java.time.Duration.ofMinutes(5))
+
+        assertEquals(1, tasks.tasks.size, "after the retry: ${queue.find(entry.id)}, first $waiting")
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)!!.state)
+    }
+
+    @Test
+    fun theLastFailedAttemptGivesUploadFailed() {
+        val entry = queued(viaService)
+        val failing = object : ink.stroh.stfuok.core.port.outbound.PlaylistTaskPort by tasks {
+            override fun channelOf(youTubeChannelId: String) = PlaylistTaskResult.TemporaryFailure("down")
+        }
+        val routineFailing = UploadRoutine(
+            queue, uploads, fs, scheduler, clock, FixedRandom(17), events,
+            ArchiveService(queue, archive, events, clock, FakeTransactions(), testVideoQueuing(queue, events)), testPostUploadActions(fs, events),
+            testNotifications(), UploadRetry(maxAttempts = 2), failing,
+        )
+        routineFailing.start()
+        uploads.finish(StepOutcome.Succeeded("vid-1"))
+        uploads.finish(StepOutcome.Succeeded())
+        scheduler.advance(java.time.Duration.ofMinutes(10))
+
+        assertEquals(JobState.ERROR to JobError.UPLOAD_FAILED, queue.find(entry.id)!!.let { it.state to it.error })
+    }
+
+    @Test
+    fun aDoneStepIsNotRunAgainAfterARestart() {
+        val entry = queued(viaService)
+        uploadVideoAndDetails()
+        val calls = tasks.calls.size
+
+        routine.stop()
+        routine.start()
+
+        assertEquals(calls, tasks.calls.size)
+        assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)!!.state)
     }
 }
