@@ -99,7 +99,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 13 A caller with READ only is refused for saveConnection, test, storeRenewedKey and clientSettings.
 
 ### Connector contract (stfu-testkit contract; fake and adapter)
-- [ ] 14 Contract: a valid address passes isValidAddress, "http://x", "x:0" and "" do not.
+- [x] 14 Contract: a valid address passes isValidAddress, "http://x", "x:0" and "" do not.
 - [ ] 15 Contract: test() against a reachable service with the right key → Connected with the version.
 - [ ] 16 Contract: a wrong key → Failed ACCESS_DENIED.
 
