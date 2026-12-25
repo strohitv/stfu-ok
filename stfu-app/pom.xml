@@ -157,6 +157,17 @@
                     </dependency>
                 </dependencies>
             </plugin>
+            <plugin>
+                <!-- Integration tests that open a view run JavaFX on its headless platform, no display needed (PS7b). -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <glass.platform>headless</glass.platform>
+                        <prism.order>sw</prism.order>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
