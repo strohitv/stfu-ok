@@ -85,7 +85,7 @@ refresh, error texts: 19-34).
       window uses no stfu-ok package and no Spring (fixture tests, then production).
 - [x] 2 Bundle i18n/playlistservice-window in German and English with the same keys; stfu-app's i18n checks
       cover it.
-- [ ] 3 switchLanguage(locale) shows every visible text in the new language and keeps lists, filters and the
+- [x] 3 switchLanguage(locale) shows every visible text in the new language and keeps lists, filters and the
       chosen tab.
 
 ## Sign-in data and receiver (P3, P4)

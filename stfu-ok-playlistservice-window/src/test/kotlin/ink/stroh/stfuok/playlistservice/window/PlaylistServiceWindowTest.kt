@@ -121,4 +121,28 @@ class PlaylistServiceWindowTest {
             waiter.shutdownNow()
         }
     }
+
+    @Test
+    fun aLanguageSwitchShowsEveryTextInTheNewLanguageAndKeepsTabAndFilters() {
+        val shown = FxThread.run {
+            val window = PlaylistServiceWindow(context())
+            window.open()
+            window.tabs.selectionModel.select(1)
+            window.textFilter.text = "Folge"
+            window.stateFilter.value = window.stateFilter.items.first { it.value == "FAILED" }
+
+            window.switchLanguage(Locale.ENGLISH)
+
+            listOf(
+                window.tabs.tabs.map { it.text },
+                window.tabs.selectionModel.selectedIndex,
+                window.textFilter.text,
+                window.stateFilter.value.label,
+                window.statusState.text,
+                window.newTask.text,
+            )
+        }
+
+        assertEquals(listOf(listOf("Channels", "Tasks", "Settings"), 1, "Folge", "Failed", "Connected", "New ..."), shown)
+    }
 }
