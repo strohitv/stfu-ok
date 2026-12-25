@@ -1,0 +1,17 @@
+#!/sbin/openrc-run
+# STFU-OK Playlistservice for OpenRC (Alpine, Gentoo, Artix): /etc/init.d/stfu-ok-playlistservice
+# rc-update add stfu-ok-playlistservice default && rc-service stfu-ok-playlistservice start
+
+description="STFU-OK Playlistservice"
+supervisor=supervise-daemon
+respawn_delay=10
+respawn_max=0
+command="/usr/bin/java"
+command_args="-jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed"
+command_user="stfu-ok-playlistservice"
+output_log="/var/lib/stfu-ok-playlistservice/logs/console.log"
+error_log="/var/lib/stfu-ok-playlistservice/logs/console.log"
+
+depend() {
+    need net
+}

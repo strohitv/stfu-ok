@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -14,7 +15,13 @@ object ServiceJar {
         setting?.takeIf(Files::isRegularFile)
             ?: ownJar?.resolveSibling(NAME)?.takeIf(Files::isRegularFile)
 
-    /** The JAR this program runs from, or null when it runs from classes (tests, the IDE). */
-    fun own(): Path? = runCatching { Path.of(ServiceJar::class.java.protectionDomain.codeSource.location.toURI()) }
-        .getOrNull()?.takeIf { it.fileName?.toString()?.endsWith(".jar") == true }
+    /**
+     * The JAR this program runs from, or null when it runs from classes (tests, the IDE): with java -jar the class
+     * path is that JAR; else the [codeSource] when it is a JAR (inside a Spring Boot JAR it has no file name).
+     */
+    fun own(
+        classPath: String = System.getProperty("java.class.path").orEmpty(),
+        codeSource: () -> Path? = { runCatching { Path.of(ServiceJar::class.java.protectionDomain.codeSource.location.toURI()) }.getOrNull() },
+    ): Path? = classPath.takeIf { it.endsWith(".jar") && File.pathSeparator !in it }?.let(Path::of)?.takeIf(Files::isRegularFile)?.toAbsolutePath()
+        ?: codeSource()?.takeIf { it.fileName?.toString()?.endsWith(".jar") == true }
 }

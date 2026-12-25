@@ -24,4 +24,15 @@ class ServiceJarTest {
         assertEquals(null, ServiceJar.find(null, own))
         assertEquals(null, ServiceJar.find(null, null))
     }
+
+    /** Started with java -jar, the class path is the own JAR; inside a Spring Boot JAR the code source has no file name. */
+    @Test
+    fun theOwnJarIsTheClassPathOfAJavaJarStart(@TempDir folder: Path) {
+        val own = Files.createFile(folder.resolve("stfu-ok-playlistservice-control.jar"))
+        val nested = Path.of(folder.root.toString())
+
+        assertEquals(own.toAbsolutePath(), ServiceJar.own(own.toString()) { nested })
+        assertEquals(null, ServiceJar.own(folder.resolve("classes").toString()) { nested })
+        assertEquals(own, ServiceJar.own(folder.resolve("classes").toString()) { own })
+    }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>ink.stroh.stfu-ok-playlistservice</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/java</string>
+        <string>-jar</string>
+        <string>/usr/local/stfu-ok-playlistservice/stfu-ok-playlistservice.jar</string>
+        <string>--stfu.playlistservice.folder=/Users/YOUR-NAME/Library/Application Support/stfu-ok-playlistservice</string>
+        <string>--stfu.playlistservice.managed</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>UserName</key>
+    <string>YOUR-NAME</string>
+</dict>
+</plist>

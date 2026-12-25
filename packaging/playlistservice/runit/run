@@ -1,0 +1,5 @@
+#!/bin/sh
+# STFU-OK Playlistservice for runit (Void, Artix): /etc/sv/stfu-ok-playlistservice/run, then
+# ln -s /etc/sv/stfu-ok-playlistservice /var/service/ (runit starts it again whenever it ends)
+exec 2>&1
+exec chpst -u stfu-ok-playlistservice /usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed

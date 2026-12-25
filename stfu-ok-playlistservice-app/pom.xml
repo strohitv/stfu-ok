@@ -80,7 +80,7 @@
                 <executions>
                     <!--
                         The runnable jar gets the classifier "exec": the plain jar stays the module's artifact, so
-                        stfu-app's architecture tests can load its classes. Its final name is G6's business.
+                        stfu-app's architecture tests can load its classes. The release name comes from the copy below (PS10).
                     -->
                     <execution>
                         <id>repackage</id>
@@ -93,6 +93,32 @@
                         <goals>
                             <goal>build-info</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <!-- PS10 (DEC Q298, Q330 a): the runnable JAR again under its release name, in target/release. -->
+                        <id>release-name</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>${project.groupId}</groupId>
+                                    <artifactId>${project.artifactId}</artifactId>
+                                    <version>${project.version}</version>
+                                    <classifier>exec</classifier>
+                                    <destFileName>stfu-ok-playlistservice.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                            <outputDirectory>${project.build.directory}/release</outputDirectory>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
