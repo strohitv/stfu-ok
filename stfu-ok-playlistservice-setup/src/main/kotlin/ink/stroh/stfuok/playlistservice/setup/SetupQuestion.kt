@@ -28,9 +28,21 @@ class SetupQuestion(
     }
 
     private fun setUpUser(): Outcome = setup.setUpUser(command).fold(
-        { Outcome.EXIT.also { write(texts.text("result.userSetUp")) } },
+        {
+            offerLinger()
+            Outcome.EXIT.also { write(texts.text("result.userSetUp")) }
+        },
         { failure -> Outcome.CONTINUE.also { write(texts.text("result.userFailed", failure.message.orEmpty())) } },
     )
+
+    /** DEC Q304: on Linux a user service runs without a login only with lingering, which is offered here. */
+    private fun offerLinger() {
+        val linux = setup as? LinuxSetup ?: return
+        write(texts.text("question.linger"))
+        if (read()?.trim()?.lowercase() == texts.text("answer.yes")) {
+            linux.enableLinger().onFailure { write(texts.text("result.lingerFailed", it.message.orEmpty())) }
+        }
+    }
 
     companion object {
         /** Asked only where the user is: a terminal, no service manager, setup-question=ask (or unset), no definition. */

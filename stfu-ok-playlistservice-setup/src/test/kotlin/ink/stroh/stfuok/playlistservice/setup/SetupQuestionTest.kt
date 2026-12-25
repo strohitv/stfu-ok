@@ -91,4 +91,16 @@ class SetupQuestionTest {
         assertEquals(1, nevers)
         assertEquals(emptyList(), setups)
     }
+
+    @Test
+    fun onLinuxTheNewUserServiceIsOfferedToRunWithoutALogin(@org.junit.jupiter.api.io.TempDir home: java.nio.file.Path) {
+        val runner = RecordingRunner()
+        val linux = LinuxSetup(home.resolve(".config"), home.resolve("etc"), "marco", runner)
+        val input = ArrayDeque(listOf("b", "j"))
+
+        SetupQuestion(SetupTexts(Locale.GERMAN), { input.removeFirstOrNull() }, { written += it }, linux, command) { nevers++ }.ask()
+
+        assertEquals("Soll er auch ohne Anmeldung laufen (zum Beispiel auf einem Server)? [j]a / [n]ein: ", written[1])
+        assertEquals("loginctl enable-linger marco", runner.lines().last())
+    }
 }
