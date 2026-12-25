@@ -73,12 +73,23 @@ class PlaylistServiceWindows(
             (stage.scene?.root as? PlaylistServiceWindow)?.close()
             this.stage = null
         }
-        core.execute {
-            val settings = (connection.clientSettings(caller) as? UseCaseResult.Success)?.value ?: PlaylistServiceClientSettings.NotSetUp
-            fx.execute {
-                stage.scene = Scene(content(stage, settings))
-                stage.show()
-            }
+        fill(stage) { stage.show() }
+    }
+
+    /** PS7b P7: the settings were saved; an open window connects again with them, a closed one stays closed. */
+    fun connectionChanged() {
+        val stage = stage ?: return
+        (stage.scene?.root as? PlaylistServiceWindow)?.close()
+        fill(stage) {}
+    }
+
+    /** Reads the stored connection on [core], then shows the window or the "nicht eingerichtet" view in [stage]. */
+    private fun fill(stage: Stage, then: () -> Unit) = core.execute {
+        val settings = (connection.clientSettings(caller) as? UseCaseResult.Success)?.value ?: PlaylistServiceClientSettings.NotSetUp
+        fx.execute {
+            val content = content(stage, settings)
+            stage.scene?.let { it.root = content } ?: run { stage.scene = Scene(content) }
+            then()
         }
     }
 

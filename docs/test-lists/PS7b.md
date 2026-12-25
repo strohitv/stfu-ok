@@ -142,7 +142,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 39 Closing the Stage closes the window (its ticker stops).
 - [x] 40 A renewed key goes to storeRenewedKey; when that fails, the warning shows the key in a read-only field.
 - [x] 41 A language change switches the open window, the not-set-up pane and the Stage title.
-- [ ] 42 "Connection changed" builds an open window again with the new settings; a closed one stays closed.
+- [x] 42 "Connection changed" builds an open window again with the new settings; a closed one stays closed.
 - [ ] 43 The menu entry "Verwalten" > "Playlistservice..." is enabled without a channel and opens the window.
 
 ### Architecture, texts, wiring

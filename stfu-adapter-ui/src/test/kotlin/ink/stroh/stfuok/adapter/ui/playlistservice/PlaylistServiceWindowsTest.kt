@@ -174,4 +174,21 @@ class PlaylistServiceWindowsTest {
         assertEquals(listOf("Playlist service", "The playlist service is not set up.", "Open the settings"), notSetUp)
         assertEquals(listOf("Playlistservice", "Verbunden"), connected)
     }
+
+    @Test
+    fun aSavedConnectionBuildsTheOpenWindowAgainAndLeavesAClosedOneClosed() {
+        val rebuilt = FxThread.run {
+            windows.open(null)
+            setUp()
+            windows.connectionChanged()
+            val root = stages.single().scene.root
+            stages.single().close()
+            windows.connectionChanged()
+            root
+        }
+
+        assertIs<PlaylistServiceWindow>(rebuilt)
+        assertEquals(1, stages.size)
+        assertEquals(listOf("clientSettings", "clientSettings"), connection.calls)
+    }
 }
