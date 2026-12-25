@@ -7,6 +7,7 @@ import ink.stroh.stfuok.playlistservice.client.ClientError
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.Connected
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import ink.stroh.stfuok.playlistservice.client.ServiceTrust as ClientTrust
 import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
 import kotlin.test.Test
@@ -49,5 +50,19 @@ class ClientPlaylistServiceConnectorTest {
         }
 
         assertEquals(listOf(ServiceTrust.SYSTEM, ServiceTrust.FINGERPRINT), listOf(trustedBy(ClientTrust.System), trustedBy(ClientTrust.Fingerprint("AB:CD"))))
+    }
+
+    @Test
+    fun everyTestBuildsANewClientWithAddressKeyAndTheGivenCertificate() {
+        val built = mutableListOf<PlaylistServiceConnection>()
+        val recording = ClientPlaylistServiceConnector { connection -> built += connection; service.withKey(connection.accessKey) }
+
+        recording.test("a.example.org", "key-a", "AB:CD")
+        recording.test("b.example.org:8443", "key-b", null)
+
+        assertEquals(
+            listOf(PlaylistServiceConnection("a.example.org", "key-a", "AB:CD"), PlaylistServiceConnection("b.example.org:8443", "key-b", null)),
+            built,
+        )
     }
 }

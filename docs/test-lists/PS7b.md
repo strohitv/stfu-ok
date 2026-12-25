@@ -108,7 +108,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
       fingerprints and subject, InvalidAddress, Unreachable, AccessDenied, IncompatibleVersion, ServiceError
       (detail = code), UnexpectedAnswer.
 - [x] 18 Connected with ServiceTrust System or Fingerprint → trust SYSTEM or FINGERPRINT.
-- [ ] 19 The client is built with address, key and the given fingerprint (PlaylistServiceConnection), a new one
+- [x] 19 The client is built with address, key and the given fingerprint (PlaylistServiceConnection), a new one
       for every test.
 
 ### Persistence and export
