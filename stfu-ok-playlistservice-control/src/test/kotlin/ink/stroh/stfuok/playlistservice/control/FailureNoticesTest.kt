@@ -60,4 +60,17 @@ class FailureNoticesTest {
         assertEquals("Playlist-Aufgabe fehlgeschlagen", shown.single().first)
         assertEquals(true, shown.single().second.startsWith("Folge 1 → Playlist: "), shown.single().second)
     }
+
+    @Test
+    fun moreThanFiveAtOnceGiveFiveAndOneForTheRest() {
+        val notices = notices()
+        notices.check()
+        failed = (1L..8L).map { task(it, "2026-12-25T10:00:0${it}Z") }
+        clock.advance(Duration.ofMinutes(1))
+
+        notices.check()
+
+        assertEquals(6, shown.size)
+        assertEquals("Playlist-Aufgabe fehlgeschlagen" to "und 3 weitere fehlgeschlagene Aufgaben", shown.last())
+    }
 }

@@ -38,15 +38,19 @@ class FailureNotices(
         val connected = connection().getOrNull() ?: return
         val answer = clients(connected).tasks(TaskQuery(states = listOf(FAILED), changedAfter = since))
         val failures = (answer as? ClientResult.Success)?.value ?: return
-        failures.forEach { task ->
+        failures.sortedBy { it.changedAt }.take(AT_ONCE).forEach { task ->
             val error = task.lastError?.let { errors.taskError(it.code, it.detail) }.orEmpty()
             show(texts.text("notice.title"), texts.text("notice.text", task.videoTitle ?: task.videoId, task.playlistTitle ?: task.playlistId, error))
         }
+        if (failures.size > AT_ONCE) show(texts.text("notice.title"), texts.text("notice.more", failures.size - AT_ONCE))
         lastCheck = failures.maxOfOrNull { it.changedAt }?.takeIf { it.isAfter(since) } ?: since
     }
 
     private companion object {
         const val FAILED = "FAILED"
+
+        /** DEC Q318 (a): at most five notices at once, then one for the rest. */
+        const val AT_ONCE = 5
         val PERIOD: Duration = Duration.ofSeconds(60)
     }
 }
