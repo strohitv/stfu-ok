@@ -125,4 +125,22 @@ class PlaylistServiceGroupTest {
         )
         assertEquals(listOf("playlists.example.org", FakePlaylistServiceConnector.ACCESS_KEY, "AB:CD"), connection.connector.lastTest)
     }
+
+    @Test
+    fun aChangedCertificateIsRefusedWithAWarningAndTheRememberedOneStays() {
+        storeConnection(fingerprint = "AB:CD")
+        val group = opened()
+        connection.connector.next = ConnectionTestResult.CertificateChanged("AB:CD", "EF:01")
+
+        group.testConnection()
+
+        assertEquals("Zertifikat geändert" to "AB:CD", group.testResult.get() to group.fingerprint.get())
+        assertEquals(
+            listOf(
+                "fx Der Playlistservice zeigt ein anderes Zertifikat als das gemerkte.\nGemerkt: AB:CD\nJetzt: EF:01\n\n" +
+                    "Wenn das erwartet ist (neues Zertifikat des Dienstes): Vergessen, dann erneut testen.",
+            ),
+            reported,
+        )
+    }
 }

@@ -29,6 +29,8 @@ class PlaylistServiceGroup(
     private val core: Executor,
     private val fx: Executor,
     private val caller: CallerContext,
+    /** Shows a warning dialog on the JavaFX thread (the settings dialog's error dialog). */
+    private val warn: (String) -> Unit,
 ) {
     val enabled: BooleanProperty = SimpleBooleanProperty()
     val address: StringProperty = SimpleStringProperty("")
@@ -80,6 +82,10 @@ class PlaylistServiceGroup(
                         return testConnection()
                     }
                     messages.text("settings.playlistService.notTrusted")
+                }
+                is ConnectionTestResult.CertificateChanged -> {
+                    warn(messages.text("settings.playlistService.changed.warning", result.remembered, result.presented))
+                    messages.text("settings.playlistService.changed")
                 }
                 else -> ""
             },
