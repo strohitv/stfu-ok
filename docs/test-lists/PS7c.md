@@ -17,7 +17,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
       program finds the service's default folder without JDBC (added during the step).
 - [x] R4 The choice of the OS secure storage (Secret Service, Credential Manager, Keychain) moves from the
       service's OsTokenStore into stfu-os-secrets (OsPasswordEntries), for the key of another service (added).
-- [ ] B1 Module stfu-ok-playlistservice-control (package playlistservice.control, Spring Boot non-web, JavaFX in a
+- [x] B1 Module stfu-ok-playlistservice-control (package playlistservice.control, Spring Boot non-web, JavaFX in a
       Swing host); architecture rule: no stfu-ok package, no service internals, only the client and the window.
 
 ### Program and one instance
@@ -82,7 +82,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 36 The setting shows the real state (the file exists) on open.
 
 ### Architecture, texts, docs
-- [ ] 37 Rule for the control program (fixtures); the shared modules have no stfu-ok or service types.
+- [x] 37 Rule for the control program (fixtures); the shared modules have no stfu-ok or service types.
 - [ ] 38 i18n checks cover the new bundle; FXML lists updated.
 - [x] 39 Smoke: the program starts on a temporary folder with a running test service and shows "läuft".
 - [ ] 40 README: the program, its folder, start and stop, tray, notifications, autostart; manual checklist per OS

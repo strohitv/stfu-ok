@@ -120,6 +120,22 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "adapter.playlistservice.ConnectorUsingTheClient", "adapter.ui.playlistservice.WindowHost")
     }
 
+    /** PS7c item 37: the control program uses the window, the client and the shared parts, nothing of stfu-ok or the service. */
+    @Test
+    fun controlRuleReportsUsesOfStfuOkAndTheServiceInternals() {
+        val rule = ArchitectureRules.playlistServiceControlStandsAlone(root)
+        assertReported(rule, "playlistservice.control.ControlUsingStfuCore", "playlistservice.control.ControlUsingServiceCore")
+        assertNotReported(rule, "playlistservice.control.CompliantControl")
+    }
+
+    /** PS7c item 37: the shared desktop modules know neither stfu-ok nor the playlist service. */
+    @Test
+    fun sharedModulesRuleReportsUsesOfEitherProgram() {
+        val rule = ArchitectureRules.sharedModulesStandAlone(root)
+        assertReported(rule, "instance.InstanceUsingStfuCore", "instance.InstanceUsingThePlaylistService")
+        assertNotReported(rule, "instance.CompliantInstance")
+    }
+
     /** PS5 P1: Spring web, the servlet API and Tomcat only in the service app. */
     @Test
     fun webRuleReportsWebTypesOutsideTheServiceApp() {

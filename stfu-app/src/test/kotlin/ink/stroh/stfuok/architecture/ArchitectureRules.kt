@@ -195,6 +195,26 @@ object ArchitectureRules {
             )
             .allowEmptyShould(true)
 
+    /**
+     * PS7c item 37: the control program ("STFU-OK Playlistservice") shows the window and talks to the service only
+     * through the client; it uses no part of stfu-ok and no part of the service itself (core, app, adapters).
+     */
+    fun playlistServiceControlStandsAlone(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.playlistservice.control..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                "$root.core..", "$root.adapter..",
+                *listOf("core", "app", "adapter", "testkit", "testapp").map { "$root.playlistservice.$it.." }.toTypedArray(),
+            )
+            .allowEmptyShould(true)
+
+    /** PS7c item 37 (DEC Q313 a): the modules both programs share know neither stfu-ok nor the playlist service. */
+    val SHARED_PACKAGES = listOf("instance", "notifications", "folders", "ossecrets", "oauth", "jdbc")
+
+    fun sharedModulesStandAlone(root: String): ArchRule =
+        noClasses().that().resideInAnyPackage(*SHARED_PACKAGES.map { "$root.$it.." }.toTypedArray())
+            .should().dependOnClassesThat().resideInAnyPackage("$root.core..", "$root.adapter..", "$root.playlistservice..")
+            .allowEmptyShould(true)
+
     /** PS5 P1: Spring web, the servlet API and Tomcat appear only in the service app (DEC Q276). */
     fun webTypesOnlyInTheServiceApp(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
