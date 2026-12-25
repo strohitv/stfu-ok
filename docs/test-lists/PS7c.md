@@ -79,7 +79,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 34 macOS: a LaunchAgent plist with RunAtLoad; Windows: a shortcut in the Startup folder (command files
        tested by their content, the OS calls behind a port).
 - [x] 35 The command is the running Java with the program's JAR; started this way the window stays hidden.
-- [ ] 36 The setting shows the real state (the file exists) on open.
+- [x] 36 The setting shows the real state (the file exists) on open.
 
 ### Architecture, texts, docs
 - [ ] 37 Rule for the control program (fixtures); the shared modules have no stfu-ok or service types.

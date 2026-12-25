@@ -15,7 +15,14 @@ class ControlSettingsModel(
     private val file: ControlSettingsFile,
     private val key: OtherServiceKey,
     val otherService: OtherServiceModel,
+    private val autostart: Autostart? = null,
+    /** DEC Q319 (a): the command for the login start, null when the program does not run from a JAR. */
+    private val autostartCommand: List<String>? = null,
 ) {
+    /** DEC Q319 (a): read from the system (the autostart file), not from control.properties. */
+    val startWithLogin: BooleanProperty = SimpleBooleanProperty()
+    val startWithLoginAvailable: BooleanProperty = SimpleBooleanProperty(autostart != null && autostartCommand != null)
+
     val serviceFolder: StringProperty = SimpleStringProperty("")
     val serviceJar: StringProperty = SimpleStringProperty("")
     val language: StringProperty = SimpleStringProperty("")
@@ -45,6 +52,7 @@ class ControlSettingsModel(
         otherService.address.set(stored.otherAddress)
         otherService.fingerprint.set(stored.otherFingerprint)
         otherService.accessKey.set("")
+        startWithLogin.set(autostart?.isOn() == true)
     }
 
     fun save() {
@@ -62,6 +70,13 @@ class ControlSettingsModel(
             key.save(typed).onFailure { return onError(it.message.orEmpty()) }
         }
         file.save(settings)
+        autostart?.let { system ->
+            val wanted = startWithLogin.get()
+            if (wanted != system.isOn()) {
+                val command = autostartCommand
+                if (wanted && command != null) system.switchOn(command) else if (!wanted) system.switchOff()
+            }
+        }
         onSaved(settings)
     }
 

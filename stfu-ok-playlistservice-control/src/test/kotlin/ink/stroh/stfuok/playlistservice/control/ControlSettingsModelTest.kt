@@ -28,9 +28,17 @@ class ControlSettingsModelTest {
     private val texts = ControlTexts(Locale.GERMAN)
     private val file by lazy { ControlSettingsFile(folder) }
     private val saved = mutableListOf<ControlSettings>()
+    private var autostartOn = false
+    private val switched = mutableListOf<String>()
+    private val autostart = object : Autostart {
+        override fun isOn() = autostartOn
+        override fun switchOn(command: List<String>) { switched += "on ${command.first()}"; autostartOn = true }
+        override fun switchOff() { switched += "off"; autostartOn = false }
+    }
 
-    private fun model() = ControlSettingsModel(
+    private fun model(command: List<String>? = listOf("/jdk/bin/java", "-jar", "c.jar")) = ControlSettingsModel(
         file, key, OtherServiceModel(texts, ErrorTexts(WindowTexts(Locale.GERMAN)), direct, direct) { FakePlaylistServiceClient() },
+        autostart, command,
     ).apply { onSaved = { saved += it } }
 
     @Test
@@ -64,5 +72,22 @@ class ControlSettingsModelTest {
 
         assertEquals(ControlSettings(noTray = true), file.load())
         assertEquals(false, model.other.get())
+    }
+
+    @Test
+    fun startingWithTheLoginShowsTheSystemsStateAndChangesItOnlyWhenChanged() {
+        autostartOn = true
+        val model = model().apply { load() }
+        val shown = model.startWithLogin.get()
+        model.save()
+        model.startWithLogin.set(false)
+        model.save()
+        model.startWithLogin.set(true)
+        model.save()
+        val withoutJar = model(command = null).apply { load() }
+
+        assertEquals(true, shown)
+        assertEquals(listOf("off", "on /jdk/bin/java"), switched)
+        assertEquals(true to false, model.startWithLoginAvailable.get() to withoutJar.startWithLoginAvailable.get())
     }
 }

@@ -26,6 +26,7 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
     @FXML lateinit var language: ComboBox<String>
     @FXML lateinit var noTray: javafx.scene.control.CheckBox
     @FXML lateinit var notices: javafx.scene.control.CheckBox
+    @FXML lateinit var startWithLogin: javafx.scene.control.CheckBox
 
     var onClose: () -> Unit = {}
 
@@ -58,6 +59,8 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
         language.valueProperty().bindBidirectional(model.language)
         noTray.selectedProperty().bindBidirectional(model.noTray)
         notices.selectedProperty().bindBidirectional(model.notices)
+        startWithLogin.selectedProperty().bindBidirectional(model.startWithLogin)
+        startWithLogin.disableProperty().bind(model.startWithLoginAvailable.not())
         val saved = model.onSaved
         model.onSaved = { settings ->
             saved(settings)
