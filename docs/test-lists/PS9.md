@@ -36,7 +36,7 @@ The question (Q306, Q326, Q328)
 - [x] 14 The service asks at start only with a console, without the managed flag and environment, with
        setup-question=ask and without a definition.
 - [x] 15 The terminal question offers "[b]enutzerdienst / [s]ystemdienst / [n]ein / nicht [m]ehr fragen" (German on
-       a German system, else English); an unknown answer asks again.
+       a German system, else English); an unknown answer asks again. ("[s]ystemdienst" is added in PS9b.)
 - [x] 16 "Benutzerdienst" sets it up and tells the user to end this start (the manager now runs the service).
 - [x] 17 "Nein" goes on; "Nicht mehr fragen" writes setup-question=never into the settings file.
 - [x] 18 With setup-question=never or a definition the service never asks.
@@ -47,8 +47,8 @@ The question (Q306, Q326, Q328)
 Architecture and docs (PS9a)
 - [x] 22 Rule: the setup module uses neither stfu-ok nor the service internals; stfu-ok uses it only in
        adapter.ui.playlistservice and the wiring; fixtures.
-- [ ] 23 README: user service per OS, the question, start/stop; manual checklist per OS.
-- [ ] 24 PLAN: PS9 split into PS9a and PS9b (Q324 a), PS9a ticked.
+- [x] 23 README: user service per OS, the question, start/stop; manual checklist per OS.
+- [x] 24 PLAN: PS9 split into PS9a and PS9b (Q324 a), PS9a ticked.
 System service (PS9b, Q310 a, Q311 a, Q327)
 - [ ] 25 Linux: the system unit (/etc/systemd/system) with User=<user> and the same ExecStart.
 - [ ] 26 Linux: written and enabled through one pkexec call (`sh -c` with the unit on standard input); sudo in a

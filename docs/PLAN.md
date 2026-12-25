@@ -518,14 +518,15 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the PLAYLIST_SERVICE step creates the task (publishAt or now), keeps its id with the queue entry,
         updates it when playlist or publication time change (Q254), fails and retries like every step
   - [x] the old PlaylistScheduleService port and PlaylistServiceSettings replaced by the PS6 client port
-- [ ] **PS9 Service setup** Depends: PS5, PS7c | Read: DEC Q293, Q304, Q306, Q310, Q311 | Gate: test list
-  - [ ] "Benutzerdienst", "Systemdienst", "Nein", "Nicht mehr fragen" (Q304, Q306): in the terminal of a service
-        started by hand, in the control program and in stfu-ok's window; the answer stored in the service settings
-  - [ ] user service: systemd user unit with the lingering offer, macOS LaunchAgent, Windows Task Scheduler task
-        at log-on; system service with an admin prompt (Q310): pkexec or sudo and /etc/systemd/system, the
-        macOS password dialog and a LaunchDaemon, UAC and a task at system start; runs as the user who set it
-        up (Q311); switch and remove from the control program
-- [ ] **PS10 Delivery and server guide** Depends: PS9 | Read: DEC Q293-Q295, Q304, Q305, Q311 | Gate: test list
+- [x] **PS9a User service** (owner 2026-12-25: PS9 split, Q324 a) Depends: PS5, PS7c | Read: DEC Q293, Q304, Q306, Q310, Q311, Q324-Q329 | Gate: test list (docs/test-lists/PS9.md items 1-24, accepted)
+  - [x] the question in the terminal of a service started by hand, in the control program and in stfu-ok's window
+        (Q306), "Nicht mehr fragen" stored in the service settings; user service per OS (systemd user unit with the
+        lingering offer, LaunchAgent, Task Scheduler task at log-on); start and stop through the manager
+- [ ] **PS9b System service** Depends: PS9a | Read: DEC Q304, Q310, Q311, Q327 | Gate: test list (docs/test-lists/PS9.md items 25-40, accepted)
+  - [ ] system service with an admin prompt (Q310): pkexec or sudo and /etc/systemd/system, the macOS password
+        dialog and a LaunchDaemon, UAC and a task at system start (S4U, Q327); runs as the user who set it up
+        (Q311); "Systemdienst" in the question; switch and remove from the control program
+- [ ] **PS10 Delivery and server guide** Depends: PS9b | Read: DEC Q293-Q295, Q304, Q305, Q311 | Gate: test list
   - [ ] stfu-ok-playlistservice.jar built and released with stfu-ok (same version, Q295), and the control
         program's start entry in the desktop packages (Q293)
   - [ ] server guide: the JAR on any machine with Java 25, other init systems (OpenRC, runit, s6, dinit, SysV,
