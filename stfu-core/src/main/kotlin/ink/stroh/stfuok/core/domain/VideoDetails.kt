@@ -20,6 +20,8 @@ data class VideoDetails(
     val publicStats: Boolean? = null,
     val thumbnail: String? = null,
     val playlistId: String? = null,
+    /** DEC Q288 (a), Q321 (a): the playlist service adds [playlistId] once the video is public, not the upload. */
+    val playlistViaService: Boolean = false,
     /** Insert options only (analysis/03 1.3): they cannot change after the upload. */
     val notifySubscribers: Boolean = true,
     val autoLevels: Boolean = false,

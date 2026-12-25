@@ -41,7 +41,7 @@ Template and entry
 - [x] 8 Migration V14 keeps every template and drops the three old columns (both vendors).
 - [x] 9 Export: playlistViaService instead of the four old fields.
 - [ ] 10 Queueing takes the route from the template into the entry's details.
-- [ ] 11 The entry's route and task id round-trip (queue repository contract, both vendors).
+- [x] 11 The entry's route and task id round-trip (queue repository contract, both vendors).
 Steps
 - [ ] 12 Direct route: PLAYLIST runs, PLAYLIST_SERVICE does not.
 - [ ] 13 Service route: PLAYLIST_SERVICE runs instead of PLAYLIST; no playlist: neither.

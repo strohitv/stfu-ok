@@ -240,9 +240,10 @@ abstract class QueueRepositoryContract {
             details = VideoDetails(
                 title = "Folge 1", description = "Beschreibung", tags = listOf("zwei", "eins"), category = "20", language = "de",
                 license = License.CREATIVE_COMMONS, privacy = Privacy.UNLISTED, publishAt = Instant.parse("2026-01-05T17:00:00Z"),
-                embeddable = false, publicStats = true, thumbnail = "/thumbs/1.png", playlistId = "PL1",
+                embeddable = false, publicStats = true, thumbnail = "/thumbs/1.png", playlistId = "PL1", playlistViaService = true,
                 notifySubscribers = false, autoLevels = true, stabilize = true, madeForKids = true,
             ),
+            playlistServiceTaskId = 42,
             videoId = "vid-1", error = JobError.UPLOAD_FAILED, doneSteps = setOf(UploadStep.VIDEO, UploadStep.THUMBNAIL),
             notice = JobNotice.RESTARTED_FILE_CHANGED, moveTarget = "/done", runsCleanup = false,
             notifications = NotificationSettings(desktop = setOf(NotificationEvent.VIDEO_FOUND), mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "me@example.org"),
