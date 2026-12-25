@@ -138,6 +138,10 @@ Flags:
 | `stfu-ok-playlistservice-app` | STFU-OK Playlistservice: the headless Spring Boot web app with its HTTPS API (PS5) |
 | `stfu-ok-playlistservice-window` | the window of the playlist service: one fx:root component that stfu-ok and the control program show; talks to the service only through the client (PS7a) |
 | `stfu-oauth-loopback` | the desktop sign-in parts both programs use: the loopback receiver of Google's redirect, PKCE and the consent address (PS7a) |
+| `stfu-ok-playlistservice-control` | "STFU-OK Playlistservice", the control program: the window without stfu-ok, the service on this computer or another one, tray, notices of failed tasks, start with the login (PS7c) |
+| `stfu-desktop-instance` | one running instance per folder for both desktop programs: lock, "show" channel, hand-over to the window (PS7c R1) |
+| `stfu-desktop-notifications` | desktop notifications for both programs: AWT tray (Windows, macOS), D-Bus (Linux), the choice between them (PS7c R2) |
+| `stfu-os-folders` | the user's application data directory for every program (PS7c R3) |
 | `stfu-ok-playlistservice-client` | playlist service: the API types shared by service and clients, the client port and its HTTPS client on java.net.http (PS6) |
 | `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
 | `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
@@ -206,6 +210,8 @@ violating and compliant fixtures in `architecture/fixture`.
 | keyring libraries | `com.github.javakeyring..` and `pt.davidafsilva.apple..` only in `adapter.credentials` |
 | no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, accesskey, resumehandle), nor the value of a value class named like one |
 | playlist service window stands alone | `playlistservice.window..` uses no stfu-ok package, no part of the service itself (core, app, adapters) and no Spring (PS7a); JavaFX is allowed there only, the headless service packages keep the no-desktop-UI rule |
+| control program stands alone | `playlistservice.control..` uses no stfu-ok package and no part of the service itself (core, app, adapters), only the client, the window and the shared modules (PS7c) |
+| shared modules stand alone | `instance..`, `notifications..`, `folders..`, `ossecrets..`, `oauth..` and `jdbc..` use neither stfu-ok nor the playlist service (PS7c) |
 | playlist service client in its adapters | inside stfu-ok, only `adapter.playlistservice` and `adapter.ui.playlistservice` (and the wiring) use `playlistservice.api..`, `playlistservice.client..` and `playlistservice.window..` (PS7b) |
 | playlist service client stands alone | `playlistservice.api..` and `playlistservice.client..` use only themselves, the JDK, Kotlin and Jackson: no part of the service, no Spring (PS6) |
 
@@ -2530,7 +2536,8 @@ later.
   `PUT /tasks/{id}`, `POST /tasks/{id}/retry`, `DELETE /tasks/{id}?version=`;
   `GET|PUT /settings`; `POST /access-key`; `GET /sign-in` (PS7a: the OAuth
   client id the service redeems codes with and the scope, for the window's
-  sign-in). Errors are
+  sign-in); `POST /stop` (PS7c: answers 202, then the service ends like
+  Ctrl+C; the control program's "Stoppen"). Errors are
   `{"code", "category", "detail"}`: INVALID_INPUT 400, NOT_FOUND 404,
   CONFLICT 409, AUTHORIZATION_REQUIRED 422 (the YouTube sign-in),
   QUOTA and TEMPORARY_FAILURE 503, ACCESS_DENIED 401, INVALID_REQUEST 400
@@ -2686,6 +2693,72 @@ window (DEC Q272, Q289).
   window; after "Speichern" in the settings it connects again.
 - Not here: the upload step (PS8), the control program (PS7c), setting up
   the service as an OS service and its question in stfu-ok's window (PS9).
+
+## STFU-OK Playlistservice, the control program (`stfu-ok-playlistservice-control`, step PS7c)
+
+The small desktop program of DEC Q302: the PS7a window without stfu-ok,
+control of the service on this computer, tray icon and notices of failed
+tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
+
+- Running (until packaging in G and PS10):
+  `java -jar stfu-ok-playlistservice-control/target/stfu-ok-playlistservice-control-<version>-exec.jar`.
+  One instance per folder (`stfu-desktop-instance`, moved out of stfu-app):
+  a second start shows the running one and ends with exit code 0.
+  `--stfu.control.hidden` (the login start) keeps the window closed.
+- Own folder `stfu-ok-playlistservice-control` in the application data, or
+  `--stfu.control.folder=`: `control.properties` (service folder, service
+  JAR, "anderer Dienst" with address and certificate, language, "Kein
+  Tray-Symbol sichtbar", notices off), `notices.properties` (last check),
+  `background-hint-shown`, the instance lock and socket. The access key of
+  another service is in the OS credential store (service
+  "stfu-ok-playlistservice-control", account "other-service-access-key";
+  `OsPasswordEntries` in stfu-os-secrets), never in a file or log.
+- Which service (Q314 c): by default the one on this computer, read from its
+  instance folder: `https://localhost:<port>` (port from
+  `playlistservice.properties`, else 45892; a port given only as a start
+  argument or environment variable is not seen), the key from `access-key`,
+  the fingerprint of `tls/self-signed-certificate.pem` or of a given
+  `tls.certificate` (a keystore is left to the system's trust). Or "anderer
+  Dienst" with address, key and certificate, tested with the trust question
+  as in stfu-ok (PS7b P5).
+- State line: "läuft (Version x)", "läuft nicht" (the service's lock is
+  free), "läuft, aber nicht erreichbar" (lock held, no answer); for another
+  service only its answer. Read every 10 s while the window is shown.
+  "Starten" (only on this computer, only while stopped) runs
+  `java -jar <service JAR> --stfu.playlistservice.folder=<folder>` as its
+  own process; the JAR is the one in the settings, else
+  `stfu-ok-playlistservice.jar` next to the program's JAR. "Stoppen" asks,
+  then `POST /stop`. "Logverzeichnis öffnen" opens the service's `logs/`.
+- Tray (X8, Q271 a): icon with "Fenster öffnen", "Starten", "Stoppen",
+  "Logverzeichnis öffnen", "Beenden". Closing the window keeps the program
+  in the tray (said once); without a visible tray, or with "Kein
+  Tray-Symbol sichtbar", closing asks between the background and quitting.
+- Notices (Q318 a): every 60 s the tasks failed since the last check, one
+  notice each (video, playlist, error), at most five, then "und N weitere";
+  D-Bus on Linux, the tray on Windows and macOS (`stfu-desktop-notifications`,
+  moved out of stfu-adapter-desktop). The first check only sets the start,
+  a restart repeats nothing; an unreachable service gives one log line.
+- "Mit der Anmeldung starten" (Q319 a, off by default, shows the system's
+  state): Linux `~/.config/autostart/stfu-ok-playlistservice-control.desktop`,
+  macOS `~/Library/LaunchAgents/ink.stroh.stfu-ok-playlistservice-control.plist`
+  (RunAtLoad), Windows a shortcut in the Startup folder made by PowerShell;
+  the command is the running Java (javaw on Windows) with the program's JAR
+  and `--stfu.control.hidden`. Not available when not run from a JAR.
+- Texts from `i18n/playlistservice-control` (German, English; stored choice,
+  else German on a German system, else English; switched live).
+- Not here: setting the service up as an OS service and its question (PS9),
+  packaging (PS10, G).
+- Tests: models and views on headless JavaFX with `FakePlaylistServiceClient`,
+  manual tickers and fake stores; `ControlProgramIT` starts the Spring
+  context without the desktop. The Swing frame, the AWT tray and the
+  notices are checked by hand:
+  - [ ] Linux (KDE, GNOME): window opens; second start brings it back; tray
+        icon and menu (GNOME without AppIndicator: no icon, closing asks);
+        a failed task gives a D-Bus notice; autostart file works after login.
+  - [ ] Windows 10/11: tray icon and menu, notice from the tray, Startup
+        shortcut starts hidden after login.
+  - [ ] macOS: tray icon in the menu bar, notice in the Notification Center,
+        LaunchAgent starts it after login.
 
 ## Run modes
 
