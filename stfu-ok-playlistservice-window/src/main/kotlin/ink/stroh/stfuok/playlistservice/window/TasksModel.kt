@@ -42,6 +42,9 @@ class TasksModel(
     /** Shows a text in a message box; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
+    /** Asks a yes/no question; on the JavaFX thread. */
+    var confirm: (String) -> Boolean = { false }
+
     private val errors = ErrorTexts(texts)
     private var refresh: AutoCloseable? = null
 
@@ -92,6 +95,20 @@ class TasksModel(
             when (result) {
                 is ClientResult.Success -> replace(TaskRow.of(result.value, texts, zone))
                 is ClientResult.Failure -> failedAndReload(result.error)
+            }
+        }
+    }
+
+    /** "Löschen" after the question, with the shown version. */
+    fun delete(row: TaskRow) {
+        if (!confirm(texts.text("tasks.delete.question"))) return
+        worker.execute {
+            val result = client.deleteTask(row.task.id, row.task.version)
+            fx.execute {
+                when (result) {
+                    is ClientResult.Success -> load()
+                    is ClientResult.Failure -> failedAndReload(result.error)
+                }
             }
         }
     }

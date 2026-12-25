@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.window
 
 import ink.stroh.stfuok.playlistservice.api.LinkJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskEditJson
 import ink.stroh.stfuok.playlistservice.api.TaskJson
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
@@ -120,5 +121,27 @@ class TasksModelTest {
         settle(worker, fx)
 
         assertEquals(listOf(row.task.version + 1), model.rows.map { it.task.version })
+    }
+
+    @Test
+    fun deleteAsksAndDeletesTheShownVersionAndAConflictShowsItsTextAndReloads() {
+        val row = loaded()
+        val questions = mutableListOf<String>()
+        model.confirm = { questions += it; false }
+        model.delete(row)
+        settle(worker, fx)
+        assertEquals(1, model.rows.size)
+
+        fake.editTask(row.task.id, TaskEditJson(row.task.version, "dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", planned))
+        model.confirm = { questions += it; true }
+        model.delete(row)
+        settle(worker, fx)
+        assertEquals(listOf("Die Aufgabe wurde inzwischen geändert. Die Liste zeigt jetzt den neuen Stand."), errors)
+        assertEquals(listOf(row.task.version + 1), model.rows.map { it.task.version })
+
+        model.delete(model.rows.single())
+        settle(worker, fx)
+        assertEquals(emptyList(), model.rows)
+        assertEquals(List(3) { "Diese Aufgabe löschen?" }, questions)
     }
 }
