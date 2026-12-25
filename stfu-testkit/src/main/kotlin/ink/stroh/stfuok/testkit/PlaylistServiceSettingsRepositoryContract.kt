@@ -15,16 +15,6 @@ abstract class PlaylistServiceSettingsRepositoryContract {
         assertEquals(PlaylistServiceSettings(), createRepository().load())
     }
 
-    @Test
-    fun savedSettingsAreLoaded() {
-        val repository = createRepository()
-        val settings = PlaylistServiceSettings(enabled = true, host = "playlists.local", port = 8443, user = "marco")
-
-        repository.save(settings)
-
-        assertEquals(settings, repository.load())
-    }
-
     /** PS7b P2: the connection to the new service (address and remembered certificate) round-trips. */
     @Test
     fun theAddressAndTheRememberedCertificateAreLoaded() {

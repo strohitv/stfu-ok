@@ -52,7 +52,7 @@ class DatabaseRestartIT {
     fun storedSettingsAreStillThereAfterARestart() {
         val autoUploader = AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(9), safetyRescanInterval = null)
         val updater = UpdaterSettings(showReleaseNotes = false, includePreReleases = true, lastStartedVersion = "0.9.0")
-        val playlistService = PlaylistServiceSettings(enabled = true, host = "playlists.local", port = 8443, user = "marco")
+        val playlistService = PlaylistServiceSettings(enabled = true, address = "playlists.local:8443", trustedFingerprint = "AB:CD")
         start().use { context ->
             context.getBean(AutoUploaderSettingsRepository::class.java).save(autoUploader)
             context.getBean(UpdaterSettingsRepository::class.java).save(updater)
