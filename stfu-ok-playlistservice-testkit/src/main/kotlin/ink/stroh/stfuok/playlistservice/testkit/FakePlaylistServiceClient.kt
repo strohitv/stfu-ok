@@ -53,6 +53,7 @@ class FakePlaylistServiceClient private constructor(private val service: Service
         var settings = SettingsJson("INFO", false, "ASK", false)
         val failures = ArrayDeque<ClientError>()
         var permanentFailure: ClientError? = null
+        var stopped = false
     }
 
     /** The FakeYouTube behind the core: scripts sign-ins, videos and playlists. */
@@ -80,6 +81,15 @@ class FakePlaylistServiceClient private constructor(private val service: Service
     }
 
     private fun injected(): ClientError? = service.failures.removeFirstOrNull() ?: service.permanentFailure
+        ?: ClientError.Unreachable("the service was stopped").takeIf { service.stopped }
+
+    /** Whether [stop] ended the fake service. */
+    val stopped: Boolean get() = service.stopped
+
+    override fun stop(): ClientResult<Unit> = keyed {
+        service.stopped = true
+        ClientResult.Success(Unit)
+    }
 
     /** A keyed call: an injected failure, a wrong key, or [call]. */
     private fun <T> keyed(call: () -> ClientResult<T>): ClientResult<T> {

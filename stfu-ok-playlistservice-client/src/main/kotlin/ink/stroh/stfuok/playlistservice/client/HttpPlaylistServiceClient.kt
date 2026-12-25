@@ -89,6 +89,8 @@ class HttpPlaylistServiceClient(
 
     override fun unlink(channel: Long): ClientResult<Unit> = keyed { exchangeEmpty("DELETE", "/channels/$channel") }
 
+    override fun stop(): ClientResult<Unit> = keyed { respond("POST", "/stop", null, true, setOf(202)) { ClientResult.Success(Unit) } }
+
     override fun playlists(channel: Long): ClientResult<List<PlaylistJson>> =
         keyed { exchange("GET", "/channels/$channel/playlists", type = object : TypeReference<List<PlaylistJson>>() {}) }
 

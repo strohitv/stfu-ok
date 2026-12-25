@@ -64,6 +64,9 @@ interface PlaylistServiceClient {
 
     /** A new access key (DEC Q278): answered once, used by this client from then on; the caller stores it. */
     fun renewAccessKey(): ClientResult<String>
+
+    /** PS7c item 19 (DEC Q315 a): POST /stop; the service ends gracefully after its answer. */
+    fun stop(): ClientResult<Unit>
 }
 
 /** The task filter of GET /tasks (PS5 P11): [states] by name (OPEN, DONE, FAILED); every set field narrows the result. */
