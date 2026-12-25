@@ -1,0 +1,18 @@
+# STFU-OK Playlistservice with Docker Compose: docker compose up -d (next to the Dockerfile and the release JAR).
+# The access key is in the volume: docker compose exec playlistservice cat /data/access-key
+services:
+  playlistservice:
+    build: .
+    image: stfu-ok-playlistservice
+    restart: unless-stopped
+    ports:
+      - "45892:45892"
+    volumes:
+      - stfu-ok-playlistservice:/data
+    environment:
+      # Only for a JAR without a built-in Google client (your own build); blank counts as not set.
+      STFU_GOOGLE_CLIENT_ID: ${STFU_GOOGLE_CLIENT_ID:-}
+      STFU_GOOGLE_CLIENT_SECRET: ${STFU_GOOGLE_CLIENT_SECRET:-}
+
+volumes:
+  stfu-ok-playlistservice:

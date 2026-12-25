@@ -57,6 +57,22 @@ class ReadyFilesTest {
         assertTrue("<RestartOnFailure>" in task && "<LogonType>S4U</LogonType>" in task, task)
     }
 
+    /** PS10 item 4 (DEC Q305 a): the image and the compose file everyone builds from the release JAR. */
+    @Test
+    fun theContainerRunsJava25AsANonRootAccountWithTheFolderAsVolume() {
+        val docker = text("docker/Dockerfile")
+        val entry = "ENTRYPOINT [\"java\", \"-jar\", \"/opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar\", " +
+            "\"--stfu.playlistservice.folder=/data\", \"${ServiceCommand.MANAGED}\", " +
+            "\"--stfu.playlistservice.server.reachable-from-other-computers=true\"]"
+        for (mark in listOf("FROM eclipse-temurin:25-jre", "VOLUME /data", "EXPOSE 45892", "USER $ACCOUNT", entry)) {
+            assertTrue(docker.lines().any { it.trim() == mark }, "the Dockerfile lacks: $mark")
+        }
+        val compose = text("docker/compose.yaml")
+        for (mark in listOf("\"45892:45892\"", "stfu-ok-playlistservice:/data", "restart: unless-stopped")) {
+            assertTrue(mark in compose, "the compose file lacks $mark")
+        }
+    }
+
     companion object {
         const val ACCOUNT = "stfu-ok-playlistservice"
         val SERVER = ServiceCommand(
