@@ -1,9 +1,11 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -33,6 +35,11 @@ class PlaylistServiceConnectionService(
         edit.accessKey?.let { key -> storeKey(key)?.let { return it } }
         settings.save(PlaylistServiceSettings(edit.enabled, edit.address, edit.trustedFingerprint))
         return connection(caller)
+    }
+
+    override fun testConnection(caller: CallerContext, check: PlaylistServiceConnectionCheck): UseCaseResult<ConnectionTestResult> {
+        val key = check.accessKey ?: credentials.load(ACCESS_KEY).orEmpty()
+        return UseCaseResult.Success(connector.test(check.address, key, check.trustedFingerprint))
     }
 
     /** Null when stored, else CREDENTIAL_STORE_FAILED with the store's reason (PS7b P4). */

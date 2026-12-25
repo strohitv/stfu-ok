@@ -1,11 +1,13 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
@@ -98,5 +100,15 @@ class PlaylistServiceConnectionServiceTest {
 
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.CREDENTIAL_STORE_FAILED, listOf("the keyring is locked"))), saved)
         assertEquals(PlaylistServiceSettings(), settings.load())
+    }
+
+    @Test
+    fun aTestPassesAddressKeyAndCertificateToTheConnectorAndAnswersWithItsResult() {
+        connector.next = ConnectionTestResult.UnknownCertificate("AB:CD", "CN=playlists")
+
+        val tested = service.testConnection(caller, PlaylistServiceConnectionCheck("playlists.example.org", "EF:01", "key-9"))
+
+        assertEquals(UseCaseResult.Success(ConnectionTestResult.UnknownCertificate("AB:CD", "CN=playlists")), tested)
+        assertEquals(listOf("playlists.example.org", "key-9", "EF:01"), connector.lastTest)
     }
 }

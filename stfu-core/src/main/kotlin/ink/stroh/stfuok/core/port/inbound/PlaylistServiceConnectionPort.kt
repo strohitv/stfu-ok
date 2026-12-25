@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.core.port.inbound
 
+import ink.stroh.stfuok.core.domain.ConnectionTestResult
+
 /**
  * Inbound port: the connection to the playlist service (DEC Q289, PS7b P3), edited in the settings dialog. The access
  * key stays in the credential store; views only tell whether one is stored.
@@ -11,6 +13,10 @@ interface PlaylistServiceConnectionPort {
     /** Stores [edit] (PS7b P4, P6); a null key keeps the stored one. */
     @RequiresPermission(Permission.CHANGE_CONFIGURATION)
     fun saveConnection(caller: CallerContext, edit: EditPlaylistServiceConnection): UseCaseResult<PlaylistServiceConnectionView>
+
+    /** "Verbindung testen" with the values of the dialog, not the saved ones (PS7b P5). */
+    @RequiresPermission(Permission.CHANGE_CONFIGURATION)
+    fun testConnection(caller: CallerContext, check: PlaylistServiceConnectionCheck): UseCaseResult<ConnectionTestResult>
 }
 
 /** The stored connection; [accessKeyStored] tells whether the credential store holds a key. */
@@ -29,4 +35,9 @@ class EditPlaylistServiceConnection(
     val accessKey: String?,
 ) {
     override fun toString() = "EditPlaylistServiceConnection(enabled=$enabled, address=$address, trustedFingerprint=$trustedFingerprint)"
+}
+
+/** The values "Verbindung testen" uses; [accessKey] null means the stored key. toString leaves the key out. */
+class PlaylistServiceConnectionCheck(val address: String, val trustedFingerprint: String?, val accessKey: String?) {
+    override fun toString() = "PlaylistServiceConnectionCheck(address=$address, trustedFingerprint=$trustedFingerprint)"
 }
