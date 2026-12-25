@@ -1,15 +1,15 @@
 # Progress
-Last session: 2026-12-25: PS6 done (tag step-PS6, after green CI on all four jobs; the integration job needed one
-rerun for a NativeDirectoryChangeSourceIT inotify race in stfu-adapter-filesystem, untouched by PS6).
-PS6: module stfu-ok-playlistservice-client: package playlistservice.api (wire types, moved from the app; the app
-keeps the core-to-JSON mapping), package playlistservice.client (port PlaylistServiceClient, blocking, never
-throws; HttpPlaylistServiceClient on java.net.http + Jackson 3). Trust: runtime cacerts with host-name check, else
-the remembered fingerprint (no host check), else UnknownCertificate / CertificateChanged; version check once per
-client; testConnection for "Verbindung testen". Test list: docs/test-lists/PS6.md (accepted).
-Testkit: FakePlaylistServiceClient (PS2 core + in-memory fakes, failNext/failAll/heal, withKey) and
-PlaylistServiceClientContract (fake unit test + HttpClientContractIT on the real service); ClientTrustIT.
-Contract tasks use far-future times: the real service's timer would run due tasks, the fake has none.
-CLAUDE.md/PROMPT.md: the gate test list is shown whole in the chat (owner request, branch docs/test-list-in-chat).
-Next: PS7a Playlist service window (Gate: test list). PS8 bridges stfu-core's port to the PS6 client.
+Last session: 2026-12-25: PS6 and PS7a done (tags step-PS6, step-PS7a, green CI on all four jobs; reruns only for
+an unrelated inotify race (PS6) and a macOS job without a runner (PS7a)). Owner: no split of PS7a.
+PS7a: module stfu-ok-playlistservice-window (package playlistservice.window, JavaFX + FXML, no Spring, no stfu-ok):
+PlaylistServiceWindow (fx:root) with WindowContext from the host (client, address, locale, worker, fx, waiter,
+zone, browser fn, Ticker, onAccessKeyRenewed, optional openSettings); open/close/switchLanguage. Models:
+ConnectionModel, ChannelsModel (+SignInSession/SignInPane), TasksModel (60 s refresh), TaskDialogModel/Pane,
+SettingsModel, ErrorTexts; bundle i18n/playlistservice-window (de, en). Test list docs/test-lists/PS7a.md.
+New module stfu-oauth-loopback (package ink.stroh.stfuok.oauth): LoopbackReceiver (moved from stfu-adapter-youtube,
+which wraps it), Pkce, ConsentAddress. Service API: GET /api/v1/sign-in {clientId, scope}; client signInData().
+Architecture: desktop-UI rule names the headless service packages; window rule; i18n FXML keys per module bundle.
+For PS7b: build WindowContext in stfu-ok (SystemBrowser, credential store for the renewed key, settings callback).
+Next: PS7b stfu-ok integration (Gate: test list); PS7c may follow PS7a too.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
-Still open: Q260-Q271 (KB, YT, LR, H2), E13a release key, notes (Q245). Main, tags F6..F18, PS1..PS6 not pushed.
+Still open: Q260-Q271 (KB, YT, LR, H2), E13a release key, notes (Q245). Main, tags F6..F18, PS1..PS7a not pushed.
