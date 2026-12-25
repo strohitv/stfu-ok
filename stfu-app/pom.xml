@@ -30,6 +30,10 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-desktop-instance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-adapter-image</artifactId>
         </dependency>
         <dependency>
@@ -127,6 +131,12 @@
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-window</artifactId>
+        </dependency>
+        <!-- The architecture tests see the control program's classes. -->
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-control</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.tngtech.archunit</groupId>

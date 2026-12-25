@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.startup
 
+import ink.stroh.stfuok.instance.SingleInstance
+
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit

@@ -509,8 +509,8 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] menu entry that opens the window inside stfu-ok; settings group "Playlistservice" (on/off, address,
         access key in the credential store, remembered certificate, "Verbindung testen"); "nicht eingerichtet"
         state with a button to the settings (Q289); the service-setup question (Q306) moved to PS9 (PS7b P10)
-- [ ] **PS7c Control program** Depends: PS7a | Read: DEC Q298, Q302, Q303, Q306, X8 | Gate: test list
-  - [ ] "STFU-OK Playlistservice": one instance, the window, tray icon, start with the login (setting), desktop
+- [x] **PS7c Control program** Depends: PS7a | Read: DEC Q298, Q302, Q303, Q306, X8 | Gate: test list (docs/test-lists/PS7c.md, accepted; Q312-Q320)
+  - [x] "STFU-OK Playlistservice": one instance, the window, tray icon, start with the login (setting), desktop
         notification of failed tasks (Q303), state, start and stop of a service on this computer, log folder
 - [ ] **PS8 Upload step in stfu-ok** Depends: PS6, PS7b | Read: DEC Q281, Q288, Q254 | Gate: test list
   - [ ] per template one playlist and "direkt nach dem Upload" or "über den Playlistservice" (Q288); the

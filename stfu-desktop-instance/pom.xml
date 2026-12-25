@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-desktop-instance</artifactId>
+    <name>stfu-desktop-instance</name>
+    <description>One running instance per folder for both desktop programs: the instance lock, the "show" channel on a
+        Unix domain socket and the hand-over to the window (DEC Q229, X2, PS7c Q313). No dependency.</description>
+</project>

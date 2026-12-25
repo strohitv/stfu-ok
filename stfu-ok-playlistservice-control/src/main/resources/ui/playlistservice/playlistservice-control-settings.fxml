@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The control program's settings (DEC Q314 c, Q316, Q317, Q320); the Kotlin class ink.stroh.stfuok.playlistservice.control.ControlSettingsPane. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="10.0" prefWidth="600.0">
+    <padding><Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/></padding>
+    <fx:define>
+        <ToggleGroup fx:id="serviceChoice"/>
+    </fx:define>
+    <TitledPane text="%settings.group.service" collapsible="false">
+        <VBox spacing="8.0">
+            <RadioButton fx:id="local" text="%settings.local" toggleGroup="$serviceChoice"/>
+            <GridPane hgap="8.0" vgap="8.0">
+                <Label text="%settings.serviceFolder" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="serviceFolder" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
+                <Label text="%settings.serviceJar" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <TextField fx:id="serviceJar" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            </GridPane>
+            <RadioButton fx:id="other" text="%settings.other" toggleGroup="$serviceChoice"/>
+            <GridPane hgap="8.0" vgap="8.0">
+                <Label text="%settings.address" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="address" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
+                <Label text="%settings.accessKey" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <PasswordField fx:id="accessKey" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                    <Label fx:id="certificate"/>
+                    <Button fx:id="forget" text="%settings.forget" onAction="#forget"/>
+                </HBox>
+                <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                    <Button fx:id="test" text="%settings.test" onAction="#test"/>
+                    <Label fx:id="testResult" wrapText="true"/>
+                </HBox>
+            </GridPane>
+        </VBox>
+    </TitledPane>
+    <TitledPane text="%settings.group.desktop" collapsible="false">
+        <VBox spacing="8.0">
+            <CheckBox fx:id="startWithLogin" text="%settings.startWithLogin"/>
+            <CheckBox fx:id="notices" text="%settings.notices"/>
+            <CheckBox fx:id="noTray" text="%settings.noTray"/>
+        </VBox>
+    </TitledPane>
+    <TitledPane text="%settings.group.language" collapsible="false">
+        <VBox>
+            <ComboBox fx:id="language"/>
+        </VBox>
+    </TitledPane>
+    <HBox alignment="CENTER_RIGHT" spacing="8.0">
+        <Button text="%settings.save" defaultButton="true" onAction="#save"/>
+        <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>
+    </HBox>
+</fx:root>

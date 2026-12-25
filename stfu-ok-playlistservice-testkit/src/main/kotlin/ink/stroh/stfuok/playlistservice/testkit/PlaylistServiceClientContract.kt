@@ -209,4 +209,21 @@ abstract class PlaylistServiceClientContract {
         assertEquals(serviceClientId, signIn.clientId)
         assertEquals(Api.YOUTUBE_SCOPE, signIn.scope)
     }
+
+    /** PS7c item 19 (DEC Q315 a): a stop with the key ends the service, so it answers no more; a wrong key stops nothing. */
+    @Test
+    fun aStopWithTheKeyEndsTheServiceAndAWrongKeyIsRefused() {
+        val refused = clientWithKey("wrong-key").stop()
+        val stillRunning = client().version()
+
+        val stopped = client().stop()
+        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30)
+        var after = client().version()
+        while (after is ClientResult.Success && System.nanoTime() < deadline) after = client().version()
+
+        assertEquals(ClientResult.Failure(ClientError.AccessDenied), refused)
+        assertIs<ClientResult.Success<*>>(stillRunning)
+        assertEquals(ClientResult.Success(Unit), stopped)
+        assertIs<ClientError.Unreachable>(assertIs<ClientResult.Failure>(after).error)
+    }
 }

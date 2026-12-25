@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.desktop
 
+import ink.stroh.stfuok.notifications.NotificationsBus
 import ink.stroh.stfuok.core.domain.AccountId
 import ink.stroh.stfuok.core.domain.NotificationEvent
 import ink.stroh.stfuok.core.domain.VideoDetails

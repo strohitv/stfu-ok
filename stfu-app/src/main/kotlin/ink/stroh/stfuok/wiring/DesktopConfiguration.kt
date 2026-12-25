@@ -1,7 +1,7 @@
 package ink.stroh.stfuok.wiring
 
-import ink.stroh.stfuok.adapter.desktop.DesktopChoice
-import ink.stroh.stfuok.adapter.desktop.NotificationsSession
+import ink.stroh.stfuok.notifications.DesktopChoice
+import ink.stroh.stfuok.notifications.NotificationsSession
 import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
 import ink.stroh.stfuok.adapter.desktop.taskbar.LauncherSession
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress

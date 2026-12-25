@@ -2,8 +2,8 @@ package ink.stroh.stfuok
 
 import ink.stroh.stfuok.startup.InstanceFolder
 import ink.stroh.stfuok.startup.Launcher
-import ink.stroh.stfuok.startup.ShowRequests
-import ink.stroh.stfuok.startup.SingleInstance
+import ink.stroh.stfuok.instance.ShowRequests
+import ink.stroh.stfuok.instance.SingleInstance
 import org.springframework.boot.autoconfigure.AutoConfigurationExcludeFilter
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.context.TypeExcludeFilter

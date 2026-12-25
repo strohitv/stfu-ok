@@ -1,7 +1,7 @@
 package ink.stroh.stfuok.adapter.persistence
 
 import org.springframework.core.env.Environment
-import ink.stroh.stfuok.jdbc.ApplicationDataDirectory
+import ink.stroh.stfuok.folders.ApplicationDataDirectory
 import java.nio.file.Path
 
 /**

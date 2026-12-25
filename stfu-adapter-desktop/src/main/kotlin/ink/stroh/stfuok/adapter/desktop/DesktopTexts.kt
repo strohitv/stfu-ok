@@ -1,13 +1,16 @@
 package ink.stroh.stfuok.adapter.desktop
 
 import ink.stroh.stfuok.core.port.outbound.VideoNotification
+import ink.stroh.stfuok.notifications.DesktopMessage
 import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
 
 /** The title and the plain text of a desktop notification. */
-data class DesktopText(val title: String, val text: String)
+data class DesktopText(val title: String, val text: String) {
+    fun message() = DesktopMessage(title, text)
+}
 
 /** The desktop texts from the bundle i18n/desktop (analysis/07 1.3, DEC E4) in the app's language (DEC X3, Q243). */
 object DesktopTexts {

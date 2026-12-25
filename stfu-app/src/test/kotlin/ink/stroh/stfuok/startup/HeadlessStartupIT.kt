@@ -1,7 +1,7 @@
 package ink.stroh.stfuok.startup
 
 import ink.stroh.stfuok.FakeOutboundAdapters
-import ink.stroh.stfuok.adapter.desktop.DesktopChoice
+import ink.stroh.stfuok.notifications.DesktopChoice
 import ink.stroh.stfuok.adapter.desktop.SystemDesktopNotifications
 import ink.stroh.stfuok.adapter.desktop.taskbar.SystemTaskbarProgress
 import ink.stroh.stfuok.adapter.desktop.taskbar.TaskbarChoice

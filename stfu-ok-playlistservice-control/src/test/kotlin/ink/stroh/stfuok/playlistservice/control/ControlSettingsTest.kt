@@ -1,0 +1,27 @@
+package ink.stroh.stfuok.playlistservice.control
+
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** DEC Q317: the program's settings in control.properties in its folder; defaults until something is saved. */
+class ControlSettingsTest {
+    @TempDir
+    lateinit var folder: Path
+
+    @Test
+    fun theSettingsAreStoredInControlPropertiesAndReadBack() {
+        val file = ControlSettingsFile(folder)
+        val defaults = file.load()
+        val changed = ControlSettings(serviceFolder = Path.of("/srv/playlists"), language = "en", serviceJar = Path.of("/opt/service.jar"), noTray = true, noticesOff = true)
+
+        file.save(changed)
+
+        assertEquals(ControlSettings(serviceFolder = null, language = null), defaults)
+        assertEquals(changed, ControlSettingsFile(folder).load())
+        val stored = java.util.Properties().apply { Files.newBufferedReader(folder.resolve("control.properties")).use(::load) }
+        assertEquals(Path.of("/srv/playlists").toString() to "en", stored.getProperty("service.folder") to stored.getProperty("language"))
+    }
+}

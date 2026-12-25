@@ -22,13 +22,17 @@
         <module>stfu-ok-playlistservice-client</module>
         <module>stfu-ok-playlistservice-testkit</module>
         <module>stfu-jdbc-support</module>
+        <module>stfu-os-folders</module>
         <module>stfu-os-secrets</module>
         <module>stfu-oauth-loopback</module>
+        <module>stfu-desktop-instance</module>
+        <module>stfu-desktop-notifications</module>
         <module>stfu-ok-playlistservice-persistence</module>
         <module>stfu-ok-playlistservice-credentials</module>
         <module>stfu-ok-playlistservice-youtube</module>
         <module>stfu-ok-playlistservice-app</module>
         <module>stfu-ok-playlistservice-window</module>
+        <module>stfu-ok-playlistservice-control</module>
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
         <module>stfu-adapter-playlistservice</module>
@@ -133,6 +137,11 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ok-playlistservice-control</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcpkix-jdk18on</artifactId>
                 <version>${bouncycastle.version}</version>
@@ -144,7 +153,22 @@
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
+                <artifactId>stfu-desktop-instance</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-desktop-notifications</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
                 <artifactId>stfu-jdbc-support</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-os-folders</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
