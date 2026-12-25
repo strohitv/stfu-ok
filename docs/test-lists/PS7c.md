@@ -75,7 +75,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 32 The notification texts in German and English.
 
 ### Start with the login (Q319 a)
-- [ ] 33 Linux: switching on writes ~/.config/autostart/stfu-ok-playlistservice-control.desktop, off removes it.
+- [x] 33 Linux: switching on writes ~/.config/autostart/stfu-ok-playlistservice-control.desktop, off removes it.
 - [ ] 34 macOS: a LaunchAgent plist with RunAtLoad; Windows: a shortcut in the Startup folder (command files
        tested by their content, the OS calls behind a port).
 - [ ] 35 The command is the running Java with the program's JAR; started this way the window stays hidden.
