@@ -146,7 +146,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 43 The menu entry "Verwalten" > "Playlistservice..." is enabled without a channel and opens the window.
 
 ### Architecture, texts, wiring
-- [ ] 44 Rule: the PS6 client and the window module only in adapter.playlistservice, adapter.ui.playlistservice
+- [x] 44 Rule: the PS6 client and the window module only in adapter.playlistservice, adapter.ui.playlistservice
       and the wiring; a fixture breaks it.
 - [ ] 45 i18n checks cover the new texts in German and English (existing checks, new keys only).
 - [ ] 46 Smoke: the started app opens "Playlistservice..." and shows the not-set-up pane.

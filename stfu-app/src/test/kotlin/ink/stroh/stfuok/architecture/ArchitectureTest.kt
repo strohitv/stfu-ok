@@ -31,6 +31,9 @@ class ArchitectureTest {
     fun playlistServiceWindowStandsAlone() = ArchitectureRules.playlistServiceWindowStandsAlone(root).check(production)
 
     @Test
+    fun playlistServiceClientOnlyInItsAdapters() = ArchitectureRules.playlistServiceClientOnlyInItsAdapters(root).check(production)
+
+    @Test
     fun webTypesOnlyInTheServiceApp() = ArchitectureRules.webTypesOnlyInTheServiceApp(root).check(production)
 
     @Test

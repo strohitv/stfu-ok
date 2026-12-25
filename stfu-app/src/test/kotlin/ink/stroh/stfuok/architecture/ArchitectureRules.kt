@@ -182,6 +182,19 @@ object ArchitectureRules {
             )
             .allowEmptyShould(true)
 
+    /**
+     * PS7b P11: inside stfu-ok (outside the playlist service's own packages) only the playlist service adapter and the
+     * UI's window host use the PS6 client, its API types and the window; the wiring builds them.
+     */
+    fun playlistServiceClientOnlyInItsAdapters(root: String): ArchRule =
+        noClasses().that().resideOutsideOfPackages(
+            "$root.playlistservice..", "$root.adapter.playlistservice..", "$root.adapter.ui.playlistservice..", "$root.wiring..",
+        )
+            .should().dependOnClassesThat().resideInAnyPackage(
+                "$root.playlistservice.api..", "$root.playlistservice.client..", "$root.playlistservice.window..",
+            )
+            .allowEmptyShould(true)
+
     /** PS5 P1: Spring web, the servlet API and Tomcat appear only in the service app (DEC Q276). */
     fun webTypesOnlyInTheServiceApp(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
