@@ -50,7 +50,7 @@ Architecture and docs (PS9a)
 - [x] 23 README: user service per OS, the question, start/stop; manual checklist per OS.
 - [x] 24 PLAN: PS9 split into PS9a and PS9b (Q324 a), PS9a ticked.
 System service (PS9b, Q310 a, Q311 a, Q327)
-- [ ] 25 Linux: the system unit (/etc/systemd/system) with User=<user> and the same ExecStart.
+- [x] 25 Linux: the system unit (/etc/systemd/system) with User=<user> and the same ExecStart.
 - [ ] 26 Linux: written and enabled through one pkexec call (`sh -c` with the unit on standard input); sudo in a
        terminal without a desktop.
 - [ ] 27 macOS: the LaunchDaemon (/Library/LaunchDaemons) with UserName, through osascript "with administrator

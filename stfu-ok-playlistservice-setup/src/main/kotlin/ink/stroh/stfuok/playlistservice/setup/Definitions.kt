@@ -5,6 +5,7 @@ object Definitions {
     const val UNIT = "stfu-ok-playlistservice.service"
     const val LABEL = "ink.stroh.stfu-ok-playlistservice"
     const val TASK = "STFU-OK Playlistservice"
+    const val SYSTEM_TASK = "STFU-OK Playlistservice (System)"
     private const val DESCRIPTION = "STFU-OK Playlistservice"
 
     /** A systemd user unit (~/.config/systemd/user); restarted after a failure, started with the user's session. */
@@ -21,6 +22,27 @@ object Definitions {
         |[Install]
         |WantedBy=default.target
         |""".trimMargin()
+
+    /** PS9 item 25 (DEC Q311 a): a systemd system unit (/etc/systemd/system) that runs as [user] from boot. */
+    fun systemdSystem(command: ServiceCommand, user: String): String = """
+        |[Unit]
+        |Description=$DESCRIPTION
+        |After=network-online.target
+        |Wants=network-online.target
+        |
+        |[Service]
+        |User=$user
+        |ExecStart=${systemdLine(command.arguments)}
+        |Restart=on-failure
+        |RestartSec=10
+        |
+        |[Install]
+        |WantedBy=multi-user.target
+        |""".trimMargin()
+
+    /** PS9 item 27: a launchd daemon (/Library/LaunchDaemons) that runs as [user] from boot. */
+    fun launchDaemon(command: ServiceCommand, user: String): String =
+        plist(command, extra = "\n    <key>UserName</key>\n    <string>${xml(user)}</string>")
 
     /** A launchd agent (~/Library/LaunchAgents): started at login and again after a failure. */
     fun launchAgent(command: ServiceCommand): String = plist(command, extra = "")
@@ -50,6 +72,10 @@ object Definitions {
     /** A Task Scheduler task at log-on of [user]: no time limit, restarted after a failure (DEC Q304). */
     fun windowsLogonTask(command: ServiceCommand, user: String): String =
         task(command, "<LogonTrigger><Enabled>true</Enabled><UserId>${xml(user)}</UserId></LogonTrigger>", user, "InteractiveToken")
+
+    /** PS9 item 28 (DEC Q327 a): a task at system start as [user] without a stored password (S4U, local only). */
+    fun windowsBootTask(command: ServiceCommand, user: String): String =
+        task(command, "<BootTrigger><Enabled>true</Enabled></BootTrigger>", user, "S4U")
 
     internal fun task(command: ServiceCommand, trigger: String, user: String, logonType: String): String = """
         |<?xml version="1.0" encoding="UTF-16"?>
