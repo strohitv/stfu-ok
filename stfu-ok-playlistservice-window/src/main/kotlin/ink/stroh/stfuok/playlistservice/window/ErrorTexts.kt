@@ -12,6 +12,12 @@ class ErrorTexts(private val texts: WindowTexts) {
         else -> error.toString()
     }
 
+    /** The last error of a task (PS2 P4 codes), with the service's detail. */
+    fun taskError(code: String, detail: String): String {
+        val text = if (texts.bundle.containsKey("taskError.$code")) texts.text("taskError.$code") else texts.text("taskError.unknown", code)
+        return if (detail.isBlank()) text else texts.text("taskError.withDetail", text, detail)
+    }
+
     /** The state text of a connection error, or null for an error of the work itself (a service error). */
     fun connectionState(error: ClientError): String? = when (error) {
         is ClientError.Unreachable -> texts.text("status.unreachable", error.reason)
