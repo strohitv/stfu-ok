@@ -84,6 +84,18 @@ class ReadyFilesTest {
         assertTrue("header_up Authorization {http.request.header.Authorization}" in caddy, caddy)
     }
 
+    /** PS10 item 6 (DEC Q332 a): the server guide links every ready file, and every link names one. */
+    @Test
+    fun theServerGuideLinksEveryReadyFile() {
+        val guide = Files.readString(Path.of("..", "docs", "server-guide.md"))
+        val linked = Regex("""\]\(\.\./packaging/playlistservice/([^)]+)\)""").findAll(guide).map { it.groupValues[1] }.toSortedSet()
+        val files = Files.walk(ready).use { paths ->
+            paths.filter(Files::isRegularFile).map { ready.relativize(it).joinToString("/") }.toList()
+        }.toSortedSet()
+
+        assertEquals(files, linked)
+    }
+
     companion object {
         const val ACCOUNT = "stfu-ok-playlistservice"
         val SERVER = ServiceCommand(
