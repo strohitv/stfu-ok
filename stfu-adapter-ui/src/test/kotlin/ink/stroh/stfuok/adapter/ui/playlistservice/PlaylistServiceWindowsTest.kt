@@ -29,6 +29,7 @@ class PlaylistServiceWindowsTest {
     private val service = FakePlaylistServiceClient()
     private val stages = mutableListOf<Stage>()
     private val settingsOpenedOver = mutableListOf<Window?>()
+    private var ticking = 0
 
     private val windows = PlaylistServiceWindows(
         connection = connection,
@@ -39,7 +40,7 @@ class PlaylistServiceWindowsTest {
         worker = direct,
         waiter = direct,
         zone = ZoneId.of("Europe/Berlin"),
-        ticker = { _, _ -> AutoCloseable {} },
+        ticker = { _, _ -> ticking++; AutoCloseable { ticking-- } },
         browser = { true },
         openSettings = { settingsOpenedOver += it },
         clients = { service.withKey(it.accessKey) },
@@ -94,6 +95,23 @@ class PlaylistServiceWindowsTest {
 
         assertEquals(listOf(true), showing)
         assertEquals(listOf("clientSettings"), connection.calls)
+        FxThread.run { stages.forEach(Stage::close) }
+    }
+
+    @Test
+    fun closingTheWindowStopsItsRefreshAndTheNextOpenBuildsItAgain() {
+        setUp()
+
+        val (open, closed) = FxThread.run {
+            windows.open(null)
+            val open = ticking
+            stages.single().close()
+            open to ticking
+        }
+        FxThread.run { windows.open(null) }
+
+        assertEquals(1 to 0, open to closed)
+        assertEquals(listOf(false, true), stages.map { it.isShowing })
         FxThread.run { stages.forEach(Stage::close) }
     }
 }

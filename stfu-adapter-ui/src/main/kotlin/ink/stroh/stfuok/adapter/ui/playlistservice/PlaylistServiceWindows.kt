@@ -47,6 +47,10 @@ class PlaylistServiceWindows(
         this.stage?.let { open -> return open.toFront() }
         val stage = stages().apply { title = messages.text("playlistService.window.title") }
         this.stage = stage
+        stage.setOnHidden {
+            (stage.scene?.root as? PlaylistServiceWindow)?.close()
+            this.stage = null
+        }
         core.execute {
             val settings = (connection.clientSettings(caller) as? UseCaseResult.Success)?.value ?: PlaylistServiceClientSettings.NotSetUp
             fx.execute {
