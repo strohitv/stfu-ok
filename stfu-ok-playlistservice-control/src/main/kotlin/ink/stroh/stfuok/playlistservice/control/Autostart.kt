@@ -101,6 +101,21 @@ interface Autostart {
         const val ID = "stfu-ok-playlistservice-control"
         const val LABEL = "ink.stroh.$ID"
 
+        /** Started with the login, the program stays in the tray until the user opens its window. */
+        const val HIDDEN = "--stfu.control.hidden"
+
+        fun startsHidden(args: Array<String>) = HIDDEN in args
+
+        /**
+         * The running Java (javaw.exe on Windows: no console window) with the program's JAR; null when the program
+         * does not run from a JAR (tests, the IDE), so the setting cannot be switched on.
+         */
+        fun command(osName: String, javaHome: Path, ownJar: Path?): List<String>? {
+            val jar = ownJar ?: return null
+            val java = javaHome.resolve("bin").resolve(if (osName.lowercase().startsWith("windows")) "javaw.exe" else "java")
+            return listOf(java.toString(), "-jar", jar.toString(), HIDDEN)
+        }
+
         fun of(
             osName: String,
             home: Path,

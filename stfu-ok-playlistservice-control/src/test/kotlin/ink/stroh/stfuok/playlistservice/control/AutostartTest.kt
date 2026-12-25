@@ -67,4 +67,15 @@ class AutostartTest {
         assertEquals(true, "TargetPath = 'C:\\jdk\\bin\\javaw.exe'" in script, script)
         assertEquals(true, "Arguments = '-jar \"C:\\stfu ok\\control.jar\" --stfu.control.hidden'" in script, script)
     }
+
+    @Test
+    fun theCommandIsTheRunningJavaWithTheProgramsJarAndStartsHidden() {
+        val linux = Autostart.command("Linux", Path.of("/jdk"), Path.of("/opt/control.jar"))
+        val windows = Autostart.command("Windows 11", Path.of("C:/jdk"), Path.of("C:/stfu/control.jar"))
+
+        assertEquals(listOf(Path.of("/jdk", "bin", "java").toString(), "-jar", Path.of("/opt/control.jar").toString(), "--stfu.control.hidden"), linux)
+        assertEquals(Path.of("C:/jdk", "bin", "javaw.exe").toString(), windows?.first())
+        assertEquals(null, Autostart.command("Linux", Path.of("/jdk"), null))
+        assertEquals(listOf(true, false), listOf(arrayOf("--stfu.control.hidden"), arrayOf("--other")).map(Autostart::startsHidden))
+    }
 }
