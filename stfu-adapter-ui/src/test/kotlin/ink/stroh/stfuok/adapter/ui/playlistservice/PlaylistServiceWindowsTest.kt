@@ -32,6 +32,17 @@ class PlaylistServiceWindowsTest {
     private var ticking = 0
     private val unstored = mutableListOf<String>()
 
+    private val setups = mutableListOf<ink.stroh.stfuok.playlistservice.setup.ServiceCommand>()
+    private val notSetUp = object : ink.stroh.stfuok.playlistservice.setup.ServiceSetup {
+        override fun state() = ink.stroh.stfuok.playlistservice.setup.SetupState(ink.stroh.stfuok.playlistservice.setup.SetupKind.NONE)
+        override fun setUpUser(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = Result.success(Unit).also { setups += command }
+        override fun removeUser() = Result.success(Unit)
+        override fun start() = Result.success(Unit)
+        override fun stop() = Result.success(Unit)
+    }
+    private val setupCommand = ink.stroh.stfuok.playlistservice.setup.ServiceCommand("/jdk/bin/java", "/opt/s.jar", "/data")
+    private val askedSetup = mutableListOf<String>()
+
     private val windows = PlaylistServiceWindows(
         connection = connection,
         messages = messages,
@@ -47,6 +58,8 @@ class PlaylistServiceWindowsTest {
         clients = { service.withKey(it.accessKey) },
         stages = { Stage().also { stages += it } },
         keyNotStored = { key, text -> unstored += "$text | $key" },
+        setupQuestion = ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion(notSetUp, setupCommand),
+        askSetup = { text, _ -> askedSetup += text; ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion.Choice.USER },
     )
 
     private fun texts(node: Node): List<String> = listOfNotNull((node as? Labeled)?.text?.takeIf { it.isNotEmpty() }) +
@@ -190,5 +203,21 @@ class PlaylistServiceWindowsTest {
         assertIs<PlaylistServiceWindow>(rebuilt)
         assertEquals(1, stages.size)
         assertEquals(listOf("clientSettings", "clientSettings"), connection.calls)
+    }
+
+    /** PS9 item 20 (DEC Q306): a service on this computer that is not set up asks; another computer never does. */
+    @Test
+    fun aServiceOnThisComputerAsksWhetherItShouldRunAsAUserService() {
+        setUp(address = "pi.local")
+        FxThread.run { windows.open(null); stages.last().close() }
+        val remote = askedSetup.toList()
+        setUp(address = "localhost")
+
+        FxThread.run { windows.open(null); stages.last().close() }
+
+        assertEquals(emptyList(), remote)
+        assertEquals(1, askedSetup.size)
+        assertEquals(listOf(setupCommand), setups)
+        assertEquals(true, service.stopped)
     }
 }

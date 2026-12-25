@@ -51,6 +51,10 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-setup</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-testkit</artifactId>
             <scope>test</scope>
         </dependency>

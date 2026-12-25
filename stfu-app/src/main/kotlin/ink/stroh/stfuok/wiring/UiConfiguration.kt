@@ -93,6 +93,9 @@ import ink.stroh.stfuok.adapter.ui.playlistservice.PlaylistServiceWindows
 import ink.stroh.stfuok.adapter.ui.playlistservice.SchedulerTicker
 import ink.stroh.stfuok.adapter.ui.playlistservice.WindowBrowser
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
+import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
+import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
+import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
@@ -332,7 +335,28 @@ class UiConfiguration {
         ticker = SchedulerTicker(scheduler),
         browser = WindowBrowser()::open,
         openSettings = { owner -> settingsDialogs.getObject().open(owner) },
+        setupQuestion = playlistServiceSetupQuestion(),
+        askSetup = { question, choices ->
+            val buttons = choices.map { javafx.scene.control.ButtonType(it) }
+            val chosen = javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION, question, *buttons.toTypedArray())
+                .apply { headerText = null; title = messages.text("playlistService.window.title") }.showAndWait().orElse(null)
+            chosen?.let { ConnectedSetupQuestion.Choice.entries.getOrNull(buttons.indexOf(it)) }
+        },
+        tellSetup = { text -> javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING, text, javafx.scene.control.ButtonType.OK).show() },
     )
+
+    /**
+     * PS9 item 20: the service JAR next to stfu-ok's (same release, Q293), the service's default folder; null when
+     * stfu-ok does not run from a JAR or the service JAR is not there (then nothing is asked).
+     */
+    private fun playlistServiceSetupQuestion(): ConnectedSetupQuestion? {
+        val own = runCatching { java.nio.file.Path.of(UiConfiguration::class.java.protectionDomain.codeSource.location.toURI()) }.getOrNull() ?: return null
+        val jar = own.resolveSibling("stfu-ok-playlistservice.jar").takeIf { java.nio.file.Files.isRegularFile(it) } ?: return null
+        val os = System.getProperty("os.name")
+        val folder = ink.stroh.stfuok.folders.ApplicationDataDirectory.of(os, System.getProperty("user.home"), System.getenv()).resolve("stfu-ok-playlistservice")
+        val java = java.nio.file.Path.of(System.getProperty("java.home"), "bin", if (os.lowercase().startsWith("windows")) "javaw.exe" else "java")
+        return ConnectedSetupQuestion(ServiceSetup.forThisComputer(), ServiceCommand(java.toString(), jar.toString(), folder.toString()))
+    }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)

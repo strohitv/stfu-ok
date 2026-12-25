@@ -42,7 +42,7 @@ The question (Q306, Q326, Q328)
 - [x] 18 With setup-question=never or a definition the service never asks.
 - [x] 19 The control program asks when it shows the local service and the service is not set up and asks are allowed
        (API settings); "Nicht mehr fragen" goes through PUT /settings.
-- [ ] 20 stfu-ok's window asks the same when its address is this computer (localhost, 127.0.0.1, ::1).
+- [x] 20 stfu-ok's window asks the same when its address is this computer (localhost, 127.0.0.1, ::1).
 - [ ] 21 The question's texts in German and English in all three places.
 Architecture and docs (PS9a)
 - [ ] 22 Rule: the setup module uses neither stfu-ok nor the service internals; stfu-ok uses it only in
