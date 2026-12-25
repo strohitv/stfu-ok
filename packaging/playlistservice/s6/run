@@ -1,0 +1,6 @@
+#!/bin/execlineb -P
+# STFU-OK Playlistservice for s6: the run file of the service directory stfu-ok-playlistservice
+# (s6-svscan starts it again whenever it ends)
+fdmove -c 2 1
+s6-setuidgid stfu-ok-playlistservice
+/usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed

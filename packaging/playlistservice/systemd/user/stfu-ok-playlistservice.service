@@ -1,0 +1,11 @@
+[Unit]
+Description=STFU-OK Playlistservice
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=%h/.local/share/stfu-ok-playlistservice --stfu.playlistservice.managed
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

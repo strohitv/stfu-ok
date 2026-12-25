@@ -1,0 +1,55 @@
+package ink.stroh.stfuok.playlistservice.setup
+
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** PS10 items 2-5: the ready files of packaging/playlistservice/ for the server guide (docs/server-guide.md). */
+class ReadyFilesTest {
+    private val ready: Path = Path.of("..", "packaging", "playlistservice")
+
+    private fun text(file: String): String = Files.readString(ready.resolve(file))
+
+    /** PS10 item 2: the files of the setup's managers are its definitions; every other one starts the same command. */
+    @Test
+    fun everyReadyFileStartsTheServiceWithTheArgumentsOfTheSetupsDefinitions() {
+        assertEquals(Definitions.systemdSystem(SERVER, ACCOUNT), text("systemd/system/stfu-ok-playlistservice.service"))
+        // systemd's %h (the user's home) stays a specifier here; the setup writes the real folder, so it escapes %.
+        assertEquals(Definitions.systemdUser(LINUX_USER).replace("%%h", "%h"), text("systemd/user/stfu-ok-playlistservice.service"))
+        assertEquals(Definitions.launchAgent(MAC), text("launchd/agent/ink.stroh.stfu-ok-playlistservice.plist"))
+        assertEquals(Definitions.launchDaemon(MAC, "YOUR-NAME"), text("launchd/daemon/ink.stroh.stfu-ok-playlistservice.plist"))
+        // Task Scheduler imports UTF-16 with a byte order mark, as its own export writes it.
+        val task = Files.readAllBytes(ready.resolve("windows/stfu-ok-playlistservice-task.xml"))
+        assertEquals(listOf(0xFF.toByte(), 0xFE.toByte()), task.take(2))
+        assertEquals(Definitions.windowsBootTask(WINDOWS, "YOUR-COMPUTER\\YOUR-NAME"), String(task, Charsets.UTF_16))
+        for (file in OTHER_INIT_FILES) {
+            val content = text(file)
+            var from = content.indexOf(SERVER.java.substringAfterLast('/')).also { assertTrue(it >= 0, "$file starts no java") }
+            for (argument in SERVER.arguments.drop(1)) {
+                from = content.indexOf(argument, from).also { assertTrue(it >= 0, "$file lacks $argument after the java") }
+            }
+        }
+    }
+
+    companion object {
+        const val ACCOUNT = "stfu-ok-playlistservice"
+        val SERVER = ServiceCommand(
+            "/usr/bin/java", "/opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar", "/var/lib/stfu-ok-playlistservice",
+        )
+        val LINUX_USER = SERVER.copy(folder = "%h/.local/share/stfu-ok-playlistservice")
+        val MAC = ServiceCommand(
+            "/usr/bin/java", "/usr/local/stfu-ok-playlistservice/stfu-ok-playlistservice.jar",
+            "/Users/YOUR-NAME/Library/Application Support/stfu-ok-playlistservice",
+        )
+        val WINDOWS = ServiceCommand(
+            "C:\\Program Files\\Java\\jdk-25\\bin\\javaw.exe", "C:\\Program Files\\STFU-OK Playlistservice\\stfu-ok-playlistservice.jar",
+            "C:\\Users\\YOUR-NAME\\AppData\\Roaming\\stfu-ok-playlistservice",
+        )
+        val OTHER_INIT_FILES = listOf(
+            "openrc/stfu-ok-playlistservice", "runit/run", "s6/run", "dinit/stfu-ok-playlistservice", "sysv/stfu-ok-playlistservice",
+            "freebsd/stfu_ok_playlistservice",
+        )
+    }
+}

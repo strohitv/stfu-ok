@@ -1,0 +1,21 @@
+#!/bin/sh
+# STFU-OK Playlistservice for FreeBSD: /usr/local/etc/rc.d/stfu_ok_playlistservice
+# sysrc stfu_ok_playlistservice_enable=YES && service stfu_ok_playlistservice start
+# PROVIDE: stfu_ok_playlistservice
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=stfu_ok_playlistservice
+rcvar=stfu_ok_playlistservice_enable
+load_rc_config $name
+: ${stfu_ok_playlistservice_enable:=NO}
+
+pidfile=/var/run/${name}.pid
+procname=/usr/sbin/daemon
+# daemon(8): -u the account, -r starts it again after it ends (after -R seconds), -P the supervisor's pid file
+command=/usr/sbin/daemon
+command_args="-u stfu-ok-playlistservice -r -R 10 -P $pidfile /usr/local/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed"
+
+run_rc_command "$1"
