@@ -65,7 +65,7 @@ class PlaylistServiceConnectionService(
         /** The global secret that holds the access key (PS7b P2). */
         val ACCESS_KEY = CredentialKey(null, "playlist-service-access-key")
 
-        private const val ADDRESS_FIELD = "playlistService.address"
-        private const val ACCESS_KEY_FIELD = "playlistService.accessKey"
+        private const val ADDRESS_FIELD = "playlistServiceAddress"
+        private const val ACCESS_KEY_FIELD = "playlistServiceAccessKey"
     }
 }

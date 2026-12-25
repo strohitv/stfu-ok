@@ -67,7 +67,7 @@ class PlaylistServiceConnectionServiceTest {
     fun switchedOnWithABlankAddressIsRefusedAndNothingIsStored() {
         val saved = service.saveConnection(caller, EditPlaylistServiceConnection(true, "  ", null, "key-1"))
 
-        assertEquals(invalid("playlistService.address"), saved)
+        assertEquals(invalid("playlistServiceAddress"), saved)
         assertEquals(PlaylistServiceSettings(), settings.load())
         assertEquals(null, credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
     }
@@ -76,7 +76,7 @@ class PlaylistServiceConnectionServiceTest {
     fun switchedOnWithAnAddressTheConnectorRefusesIsRefused() {
         val saved = service.saveConnection(caller, EditPlaylistServiceConnection(true, "http://playlists.example.org", null, "key-1"))
 
-        assertEquals(invalid("playlistService.address"), saved)
+        assertEquals(invalid("playlistServiceAddress"), saved)
         assertEquals(PlaylistServiceSettings(), settings.load())
     }
 
@@ -84,7 +84,7 @@ class PlaylistServiceConnectionServiceTest {
     fun switchedOnWithoutAStoredOrGivenKeyIsRefused() {
         val saved = service.saveConnection(caller, EditPlaylistServiceConnection(true, "playlists.example.org", null, null))
 
-        assertEquals(invalid("playlistService.accessKey"), saved)
+        assertEquals(invalid("playlistServiceAccessKey"), saved)
         assertEquals(PlaylistServiceSettings(), settings.load())
     }
 
@@ -127,7 +127,7 @@ class PlaylistServiceConnectionServiceTest {
 
         service.testConnection(caller, PlaylistServiceConnectionCheck("playlists.example.org", null, null))
 
-        assertEquals(invalid("playlistService.accessKey"), refused)
+        assertEquals(invalid("playlistServiceAccessKey"), refused)
         assertEquals(listOf("playlists.example.org", "stored-key", null), connector.lastTest)
     }
 

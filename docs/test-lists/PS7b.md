@@ -21,7 +21,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
   form); the existing export test changes with it (requirement change, not a weakened test).
 - P3 Core and modules. The core may not use the PS6 client (core rule), so:
   - inbound port PlaylistServiceConnectionPort (new use case PlaylistServiceConnectionService):
-    connection(caller) → {enabled, address, trustedFingerprint, accessKeyStored} (READ);
+    connection(caller) → {enabled, address, trustedFingerprint, keyStored} (READ);
     saveConnection(caller, edit) with accessKey null = keep the stored one (CHANGE_CONFIGURATION);
     test(caller, address, accessKey?, trustedFingerprint?) with the stored key when none is given
     (CHANGE_CONFIGURATION); storeRenewedKey(caller, key) (CHANGE_CONFIGURATION);
@@ -37,8 +37,8 @@ host/port/user form without TLS: no characterization tests, the new parts are de
   (b) The settings dialog and the window use the PS6 client directly, without the core. Recommendation: (a): one
   place for the key, permissions checked, the core stays free of the client.
 - P4 Validation on "Speichern": with "verwenden" on, a blank or invalid address (P3 isValidAddress, the PS6
-  rules) is INVALID_SETTING for field playlistService.address, and no key (none stored, none given) is
-  INVALID_SETTING for playlistService.accessKey; nothing is stored then. With "verwenden" off everything is
+  rules) is INVALID_SETTING for field playlistServiceAddress, and no key (none stored, none given) is
+  INVALID_SETTING for playlistServiceAccessKey; nothing is stored then. With "verwenden" off everything is
   stored as entered without a check. A failing credential store gives a new error code CREDENTIAL_STORE_FAILED
   ("Der Zugangsschlüssel konnte nicht im Schlüsselbund gespeichert werden: {0}").
 - P5 Certificate in the dialog (Q277, Q289): the group shows "Zertifikat: keines" or the remembered fingerprint,
@@ -84,15 +84,15 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 ### Core: PlaylistServiceConnectionService (stfu-core, fakes)
 - [x] 1 connection() without saved data: off, address "localhost", no fingerprint, no key stored.
 - [x] 2 saveConnection stores enabled, address and fingerprint and the key under "playlist-service-access-key";
-      connection() then says accessKeyStored and never contains the key.
+      connection() then says keyStored and never contains the key.
 - [x] 3 saveConnection with accessKey null keeps the stored key; with a new one replaces it.
-- [x] 4 On with a blank address → INVALID_SETTING playlistService.address, nothing stored.
-- [x] 5 On with an address the connector calls invalid → INVALID_SETTING playlistService.address.
-- [x] 6 On without a stored or given key → INVALID_SETTING playlistService.accessKey.
+- [x] 4 On with a blank address → INVALID_SETTING playlistServiceAddress, nothing stored.
+- [x] 5 On with an address the connector calls invalid → INVALID_SETTING playlistServiceAddress.
+- [x] 6 On without a stored or given key → INVALID_SETTING playlistServiceAccessKey.
 - [x] 7 Off: any address and no key are stored without a check.
 - [x] 8 A failing credential store → CREDENTIAL_STORE_FAILED; the settings are not stored either.
 - [x] 9 test() passes address, given key and fingerprint to the connector and returns its answer.
-- [x] 10 test() without a key uses the stored one; with none at all → INVALID_SETTING playlistService.accessKey.
+- [x] 10 test() without a key uses the stored one; with none at all → INVALID_SETTING playlistServiceAccessKey.
 - [x] 11 storeRenewedKey replaces the stored key; a failing store → CREDENTIAL_STORE_FAILED.
 - [x] 12 clientSettings: NotSetUp when off, when the address is blank or when no key is stored; else Ready with
       the stored values; Ready.toString contains no key.

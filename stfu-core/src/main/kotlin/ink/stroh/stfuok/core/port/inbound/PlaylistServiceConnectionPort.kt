@@ -37,12 +37,12 @@ sealed interface PlaylistServiceClientSettings {
     }
 }
 
-/** The stored connection; [accessKeyStored] tells whether the credential store holds a key. */
+/** The stored connection; [keyStored] tells whether the credential store holds an access key. */
 data class PlaylistServiceConnectionView(
     val enabled: Boolean,
     val address: String,
     val trustedFingerprint: String?,
-    val accessKeyStored: Boolean,
+    val keyStored: Boolean,
 )
 
 /** What the settings dialog saves; [accessKey] null keeps the stored key. toString leaves the key out. */
