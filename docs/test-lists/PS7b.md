@@ -15,8 +15,8 @@ host/port/user form without TLS: no characterization tests, the new parts are de
   {enabled, address, trustedFingerprint}; host, port and user go. Stored in app_setting as
   playlistService.enabled/.address/.trustedFingerprint (installation-wide, like today; Q52, Q77). The access key
   lives in the credential store as the global secret "playlist-service-access-key" (Q278, Q291) and never in the
-  database, the export or a log. Old rows playlistService.host/.port/.user: (a) a Flyway migration V10 (SQLite and
-  PostgreSQL) deletes them; (b) they stay and are ignored. Recommendation: (a). The export (D3) writes enabled,
+  database, the export or a log. Old rows playlistService.host/.port/.user: (a) a Flyway migration V13 (SQLite and
+  PostgreSQL; V10-V12 exist already) deletes them; (b) they stay and are ignored. Recommendation: (a). The export (D3) writes enabled,
   address and trustedFingerprint instead of host, port and user (there is no import, so nothing reads the old
   form); the existing export test changes with it (requirement change, not a weakened test).
 - P3 Core and modules. The core may not use the PS6 client (core rule), so:
@@ -114,7 +114,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 ### Persistence and export
 - [x] 20 Repository contract (SQLite, PostgreSQL): the new fields round-trip; defaults until saved; a blank
       fingerprint reads as none.
-- [ ] 21 Migration V10 removes playlistService.host/.port/.user and leaves other settings (both vendors).
+- [x] 21 Migration V13 removes playlistService.host/.port/.user and leaves other settings (both vendors).
 - [x] 22 The export writes enabled, address and trustedFingerprint, no key, no host/port/user.
 
 ### Settings dialog (stfu-adapter-ui, model tests with QueueExecutor-like executors)
