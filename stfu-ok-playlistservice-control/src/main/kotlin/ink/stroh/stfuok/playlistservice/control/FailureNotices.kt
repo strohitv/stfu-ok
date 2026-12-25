@@ -25,8 +25,12 @@ class FailureNotices(
     private val clock: Clock,
     private val connection: () -> Result<PlaylistServiceConnection>,
     private val clients: (PlaylistServiceConnection) -> PlaylistServiceClient,
+    private val log: System.Logger = System.getLogger(FailureNotices::class.java.name),
     private val show: (title: String, text: String) -> Unit,
 ) {
+    /** One log line per time the service cannot be asked, not one per minute. */
+    private var failing = false
+
     /** DEC Q318 (a): the time of the last check, kept in notices.properties, so a restart repeats nothing. */
     private val stateFile = folder.resolve(STATE_FILE)
     private var lastCheck: Instant? = readLastCheck()
@@ -49,15 +53,26 @@ class FailureNotices(
     @Synchronized
     fun check() {
         val since = lastCheck ?: return storeLastCheck(clock.instant())
-        val connected = connection().getOrNull() ?: return
-        val answer = clients(connected).tasks(TaskQuery(states = listOf(FAILED), changedAfter = since))
-        val failures = (answer as? ClientResult.Success)?.value ?: return
+        val answer = connection().fold(
+            { clients(it).tasks(TaskQuery(states = listOf(FAILED), changedAfter = since)) },
+            { return failed(it.message.orEmpty()) },
+        )
+        val failures = when (answer) {
+            is ClientResult.Success -> answer.value
+            is ClientResult.Failure -> return failed(answer.error.toString())
+        }
+        failing = false
         failures.sortedBy { it.changedAt }.take(AT_ONCE).forEach { task ->
             val error = task.lastError?.let { errors.taskError(it.code, it.detail) }.orEmpty()
             show(texts.text("notice.title"), texts.text("notice.text", task.videoTitle ?: task.videoId, task.playlistTitle ?: task.playlistId, error))
         }
         if (failures.size > AT_ONCE) show(texts.text("notice.title"), texts.text("notice.more", failures.size - AT_ONCE))
         failures.maxOfOrNull { it.changedAt }?.takeIf { it.isAfter(since) }?.let(::storeLastCheck)
+    }
+
+    private fun failed(reason: String) {
+        if (!failing) log.log(System.Logger.Level.WARNING, "The failed tasks could not be read: {0}", reason)
+        failing = true
     }
 
     private companion object {

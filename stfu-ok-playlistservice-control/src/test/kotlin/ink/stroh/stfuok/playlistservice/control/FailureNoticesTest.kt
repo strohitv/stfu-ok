@@ -26,10 +26,13 @@ class FailureNoticesTest {
     private val clock = MutableClock(Instant.parse("2026-12-25T10:00:00Z"))
     private val queries = mutableListOf<TaskQuery>()
     private var failed = listOf<TaskJson>()
+    private var refusing = false
+    private val log = RecordingLogger()
     private val service = FakePlaylistServiceClient()
     private val client = object : PlaylistServiceClient by service {
         override fun tasks(query: TaskQuery): ClientResult<List<TaskJson>> {
             queries += query
+            if (refusing) return ClientResult.Failure(ink.stroh.stfuok.playlistservice.client.ClientError.Unreachable("refused"))
             return ClientResult.Success(failed.filter { query.changedAfter == null || it.changedAt.isAfter(query.changedAfter) })
         }
     }
@@ -38,7 +41,7 @@ class FailureNoticesTest {
 
     private fun notices(locale: Locale = Locale.GERMAN) = FailureNotices(
         ControlTexts(locale), ErrorTexts(WindowTexts(locale)), folder, clock,
-        connection = { Result.success(PlaylistServiceConnection("localhost", "k")) }, clients = { client },
+        connection = { Result.success(PlaylistServiceConnection("localhost", "k")) }, clients = { client }, log = log,
     ) { title, text -> shown += title to text }
 
     private fun task(id: Long, changed: String, video: String? = "Folge $id") = TaskJson(
@@ -87,5 +90,24 @@ class FailureNoticesTest {
         notices().check()
 
         assertEquals(listOf("Folge 1", "Folge 2"), shown.map { it.second.substringBefore(" →") })
+    }
+
+    @Test
+    fun aServiceThatDoesNotAnswerGivesNoNoticeOneLogLineAndIsAskedAgain() {
+        val notices = notices()
+        notices.check()
+        failed = listOf(task(1, "2026-12-25T10:00:30Z"))
+        refusing = true
+        clock.advance(Duration.ofMinutes(1))
+        notices.check()
+        notices.check()
+        val whileDown = shown.toList()
+        refusing = false
+
+        notices.check()
+
+        assertEquals(emptyList(), whileDown)
+        assertEquals(1, shown.size)
+        assertEquals(listOf("WARNING The failed tasks could not be read: Unreachable(reason=refused)"), log.entries)
     }
 }
