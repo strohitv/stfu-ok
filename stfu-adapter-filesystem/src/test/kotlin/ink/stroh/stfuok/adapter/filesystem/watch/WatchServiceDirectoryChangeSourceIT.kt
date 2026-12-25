@@ -36,6 +36,9 @@ class WatchServiceDirectoryChangeSourceIT {
     private val threads = mutableListOf<Thread>()
     private val threadFactory = ThreadFactory { task -> Thread(task, "stfu-watch-test").apply { isDaemon = true; threads += this } }
     private var failRegistration: IOException? = null
+
+    /** Runs just before a directory is registered, to create what the race needs at that moment. */
+    private var beforeRegister: (Path) -> Unit = {}
     private val sources = mutableListOf<WatchServiceDirectoryChangeSource>()
 
     private fun source(newService: () -> WatchService = { FileSystems.getDefault().newWatchService() }, fileTree: Boolean = windows) =
@@ -43,6 +46,7 @@ class WatchServiceDirectoryChangeSourceIT {
 
     private fun register(directory: Path, service: WatchService, tree: Boolean): WatchKey {
         failRegistration?.let { throw it }
+        beforeRegister(directory)
         val kinds = arrayOf<WatchEvent.Kind<*>>(
             java.nio.file.StandardWatchEventKinds.ENTRY_CREATE, java.nio.file.StandardWatchEventKinds.ENTRY_DELETE,
             java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY,
@@ -78,6 +82,16 @@ class WatchServiceDirectoryChangeSourceIT {
     }
 
     private fun runAll() = generateSequence { pending.poll() }.forEach { it.run() }
+
+    /** Runs the listener calls until one of them is [signal], for up to 30 s (macOS polls). */
+    private fun awaitSignal(recorder: Recorder, signal: String) {
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (signal !in recorder.signals) {
+            if (System.nanoTime() > end) fail("no signal: $signal; seen: ${recorder.signals}")
+            runAll()
+            Thread.onSpinWait()
+        }
+    }
 
     private fun videos(): Path = Files.createDirectory(root.resolve("videos"))
 
@@ -177,5 +191,25 @@ class WatchServiceDirectoryChangeSourceIT {
         }
 
         assertTrue(recorder.signals.last().contains("User limit"), "${recorder.signals}")
+    }
+
+    /**
+     * The flaky contract test of PS10: a subdirectory that appears after its new parent was listed but before the
+     * parent is registered gives no event; it must still be watched, not only reported.
+     */
+    @Test
+    fun aSubdirectoryCreatedJustBeforeItsNewParentIsRegisteredIsWatched() {
+        val videos = videos()
+        val season = videos.resolve("season1")
+        val part = season.resolve("part2")
+        beforeRegister = { if (it == season) Files.createDirectory(part) }
+        val recorder = Recorder()
+        watch(source(fileTree = false), videos, recorder)
+
+        Files.createDirectory(season)
+        awaitSignal(recorder, FileChange.Created(part.toString()).toString())
+        Files.writeString(part.resolve("e1.mp4"), "video")
+
+        awaitSignal(recorder, FileChange.Created(part.resolve("e1.mp4").toString()).toString())
     }
 }
