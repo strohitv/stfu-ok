@@ -251,7 +251,8 @@ Adapter (`stfu-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
   a redirect to `http://127.0.0.1:<random port>`, PKCE (S256),
   `access_type=offline`, `prompt=consent` and a random `state`. The
   receiver (`LoopbackReceiver`) implements the library's
-  `VerificationCodeReceiver` on the JDK HTTP server, because the library's
+  `VerificationCodeReceiver` around the shared receiver of
+  `stfu-oauth-loopback` (JDK HTTP server, PS7a R1), because the library's
   `LocalServerReceiver` ignores `state` and cannot take a pasted address
   (DEC Q101). After the code exchange the channel is read with
   `channels.list(mine=true)`; a login without a channel ends as NO_CHANNEL.
