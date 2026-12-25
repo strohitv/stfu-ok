@@ -135,7 +135,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 
 ### Window in stfu-ok (stfu-adapter-ui, headless JavaFX)
 - [x] 34 SchedulerTicker runs the action every period on the manual scheduler; close stops it.
-- [ ] 35 The browser function answers true on success and false when browsing fails.
+- [x] 35 The browser function answers true on success and false when browsing fails.
 - [ ] 36 Not set up: the pane with its text; "Einstellungen öffnen" calls the settings opener.
 - [ ] 37 Set up: the PS7a window is shown with the address and connects (FakePlaylistServiceClient).
 - [ ] 38 Opening twice keeps one Stage and brings it to the front.
