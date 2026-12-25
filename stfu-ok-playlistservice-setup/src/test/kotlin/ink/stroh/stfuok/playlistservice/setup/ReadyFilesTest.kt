@@ -73,6 +73,17 @@ class ReadyFilesTest {
         }
     }
 
+    /** PS10 item 5 (DEC Q307): the proxies forward to the service on this machine and keep the access key's header. */
+    @Test
+    fun theProxyExamplesForwardToTheLocalServiceWithTheAuthorizationHeader() {
+        val nginx = text("proxy/nginx.conf")
+        assertTrue("proxy_pass https://127.0.0.1:45892;" in nginx, nginx)
+        assertTrue("proxy_set_header Authorization \$http_authorization;" in nginx, nginx)
+        val caddy = text("proxy/Caddyfile")
+        assertTrue("reverse_proxy https://127.0.0.1:45892" in caddy, caddy)
+        assertTrue("header_up Authorization {http.request.header.Authorization}" in caddy, caddy)
+    }
+
     companion object {
         const val ACCOUNT = "stfu-ok-playlistservice"
         val SERVER = ServiceCommand(

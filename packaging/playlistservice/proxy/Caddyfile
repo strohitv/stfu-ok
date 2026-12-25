@@ -1,0 +1,12 @@
+# STFU-OK Playlistservice behind Caddy, which gets the Let's Encrypt certificate itself.
+# The service listens only on this machine (reachable-from-other-computers=false, the default); Caddy is the
+# address the clients use: https://playlists.example.org
+playlists.example.org {
+    reverse_proxy https://127.0.0.1:45892 {
+        header_up Authorization {http.request.header.Authorization}
+        transport http {
+            # The service's self-signed certificate on the same machine.
+            tls_insecure_skip_verify
+        }
+    }
+}
