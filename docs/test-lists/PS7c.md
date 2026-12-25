@@ -63,8 +63,8 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 ### Tray and background (X8, Q271 a)
 - [ ] 23 With a visible tray the icon is shown; closing the window keeps the program in the tray.
 - [ ] 24 The tray menu: "Fenster öffnen", "Starten"/"Stoppen", "Logverzeichnis öffnen", "Beenden".
-- [ ] 25 Without a tray (or "Kein Tray-Symbol sichtbar") closing asks: in the background or quit.
-- [ ] 26 The first close says once that the program goes on in the background.
+- [x] 25 Without a tray (or "Kein Tray-Symbol sichtbar") closing asks: in the background or quit.
+- [x] 26 The first close says once that the program goes on in the background.
 
 ### Failed-task notifications (Q318 a)
 - [ ] 27 Every 60 s the tasks failed since the last check are read; one notification per new failure.
