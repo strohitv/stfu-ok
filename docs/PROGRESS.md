@@ -12,4 +12,4 @@ Architecture: desktop-UI rule names the headless service packages; window rule; 
 For PS7b: build WindowContext in stfu-ok (SystemBrowser, credential store for the renewed key, settings callback).
 Next: PS7b stfu-ok integration (Gate: test list); PS7c may follow PS7a too.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
-Still open: Q260-Q271 (KB, YT, LR, H2), E13a release key, notes (Q245). Main, tags F6..F18, PS1..PS7a not pushed.
+Still open: Q260-Q262, Q264, Q270. Owner tasks: E13a release key (Q124), English notes (Q245). Main, tags F6..F18, PS1..PS7a not pushed.
