@@ -15,6 +15,8 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
       stfu-ok: ten lines, the control program has its own opener, item 14.)
 - [x] R3 ApplicationDataDirectory moves from stfu-jdbc-support into a small module stfu-os-folders, so the control
       program finds the service's default folder without JDBC (added during the step).
+- [x] R4 The choice of the OS secure storage (Secret Service, Credential Manager, Keychain) moves from the
+      service's OsTokenStore into stfu-os-secrets (OsPasswordEntries), for the key of another service (added).
 - [ ] B1 Module stfu-ok-playlistservice-control (package playlistservice.control, Spring Boot non-web, JavaFX in a
       Swing host); architecture rule: no stfu-ok package, no service internals, only the client and the window.
 
