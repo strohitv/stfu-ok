@@ -141,7 +141,8 @@ class WatchServiceDirectoryChangeSource internal constructor(
         }
         keys.getOrPut(key) { Registered(tree || alreadyTree) }.apply {
             this.tree = this.tree || tree
-            uses += Use(watch, role, directory)
+            // Listed and reported by its event, a new subdirectory comes here twice; each change must come once.
+            if (uses.none { it.watch === watch && it.role == role && it.directory == directory }) uses += Use(watch, role, directory)
         }
     }
 
