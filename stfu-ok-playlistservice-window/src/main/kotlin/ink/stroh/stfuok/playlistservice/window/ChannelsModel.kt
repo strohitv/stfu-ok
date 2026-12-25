@@ -49,8 +49,31 @@ class ChannelsModel(
     /** Shows a text in a message box; on the JavaFX thread. */
     var onError: (String) -> Unit = {}
 
+    /** Asks a yes/no question; on the JavaFX thread. */
+    var confirm: (String) -> Boolean = { false }
+
+    /** The channels changed: the tasks are read again too; on the JavaFX thread. */
+    var onChannelsChanged: () -> Unit = {}
+
     private val errors = ErrorTexts(texts)
     private val random = SecureRandom()
+
+    /** "Verknüpfung lösen": the channel and all its tasks go (PS2 P6), after the question. */
+    fun unlink(row: ChannelRow) {
+        if (!confirm(texts.text("channels.unlink.question", row.channel.title))) return
+        worker.execute {
+            val result = client.unlink(row.channel.id)
+            fx.execute {
+                when (result) {
+                    is ClientResult.Success -> {
+                        load()
+                        onChannelsChanged()
+                    }
+                    is ClientResult.Failure -> failed(result.error)
+                }
+            }
+        }
+    }
 
     /** "Kanal verknüpfen ...": the sign-in on this computer with the service's client (DEC Q279, PS7a P3, P4). */
     fun startLink() = worker.execute {

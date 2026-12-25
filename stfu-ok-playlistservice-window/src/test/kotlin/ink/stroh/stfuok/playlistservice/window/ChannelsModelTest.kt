@@ -146,4 +146,26 @@ class ChannelsModelTest {
         assertTrue(notOpened.browserFailed)
         assertTrue(notOpened.address.startsWith("https://accounts.google.com/"))
     }
+
+    @Test
+    fun unlinkingAsksWithTheTitleAndThenRemovesTheChannelAndReadsAgain() {
+        linkInService("UC-1", "Kanal")
+        model.load()
+        settle(worker, fx)
+        val questions = mutableListOf<String>()
+        var changed = 0
+        model.onChannelsChanged = { changed++ }
+
+        model.confirm = { questions += it; false }
+        model.unlink(model.rows.single())
+        settle(worker, fx)
+        assertEquals(1, model.rows.size)
+
+        model.confirm = { questions += it; true }
+        model.unlink(model.rows.single())
+        settle(worker, fx)
+        assertEquals(emptyList(), model.rows)
+        assertEquals(1, changed)
+        assertEquals(List(2) { "Kanal Kanal und alle seine Aufgaben entfernen?" }, questions)
+    }
 }
