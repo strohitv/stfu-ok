@@ -104,7 +104,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 16 Contract: a wrong key → Failed ACCESS_DENIED.
 
 ### Adapter stfu-adapter-playlistservice (FakePlaylistServiceClient from the PS6 testkit)
-- [ ] 17 Every ClientError maps to its core result: UnknownCertificate and CertificateChanged with their
+- [x] 17 Every ClientError maps to its core result: UnknownCertificate and CertificateChanged with their
       fingerprints and subject, InvalidAddress, Unreachable, AccessDenied, IncompatibleVersion, ServiceError
       (detail = code), UnexpectedAnswer.
 - [ ] 18 Connected with ServiceTrust System or Fingerprint → trust SYSTEM or FINGERPRINT.

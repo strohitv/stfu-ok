@@ -24,7 +24,13 @@ class ClientPlaylistServiceConnector(
         }
 
     private fun failure(error: ClientError): ConnectionTestResult = when (error) {
+        is ClientError.UnknownCertificate -> ConnectionTestResult.UnknownCertificate(error.fingerprint, error.subject)
+        is ClientError.CertificateChanged -> ConnectionTestResult.CertificateChanged(error.remembered, error.presented)
+        is ClientError.InvalidAddress -> ConnectionTestResult.Failed(ConnectionFailure.INVALID_ADDRESS, error.address)
+        is ClientError.Unreachable -> ConnectionTestResult.Failed(ConnectionFailure.UNREACHABLE, error.reason)
         ClientError.AccessDenied -> ConnectionTestResult.Failed(ConnectionFailure.ACCESS_DENIED)
-        else -> error("unmapped $error")
+        is ClientError.IncompatibleVersion -> ConnectionTestResult.Failed(ConnectionFailure.INCOMPATIBLE_VERSION, error.serviceVersion)
+        is ClientError.ServiceError -> ConnectionTestResult.Failed(ConnectionFailure.SERVICE_ERROR, error.code)
+        is ClientError.UnexpectedAnswer -> ConnectionTestResult.Failed(ConnectionFailure.UNEXPECTED_ANSWER, "${error.status} ${error.reason}")
     }
 }
