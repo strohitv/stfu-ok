@@ -30,7 +30,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
       (The listening setting does not change the address on this computer: always localhost.)
 - [x] 7 The address is https://localhost:<port>; the key comes from access-key; the fingerprint from tls/.
 - [x] 8 A given certificate (tls.certificate) is trusted by the system or by its own fingerprint.
-- [ ] 9 No instance folder: the window says "Kein Playlistservice auf diesem Computer eingerichtet".
+- [x] 9 No instance folder: the window says "Kein Playlistservice auf diesem Computer eingerichtet".
 - [ ] 10 An unreadable access-key file: its text, no crash, the key is never logged.
 
 ### Another service (Q314 c)

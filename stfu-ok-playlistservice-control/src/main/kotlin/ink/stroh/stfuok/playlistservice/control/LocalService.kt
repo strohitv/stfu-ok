@@ -26,6 +26,9 @@ object LocalService {
     /** What the instance folder tells; the key is never in [toString]. */
     sealed interface Reading {
         data class Found(val connection: PlaylistServiceConnection) : Reading
+
+        /** No instance folder, or the service never started there (no access-key file). */
+        data object Missing : Reading
     }
 
     fun folder(configured: Path?, osName: String, home: String, env: Map<String, String>): Path =
@@ -42,7 +45,9 @@ object LocalService {
 
     /** The connection to the service in [folder]: localhost on its port, its access key and its certificate. */
     fun read(folder: Path): Reading {
-        val key = Files.readString(folder.resolve(ACCESS_KEY_FILE)).trim()
+        val keyFile = folder.resolve(ACCESS_KEY_FILE)
+        if (!Files.exists(keyFile)) return Reading.Missing
+        val key = Files.readString(keyFile).trim()
         return Reading.Found(PlaylistServiceConnection("localhost:${port(folder)}", key, fingerprint(certificate(folder))))
     }
 

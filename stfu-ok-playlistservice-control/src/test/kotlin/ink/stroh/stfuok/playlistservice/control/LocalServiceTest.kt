@@ -68,4 +68,16 @@ class LocalServiceTest {
 
         assertEquals(null, found.connection.trustedFingerprint)
     }
+
+    @Test
+    fun withoutAnInstanceFolderOrKeyNoServiceIsSetUpHere() {
+        val missing = LocalService.read(folder.resolve("none"))
+        val empty = LocalService.read(folder)
+
+        assertEquals(listOf(LocalService.Reading.Missing, LocalService.Reading.Missing), listOf(missing, empty))
+        assertEquals(
+            "Kein Playlistservice auf diesem Computer eingerichtet",
+            ControlTexts(java.util.Locale.GERMAN).text("local.missing"),
+        )
+    }
 }
