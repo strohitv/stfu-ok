@@ -72,7 +72,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 29 The last check time is stored; a restart does not repeat old failures.
 - [x] 30 A service that is down or refuses: no notification, the next check tries again, one log line.
 - [x] 31 Notifications off (setting): no checks.
-- [ ] 32 The notification texts in German and English.
+- [x] 32 The notification texts in German and English.
 
 ### Start with the login (Q319 a)
 - [ ] 33 Linux: switching on writes ~/.config/autostart/stfu-ok-playlistservice-control.desktop, off removes it.

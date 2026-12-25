@@ -124,4 +124,23 @@ class FailureNoticesTest {
         assertEquals(emptyList(), queries)
         assertEquals(false, ControlSettings().noticesOff)
     }
+
+    @Test
+    fun theNoticesSpeakGermanAndEnglishWithTheTasksErrorText() {
+        val texts = listOf(Locale.GERMAN, Locale.ENGLISH).map { locale ->
+            shown.clear()
+            java.nio.file.Files.deleteIfExists(folder.resolve("notices.properties"))
+            val notices = notices(locale)
+            notices.check()
+            failed = listOf(task(7, clock.instant().plusSeconds(30).toString(), video = null))
+            clock.advance(Duration.ofHours(1))
+            notices.check()
+            shown.single()
+        }
+
+        val german = ErrorTexts(WindowTexts(Locale.GERMAN)).taskError("VIDEO_NOT_FOUND", "")
+        val english = ErrorTexts(WindowTexts(Locale.ENGLISH)).taskError("VIDEO_NOT_FOUND", "")
+        assertEquals("Playlist-Aufgabe fehlgeschlagen" to "v7 → Playlist: $german", texts[0])
+        assertEquals("Playlist task failed" to "v7 → Playlist: $english", texts[1])
+    }
 }
