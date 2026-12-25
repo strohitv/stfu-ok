@@ -63,7 +63,7 @@ Changes (Q254, Q322, Q323)
 UI
 - [x] 27 The playlist target editor shows "direkt nach dem Upload" and "über den Playlistservice, sobald das Video
       öffentlich ist"; the choice edits the model.
-- [ ] 28 The template editor saves the route; the entry editor saves it for the entry.
+- [x] 28 The template editor saves the route; the entry editor saves it for the entry.
 - [x] 29 The service route shows "Der Playlistservice ist nicht eingerichtet" while it is off.
 - [ ] 30 New texts (German, English) and error texts; i18n checks green.
 Docs
