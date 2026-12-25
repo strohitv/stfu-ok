@@ -130,7 +130,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 29 Changed certificate shows the warning with both fingerprints and the hint; the fingerprint stays.
 - [x] 30 Every other failure shows its text.
 - [x] 31 Speichern saves the general settings, then the connection (key only when typed); success closes.
-- [ ] 32 A refused connection shows the field's label in the text and keeps the dialog open.
+- [x] 32 A refused connection shows the field's label in the text and keeps the dialog open.
 - [ ] 33 After a successful save the "connection changed" callback runs once.
 
 ### Window in stfu-ok (stfu-adapter-ui, headless JavaFX)

@@ -102,7 +102,9 @@ class SettingsModel(
             when (val saved = settings.saveSettings(caller, edit)) {
                 is UseCaseResult.Success -> {
                     updates.changeOptions(caller, options)
-                    connection.saveConnection(caller, service)
+                    (connection.saveConnection(caller, service) as? UseCaseResult.Failure)?.let { refused ->
+                        return@execute fx.execute { onError(playlistService.refusal(refused.error)) }
+                    }
                     fx.execute {
                         messages.switchTo(UiLanguage(chosen))
                         onClose()

@@ -200,4 +200,15 @@ class PlaylistServiceGroupTest {
 
         assertEquals(listOf("connection"), connection.calls)
     }
+
+    @Test
+    fun aRefusedConnectionNamesTheFieldAndKeepsTheDialogOpen() {
+        val model = model().apply { open() }
+        model.playlistService.enabled.set(true)
+        model.playlistService.address.set(" ")
+
+        model.save()
+
+        assertEquals(listOf("fx Die Adresse des Playlistservice fehlt oder ist ungültig."), reported)
+    }
 }
