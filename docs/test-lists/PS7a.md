@@ -140,7 +140,7 @@ refresh, error texts: 19-34).
       no time, else the chosen local time as an instant of the system zone.
 - [x] 28 "Bearbeiten ..." fills video, playlist (title when known) and time from the row and sends edit with the
       row's version; the channel is fixed.
-- [ ] 29 A refusal keeps the dialog open with its text; VERSION_CONFLICT also reloads the list; success closes it
+- [x] 29 A refusal keeps the dialog open with its text; VERSION_CONFLICT also reloads the list; success closes it
       and reads the tasks again.
 
 ## Errors and threading (P6, P8)

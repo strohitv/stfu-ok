@@ -125,4 +125,29 @@ class TaskDialogModelTest {
         assertEquals(listOf(task.id to TaskEditJson(task.version, "dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", Instant.parse("2099-01-02T10:00:00Z"))), client.edited)
         assertEquals(1, saved)
     }
+
+    @Test
+    fun aRefusalKeepsTheDialogOpenWithItsTextAndAConflictAlsoReloadsTheList() {
+        val channel = channel()
+        val model = dialog(listOf(channel))
+        var conflicts = 0
+        model.onConflict = { conflicts++ }
+        model.channel.set(channel)
+        model.video.set("no video")
+        model.playlistText.set("PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf")
+        model.save()
+        settle(worker, fx)
+        assertEquals("Das Video ist kein YouTube-Link und keine Video-Id.", model.error.get())
+        assertEquals(0, saved)
+
+        val task = (fake.createTask(TaskCreateJson(channel.id, "dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", Instant.parse("2099-01-01T10:00:00Z"))) as ClientResult.Success).value
+        val edit = dialog(listOf(channel), editing = TaskRow.of(task, texts, zone))
+        edit.onConflict = { conflicts++ }
+        fake.retryTask(task.id, task.version)
+        edit.save()
+        settle(worker, fx)
+        assertEquals("Die Aufgabe wurde inzwischen geändert. Die Liste zeigt jetzt den neuen Stand.", edit.error.get())
+        assertEquals(1, conflicts)
+        assertEquals(0, saved)
+    }
 }

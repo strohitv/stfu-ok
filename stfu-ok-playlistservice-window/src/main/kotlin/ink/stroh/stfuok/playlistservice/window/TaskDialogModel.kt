@@ -4,6 +4,7 @@ import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
 import ink.stroh.stfuok.playlistservice.api.TaskEditJson
+import ink.stroh.stfuok.playlistservice.client.ClientError
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import javafx.beans.property.BooleanProperty
@@ -50,6 +51,12 @@ class TaskDialogModel(
     val immediately: BooleanProperty = SimpleBooleanProperty(true)
     val time: ObjectProperty<LocalDateTime?> = SimpleObjectProperty(null)
 
+    /** Why the service refused the last "Speichern"; the dialog stays open. */
+    val error: StringProperty = SimpleStringProperty("")
+
+    /** The task changed meanwhile: the list is read again; on the JavaFX thread. */
+    var onConflict: () -> Unit = {}
+
     /** The dialog saved: it closes and the tasks are read again; on the JavaFX thread. */
     var onSaved: () -> Unit = {}
 
@@ -86,7 +93,11 @@ class TaskDialogModel(
             fx.execute {
                 when (result) {
                     is ClientResult.Success -> onSaved()
-                    is ClientResult.Failure -> Unit
+                    is ClientResult.Failure -> {
+                        connection.report(result.error)
+                        error.set(errors.text(result.error))
+                        if ((result.error as? ClientError.ServiceError)?.code == "VERSION_CONFLICT") onConflict()
+                    }
                 }
             }
         }
