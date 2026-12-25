@@ -47,9 +47,13 @@ class I18nQualityTest {
         assertEquals(emptySet(), used - keys(uiBundle))
     }
 
+    /** Each FXML view takes its texts from its own module's bundles (stfu-ok's UI bundle, the window's own, PS7a P2). */
     @Test
-    fun everyKeyOfAnFxmlViewIsInTheUiBundle() {
-        val missing = fxmlFiles.associate { it.name to I18nChecks.keysInFxml(it.readText()) - keys(uiBundle) }.filterValues { it.isNotEmpty() }
+    fun everyKeyOfAnFxmlViewIsInItsModulesBundles() {
+        val missing = modules.flatMap { module ->
+            val known = bundles(module).values.flatten().filter { '_' !in it.name }.flatMap { keys(it) }.toSet()
+            files(module, "src/main/resources", "fxml").map { it.name to I18nChecks.keysInFxml(it.readText()) - known }
+        }.toMap().filterValues { it.isNotEmpty() }
 
         assertEquals(emptyMap(), missing)
     }
@@ -104,6 +108,6 @@ class I18nQualityTest {
     @Test
     fun theChecksSeeTheBundlesAndViews() {
         assertEquals(setOf("desktop", "mail", "messages", "persistence", "playlistservice-window", "youtube"), modules.flatMap { bundles(it).keys }.toSet())
-        assertEquals(setOf("add-videos.fxml", "archive.fxml", "date-time-field.fxml", "edit-video.fxml", "main.fxml", "notification-settings-editor.fxml", "paths.fxml", "paths-dialog.fxml", "playlist-target-editor.fxml", "playlists.fxml", "processes.fxml", "queue.fxml", "release-notes.fxml", "run-control.fxml", "select-template.fxml", "settings.fxml", "sign-in.fxml", "speed-limit.fxml", "start-time-settings.fxml", "start-times.fxml", "template-bin.fxml", "templates.fxml", "update.fxml", "upload-item.fxml", "video-details-editor.fxml", "watch-path-item.fxml"), fxmlFiles.map { it.name }.toSet())
+        assertEquals(setOf("add-videos.fxml", "archive.fxml", "date-time-field.fxml", "edit-video.fxml", "main.fxml", "notification-settings-editor.fxml", "paths.fxml", "paths-dialog.fxml", "playlist-target-editor.fxml", "playlists.fxml", "playlistservice-sign-in.fxml", "playlistservice-task-dialog.fxml", "playlistservice-window.fxml", "processes.fxml", "queue.fxml", "release-notes.fxml", "run-control.fxml", "select-template.fxml", "settings.fxml", "sign-in.fxml", "speed-limit.fxml", "start-time-settings.fxml", "start-times.fxml", "template-bin.fxml", "templates.fxml", "update.fxml", "upload-item.fxml", "video-details-editor.fxml", "watch-path-item.fxml"), fxmlFiles.map { it.name }.toSet())
     }
 }

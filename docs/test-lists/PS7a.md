@@ -151,7 +151,7 @@ refresh, error texts: 19-34).
 - [x] 32 Calls of one window run one after another (a slow call delays the next, no overlap).
 
 ## Views (headless JavaFX)
-- [ ] 33 The component loads its FXML views, shows the three tabs and the status line, and every control has
+- [x] 33 The component loads its FXML views, shows the three tabs and the status line, and every control has
       its text from the bundle.
 - [ ] 34 A smoke test drives the component against the fake client: link a channel, create a task, retry,
       delete; the table follows.
