@@ -1,7 +1,9 @@
 package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
+import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import kotlin.test.Test
@@ -18,5 +20,17 @@ class PlaylistServiceConnectionServiceTest {
     @Test
     fun withoutSavedDataTheServiceIsOffAndPointsToThisComputerWithoutKeyOrCertificate() {
         assertEquals(UseCaseResult.Success(PlaylistServiceConnectionView(false, "localhost", null, false)), service.connection(caller))
+    }
+
+    @Test
+    fun savingStoresTheSettingsAndTheKeyButTheViewNeverHoldsTheKey() {
+        val saved = service.saveConnection(caller, EditPlaylistServiceConnection(true, "playlists.example.org", "AB:CD", "key-1"))
+
+        val expected = PlaylistServiceConnectionView(true, "playlists.example.org", "AB:CD", true)
+        assertEquals(UseCaseResult.Success(expected), saved)
+        assertEquals(UseCaseResult.Success(expected), service.connection(caller))
+        assertEquals(PlaylistServiceSettings(true, "playlists.example.org", "AB:CD"), settings.load())
+        assertEquals("key-1", credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+        assertEquals(false, "key-1" in EditPlaylistServiceConnection(true, "a", null, "key-1").toString())
     }
 }

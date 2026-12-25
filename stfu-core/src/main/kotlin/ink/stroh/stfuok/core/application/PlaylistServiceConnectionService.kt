@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
@@ -19,6 +21,12 @@ class PlaylistServiceConnectionService(
         return UseCaseResult.Success(
             PlaylistServiceConnectionView(stored.enabled, stored.address, stored.trustedFingerprint, credentials.load(ACCESS_KEY) != null),
         )
+    }
+
+    override fun saveConnection(caller: CallerContext, edit: EditPlaylistServiceConnection): UseCaseResult<PlaylistServiceConnectionView> {
+        edit.accessKey?.let { credentials.save(ACCESS_KEY, it) }
+        settings.save(PlaylistServiceSettings(edit.enabled, edit.address, edit.trustedFingerprint))
+        return connection(caller)
     }
 
     companion object {
