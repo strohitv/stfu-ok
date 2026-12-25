@@ -18,6 +18,8 @@ data class ControlSettings(
     val service: ServiceMode = ServiceMode.LOCAL,
     val otherAddress: String = "",
     val otherFingerprint: String? = null,
+    /** DEC Q316 (a): the service JAR for "Starten", else the one next to the program's JAR. */
+    val serviceJar: Path? = null,
 )
 
 /** The settings in control.properties in the program's folder; written to a temporary file first, then moved. */
@@ -33,6 +35,7 @@ class ControlSettingsFile(private val folder: Path) {
             service = properties.text(SERVICE)?.let { value -> ServiceMode.entries.firstOrNull { it.name == value } } ?: ServiceMode.LOCAL,
             otherAddress = properties.text(OTHER_ADDRESS).orEmpty(),
             otherFingerprint = properties.text(OTHER_FINGERPRINT),
+            serviceJar = properties.text(SERVICE_JAR)?.let(Path::of),
         )
     }
 
@@ -43,6 +46,7 @@ class ControlSettingsFile(private val folder: Path) {
         properties.setProperty(SERVICE, settings.service.name)
         properties.setProperty(OTHER_ADDRESS, settings.otherAddress)
         settings.otherFingerprint?.let { properties.setProperty(OTHER_FINGERPRINT, it) }
+        settings.serviceJar?.let { properties.setProperty(SERVICE_JAR, it.toString()) }
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, FILE_NAME, ".tmp")
         Files.newBufferedWriter(temporary).use { properties.store(it, "STFU-OK Playlistservice") }
@@ -58,5 +62,6 @@ class ControlSettingsFile(private val folder: Path) {
         private const val SERVICE = "service"
         private const val OTHER_ADDRESS = "otherService.address"
         private const val OTHER_FINGERPRINT = "otherService.fingerprint"
+        private const val SERVICE_JAR = "service.jar"
     }
 }
