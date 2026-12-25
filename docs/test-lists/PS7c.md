@@ -21,7 +21,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 ### Program and one instance
 - [x] 1 The program starts with its own folder; a missing folder is created.
 - [x] 2 A second start sends "show" to the running one and ends with exit code 0.
-- [ ] 3 "show" brings the window back.
+- [x] 3 "show" brings the window back.
 - [ ] 4 Its texts are German or English (Q320 a): stored choice, else the system language.
 
 ### Finding the local service (Q314 a)
