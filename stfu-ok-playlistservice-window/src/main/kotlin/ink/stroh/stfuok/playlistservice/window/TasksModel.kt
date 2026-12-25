@@ -1,0 +1,73 @@
+package ink.stroh.stfuok.playlistservice.window
+
+import ink.stroh.stfuok.playlistservice.client.ClientError
+import ink.stroh.stfuok.playlistservice.client.ClientResult
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.client.TaskQuery
+import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.Executor
+
+/**
+ * PS7a P6, P7 (DEC Q285-Q287): the tab "Aufgaben": filters, the table and its actions. Client calls run on [worker],
+ * the lists change on [fx] only; times are shown and filtered in [zone].
+ */
+class TasksModel(
+    private val client: PlaylistServiceClient,
+    private val texts: WindowTexts,
+    private val worker: Executor,
+    private val fx: Executor,
+    private val connection: ConnectionModel,
+    private val zone: ZoneId,
+    private val ticker: Ticker,
+) {
+    val rows: ObservableList<TaskRow> = FXCollections.observableArrayList()
+
+    /** A channel id, or null for "Alle". */
+    val channelFilter: ObjectProperty<Long?> = SimpleObjectProperty(null)
+
+    /** OPEN, DONE or FAILED, or null for "Alle". */
+    val stateFilter: ObjectProperty<String?> = SimpleObjectProperty(null)
+    val textFilter: StringProperty = SimpleStringProperty("")
+    val fromFilter: ObjectProperty<LocalDate?> = SimpleObjectProperty(null)
+    val toFilter: ObjectProperty<LocalDate?> = SimpleObjectProperty(null)
+
+    /** Shows a text in a message box; on the JavaFX thread. */
+    var onError: (String) -> Unit = {}
+
+    private val errors = ErrorTexts(texts)
+
+    /** The filters as the API's query: whole days in [zone], both included. */
+    fun query() = TaskQuery(
+        channel = channelFilter.get(),
+        states = listOfNotNull(stateFilter.get()),
+        text = textFilter.get()?.trim()?.ifEmpty { null },
+        from = fromFilter.get()?.atStartOfDay(zone)?.toInstant(),
+        to = toFilter.get()?.plusDays(1)?.atStartOfDay(zone)?.toInstant()?.minusMillis(1),
+    )
+
+    /** Reads the tasks with the current filters. */
+    fun load() {
+        val filter = query()
+        worker.execute {
+            val result = client.tasks(filter)
+            fx.execute {
+                when (result) {
+                    is ClientResult.Success -> rows.setAll(result.value.map { TaskRow.of(it, texts, zone) })
+                    is ClientResult.Failure -> failed(result.error)
+                }
+            }
+        }
+    }
+
+    private fun failed(error: ClientError) {
+        connection.report(error)
+        onError(errors.text(error))
+    }
+}

@@ -1,0 +1,82 @@
+package ink.stroh.stfuok.playlistservice.window
+
+import ink.stroh.stfuok.playlistservice.api.LinkJson
+import ink.stroh.stfuok.playlistservice.api.TaskCreateJson
+import ink.stroh.stfuok.playlistservice.api.TaskJson
+import ink.stroh.stfuok.playlistservice.client.ClientResult
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.client.TaskQuery
+import ink.stroh.stfuok.playlistservice.core.port.outbound.LinkedChannel
+import ink.stroh.stfuok.playlistservice.core.port.outbound.YouTubeResult
+import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** PS7a items 20-25, P6, P7: the tab "Aufgaben". */
+class TasksModelTest {
+    private val fake = FakePlaylistServiceClient()
+
+    /** The fake, recording the filters asked for. */
+    private val client = object : PlaylistServiceClient by fake {
+        val queries = mutableListOf<TaskQuery>()
+
+        override fun tasks(filter: TaskQuery): ClientResult<List<TaskJson>> = fake.tasks(filter).also { queries += filter }
+    }
+    private val worker = QueueExecutor()
+    private val fx = QueueExecutor()
+    private val texts = WindowTexts(Locale.GERMAN)
+    private val zone = ZoneId.of("Europe/Berlin")
+    private val connection = ConnectionModel(fake, "pi.local", texts, worker, fx)
+    private val ticker = ManualTicker()
+    private val model = TasksModel(client, texts, worker, fx, connection, zone, ticker)
+    private val errors = mutableListOf<String>()
+    private val planned: Instant = Instant.parse("2099-01-01T10:00:00Z")
+
+    init {
+        model.onError = { errors += it }
+        connection.connected.set(true)
+    }
+
+    private fun channel(): Long {
+        fake.youTube.linkAnswer = YouTubeResult.Ok(LinkedChannel("UC-1", "Kanal", "1//r"))
+        return (fake.link(LinkJson("c", "v", "http://127.0.0.1:1")) as ClientResult.Success).value.id
+    }
+
+    private fun task(channel: Long): TaskJson =
+        (fake.createTask(TaskCreateJson(channel, "dQw4w9WgXcQ", "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", planned)) as ClientResult.Success).value
+
+    @Test
+    fun eachFilterBecomesTheTaskQueryAndAlleSetsNothing() {
+        val channel = channel()
+        task(channel)
+
+        model.textFilter.set("  ")
+        model.load()
+        settle(worker, fx)
+        assertEquals(1, model.rows.size)
+        model.channelFilter.set(channel)
+        model.stateFilter.set("FAILED")
+        model.textFilter.set("Folge")
+        model.fromFilter.set(LocalDate.of(2026, 12, 24))
+        model.toFilter.set(LocalDate.of(2026, 12, 31))
+        model.load()
+        settle(worker, fx)
+
+        assertEquals(TaskQuery(), client.queries.first())
+        assertEquals(
+            TaskQuery(
+                channel = channel,
+                states = listOf("FAILED"),
+                text = "Folge",
+                from = Instant.parse("2026-12-23T23:00:00Z"),
+                to = Instant.parse("2026-12-31T22:59:59.999Z"),
+            ),
+            client.queries.last(),
+        )
+        assertEquals(emptyList(), model.rows)
+    }
+}

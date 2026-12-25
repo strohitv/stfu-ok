@@ -124,7 +124,7 @@ refresh, error texts: 19-34).
 ## Tasks tab (P6, P7)
 - [x] 19 The table shows video and playlist by title or id, time in the system zone, state and attempts as text,
       the last error as text plus detail.
-- [ ] 20 Each filter becomes the TaskQuery (channel, state, text, from at 00:00 and to at 23:59:59.999 of the
+- [x] 20 Each filter becomes the TaskQuery (channel, state, text, from at 00:00 and to at 23:59:59.999 of the
       chosen days in the system zone); "Alle" sets nothing.
 - [ ] 21 "Aktualisieren" and the 60 s refresh read the tasks with the current filter; the refresh stops while
       the window is hidden and after close.
