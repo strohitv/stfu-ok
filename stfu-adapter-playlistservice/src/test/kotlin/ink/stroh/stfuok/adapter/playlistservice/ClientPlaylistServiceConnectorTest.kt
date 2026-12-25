@@ -2,7 +2,12 @@ package ink.stroh.stfuok.adapter.playlistservice
 
 import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
+import ink.stroh.stfuok.core.domain.ServiceTrust
 import ink.stroh.stfuok.playlistservice.client.ClientError
+import ink.stroh.stfuok.playlistservice.client.ClientResult
+import ink.stroh.stfuok.playlistservice.client.Connected
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.client.ServiceTrust as ClientTrust
 import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,5 +36,18 @@ class ClientPlaylistServiceConnectorTest {
         )
 
         answers.forEach { (error, expected) -> assertEquals(expected, answerTo(error), error.toString()) }
+    }
+
+    @Test
+    fun theSystemsTrustAndTheRememberedFingerprintAreToldApart() {
+        fun trustedBy(trust: ClientTrust): ServiceTrust {
+            val client = object : PlaylistServiceClient by service {
+                override fun testConnection() = ClientResult.Success(Connected("1.0.0", 1, trust))
+            }
+            val connected = ClientPlaylistServiceConnector { client }.test("playlists.example.org", "key", null)
+            return (connected as ConnectionTestResult.Connected).trust
+        }
+
+        assertEquals(listOf(ServiceTrust.SYSTEM, ServiceTrust.FINGERPRINT), listOf(trustedBy(ClientTrust.System), trustedBy(ClientTrust.Fingerprint("AB:CD"))))
     }
 }

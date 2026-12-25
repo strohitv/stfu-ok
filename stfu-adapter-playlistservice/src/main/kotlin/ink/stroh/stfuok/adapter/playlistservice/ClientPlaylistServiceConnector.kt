@@ -10,6 +10,7 @@ import ink.stroh.stfuok.playlistservice.client.HttpPlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import ink.stroh.stfuok.playlistservice.client.ServiceAddress
+import ink.stroh.stfuok.playlistservice.client.ServiceTrust as ClientTrust
 
 /** PS7b P3: the core's [PlaylistServiceConnector] on the PS6 client; [clients] builds a client for one connection. */
 class ClientPlaylistServiceConnector(
@@ -19,9 +20,14 @@ class ClientPlaylistServiceConnector(
 
     override fun test(address: String, accessKey: String, trustedFingerprint: String?): ConnectionTestResult =
         when (val answer = clients(PlaylistServiceConnection(address, accessKey, trustedFingerprint)).testConnection()) {
-            is ClientResult.Success -> ConnectionTestResult.Connected(answer.value.version, ServiceTrust.FINGERPRINT)
+            is ClientResult.Success -> ConnectionTestResult.Connected(answer.value.version, trust(answer.value.trust))
             is ClientResult.Failure -> failure(answer.error)
         }
+
+    private fun trust(trust: ClientTrust): ServiceTrust = when (trust) {
+        ClientTrust.System -> ServiceTrust.SYSTEM
+        is ClientTrust.Fingerprint -> ServiceTrust.FINGERPRINT
+    }
 
     private fun failure(error: ClientError): ConnectionTestResult = when (error) {
         is ClientError.UnknownCertificate -> ConnectionTestResult.UnknownCertificate(error.fingerprint, error.subject)
