@@ -2,6 +2,7 @@ package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.setup.ServiceCommand
 import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.playlistservice.setup.SetupKind
 import ink.stroh.stfuok.playlistservice.window.Ticker
@@ -9,6 +10,8 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
 import java.awt.Desktop
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,10 +35,24 @@ class ControlModel(
     private val clients: ((PlaylistServiceConnection) -> PlaylistServiceClient)? = null,
     /** PS9 item 13: the system's service manager, when the service is set up with it. */
     private val setup: ServiceSetup? = null,
+    /** PS9 item 34: what the service manager runs (the service JAR as for "Starten"); null: it cannot be set up. */
+    private val command: () -> ServiceCommand? = { null },
     private val check: (ServiceTarget) -> LocalServiceState,
 ) {
     val state: StringProperty = SimpleStringProperty("")
     val localActions: BooleanProperty = SimpleBooleanProperty()
+
+    /** PS9 item 34: the setup actions the service on this computer offers now. */
+    val setupActions: ObservableList<SetupAction> = FXCollections.observableArrayList()
+
+    enum class SetupAction(val textKey: String) {
+        SET_UP_USER("setup.setUpUser"),
+        SET_UP_SYSTEM("setup.setUpSystem"),
+        SWITCH_TO_SYSTEM("setup.switchToSystem"),
+        SWITCH_TO_USER("setup.switchToUser"),
+        REMOVE("setup.remove"),
+        RENEW("setup.renew"),
+    }
 
     private var ticking: AutoCloseable? = null
 
@@ -64,9 +81,11 @@ class ControlModel(
     fun refresh() = worker.execute {
         val shown = target()
         val current = check(shown)
+        val actions = if (shown is ServiceTarget.Local) offeredSetupActions() else emptyList()
         fx.execute {
             state.set(current.text(texts))
             localActions.set(shown is ServiceTarget.Local)
+            setupActions.setAll(actions)
         }
     }
 
@@ -107,6 +126,38 @@ class ControlModel(
             val managed = setup?.takeIf { it.state().kind != SetupKind.NONE }
             if (managed != null) managed.stop() else local.connection().onSuccess { connect(it).stop() }
             refresh()
+        }
+    }
+
+    /** PS9 item 34: runs [action] on the worker; "Entfernen" asks first, a failure is told, the state is read again. */
+    fun runSetup(action: SetupAction) {
+        val system = setup ?: return
+        val service = command() ?: return
+        if (action == SetupAction.REMOVE && !ask(texts.text("setup.removeQuestion"))) return
+        worker.execute {
+            val kind = system.state().kind
+            val done = when (action) {
+                SetupAction.SET_UP_USER -> system.setUpUser(service)
+                SetupAction.SET_UP_SYSTEM -> system.setUpSystem(service)
+                SetupAction.SWITCH_TO_SYSTEM -> system.switchToSystem(service)
+                SetupAction.SWITCH_TO_USER -> system.switchToUser(service)
+                SetupAction.RENEW -> if (kind == SetupKind.SYSTEM) system.setUpSystem(service) else system.setUpUser(service)
+                SetupAction.REMOVE -> if (kind == SetupKind.SYSTEM) system.removeSystem() else system.removeUser()
+            }
+            done.onFailure { failure -> fx.execute { tell(texts.text("setup.failed", failure.message.orEmpty())) } }
+            refresh()
+        }
+    }
+
+    private fun offeredSetupActions(): List<SetupAction> {
+        val system = setup ?: return emptyList()
+        if (command() == null) return emptyList()
+        val current = system.state()
+        val renew = if (current.stale) listOf(SetupAction.RENEW) else emptyList()
+        return when (current.kind) {
+            SetupKind.NONE -> listOf(SetupAction.SET_UP_USER, SetupAction.SET_UP_SYSTEM)
+            SetupKind.USER -> listOf(SetupAction.SWITCH_TO_SYSTEM, SetupAction.REMOVE) + renew
+            SetupKind.SYSTEM -> listOf(SetupAction.SWITCH_TO_USER, SetupAction.REMOVE) + renew
         }
     }
 

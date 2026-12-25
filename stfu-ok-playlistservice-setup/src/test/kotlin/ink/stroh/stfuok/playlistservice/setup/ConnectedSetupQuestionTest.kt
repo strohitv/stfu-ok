@@ -17,6 +17,7 @@ class ConnectedSetupQuestionTest {
         override fun removeUser() = Result.success(Unit)
         override fun start() = Result.success(Unit)
         override fun stop() = Result.success(Unit)
+        override fun setUpSystem(command: ServiceCommand) = Result.success(Unit).also { setups += command.copy(folder = "system") }
     }
     private val command = ServiceCommand("/jdk/bin/java", "/opt/s.jar", "/data")
     private fun question(setup: ServiceSetup? = this.setup, command: ServiceCommand? = this.command) = ConnectedSetupQuestion(setup, command)
@@ -57,13 +58,21 @@ class ConnectedSetupQuestionTest {
     @Test
     fun theQuestionAndItsButtonsSpeakGermanAndEnglishAndOnlyThisComputerCounts() {
         assertEquals(
-            listOf("Benutzerdienst", "Nein", "Nicht mehr fragen"),
+            listOf("Benutzerdienst", "Systemdienst", "Nein", "Nicht mehr fragen"),
             ConnectedSetupQuestion.Choice.entries.map { SetupTexts(Locale.GERMAN).text(it.textKey) },
         )
-        assertEquals(listOf("User service", "No", "Don't ask again"), ConnectedSetupQuestion.Choice.entries.map { SetupTexts(Locale.ENGLISH).text(it.textKey) })
+        assertEquals(listOf("User service", "System service", "No", "Don't ask again"), ConnectedSetupQuestion.Choice.entries.map { SetupTexts(Locale.ENGLISH).text(it.textKey) })
         assertEquals(
             listOf(true, true, true, true, false),
             listOf("localhost", "127.0.0.1:45892", "[::1]:8443", "https://localhost/", "pi.local").map(ConnectedSetupQuestion::isThisComputer),
         )
+    }
+
+    @Test
+    fun aSystemServiceStopsTheServiceStartedByHandAndSetsItUpAsSystemService() {
+        question().answer(ConnectedSetupQuestion.Choice.SYSTEM, service)
+
+        assertEquals(true, service.stopped)
+        assertEquals(listOf(command.copy(folder = "system")), setups)
     }
 }

@@ -10,7 +10,10 @@ import ink.stroh.stfuok.playlistservice.window.WindowContext
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.Button
+import javafx.collections.ListChangeListener
 import javafx.scene.control.Label
+import javafx.scene.control.MenuButton
+import javafx.scene.control.MenuItem
 import javafx.scene.layout.BorderPane
 import java.time.ZoneId
 import java.util.concurrent.Executor
@@ -40,6 +43,8 @@ class ControlView(private val context: Context) : BorderPane() {
     @FXML lateinit var start: Button
     @FXML lateinit var stop: Button
     @FXML lateinit var logs: Button
+    /** PS9 item 34: "Dienst" with the setup actions of the service on this computer. */
+    @FXML lateinit var service: MenuButton
     @FXML lateinit var settings: Button
     @FXML lateinit var content: BorderPane
 
@@ -60,6 +65,7 @@ class ControlView(private val context: Context) : BorderPane() {
 
     init {
         build()
+        context.model.setupActions.addListener(ListChangeListener { showSetupActions() })
     }
 
     private fun build() {
@@ -71,6 +77,13 @@ class ControlView(private val context: Context) : BorderPane() {
         }
         state.textProperty().bind(context.model.state)
         listOf(start, stop, logs).forEach { it.disableProperty().bind(context.model.localActions.not()) }
+        showSetupActions()
+    }
+
+    private fun showSetupActions() {
+        val actions = context.model.setupActions
+        service.items.setAll(actions.map { action -> MenuItem(texts.text(action.textKey)).apply { setOnAction { context.model.runSetup(action) } } })
+        service.isDisable = actions.isEmpty()
     }
 
     /** DEC X5: every text in [locale]; the service's window keeps its state and switches too. */

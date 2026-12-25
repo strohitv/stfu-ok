@@ -6,6 +6,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** PS9 items 8, 9, 12: a Task Scheduler task on Windows. */
 class WindowsSetupTest {
@@ -44,6 +46,24 @@ class WindowsSetupTest {
         setup().start()
 
         assertEquals(SetupState(SetupKind.NONE) to SetupState(SetupKind.USER), none to user)
-        assertEquals(listOf("schtasks /End /TN STFU-OK Playlistservice", "schtasks /Run /TN STFU-OK Playlistservice"), runner.lines())
+        assertEquals(listOf("schtasks /End /TN STFU-OK Playlistservice", "schtasks /Run /TN STFU-OK Playlistservice"), runner.lines().filterNot { "/Query" in it })
+    }
+
+    /** PS9 items 28, 29, 33 (DEC Q310 a, Q327 a): the task at system start comes through the UAC prompt. */
+    @Test
+    fun theSystemTaskIsCreatedThroughAnElevatedSchtasksAndARefusalSaysSo() {
+        setup().setUpSystem(command)
+        val created = runner.lines().first()
+        runner.answers["powershell.exe"] = CommandResult(1, "The operation was canceled by the user.")
+        val refused = setup().setUpSystem(command)
+        runner.commands.clear()
+        runner.answers.remove("powershell.exe")
+        setup().removeSystem()
+
+        assertTrue(created.startsWith("powershell.exe -NoProfile -NonInteractive -Command \$p = Start-Process schtasks -Verb RunAs"), created)
+        assertTrue("/Create /TN \"STFU-OK Playlistservice (System)\" /XML" in created, created)
+        assertIs<AdminRefused>(refused.exceptionOrNull())
+        assertTrue(runner.lines().all { it.startsWith("powershell.exe") }, runner.lines().toString())
+        assertTrue("/Delete /TN \"STFU-OK Playlistservice (System)\" /F" in runner.lines().last(), runner.lines().toString())
     }
 }

@@ -58,4 +58,34 @@ class DefinitionsTest {
         assertTrue("<string>/opt/a b/&quot;q&quot;%1.jar</string>" in plist, plist)
         assertTrue("&quot;--stfu.playlistservice.folder=/data/x &amp; y&quot;" in xml, xml)
     }
+
+    /** PS9 item 25 (DEC Q311 a): the system unit runs as the user who set it up, from boot. */
+    @Test
+    fun linuxGetsASystemUnitThatRunsAsTheUserFromBoot() {
+        val unit = Definitions.systemdSystem(command, "marco").lines()
+
+        assertTrue("User=marco" in unit, "$unit")
+        assertTrue("WantedBy=multi-user.target" in unit, "$unit")
+        assertTrue("Restart=on-failure" in unit, "$unit")
+        assertTrue(unit.any { it.startsWith("ExecStart=/jdk/bin/java -jar") }, "$unit")
+    }
+
+    /** PS9 item 27: the LaunchDaemon runs as the user from boot. */
+    @Test
+    fun macOsGetsALaunchDaemonThatRunsAsTheUser() {
+        val plist = Definitions.launchDaemon(command, "marco")
+
+        assertTrue("<key>UserName</key>\n    <string>marco</string>" in plist, plist)
+        assertTrue("<key>RunAtLoad</key>" in plist, plist)
+    }
+
+    /** PS9 item 28 (DEC Q327 a): a task at system start, as the user without a stored password (S4U). */
+    @Test
+    fun windowsGetsATaskAtSystemStartAsTheUserWithS4U() {
+        val xml = Definitions.windowsBootTask(command, "PC\\marco")
+
+        assertTrue("<BootTrigger>" in xml, xml)
+        assertTrue("<LogonType>S4U</LogonType>" in xml && "<UserId>PC\\marco</UserId>" in xml, xml)
+        assertTrue("<RestartOnFailure>" in xml, xml)
+    }
 }

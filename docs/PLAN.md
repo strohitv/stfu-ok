@@ -522,8 +522,8 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the question in the terminal of a service started by hand, in the control program and in stfu-ok's window
         (Q306), "Nicht mehr fragen" stored in the service settings; user service per OS (systemd user unit with the
         lingering offer, LaunchAgent, Task Scheduler task at log-on); start and stop through the manager
-- [ ] **PS9b System service** Depends: PS9a | Read: DEC Q304, Q310, Q311, Q327 | Gate: test list (docs/test-lists/PS9.md items 25-40, accepted)
-  - [ ] system service with an admin prompt (Q310): pkexec or sudo and /etc/systemd/system, the macOS password
+- [x] **PS9b System service** Depends: PS9a | Read: DEC Q304, Q310, Q311, Q327 | Gate: test list (docs/test-lists/PS9.md items 25-40, accepted)
+  - [x] system service with an admin prompt (Q310): pkexec or sudo and /etc/systemd/system, the macOS password
         dialog and a LaunchDaemon, UAC and a task at system start (S4U, Q327); runs as the user who set it up
         (Q311); "Systemdienst" in the question; switch and remove from the control program
 - [ ] **PS10 Delivery and server guide** Depends: PS9b | Read: DEC Q293-Q295, Q304, Q305, Q311 | Gate: test list

@@ -38,6 +38,7 @@ class SetupQuestionTest {
         override fun removeUser() = Result.success(Unit)
         override fun start() = Result.success(Unit)
         override fun stop() = Result.success(Unit)
+        override fun setUpSystem(command: ServiceCommand): Result<Unit> { setups += command.copy(folder = "system"); return Result.success(Unit) }
     }
     private val command = ServiceCommand("/jdk/bin/java", "/opt/s.jar", "/data")
 
@@ -54,9 +55,9 @@ class SetupQuestionTest {
         assertEquals(SetupQuestion.Outcome.CONTINUE, outcome)
         assertEquals(
             listOf(
-                "Soll der Playlistservice als Dienst dieses Computers laufen? [b]enutzerdienst / [n]ein / nicht [m]ehr fragen: ",
-                "Soll der Playlistservice als Dienst dieses Computers laufen? [b]enutzerdienst / [n]ein / nicht [m]ehr fragen: ",
-                "Should the playlist service run as a service of this computer? [u]ser service / [n]o / [d]on't ask again: ",
+                "Soll der Playlistservice als Dienst dieses Computers laufen? [b]enutzerdienst / [s]ystemdienst / [n]ein / nicht [m]ehr fragen: ",
+                "Soll der Playlistservice als Dienst dieses Computers laufen? [b]enutzerdienst / [s]ystemdienst / [n]ein / nicht [m]ehr fragen: ",
+                "Should the playlist service run as a service of this computer? [u]ser service / [s]ystem service / [n]o / [d]on't ask again: ",
             ),
             written,
         )
@@ -102,5 +103,15 @@ class SetupQuestionTest {
 
         assertEquals("Soll er auch ohne Anmeldung laufen (zum Beispiel auf einem Server)? [j]a / [n]ein: ", written[1])
         assertEquals("loginctl enable-linger marco", runner.lines().last())
+    }
+
+    /** PS9 item 35: "Systemdienst" uses the same setup as the control program. */
+    @Test
+    fun aSystemServiceIsSetUpThroughTheSameSetup() {
+        val outcome = ask(Locale.GERMAN, "s")
+
+        assertEquals(SetupQuestion.Outcome.EXIT, outcome)
+        assertEquals(listOf(command.copy(folder = "system")), setups)
+        assertEquals("Der Playlistservice ist jetzt ein Systemdienst und läuft schon. Dieser Start endet hier.", written.last())
     }
 }

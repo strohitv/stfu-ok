@@ -13,6 +13,8 @@ class LinuxSetup(
     private val user: String,
     private val runner: CommandRunner,
     private val exists: (String) -> Boolean = fileExists,
+    /** DEC Q310 (a): with a desktop the polkit dialog (pkexec), in a terminal without one sudo. */
+    private val desktop: Boolean = true,
 ) : ServiceSetup {
     private val userUnit = config.resolve("systemd/user").resolve(Definitions.UNIT)
     private val systemUnit = etc.resolve("systemd/system").resolve(Definitions.UNIT)
@@ -34,9 +36,33 @@ class LinuxSetup(
         return runner.checked(listOf("systemctl", "--user", "daemon-reload"))
     }
 
-    override fun start() = runner.checked(listOf("systemctl", "--user", "start", Definitions.UNIT))
+    override fun start() =
+        if (state().kind == SetupKind.SYSTEM) admin(listOf("systemctl", "start", Definitions.UNIT)) else runner.checked(listOf("systemctl", "--user", "start", Definitions.UNIT))
 
-    override fun stop() = runner.checked(listOf("systemctl", "--user", "stop", Definitions.UNIT))
+    override fun stop() =
+        if (state().kind == SetupKind.SYSTEM) admin(listOf("systemctl", "stop", Definitions.UNIT)) else runner.checked(listOf("systemctl", "--user", "stop", Definitions.UNIT))
+
+    /** Item 26: one admin prompt writes the unit (on standard input) and enables it. */
+    override fun setUpSystem(command: ServiceCommand): Result<Unit> = admin(
+        listOf("sh", "-c", "cat > ${quoted(systemUnit)} && systemctl daemon-reload && systemctl enable --now ${Definitions.UNIT}"),
+        Definitions.systemdSystem(command, user),
+    )
+
+    override fun removeSystem(): Result<Unit> =
+        admin(listOf("sh", "-c", "systemctl disable --now ${Definitions.UNIT}; rm -f ${quoted(systemUnit)} && systemctl daemon-reload"))
+
+    /** pkexec answers 126 when the dialog was refused or dismissed, 127 when not authorized. */
+    private fun admin(command: List<String>, input: String? = null): Result<Unit> {
+        val result = runner.run(listOf(if (desktop) "pkexec" else "sudo") + command, input)
+        return when {
+            result.exitCode == 0 -> Result.success(Unit)
+            desktop && result.exitCode in setOf(126, 127) -> Result.failure(AdminRefused(result.output))
+            !desktop && "incorrect password" in result.output.lowercase() -> Result.failure(AdminRefused(result.output))
+            else -> Result.failure(SetupException(result.output.ifBlank { "exit ${result.exitCode}" }))
+        }
+    }
+
+    private fun quoted(path: Path) = "'" + path.toString().replace("'", "'\\''") + "'"
 
     /** DEC Q304: a user service runs without a login only with lingering; loginctl may need an admin (pkexec). */
     fun enableLinger(): Result<Unit> {

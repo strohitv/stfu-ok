@@ -11,7 +11,7 @@ import java.net.URI
  * setting setup-question is still "ask"; [command] is null when the service JAR is not known (then nothing is asked).
  */
 class ConnectedSetupQuestion(private val setup: ServiceSetup?, private val command: ServiceCommand?) {
-    enum class Choice(val textKey: String) { USER("button.user"), NO("button.no"), NEVER("button.never") }
+    enum class Choice(val textKey: String) { USER("button.user"), SYSTEM("button.system"), NO("button.no"), NEVER("button.never") }
 
     fun due(client: PlaylistServiceClient): Boolean {
         val system = setup ?: return false
@@ -21,13 +21,17 @@ class ConnectedSetupQuestion(private val setup: ServiceSetup?, private val comma
     }
 
     /**
-     * USER stops the service started by hand (its lock must be free for the manager's start) and sets it up;
+     * USER and SYSTEM (PS9 item 35) stop the service started by hand (its lock must be free for the manager's start) and sets it up;
      * NEVER stores setup-question=never in the service's settings, so no place asks again.
      */
     fun answer(choice: Choice, client: PlaylistServiceClient): Result<Unit> = when (choice) {
         Choice.USER -> {
             client.stop()
             checkNotNull(setup).setUpUser(checkNotNull(command))
+        }
+        Choice.SYSTEM -> {
+            client.stop()
+            checkNotNull(setup).setUpSystem(checkNotNull(command))
         }
         Choice.NO -> Result.success(Unit)
         Choice.NEVER -> when (val changed = client.changeSettings(SettingsChangeJson(setupQuestion = "NEVER"))) {

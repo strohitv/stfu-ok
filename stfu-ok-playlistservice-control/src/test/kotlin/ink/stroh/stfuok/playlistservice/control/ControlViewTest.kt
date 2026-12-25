@@ -34,10 +34,15 @@ class ControlViewTest {
     }
     private var question: ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion? = null
 
+    private val command = ink.stroh.stfuok.playlistservice.setup.ServiceCommand("java", "service.jar", "service")
+    private var modelSetup: ink.stroh.stfuok.playlistservice.setup.ServiceSetup? = null
+
     private fun view(locale: Locale = Locale.GERMAN): ControlView {
         val target = { this.target ?: ServiceTarget.Local(folder) }
         val texts = ControlTexts(locale)
-        val model = ControlModel(texts, direct, direct, ticker, target, clients = { service }) { ServiceTarget.state(it) { service } }
+        val model = ControlModel(texts, direct, direct, ticker, target, clients = { service }, setup = modelSetup, command = { command }) {
+            ServiceTarget.state(it) { service }
+        }
         return ControlView(
             ControlView.Context(texts, model, target, { service }, direct, direct, direct, ZoneId.of("Europe/Berlin"), { true }, ticker, question),
         ).apply { keyNotStored = { key, _ -> warned += key } }
@@ -107,8 +112,25 @@ class ControlViewTest {
 
         assertEquals(1, asked.size)
         assertEquals(true, asked.single().startsWith("Der Playlistservice auf diesem Computer läuft nicht als Dienst."), asked.single())
-        assertEquals(true, asked.single().endsWith("Benutzerdienst, Nein, Nicht mehr fragen"), asked.single())
+        assertEquals(true, asked.single().endsWith("Benutzerdienst, Systemdienst, Nein, Nicht mehr fragen"), asked.single())
         assertEquals(listOf(command), setups)
         assertEquals(true, service.stopped)
+    }
+
+    /** PS9 item 34: the menu "Dienst" shows the setup actions of the state and runs the chosen one. */
+    @Test
+    fun theServiceMenuShowsTheSetupActionsAndRunsTheChosenOne() {
+        modelSetup = notSetUp
+
+        val shown = FxThread.run {
+            val view = view()
+            view.open()
+            val items = view.service.items.map { it.text }
+            view.service.items.first().fire()
+            listOf(view.service.text, view.service.isDisabled, items)
+        }
+
+        assertEquals(listOf<Any>("Dienst", false, listOf("Als Benutzerdienst einrichten", "Als Systemdienst einrichten")), shown)
+        assertEquals(listOf(command), setups)
     }
 }
