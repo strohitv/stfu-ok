@@ -83,7 +83,7 @@ refresh, error texts: 19-34).
 ## Module, architecture, texts (P1, P2)
 - [x] 1 Architecture rules: JavaFX only in playlistservice.window among the playlist service packages; the
       window uses no stfu-ok package and no Spring (fixture tests, then production).
-- [ ] 2 Bundle i18n/playlistservice-window in German and English with the same keys; stfu-app's i18n checks
+- [x] 2 Bundle i18n/playlistservice-window in German and English with the same keys; stfu-app's i18n checks
       cover it.
 - [ ] 3 switchLanguage(locale) shows every visible text in the new language and keeps lists, filters and the
       chosen tab.
