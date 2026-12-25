@@ -2353,3 +2353,47 @@ PS2-PS9 refer to the draft split in Q301.
   setup creates an OS account, switching moves the data, and editing its
   settings file needs admin rights. Recommendation: (a), (b) described in
   the guide for servers.
+
+## Open questions from PS7c (answered by the owner 2026-12-25)
+- [x] Q312 (PS7c) Size. The step holds: a new program (start, one instance, window), finding the local service,
+  its state, start and stop, the log folder, tray and background (X8), failed-task notifications (Q303) and start
+  with the login. Options: (a) split: PS7c1 program, one instance, window on the local service, state, log folder;
+  PS7c2 tray and background, failed-task notifications, start with the login, start and stop; (b) one step.
+  Recommendation: (a).
+- [x] Q313 (PS7c) stfu-ok's desktop parts. The control program needs what stfu-ok already has: one instance
+  (InstanceLock, InstanceChannel, "show" request), the Swing host window with JavaFX, tray and desktop
+  notifications (tray on Windows/macOS, D-Bus on Linux), opening a folder. The architecture rule forbids the
+  playlist service packages to use stfu-ok's code. Options: (a) move these parts without stfu-ok types into small
+  shared modules (like stfu-os-secrets and stfu-oauth-loopback, for example stfu-desktop-instance and
+  stfu-desktop-notifications), stfu-ok wraps them as before; (b) copy them into the control program.
+  Recommendation: (a), one copy of OS-specific code.
+- [x] Q314 (PS7c) Which service the program shows. Options: (a) the service on this computer, read from its
+  instance folder (default folder or a chosen one): port and listening address from playlistservice.properties,
+  the key from access-key, the certificate fingerprint from tls/ (so no trust question; same user, Q311); a port
+  given only by start argument or environment variable is not seen; (b) like stfu-ok: address, key and
+  certificate entered by the user, any service; (c) (a) by default plus (b) as "anderer Dienst".
+  Recommendation: (a); (c) only if you want the program for remote services too.
+- [x] Q315 (PS7c) Start and stop before PS9 (no OS service yet). Options: (a) "Starten" runs the service JAR as a
+  separate process with the same Java (it keeps running when the control program ends); "Stoppen" asks the
+  service to end through a new API call POST /api/v1/stop (with the key; an addition, API version stays 1); PS9
+  then uses systemctl, launchctl or the Task Scheduler for a set-up service; (b) PS7c only shows the state, start
+  and stop come with PS9. Recommendation: (a).
+- [x] Q316 (PS7c) Where the service JAR is (for "Starten", Q315 a). Packaging comes in G/PS10. Options: (a) next
+  to the control program's JAR under its release name, overridable by a setting; until packaging the setting
+  names the built JAR; (b) only a setting. Recommendation: (a).
+- [x] Q317 (PS7c) The program's own data. Options: (a) its own folder "stfu-ok-playlistservice-control" in the
+  application data: control.properties (instance folder, start with the login, notifications on/off, language),
+  the state of the notifications, logs/; (b) inside the service's instance folder. Recommendation: (a), the
+  service stays untouched by its clients.
+- [x] Q318 (PS7c) Failed-task notifications (Q303 a). Options: (a) while the program runs (also in the tray) it
+  asks the service every 60 s for tasks that failed since the last check (GET /tasks?state=FAILED&changedAfter=);
+  one notification per task (video, playlist, error text), at most 5 at once, then one "und N weitere"; the time
+  of the last check is stored, so a restart does not repeat old ones; (b) only a count in the tray tooltip.
+  Recommendation: (a).
+- [x] Q319 (PS7c) Start with the login (setting, off by default). Options: (a) now, per OS: Linux an XDG autostart
+  file (~/.config/autostart), macOS a LaunchAgent (RunAtLoad), Windows a shortcut in the user's Startup folder;
+  the command is the running Java with the program's JAR, the packages (G) replace it with their launcher;
+  (b) the setting waits for the packages (G). Recommendation: (a).
+- [x] Q320 (PS7c) Language of the program. Options: (a) like stfu-ok: a stored choice (German, English) in its
+  settings, else German on a German system, else English, switched live; (b) only the system language.
+  Recommendation: (a).

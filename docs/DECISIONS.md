@@ -1545,6 +1545,16 @@
   community Maven plugin may lag behind a new Kotlin release.
 - Still open: Q260-Q262, Q264.
 
+## Answers before PS7c (owner 2026-12-25)
+- Q312 (b): PS7c is one step, not split.
+- Q314 (c): the control program shows the service on this computer (read from its instance folder) by default,
+  plus "anderer Dienst" with address, access key and remembered certificate entered like in stfu-ok.
+- Q313, Q315-Q320 (a) as recommended: shared desktop modules; start through a separate process and stop through
+  POST /api/v1/stop; the service JAR next to the program's JAR or from a setting; the program's own folder
+  "stfu-ok-playlistservice-control"; failed-task notices every 60 s; start with the login now, per OS; language
+  like stfu-ok. The setup question (Q306) in the control program moves to PS9 like stfu-ok's (PS7b P10).
+- The PS7c test list is accepted (docs/test-lists/PS7c.md).
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
