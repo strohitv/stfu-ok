@@ -61,10 +61,10 @@ Changes (Q254, Q322, Q323)
 - [x] 25 Route switched to direct: the open task is deleted, the id forgotten, PLAYLIST runs.
 - [x] 26 Playlist removed: the open task is deleted.
 UI
-- [ ] 27 The playlist target editor shows "direkt nach dem Upload" and "über den Playlistservice, sobald das Video
+- [x] 27 The playlist target editor shows "direkt nach dem Upload" and "über den Playlistservice, sobald das Video
       öffentlich ist"; the choice edits the model.
 - [ ] 28 The template editor saves the route; the entry editor saves it for the entry.
-- [ ] 29 The service route shows "Der Playlistservice ist nicht eingerichtet" while it is off.
+- [x] 29 The service route shows "Der Playlistservice ist nicht eingerichtet" while it is off.
 - [ ] 30 New texts (German, English) and error texts; i18n checks green.
 Docs
 - [ ] 31 README: the step, the routes, failures and changes; PLAN ticked.
