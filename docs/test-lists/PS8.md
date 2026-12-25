@@ -35,7 +35,7 @@ Core port, fake and adapter
 - [x] 3 Contract: a connection that is not set up gives NotSetUp for every call.
 - [x] 4 Adapter: client errors map to TemporaryFailure (unreachable, quota, YouTube unavailable) or Refused (code).
 - [x] 5 Adapter: update reads the task's version first (PS2 P5) and edits with it.
-- [ ] 6 The old PlaylistScheduleService types are gone; the architecture tests stay green.
+- [x] 6 The old PlaylistScheduleService types are gone; the architecture tests stay green.
 Template and entry
 - [ ] 7 Template: the route round-trips (repository contract, SQLite and PostgreSQL); defaults to direct.
 - [ ] 8 Migration V14 keeps every template and drops the three old columns (both vendors).
