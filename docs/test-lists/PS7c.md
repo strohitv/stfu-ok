@@ -25,7 +25,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 4 Its texts are German or English (Q320 a): stored choice, else the system language.
 
 ### Finding the local service (Q314 a)
-- [ ] 5 The default instance folder of the service is used, or the one in control.properties.
+- [x] 5 The default instance folder of the service is used, or the one in control.properties.
 - [ ] 6 Port and listening from playlistservice.properties, defaults without the file (45892, this computer).
 - [ ] 7 The address is https://localhost:<port>; the key comes from access-key; the fingerprint from tls/.
 - [ ] 8 A given certificate (tls.certificate) is trusted by the system or by its own fingerprint.
