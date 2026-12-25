@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceConnector
 import org.junit.jupiter.api.Test
@@ -29,5 +30,12 @@ abstract class PlaylistServiceConnectorContract {
         val connected = assertIs<ConnectionTestResult.Connected>(connector().test(address, accessKey, null))
 
         assertEquals(version, connected.version)
+    }
+
+    @Test
+    fun aWrongKeyIsRefused() {
+        val refused = assertIs<ConnectionTestResult.Failed>(connector().test(address, "wrong-$accessKey", null))
+
+        assertEquals(ConnectionFailure.ACCESS_DENIED, refused.kind)
     }
 }

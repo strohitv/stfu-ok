@@ -1,7 +1,9 @@
 package ink.stroh.stfuok.adapter.playlistservice
 
+import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.ServiceTrust
+import ink.stroh.stfuok.playlistservice.client.ClientError
 import ink.stroh.stfuok.playlistservice.client.ClientResult
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceConnector
 import ink.stroh.stfuok.playlistservice.client.HttpPlaylistServiceClient
@@ -18,6 +20,11 @@ class ClientPlaylistServiceConnector(
     override fun test(address: String, accessKey: String, trustedFingerprint: String?): ConnectionTestResult =
         when (val answer = clients(PlaylistServiceConnection(address, accessKey, trustedFingerprint)).testConnection()) {
             is ClientResult.Success -> ConnectionTestResult.Connected(answer.value.version, ServiceTrust.FINGERPRINT)
-            is ClientResult.Failure -> error("unmapped ${answer.error}")
+            is ClientResult.Failure -> failure(answer.error)
         }
+
+    private fun failure(error: ClientError): ConnectionTestResult = when (error) {
+        ClientError.AccessDenied -> ConnectionTestResult.Failed(ConnectionFailure.ACCESS_DENIED)
+        else -> error("unmapped $error")
+    }
 }
