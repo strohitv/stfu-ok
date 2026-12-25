@@ -10,6 +10,17 @@
     <artifactId>stfu-ok-playlistservice-setup</artifactId>
     <name>stfu-ok-playlistservice-setup</name>
     <description>Setting the playlist service up as a user or system service on Linux (systemd), macOS (launchd) and
-        Windows (Task Scheduler), for the service, the control program and stfu-ok (PS9, DEC Q304, Q310, Q325). No
-        dependency.</description>
+        Windows (Task Scheduler), for the service, the control program and stfu-ok (PS9, DEC Q304, Q310, Q325).</description>
+    <dependencies>
+        <!-- The question in the windows talks to the running service through the client (PS9 item 19). -->
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-testkit</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

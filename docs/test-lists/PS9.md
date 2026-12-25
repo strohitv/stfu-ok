@@ -40,7 +40,7 @@ The question (Q306, Q326, Q328)
 - [x] 16 "Benutzerdienst" sets it up and tells the user to end this start (the manager now runs the service).
 - [x] 17 "Nein" goes on; "Nicht mehr fragen" writes setup-question=never into the settings file.
 - [x] 18 With setup-question=never or a definition the service never asks.
-- [ ] 19 The control program asks when it shows the local service and the service is not set up and asks are allowed
+- [x] 19 The control program asks when it shows the local service and the service is not set up and asks are allowed
        (API settings); "Nicht mehr fragen" goes through PUT /settings.
 - [ ] 20 stfu-ok's window asks the same when its address is this computer (localhost, 127.0.0.1, ::1).
 - [ ] 21 The question's texts in German and English in all three places.

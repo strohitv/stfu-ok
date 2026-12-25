@@ -2,6 +2,8 @@ package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
+import ink.stroh.stfuok.playlistservice.setup.SetupTexts
 import ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import ink.stroh.stfuok.playlistservice.window.WindowContext
@@ -30,6 +32,8 @@ class ControlView(private val context: Context) : BorderPane() {
         val zone: ZoneId,
         val browser: (String) -> Boolean,
         val ticker: Ticker,
+        /** PS9 item 19: asked when the service on this computer is not set up; null where it cannot be set up. */
+        val setupQuestion: ConnectedSetupQuestion? = null,
     )
 
     @FXML lateinit var state: Label
@@ -41,6 +45,12 @@ class ControlView(private val context: Context) : BorderPane() {
 
     /** A renewed key the credential store refused: the service already uses it, so it is shown once (PS7b P9). */
     var keyNotStored: (key: String, text: String) -> Unit = { _, _ -> }
+
+    /** PS9 item 19: asks [question] with the [choices] on the JavaFX thread; null: closed without an answer. */
+    var askSetup: (question: String, choices: List<String>) -> ConnectedSetupQuestion.Choice? = { _, _ -> null }
+
+    /** Shows why the setup failed. */
+    var tellSetup: (String) -> Unit = {}
 
     /** "Einstellungen". */
     var onSettings: () -> Unit = {}
@@ -101,6 +111,22 @@ class ControlView(private val context: Context) : BorderPane() {
             { failure -> null.also { content.center = Label(failure.message).apply { isWrapText = true } } },
         )
         window?.let { content.center = it }
+        val question = context.setupQuestion
+        val connection = target.connection().getOrNull()
+        if (question != null && target is ServiceTarget.Local && connection != null) askSetupIfDue(question, context.clients(connection))
+    }
+
+    /** PS9 item 19 (DEC Q306): the answer runs on the worker; a failure is told. */
+    private fun askSetupIfDue(question: ConnectedSetupQuestion, client: PlaylistServiceClient) = context.worker.execute {
+        if (!question.due(client)) return@execute
+        context.fx.execute {
+            val setupTexts = SetupTexts(texts.locale)
+            val choice = askSetup(setupTexts.text("question.window"), ConnectedSetupQuestion.Choice.entries.map { setupTexts.text(it.textKey) }) ?: return@execute
+            context.worker.execute {
+                question.answer(choice, client).onFailure { failure -> context.fx.execute { tellSetup(failure.message.orEmpty()) } }
+                context.model.refresh()
+            }
+        }
     }
 
     private fun windowContext(target: ServiceTarget, connection: PlaylistServiceConnection) = WindowContext(
