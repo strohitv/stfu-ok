@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.desktop
+package ink.stroh.stfuok.notifications
 
 import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder

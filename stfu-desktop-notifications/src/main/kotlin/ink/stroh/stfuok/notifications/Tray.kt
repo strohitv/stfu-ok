@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.desktop
+package ink.stroh.stfuok.notifications
 
 /** The parts of the system tray the notifications use (DEC E1, E3); [AwtTray] is the real one. Called on the event thread. */
 interface Tray {

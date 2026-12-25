@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.desktop
+package ink.stroh.stfuok.notifications
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.desktop
+package ink.stroh.stfuok.notifications
 
 /** Which adapter shows the desktop notifications on this system (DEC E1); [S] is the D-Bus session. */
 sealed interface DesktopChoice<out S> {

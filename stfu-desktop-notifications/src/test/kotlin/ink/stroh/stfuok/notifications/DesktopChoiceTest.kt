@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.desktop
+package ink.stroh.stfuok.notifications
 
 import ink.stroh.stfuok.testkit.RecordingLogger
 import kotlin.test.Test

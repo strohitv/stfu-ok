@@ -15,6 +15,10 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-core</artifactId>
         </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-desktop-notifications</artifactId>
+        </dependency>
         <!-- Linux: org.freedesktop.Notifications, on the one dbus-java version of the app (DEC Q88). -->
         <dependency>
             <groupId>com.github.hypfvieh</groupId>
