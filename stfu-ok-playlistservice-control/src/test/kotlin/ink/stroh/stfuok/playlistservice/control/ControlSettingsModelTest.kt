@@ -58,10 +58,11 @@ class ControlSettingsModelTest {
     fun emptyFieldsMeanTheDefaults() {
         val model = model().apply { load() }
         model.serviceFolder.set("  ")
+        model.noTray.set(true)
 
         model.save()
 
-        assertEquals(ControlSettings(), file.load())
+        assertEquals(ControlSettings(noTray = true), file.load())
         assertEquals(false, model.other.get())
     }
 }

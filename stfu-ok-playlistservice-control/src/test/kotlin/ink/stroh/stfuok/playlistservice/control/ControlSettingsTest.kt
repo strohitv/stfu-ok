@@ -15,7 +15,7 @@ class ControlSettingsTest {
     fun theSettingsAreStoredInControlPropertiesAndReadBack() {
         val file = ControlSettingsFile(folder)
         val defaults = file.load()
-        val changed = ControlSettings(serviceFolder = Path.of("/srv/playlists"), language = "en", serviceJar = Path.of("/opt/service.jar"))
+        val changed = ControlSettings(serviceFolder = Path.of("/srv/playlists"), language = "en", serviceJar = Path.of("/opt/service.jar"), noTray = true)
 
         file.save(changed)
 

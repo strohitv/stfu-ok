@@ -24,6 +24,7 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
     @FXML lateinit var test: Button
     @FXML lateinit var testResult: Label
     @FXML lateinit var language: ComboBox<String>
+    @FXML lateinit var noTray: javafx.scene.control.CheckBox
 
     var onClose: () -> Unit = {}
 
@@ -54,6 +55,7 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
             override fun fromString(text: String?) = language.items.firstOrNull { toString(it) == text }
         }
         language.valueProperty().bindBidirectional(model.language)
+        noTray.selectedProperty().bindBidirectional(model.noTray)
         val saved = model.onSaved
         model.onSaved = { settings ->
             saved(settings)

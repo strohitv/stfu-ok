@@ -20,6 +20,9 @@ class ControlSettingsModel(
     val serviceJar: StringProperty = SimpleStringProperty("")
     val language: StringProperty = SimpleStringProperty("")
 
+    /** DEC Q271 (a): "Kein Tray-Symbol sichtbar". */
+    val noTray: BooleanProperty = SimpleBooleanProperty()
+
     /** "anderer Dienst" instead of the service on this computer. */
     val other: BooleanProperty = SimpleBooleanProperty()
 
@@ -34,6 +37,7 @@ class ControlSettingsModel(
         serviceJar.set(stored.serviceJar?.toString().orEmpty())
         language.set(stored.language.orEmpty())
         other.set(stored.service == ServiceMode.OTHER)
+        noTray.set(stored.noTray)
         otherService.address.set(stored.otherAddress)
         otherService.fingerprint.set(stored.otherFingerprint)
         otherService.accessKey.set("")
@@ -47,6 +51,7 @@ class ControlSettingsModel(
             otherAddress = otherService.address.get().trim(),
             otherFingerprint = otherService.fingerprint.get(),
             serviceJar = serviceJar.get().pathOrNull(),
+            noTray = noTray.get(),
         )
         otherService.accessKey.get().takeIf { it.isNotEmpty() }?.let { typed ->
             key.save(typed).onFailure { return onError(it.message.orEmpty()) }

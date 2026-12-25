@@ -20,6 +20,8 @@ data class ControlSettings(
     val otherFingerprint: String? = null,
     /** DEC Q316 (a): the service JAR for "Starten", else the one next to the program's JAR. */
     val serviceJar: Path? = null,
+    /** DEC Q271 (a): "Kein Tray-Symbol sichtbar"; closing the window then asks. */
+    val noTray: Boolean = false,
 )
 
 /** The settings in control.properties in the program's folder; written to a temporary file first, then moved. */
@@ -36,6 +38,7 @@ class ControlSettingsFile(private val folder: Path) {
             otherAddress = properties.text(OTHER_ADDRESS).orEmpty(),
             otherFingerprint = properties.text(OTHER_FINGERPRINT),
             serviceJar = properties.text(SERVICE_JAR)?.let(Path::of),
+            noTray = properties.text(NO_TRAY).toBoolean(),
         )
     }
 
@@ -47,6 +50,7 @@ class ControlSettingsFile(private val folder: Path) {
         properties.setProperty(OTHER_ADDRESS, settings.otherAddress)
         settings.otherFingerprint?.let { properties.setProperty(OTHER_FINGERPRINT, it) }
         settings.serviceJar?.let { properties.setProperty(SERVICE_JAR, it.toString()) }
+        properties.setProperty(NO_TRAY, settings.noTray.toString())
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, FILE_NAME, ".tmp")
         Files.newBufferedWriter(temporary).use { properties.store(it, "STFU-OK Playlistservice") }
@@ -63,5 +67,6 @@ class ControlSettingsFile(private val folder: Path) {
         private const val OTHER_ADDRESS = "otherService.address"
         private const val OTHER_FINGERPRINT = "otherService.fingerprint"
         private const val SERVICE_JAR = "service.jar"
+        private const val NO_TRAY = "tray.notVisible"
     }
 }
