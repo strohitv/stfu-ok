@@ -2397,3 +2397,45 @@ PS2-PS9 refer to the draft split in Q301.
 - [x] Q320 (PS7c) Language of the program. Options: (a) like stfu-ok: a stored choice (German, English) in its
   settings, else German on a German system, else English, switched live; (b) only the system language.
   Recommendation: (a).
+
+## Open questions from PS8-PS10 (answered by the owner 2026-12-25)
+- [x] Q321 (PS8) The route of the playlist. Options: (a) chosen in the template ("direkt nach dem Upload" or "über den
+  Playlistservice, sobald das Video öffentlich ist") and taken by each queue entry, whose editor shows the same choice;
+  (b) only in the template. Recommendation: (a), the entry editor already shows the playlist.
+- [x] Q322 (PS8) Playlist changed after the service already added the video (task done). Options: (a) a new task for
+  the new playlist; the old playlist keeps the video, as the direct step does today; a changed time alone then does
+  nothing; (b) the change is refused. Recommendation: (a).
+- [x] Q323 (PS8) Route switched to "direkt" or playlist removed while the task is still open. Options: (a) the open
+  task is deleted in the service; (b) it stays. Recommendation: (a).
+- [x] Q324 (PS9) Size. PS9 holds the user service and the system service on three systems, the question in three
+  places, switching, removing, and start/stop through the service manager. Options: (a) split: PS9a user service,
+  the question (terminal, control program, stfu-ok), start/stop through the manager; PS9b system service with the
+  admin prompt, switching and removing; both done today one after another; (b) one step. Recommendation: (a).
+- [x] Q325 (PS9) Where the setup code lives. Options: (a) a new module stfu-ok-playlistservice-setup (no Spring, no
+  UI) used by the service (terminal question), the control program and stfu-ok's window; stfu-ok's architecture
+  rule allows it in adapter.ui.playlistservice; (b) only the service and the control program set up; stfu-ok's
+  window asks and starts the control program. Recommendation: (a).
+- [x] Q326 (PS9) How the service knows a service manager started it (then it never asks, Q306). Options: (a) the
+  definitions it writes start it with `--stfu.playlistservice.managed`; besides, systemd's INVOCATION_ID and
+  launchd's XPC_SERVICE_NAME count; asked only with a console (System.console()) and without these; (b) only the
+  environment variables. Recommendation: (a), it works the same on all three systems.
+- [x] Q327 (PS9) Windows system service account (Q310 a, Q311 a). A task "at system start" as the user without a
+  stored password needs the logon type S4U: it runs without a login but reaches only local files, so the token file
+  of Q291 is used instead of the Credential Manager. Options: (a) S4U; (b) as SYSTEM (other data folder, against
+  Q311). Recommendation: (a).
+- [x] Q328 (PS9) Language of the terminal question. Options: (a) German on a German system, else English (the
+  service's logs stay English); (b) German only. Recommendation: (a).
+- [x] Q329 (PS9) Java and JAR in the definitions. Options: (a) the Java and the JAR the service runs from now; the
+  control program shows "Einrichtung erneuern" when one of them no longer exists (after an update or a move);
+  (b) a fixed path from the packages (comes only with G and LR). Recommendation: (a).
+- [x] Q330 (PS10) There is no release workflow and no desktop package yet (they come in G5, G6, E13b). Options:
+  (a) PS10 builds both JARs under their release names (stfu-ok-playlistservice.jar, stfu-ok-playlistservice-control.jar)
+  and writes the server guide, the ready files and the Dockerfile; the GitHub release assets, the control program's
+  start entry in the desktop packages and its Automatic Update are added to the PLAN items G1-G6 and E13b;
+  (b) PS10 waits until after G. Recommendation: (a).
+- [x] Q331 (PS10) "The service only reports a new version" (Q294 a) needs the release check of stfu-ok's Updater
+  (stfu-adapter-updater). Options: (a) it moves to E13b together with the control program's Automatic Update (no
+  release to find yet); (b) the release check moves into a shared module now and the service logs a new version once
+  a day and tells it through GET /version (an API addition). Recommendation: (a).
+- [x] Q332 (PS10) Language of the server guide. Options: (a) English, like the README; (b) German, like the app.
+  Recommendation: (a).
