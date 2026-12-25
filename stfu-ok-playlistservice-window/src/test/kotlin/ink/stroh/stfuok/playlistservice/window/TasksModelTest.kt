@@ -164,4 +164,19 @@ class TasksModelTest {
         assertEquals(emptyList(), model.rows)
         assertEquals(emptyList(), (fake.tasks() as ClientResult.Success).value)
     }
+
+    @Test
+    fun actionsNeedASelectionWhereTheyActOnOneTaskAndAConnection() {
+        val row = loaded()
+        val failed = row.copy(task = row.task.copy(state = "FAILED"))
+
+        assertEquals(TaskActions(new = true, edit = false, delete = false, retry = false, deleteAll = false), model.actions(null))
+        assertEquals(TaskActions(new = true, edit = true, delete = true, retry = false, deleteAll = false), model.actions(row))
+        assertEquals(TaskActions(new = true, edit = true, delete = true, retry = true, deleteAll = false), model.actions(failed))
+        model.channelFilter.set(row.task.channel)
+        assertTrue(model.actions(null).deleteAll)
+
+        connection.connected.set(false)
+        assertEquals(TaskActions(new = false, edit = false, delete = false, retry = false, deleteAll = false), model.actions(failed))
+    }
 }

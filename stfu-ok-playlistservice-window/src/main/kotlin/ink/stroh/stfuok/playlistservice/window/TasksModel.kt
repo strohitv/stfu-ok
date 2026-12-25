@@ -15,6 +15,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executor
 
+/** Which buttons of the tab "Aufgaben" are enabled. */
+data class TaskActions(val new: Boolean, val edit: Boolean, val delete: Boolean, val retry: Boolean, val deleteAll: Boolean)
+
 /**
  * PS7a P6, P7 (DEC Q285-Q287): the tab "Aufgaben": filters, the table and its actions. Client calls run on [worker],
  * the lists change on [fx] only; times are shown and filtered in [zone].
@@ -83,6 +86,18 @@ class TasksModel(
                 }
             }
         }
+    }
+
+    /** The buttons for [selected]: every action needs the connection, the ones for one task a selection (P7). */
+    fun actions(selected: TaskRow?): TaskActions {
+        val connected = connection.connected.get()
+        return TaskActions(
+            new = connected,
+            edit = connected && selected != null,
+            delete = connected && selected != null,
+            retry = connected && selected != null && canRetry(selected),
+            deleteAll = connected && canDeleteAll(),
+        )
     }
 
     /** "Erneut versuchen" is for failed tasks (DEC Q286). */
