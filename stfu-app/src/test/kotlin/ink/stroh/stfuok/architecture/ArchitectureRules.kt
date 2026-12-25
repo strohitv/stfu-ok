@@ -191,7 +191,7 @@ object ArchitectureRules {
             "$root.playlistservice..", "$root.adapter.playlistservice..", "$root.adapter.ui.playlistservice..", "$root.wiring..",
         )
             .should().dependOnClassesThat().resideInAnyPackage(
-                "$root.playlistservice.api..", "$root.playlistservice.client..", "$root.playlistservice.window..",
+                "$root.playlistservice.api..", "$root.playlistservice.client..", "$root.playlistservice.window..", "$root.playlistservice.setup..",
             )
             .allowEmptyShould(true)
 
@@ -204,6 +204,18 @@ object ArchitectureRules {
             .should().dependOnClassesThat().resideInAnyPackage(
                 "$root.core..", "$root.adapter..",
                 *listOf("core", "app", "adapter", "testkit", "testapp").map { "$root.playlistservice.$it.." }.toTypedArray(),
+            )
+            .allowEmptyShould(true)
+
+    /**
+     * PS9 item 22 (DEC Q325 a): the service setup (used by the service, the control program and stfu-ok) uses the
+     * client and the JDK only: no part of stfu-ok, of the service itself, of the window or of the control program.
+     */
+    fun playlistServiceSetupStandsAlone(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root.playlistservice.setup..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                "$root.core..", "$root.adapter..", "org.springframework..",
+                *listOf("core", "app", "adapter", "testkit", "testapp", "window", "control").map { "$root.playlistservice.$it.." }.toTypedArray(),
             )
             .allowEmptyShould(true)
 

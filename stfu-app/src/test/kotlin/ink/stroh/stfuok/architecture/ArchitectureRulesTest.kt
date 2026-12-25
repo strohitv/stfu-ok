@@ -120,6 +120,15 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "adapter.playlistservice.ConnectorUsingTheClient", "adapter.ui.playlistservice.WindowHost")
     }
 
+    /** PS9 item 22: the setup uses the client and the JDK only; inside stfu-ok only the window host uses it. */
+    @Test
+    fun setupRulesReportStfuOkAndServiceInternalsAndOtherStfuOkPlaces() {
+        val rule = ArchitectureRules.playlistServiceSetupStandsAlone(root)
+        assertReported(rule, "playlistservice.setup.SetupUsingStfuCore", "playlistservice.setup.SetupUsingServiceCore")
+        assertNotReported(rule, "playlistservice.setup.CompliantSetup")
+        assertReported(ArchitectureRules.playlistServiceClientOnlyInItsAdapters(root), "ui.ViewUsingThePlaylistServiceSetup")
+    }
+
     /** PS7c item 37: the control program uses the window, the client and the shared parts, nothing of stfu-ok or the service. */
     @Test
     fun controlRuleReportsUsesOfStfuOkAndTheServiceInternals() {

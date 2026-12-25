@@ -40,6 +40,9 @@ class ArchitectureTest {
     fun sharedModulesStandAlone() = ArchitectureRules.sharedModulesStandAlone(root).check(production)
 
     @Test
+    fun playlistServiceSetupStandsAlone() = ArchitectureRules.playlistServiceSetupStandsAlone(root).check(production)
+
+    @Test
     fun webTypesOnlyInTheServiceApp() = ArchitectureRules.webTypesOnlyInTheServiceApp(root).check(production)
 
     @Test
