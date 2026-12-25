@@ -13,6 +13,8 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] R1 InstanceLock, InstanceChannel and the "show" request move to a shared module; stfu-ok's tests stay green.
 - [x] R2 Desktop notifications (tray, D-Bus, choice) move to a shared module; same. (Opening a folder stays in
       stfu-ok: ten lines, the control program has its own opener, item 14.)
+- [x] R3 ApplicationDataDirectory moves from stfu-jdbc-support into a small module stfu-os-folders, so the control
+      program finds the service's default folder without JDBC (added during the step).
 - [ ] B1 Module stfu-ok-playlistservice-control (package playlistservice.control, Spring Boot non-web, JavaFX in a
       Swing host); architecture rule: no stfu-ok package, no service internals, only the client and the window.
 

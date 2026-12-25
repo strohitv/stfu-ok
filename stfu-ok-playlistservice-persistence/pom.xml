@@ -13,6 +13,10 @@
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-os-folders</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-core</artifactId>
         </dependency>
         <dependency>

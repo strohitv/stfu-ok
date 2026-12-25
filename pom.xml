@@ -22,6 +22,7 @@
         <module>stfu-ok-playlistservice-client</module>
         <module>stfu-ok-playlistservice-testkit</module>
         <module>stfu-jdbc-support</module>
+        <module>stfu-os-folders</module>
         <module>stfu-os-secrets</module>
         <module>stfu-oauth-loopback</module>
         <module>stfu-desktop-instance</module>
@@ -163,6 +164,11 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-jdbc-support</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-os-folders</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

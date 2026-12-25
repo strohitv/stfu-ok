@@ -1,6 +1,6 @@
 package ink.stroh.stfuok.playlistservice.adapter.persistence
 
-import ink.stroh.stfuok.jdbc.ApplicationDataDirectory
+import ink.stroh.stfuok.folders.ApplicationDataDirectory
 import java.nio.file.Path
 
 /**

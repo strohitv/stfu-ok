@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.jdbc
+package ink.stroh.stfuok.folders
 
 import java.nio.file.Path
 
