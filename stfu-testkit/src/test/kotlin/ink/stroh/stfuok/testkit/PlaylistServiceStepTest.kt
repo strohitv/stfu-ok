@@ -191,4 +191,58 @@ class PlaylistServiceStepTest {
         assertEquals(JobState.SUCCESSFUL, queue.find(entry.id)!!.state)
         assertEquals(1, tasks.tasks.size)
     }
+
+    private fun uploadedTask(details: VideoDetails = viaService): Pair<QueueEntry, Long> {
+        val entry = queued(details)
+        uploadVideoAndDetails()
+        return entry to queue.find(entry.id)!!.playlistServiceTaskId!!
+    }
+
+    @Test
+    fun anotherPublicationTimeMovesTheOpenTask() {
+        val (entry, task) = uploadedTask()
+
+        edit(entry) { it.copy(publishAt = Instant.parse("2027-01-02T17:00:00Z")) }
+        uploads.finish(StepOutcome.Succeeded()) // the details step sends the new time to YouTube first
+
+        assertEquals(Instant.parse("2027-01-02T17:00:00Z"), tasks.tasks.getValue(task).dueAt)
+    }
+
+    @Test
+    fun aDoneTaskGetsANewOneForAnotherPlaylistAndNothingForAnotherTime() {
+        val (entry, task) = uploadedTask()
+        tasks.finish(task)
+        edit(entry) { it.copy(publishAt = Instant.parse("2027-01-02T17:00:00Z")) }
+        uploads.finish(StepOutcome.Succeeded())
+        val afterTime = tasks.tasks.keys.toList()
+
+        edit(entry) { it.copy(playlistId = "PL2") }
+
+        assertEquals(listOf(task), afterTime)
+        val newTask = queue.find(entry.id)!!.playlistServiceTaskId!!
+        assertEquals(listOf(task, newTask), tasks.tasks.keys.toList())
+        assertEquals("PL2", tasks.tasks.getValue(newTask).playlistId)
+    }
+
+    @Test
+    fun theDirectRouteDeletesTheOpenTaskAndAddsThePlaylistItself() {
+        val (entry, task) = uploadedTask()
+
+        edit(entry) { it.copy(playlistViaService = false) }
+        uploads.finish(StepOutcome.Succeeded())
+
+        assertEquals(false, task in tasks.tasks)
+        assertEquals(null, queue.find(entry.id)!!.playlistServiceTaskId)
+        assertEquals("PLAYLIST", uploads.requests.last().step.name)
+    }
+
+    @Test
+    fun noPlaylistDeletesTheOpenTask() {
+        val (entry, task) = uploadedTask()
+
+        edit(entry) { it.copy(playlistId = null) }
+
+        assertEquals(false, task in tasks.tasks)
+        assertEquals(null, queue.find(entry.id)!!.playlistServiceTaskId)
+    }
 }

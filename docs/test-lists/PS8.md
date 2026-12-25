@@ -55,11 +55,11 @@ Steps
 - [x] 20 A done step is not run again after a restart (task id kept).
 Changes (Q254, Q322, Q323)
 - [x] 21 Changing the playlist of a successful entry reopens PLAYLIST_SERVICE and updates the open task.
-- [ ] 22 Changing publishAt updates the open task's time.
-- [ ] 23 A done task and a new playlist: a new task, the new id is kept.
-- [ ] 24 A done task and only a new time: nothing is sent.
-- [ ] 25 Route switched to direct: the open task is deleted, the id forgotten, PLAYLIST runs.
-- [ ] 26 Playlist removed: the open task is deleted.
+- [x] 22 Changing publishAt updates the open task's time.
+- [x] 23 A done task and a new playlist: a new task, the new id is kept.
+- [x] 24 A done task and only a new time: nothing is sent.
+- [x] 25 Route switched to direct: the open task is deleted, the id forgotten, PLAYLIST runs.
+- [x] 26 Playlist removed: the open task is deleted.
 UI
 - [ ] 27 The playlist target editor shows "direkt nach dem Upload" and "über den Playlistservice, sobald das Video
       öffentlich ist"; the choice edits the model.
