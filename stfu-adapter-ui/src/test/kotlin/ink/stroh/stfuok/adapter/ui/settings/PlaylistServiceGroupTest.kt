@@ -8,6 +8,8 @@ import ink.stroh.stfuok.core.domain.ConnectionFailure
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.ServiceTrust
+import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.testkit.FakePlaylistServiceConnector
 import java.util.concurrent.Executor
 import kotlin.test.Test
@@ -25,8 +27,11 @@ class PlaylistServiceGroupTest {
     private val coreQueue = Executor { task -> queued += Runnable { val before = where; where = "core"; task.run(); where = before } }
     private fun runCore() { while (queued.isNotEmpty()) queued.removeFirst().run() }
 
-    private fun model(core: Executor = marking("core")) = SettingsModel(FakeSettingsPort(), FakeUpdatePort(), connection, messages, core, marking("fx")).apply {
+    private val settingsPort = FakeSettingsPort { where == "core" }
+
+    private fun model(core: Executor = marking("core")) = SettingsModel(settingsPort, FakeUpdatePort(), connection, messages, core, marking("fx")).apply {
         onError = { reported += "$where $it" }
+        onClose = { reported += "$where close" }
     }
 
     private fun opened() = model().apply { open() }.playlistService
@@ -165,5 +170,34 @@ class PlaylistServiceGroupTest {
             shown,
         )
         assertEquals("Der Zugangsschlüssel des Playlistservice fehlt oder ist ungültig.", group.testResult.get())
+    }
+
+    @Test
+    fun savingStoresTheConnectionAfterTheSettingsAndATypedKeyOnly() {
+        storeConnection(fingerprint = null)
+        val model = model().apply { open() }
+        model.playlistService.address.set("other.example.org")
+        model.playlistService.fingerprint.set("EF:01")
+
+        model.save()
+        val keptKey = connection.credentials.load(PlaylistServiceConnectionService.ACCESS_KEY)
+        model.playlistService.accessKey.set("typed-key")
+        model.save()
+
+        assertEquals(PlaylistServiceSettings(true, "other.example.org", "EF:01"), connection.settings.load())
+        assertEquals("key-1" to "typed-key", keptKey to connection.credentials.load(PlaylistServiceConnectionService.ACCESS_KEY))
+        assertEquals(listOf("connection", "saveConnection", "saveConnection"), connection.calls)
+        assertEquals(listOf("settings", "saveSettings", "saveSettings"), settingsPort.calls)
+        assertEquals(listOf("fx close", "fx close"), reported)
+    }
+
+    @Test
+    fun refusedSettingsKeepTheConnectionUnsaved() {
+        settingsPort.saveRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
+        val model = model().apply { open() }
+
+        model.save()
+
+        assertEquals(listOf("connection"), connection.calls)
     }
 }

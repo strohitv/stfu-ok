@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.ServiceTrust
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.EditPlaylistServiceConnection
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionCheck
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
@@ -104,6 +105,9 @@ class PlaylistServiceGroup(
         } else {
             messages.text(error.message)
         }
+
+    /** What "Speichern" stores; an empty key field keeps the stored key (PS7b P6). */
+    internal fun edit() = EditPlaylistServiceConnection(enabled.get(), address.get(), fingerprint.get(), accessKey.get().ifEmpty { null })
 
     internal fun fill(view: PlaylistServiceConnectionView) {
         enabled.set(view.enabled)

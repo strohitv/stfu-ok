@@ -84,7 +84,7 @@ class SettingsModel(
         }
     }
 
-    /** "Speichern", on the JavaFX thread: saves the fields and closes on success. */
+    /** "Speichern", on the JavaFX thread: saves the fields, then the playlist service connection, and closes on success. */
     fun save() {
         val edit = EditSettings(
             pollingInterval = Duration.ofSeconds(pollingSeconds.get().toLong()),
@@ -97,10 +97,12 @@ class SettingsModel(
         )
         val chosen = language.get()
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
+        val service = playlistService.edit()
         core.execute {
             when (val saved = settings.saveSettings(caller, edit)) {
                 is UseCaseResult.Success -> {
                     updates.changeOptions(caller, options)
+                    connection.saveConnection(caller, service)
                     fx.execute {
                         messages.switchTo(UiLanguage(chosen))
                         onClose()
