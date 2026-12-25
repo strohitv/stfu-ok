@@ -62,6 +62,8 @@ class SettingsControllerTest {
                 "Befehlszeile:", "Programm schließen, wenn der Befehl startet",
                 "Skript:", "...", "Programm schließen, wenn das Skript startet",
                 "Updates", "Neue Funktionen beim Start anzeigen", "Vorabversionen anbieten",
+                "Playlistservice", "Playlistservice verwenden", "Adresse:", "localhost", "Zugangsschlüssel:",
+                "Zertifikat: keines", "Vergessen", "Verbindung testen",
                 "Sprache",
                 "Speichern", "Abbrechen",
             ),
@@ -181,5 +183,22 @@ class SettingsControllerTest {
 
         assertEquals(listOf("/home/u/neu.sh", "/home/u/neu.sh"), paths)
         assertEquals(listOf("Skript wählen | /home/u/end.sh", "Skript wählen | /home/u/neu.sh"), asked)
+    }
+
+    /** PS7b P5, P6: the group's fields work only while the service is used; "Vergessen" only with a certificate. */
+    @Test
+    fun thePlaylistServiceFieldsAreDisabledWhileItIsOffAndForgettingNeedsACertificate() {
+        val states = withView { _, controller ->
+            fun disabled() = listOf(
+                controller.playlistServiceAddress, controller.playlistServiceKey, controller.testConnectionButton, controller.forgetCertificateButton,
+            ).map { it.isDisabled }
+            val off = disabled()
+            controller.playlistServiceOn.isSelected = true
+            val on = disabled()
+            model.playlistService.fingerprint.set("AB:CD")
+            listOf(off, on, disabled())
+        }
+
+        assertEquals(listOf(listOf(true, true, true, true), listOf(false, false, false, true), listOf(false, false, false, false)), states)
     }
 }

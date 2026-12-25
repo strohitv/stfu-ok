@@ -120,7 +120,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 ### Settings dialog (stfu-adapter-ui, model tests with QueueExecutor-like executors)
 - [x] 23 Open fills the group: checkbox, address, empty key field with prompt "gespeichert"/"nicht gespeichert",
       "Zertifikat: keines" or the fingerprint.
-- [ ] 24 The fields are disabled while "verwenden" is off; "Vergessen" only with a fingerprint.
+- [x] 24 The fields are disabled while "verwenden" is off; "Vergessen" only with a fingerprint.
 - [ ] 25 "Vergessen" clears the fingerprint in the dialog only; Abbrechen stores nothing.
 - [ ] 26 Changing the address clears the remembered fingerprint in the dialog.
 - [ ] 27 "Verbindung testen" shows "Teste ..." and then "Verbunden, Version 1.2.3, vom System vertraut" or

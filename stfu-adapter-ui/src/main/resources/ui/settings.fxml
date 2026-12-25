@@ -5,6 +5,7 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
@@ -12,8 +13,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- The settings dialog (DEC Q151, P6, V2): directory watching, the "made for kids" default of new templates and the
-     command line and script of the end actions. -->
+<!-- The settings dialog (DEC Q151, P6, V2): directory watching, the "made for kids" default of new templates, the
+     command line and script of the end actions and the connection to the playlist service (DEC Q289). -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.settings.SettingsController"
       spacing="8.0" prefWidth="560.0">
@@ -59,6 +60,24 @@
             <CheckBox fx:id="showReleaseNotes" text="%settings.showReleaseNotes"/>
             <CheckBox fx:id="includePreReleases" text="%settings.includePreReleases"/>
         </VBox>
+    </TitledPane>
+    <TitledPane text="%settings.group.playlistService" collapsible="false">
+        <GridPane hgap="8.0" vgap="8.0">
+            <CheckBox fx:id="playlistServiceOn" text="%settings.playlistService.enabled" GridPane.rowIndex="0" GridPane.columnIndex="0"
+                      GridPane.columnSpan="2"/>
+            <Label text="%settings.playlistService.address" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <TextField fx:id="playlistServiceAddress" GridPane.rowIndex="1" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
+            <Label text="%settings.playlistService.accessKey" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <PasswordField fx:id="playlistServiceKey" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                <Label fx:id="playlistServiceCertificate"/>
+                <Button fx:id="forgetCertificateButton" text="%settings.playlistService.forget" onAction="#forgetCertificate"/>
+            </HBox>
+            <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                <Button fx:id="testConnectionButton" text="%settings.playlistService.test" onAction="#testConnection"/>
+                <Label fx:id="playlistServiceTestResult" wrapText="true"/>
+            </HBox>
+        </GridPane>
     </TitledPane>
     <TitledPane text="%settings.group.language" collapsible="false">
         <VBox>
