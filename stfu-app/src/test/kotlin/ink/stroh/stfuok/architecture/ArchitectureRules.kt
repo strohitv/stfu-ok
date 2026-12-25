@@ -176,6 +176,9 @@ object ArchitectureRules {
             .and().resideOutsideOfPackage("$root.playlistservice.app..")
             .should().dependOnClassesThat().resideInAnyPackage(*WEB_LIBRARIES.toTypedArray())
 
+    /** The headless parts of the playlist service (PS7a R2). */
+    val SERVICE_PACKAGES = listOf("core", "app", "adapter", "api", "client", "testkit", "testapp")
+
     /** Packages of Spring web and MVC, Spring Boot's web support, the servlet API and Tomcat. */
     val WEB_LIBRARIES = listOf(
         "org.springframework.web..",
@@ -188,9 +191,12 @@ object ArchitectureRules {
         "org.apache.tomcat..",
     )
 
-    /** PS5 P1, DEC Q302: the playlist service is headless; it never uses JavaFX, AWT or Swing. */
+    /**
+     * PS5 P1, DEC Q302: the playlist service is headless; it never uses JavaFX, AWT or Swing. PS7a R2: this covers
+     * the service and what it shares with clients; the window (playlistservice.window) is the one desktop part.
+     */
     fun playlistServiceWithoutDesktopUi(root: String): ArchRule =
-        noClasses().that().resideInAPackage("$root.playlistservice..")
+        noClasses().that().resideInAnyPackage(*SERVICE_PACKAGES.map { "$root.playlistservice.$it.." }.toTypedArray())
             .should().dependOnClassesThat().resideInAnyPackage("javafx..", "java.awt..", "javax.swing..")
 
     /** The Kotlin compiler and scripting libraries appear only in the script adapter (spec/04 Scripting, DEC Q83). */

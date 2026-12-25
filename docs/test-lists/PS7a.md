@@ -76,7 +76,7 @@ refresh, error texts: 19-34).
 ## Refactorings and build (one commit each, all tests green before and after)
 - [x] R1 LoopbackReceiver and Redirect move to stfu-oauth-loopback (P4 (a)); stfu-adapter-youtube's
       VerificationCodeReceiver becomes a thin wrapper; E3's tests follow the move unchanged in content.
-- [ ] R2 The desktop-UI rule of PS5 P1 names the service packages (core, app, adapters, api, client) instead of
+- [x] R2 The desktop-UI rule of PS5 P1 names the service packages (core, app, adapters, api, client) instead of
       all of playlistservice; ArchitectureRulesTest's fixtures stay green.
 - [ ] B1 build: the module stfu-ok-playlistservice-window in the reactor (JavaFX on its headless platform in tests).
 
