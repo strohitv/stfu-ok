@@ -11,7 +11,8 @@ class ControlModelTest {
     private val direct = Executor { it.run() }
     private val ticker = ManualTicker()
     private var state: LocalServiceState = LocalServiceState.Stopped
-    private val model = ControlModel(ControlTexts(Locale.GERMAN), direct, direct, ticker) { state }
+    private var target: ServiceTarget = ServiceTarget.Local(java.nio.file.Path.of("service"))
+    private val model = ControlModel(ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }) { state }
 
     @Test
     fun whileShownTheStateIsCheckedEveryTenSeconds() {
@@ -25,5 +26,16 @@ class ControlModelTest {
         assertEquals(listOf("läuft nicht", "läuft (Version 1.2.3)"), listOf(first, model.state.get()))
         assertEquals(listOf(Duration.ofSeconds(10)), periods)
         assertEquals(emptyList(), ticker.periods)
+    }
+
+    @Test
+    fun startStopAndTheLogFolderAreOfferedOnlyForTheServiceOnThisComputer() {
+        model.refresh()
+        val local = model.localActions.get()
+        target = ServiceTarget.Other("playlists.example.org", null, OtherServiceKey { error("not used") })
+
+        model.refresh()
+
+        assertEquals(true to false, local to model.localActions.get())
     }
 }

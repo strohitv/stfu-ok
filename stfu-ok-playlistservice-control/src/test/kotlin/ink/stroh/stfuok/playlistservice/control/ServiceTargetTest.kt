@@ -2,6 +2,8 @@ package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.ossecrets.PasswordEntries
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
+import ink.stroh.stfuok.playlistservice.client.ClientError
+import ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -54,5 +56,19 @@ class ServiceTargetTest {
         ControlSettingsFile(folder).save(settings)
 
         assertEquals(settings, ControlSettingsFile(folder).load())
+    }
+
+    @Test
+    fun anotherServicesStateComesOnlyFromItsAnswer() {
+        val service = FakePlaylistServiceClient(version = "2.0.0")
+        key.save(service.accessKey)
+        val other = ServiceTarget.Other("playlists.example.org", null, key)
+        val texts = ControlTexts(java.util.Locale.GERMAN)
+
+        val running = ServiceTarget.state(other) { service }
+        service.failAll(ClientError.Unreachable("refused"))
+        val unreachable = ServiceTarget.state(other) { service }
+
+        assertEquals(listOf("läuft (Version 2.0.0)", "nicht erreichbar"), listOf(running, unreachable).map { it.text(texts) })
     }
 }

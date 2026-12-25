@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.playlistservice.client.ClientResult
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import java.io.IOException
 import java.nio.file.Path
@@ -35,6 +37,20 @@ sealed interface ServiceTarget {
     }
 
     companion object {
+        /** The state line: the local service with its lock (item 11), another one only by its answer (item 44). */
+        fun state(target: ServiceTarget, clients: (PlaylistServiceConnection) -> PlaylistServiceClient): LocalServiceState = when (target) {
+            is Local -> LocalServiceState.of(target.folder, clients)
+            is Other -> target.connection().fold(
+                { connection ->
+                    when (val answer = clients(connection).version()) {
+                        is ClientResult.Success -> LocalServiceState.Running(answer.value.version)
+                        is ClientResult.Failure -> LocalServiceState.NotReachable
+                    }
+                },
+                { LocalServiceState.Unreadable(it.message.orEmpty()) },
+            )
+        }
+
         fun of(settings: ControlSettings, defaultFolder: Path, key: OtherServiceKey): ServiceTarget = when (settings.service) {
             ServiceMode.LOCAL -> Local(settings.serviceFolder ?: defaultFolder)
             ServiceMode.OTHER -> Other(settings.otherAddress, settings.otherFingerprint, key)

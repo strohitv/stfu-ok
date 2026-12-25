@@ -40,7 +40,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
        remembered certificate ("Vergessen"), "Verbindung testen" with the trust question as in stfu-ok (PS7b P5).
 - [x] 42 The key of another service is kept in the OS credential store (stfu-os-secrets), never in the file or log.
 - [x] 43 For another service the window connects with those values; a renewed key is stored.
-- [ ] 44 For another service start, stop, the log folder and the lock-based state are not offered.
+- [x] 44 For another service start, stop, the log folder and the lock-based state are not offered.
 
 ### State and window
 - [x] 11 State "läuft" (version), "läuft nicht" (lock free), "läuft, aber nicht erreichbar" (lock held, no answer).

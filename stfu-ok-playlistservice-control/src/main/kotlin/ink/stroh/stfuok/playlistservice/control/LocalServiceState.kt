@@ -25,6 +25,11 @@ sealed interface LocalServiceState {
         override fun text(texts: ControlTexts) = texts.text("state.unreachable")
     }
 
+    /** Another service that does not answer; nothing on this computer tells more (DEC Q314 c). */
+    data object NotReachable : LocalServiceState {
+        override fun text(texts: ControlTexts) = texts.text("state.notReachable")
+    }
+
     data object Stopped : LocalServiceState {
         override fun text(texts: ControlTexts) = texts.text("state.stopped")
     }
