@@ -65,6 +65,6 @@ UI
       öffentlich ist"; the choice edits the model.
 - [x] 28 The template editor saves the route; the entry editor saves it for the entry.
 - [x] 29 The service route shows "Der Playlistservice ist nicht eingerichtet" while it is off.
-- [ ] 30 New texts (German, English) and error texts; i18n checks green.
+- [x] 30 New texts (German, English) and error texts; i18n checks green.
 Docs
 - [ ] 31 README: the step, the routes, failures and changes; PLAN ticked.
