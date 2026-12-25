@@ -46,6 +46,9 @@ class PlaylistServiceGroup(
     /** The answer of the last "Verbindung testen". */
     val testResult: StringProperty = SimpleStringProperty("")
 
+    /** Asks the trust-on-first-use question on the JavaFX thread (DEC Q277); the dialog shows a confirmation. */
+    var askTrust: (String) -> Boolean = { false }
+
     init {
         address.addListener { _, _, _ -> forget() }
     }
@@ -71,6 +74,13 @@ class PlaylistServiceGroup(
                     if (result.trust == ServiceTrust.SYSTEM) "settings.playlistService.connected.system" else "settings.playlistService.connected.fingerprint",
                     result.version,
                 )
+                is ConnectionTestResult.UnknownCertificate -> {
+                    if (askTrust(messages.text("settings.playlistService.trust.question", result.fingerprint, result.subject))) {
+                        fingerprint.set(result.fingerprint)
+                        return testConnection()
+                    }
+                    messages.text("settings.playlistService.notTrusted")
+                }
                 else -> ""
             },
         )

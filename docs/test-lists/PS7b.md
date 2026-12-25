@@ -125,7 +125,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 26 Changing the address clears the remembered fingerprint in the dialog.
 - [x] 27 "Verbindung testen" shows "Teste ..." and then "Verbunden, Version 1.2.3, vom System vertraut" or
       "..., gemerktes Zertifikat".
-- [ ] 28 Unknown certificate asks with fingerprint and subject; "Ja" takes the fingerprint and tests again,
+- [x] 28 Unknown certificate asks with fingerprint and subject; "Ja" takes the fingerprint and tests again,
       "Nein" shows "Zertifikat nicht vertraut".
 - [ ] 29 Changed certificate shows the warning with both fingerprints and the hint; the fingerprint stays.
 - [ ] 30 Every other failure shows its text.

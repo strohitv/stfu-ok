@@ -7,6 +7,7 @@ import ink.stroh.stfuok.core.application.PlaylistServiceConnectionService
 import ink.stroh.stfuok.core.domain.ConnectionTestResult
 import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import ink.stroh.stfuok.core.domain.ServiceTrust
+import ink.stroh.stfuok.testkit.FakePlaylistServiceConnector
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -96,5 +97,32 @@ class PlaylistServiceGroupTest {
         )
         assertEquals(listOf("playlists.example.org", "key-1", null), connection.connector.lastTest)
         assertEquals(listOf("connection", "testConnection", "testConnection"), connection.calls)
+    }
+
+    @Test
+    fun anUnknownCertificateIsTrustedOnlyWhenTheUserSaysYesAndThenTestedAgain() {
+        storeConnection(fingerprint = null)
+        connection.credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, FakePlaylistServiceConnector.ACCESS_KEY)
+        val group = opened()
+        val asked = mutableListOf<String>()
+        fun answerWith(yes: Boolean): String {
+            group.askTrust = { question -> asked += question; yes }
+            connection.connector.next = ConnectionTestResult.UnknownCertificate("AB:CD", "CN=playlists")
+            group.testConnection()
+            return group.testResult.get()
+        }
+
+        val refused = answerWith(false)
+        val refusedFingerprint = group.fingerprint.get()
+        val trusted = answerWith(true)
+
+        assertEquals("Zertifikat nicht vertraut" to null, refused to refusedFingerprint)
+        assertEquals("Verbunden, Version 1.0.0-fake, gemerktes Zertifikat" to "AB:CD", trusted to group.fingerprint.get())
+        assertEquals(2, asked.size)
+        assertEquals(
+            "Der Playlistservice zeigt ein unbekanntes Zertifikat.\nFingerabdruck: AB:CD\nInhaber: CN=playlists\n\nDiesem Zertifikat vertrauen?",
+            asked.first(),
+        )
+        assertEquals(listOf("playlists.example.org", FakePlaylistServiceConnector.ACCESS_KEY, "AB:CD"), connection.connector.lastTest)
     }
 }

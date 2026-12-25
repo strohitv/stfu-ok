@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import javafx.scene.Scene
 import javafx.scene.control.Alert
+import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import javafx.stage.Modality
 import javafx.stage.Stage
@@ -23,6 +24,15 @@ class SettingsDialogs(
             headerText = null
         }.show()
     },
+    /** PS7b P5: the trust-on-first-use question, by default a confirmation with "Ja" and "Nein". */
+    private val askTrust: (String) -> Boolean = { question ->
+        val yes = ButtonType(messages.text("settings.playlistService.trust.yes"), ButtonBar.ButtonData.YES)
+        val no = ButtonType(messages.text("settings.playlistService.trust.no"), ButtonBar.ButtonData.NO)
+        Alert(Alert.AlertType.CONFIRMATION, question, yes, no).apply {
+            title = messages.text("settings.playlistService.trust.title")
+            headerText = null
+        }.showAndWait().orElse(no) == yes
+    },
     private val stages: () -> Stage = ::Stage,
 ) {
     fun open(owner: Window?) {
@@ -38,6 +48,7 @@ class SettingsDialogs(
         model.onOpen = stage::show
         model.onClose = stage::hide
         model.onError = showError
+        model.playlistService.askTrust = askTrust
         model.open()
     }
 }
