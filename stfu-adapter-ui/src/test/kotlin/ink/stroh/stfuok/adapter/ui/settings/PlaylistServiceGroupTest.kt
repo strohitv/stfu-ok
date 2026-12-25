@@ -40,4 +40,21 @@ class PlaylistServiceGroupTest {
         )
         assertEquals(listOf("connection", "connection"), connection.calls)
     }
+
+    private fun storeConnection(fingerprint: String? = "AB:CD") {
+        connection.settings.save(PlaylistServiceSettings(true, "playlists.example.org", fingerprint))
+        connection.credentials.save(PlaylistServiceConnectionService.ACCESS_KEY, "key-1")
+    }
+
+    @Test
+    fun forgettingClearsTheCertificateOnlyInTheDialog() {
+        storeConnection()
+        val group = opened()
+
+        group.forget()
+
+        assertEquals(null to "Zertifikat: keines", group.fingerprint.get() to group.certificate.get())
+        assertEquals("AB:CD", connection.settings.load().trustedFingerprint)
+        assertEquals(listOf("connection"), connection.calls)
+    }
 }

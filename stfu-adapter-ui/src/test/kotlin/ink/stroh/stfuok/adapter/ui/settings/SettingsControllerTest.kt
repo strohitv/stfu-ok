@@ -201,4 +201,16 @@ class SettingsControllerTest {
 
         assertEquals(listOf(listOf(true, true, true, true), listOf(false, false, false, true), listOf(false, false, false, false)), states)
     }
+
+    @Test
+    fun forgetClearsTheShownCertificate() {
+        val shown = withView { _, controller ->
+            controller.playlistServiceOn.isSelected = true
+            model.playlistService.fingerprint.set("AB:CD")
+            controller.forgetCertificateButton.fire()
+            controller.playlistServiceCertificate.text
+        }
+
+        assertEquals("Zertifikat: keines", shown)
+    }
 }

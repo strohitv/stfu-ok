@@ -29,6 +29,9 @@ class PlaylistServiceGroup(private val messages: UiMessages) {
         fingerprint,
     )
 
+    /** "Vergessen": the next test asks again; only "Speichern" stores it (PS7b P5). */
+    fun forget() = fingerprint.set(null)
+
     internal fun fill(view: PlaylistServiceConnectionView) {
         enabled.set(view.enabled)
         address.set(view.address)

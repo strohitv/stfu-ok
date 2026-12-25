@@ -113,6 +113,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
 
     /** "Vergessen" (DEC Q289): forgets the remembered certificate in the dialog. */
     @FXML fun forgetCertificate() {
+        model?.playlistService?.forget()
     }
 
     /** "Verbindung testen" (PS7b P5). */
