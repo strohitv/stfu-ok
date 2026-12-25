@@ -152,4 +152,20 @@ abstract class MigrationContract {
             assertEquals(listOf(3L to 3L, 5L to 5L, 7L to 7L), order)
         }
     }
+
+    /** PS7b P2: migration 13 removes the settings of the old playlist service (host, port, user) and keeps the rest. */
+    @Test
+    fun migrationThirteenRemovesTheOldPlaylistServiceSettings() {
+        emptyDatabase().use { old ->
+            Flyway.configure().dataSource(old).locations(location).target("12").load().migrate()
+            val jdbc = JdbcClient.create(old)
+            listOf("playlistService.host", "playlistService.port", "playlistService.user", "playlistService.enabled", "ui.language")
+                .forEach { key -> jdbc.sql("INSERT INTO app_setting (setting_key, setting_value) VALUES (?, 'x')").params(key).update() }
+
+            Flyway.configure().dataSource(old).locations(location).load().migrate()
+
+            val keys = jdbc.sql("SELECT setting_key FROM app_setting ORDER BY setting_key").query(String::class.java).list()
+            assertEquals(listOf("playlistService.enabled", "ui.language"), keys)
+        }
+    }
 }

@@ -73,7 +73,7 @@ class ExportServiceTest {
         val archivedB = archive.add(ArchiveEntry(TestAccounts.B.id, "/videos/vlog/0.mp4", vlog.id, Instant.parse("2026-01-01T10:00:00Z")))
         autoUploaderSettings.save(AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(8)))
         updaterSettings.save(UpdaterSettings(lastStartedVersion = "1.2.2"))
-        playlistServiceSettings.save(PlaylistServiceSettings(host = "playlists.local"))
+        playlistServiceSettings.save(PlaylistServiceSettings(address = "playlists.local"))
         endActionSettings.save(EndActionSettings(scriptPath = "/home/me/after.sh", closeAppWhenScriptStarts = true))
         templateSettings.save(TemplateSettings(madeForKidsDefault = true))
         uiSettings.save(ink.stroh.stfuok.core.domain.UiSettings("en"))
@@ -92,7 +92,7 @@ class ExportServiceTest {
                     SettingsData(
                         AutoUploaderSettings(stabilityPeriod = Duration.ofSeconds(8)),
                         UpdaterSettings(lastStartedVersion = "1.2.2"),
-                        PlaylistServiceSettings(host = "playlists.local"),
+                        PlaylistServiceSettings(address = "playlists.local"),
                         EndActionSettings(scriptPath = "/home/me/after.sh", closeAppWhenScriptStarts = true),
                         TemplateSettings(madeForKidsDefault = true),
                         ink.stroh.stfuok.core.domain.UiSettings("en"),

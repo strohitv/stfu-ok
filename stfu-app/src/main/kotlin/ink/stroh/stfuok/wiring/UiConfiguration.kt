@@ -88,11 +88,17 @@ import ink.stroh.stfuok.adapter.ui.settings.SettingsDialogs
 import ink.stroh.stfuok.adapter.ui.settings.SettingsModel
 import ink.stroh.stfuok.core.port.inbound.EventPort
 import ink.stroh.stfuok.core.port.inbound.QueuePort
+import ink.stroh.stfuok.adapter.ui.playlistservice.PlaylistServiceNotSetUpController
+import ink.stroh.stfuok.adapter.ui.playlistservice.PlaylistServiceWindows
+import ink.stroh.stfuok.adapter.ui.playlistservice.SchedulerTicker
+import ink.stroh.stfuok.adapter.ui.playlistservice.WindowBrowser
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
 import ink.stroh.stfuok.startup.RunMode
 import org.springframework.beans.factory.BeanFactory
+import ink.stroh.stfuok.core.port.outbound.SchedulerPort
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
@@ -154,6 +160,7 @@ class UiConfiguration {
         pathsDialogs: PathsDialogs,
         templatesDialogs: TemplatesDialogs,
         playlistsDialogs: PlaylistsDialogs,
+        playlistServiceWindows: PlaylistServiceWindows,
         templateBinDialogs: TemplateBinDialogs,
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
@@ -171,6 +178,7 @@ class UiConfiguration {
         templates = templatesDialogs::open,
         templateBin = templateBinDialogs::open,
         playlists = playlistsDialogs::open,
+        playlistService = playlistServiceWindows::open,
         releaseNotes = releaseNotesDialogs::onDemand,
         started = startSteps::run,
         quitting = QuitModel(runs, core, FxExecutor()),
@@ -299,6 +307,37 @@ class UiConfiguration {
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun playlistsController(): PlaylistsController = PlaylistsController()
 
+    /**
+     * PS7b P7, DEC Q272, Q289: the playlist service window inside stfu-ok. Its client calls run on virtual threads (the
+     * window keeps them in order), the refresh on stfu-ok's scheduler; the settings dialog is looked up when needed.
+     */
+    @Bean
+    fun playlistServiceWindows(
+        connection: PlaylistServiceConnectionPort,
+        messages: UiMessages,
+        views: FxmlViews,
+        @Qualifier("coreExecutor") core: ExecutorService,
+        scheduler: SchedulerPort,
+        clock: Clock,
+        settingsDialogs: ObjectProvider<SettingsDialogs>,
+    ): PlaylistServiceWindows = PlaylistServiceWindows(
+        connection = connection,
+        messages = messages,
+        views = views,
+        core = core,
+        fx = FxExecutor(),
+        worker = { Thread.ofVirtual().name("stfu-playlistservice").start(it) },
+        waiter = { Thread.ofVirtual().name("stfu-playlistservice-sign-in").start(it) },
+        zone = clock.zone,
+        ticker = SchedulerTicker(scheduler),
+        browser = WindowBrowser()::open,
+        openSettings = { owner -> settingsDialogs.getObject().open(owner) },
+    )
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun playlistServiceNotSetUpController(): PlaylistServiceNotSetUpController = PlaylistServiceNotSetUpController()
+
     /** DEC Q185: one model per start-times dialog, calling the ports on the core executor; F9's start control opens it. */
     @Bean
     fun startTimesDialogs(
@@ -321,8 +360,15 @@ class UiConfiguration {
         messages: UiMessages,
         settings: SettingsPort,
         updates: UpdatePort,
+        playlistService: PlaylistServiceConnectionPort,
         @Qualifier("coreExecutor") core: ExecutorService,
-    ): SettingsDialogs = SettingsDialogs(views, messages, { SettingsModel(settings, updates, messages, core, FxExecutor()) })
+        playlistServiceWindows: ObjectProvider<PlaylistServiceWindows>,
+    ): SettingsDialogs = SettingsDialogs(
+        views,
+        messages,
+        { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor()) },
+        connectionChanged = { playlistServiceWindows.getObject().connectionChanged() },
+    )
 
     /** The settings dialog's controller; the dialog hands it its model. */
     @Bean

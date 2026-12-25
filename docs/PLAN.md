@@ -505,10 +505,10 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] fx:root component in FXML, texts from bundles (German, English): status line, tab "Kanäle" (sign-in from
         the desktop, Q279; unlink), tab "Aufgaben" (filters, table, new, edit, delete, retry), task dialog with the
         channel's playlists or a link/id, service settings through the API (Q309)
-- [ ] **PS7b stfu-ok integration** Depends: PS7a | Read: DEC Q272, Q289, Q306 | Gate: test list
-  - [ ] menu entry that opens the window inside stfu-ok; settings group "Playlistservice" (on/off, address,
+- [x] **PS7b stfu-ok integration** Depends: PS7a | Read: DEC Q272, Q289, Q306 | Gate: test list (docs/test-lists/PS7b.md, accepted)
+  - [x] menu entry that opens the window inside stfu-ok; settings group "Playlistservice" (on/off, address,
         access key in the credential store, remembered certificate, "Verbindung testen"); "nicht eingerichtet"
-        state with a button to the settings (Q289); the service-setup question for a local service (Q306)
+        state with a button to the settings (Q289); the service-setup question (Q306) moved to PS9 (PS7b P10)
 - [ ] **PS7c Control program** Depends: PS7a | Read: DEC Q298, Q302, Q303, Q306, X8 | Gate: test list
   - [ ] "STFU-OK Playlistservice": one instance, the window, tray icon, start with the login (setting), desktop
         notification of failed tasks (Q303), state, start and stop of a service on this computer, log folder

@@ -6,6 +6,7 @@ import ink.stroh.stfuok.core.domain.EndActionSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.EditSettings
 import ink.stroh.stfuok.core.port.inbound.ErrorCode
+import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.core.port.inbound.UpdatePort
 import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
@@ -26,6 +27,7 @@ import java.util.concurrent.Executor
 class SettingsModel(
     private val settings: SettingsPort,
     private val updates: UpdatePort,
+    private val connection: PlaylistServiceConnectionPort,
     private val messages: UiMessages,
     private val core: Executor,
     private val fx: Executor,
@@ -52,11 +54,17 @@ class SettingsModel(
     val language: StringProperty = SimpleStringProperty(messages.locale.language)
     private var storedLanguage: String? = null
 
+    /** Group "Playlistservice" (DEC Q289, PS7b P5, P6). */
+    val playlistService = PlaylistServiceGroup(connection, messages, core, fx, caller) { onError(it) }
+
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}
 
     /** Gets the German text of a refusal, on the JavaFX thread; the app shows a warning dialog (DEC P7). */
     var onError: (String) -> Unit = {}
+
+    /** Called on the JavaFX thread after a successful save: an open playlist service window connects again (PS7b P7). */
+    var onConnectionChanged: () -> Unit = {}
 
     /** Called on the JavaFX thread when the dialog must close. */
     var onClose: () -> Unit = {}
@@ -64,9 +72,11 @@ class SettingsModel(
     /** Reads the stored settings, then fills the fields and opens. */
     fun open() = core.execute {
         val options = (updates.options(caller) as? UseCaseResult.Success)?.value
+        val stored = (connection.connection(caller) as? UseCaseResult.Success)?.value
         when (val read = settings.settings(caller)) {
             is UseCaseResult.Success -> fx.execute {
                 fill(read.value)
+                stored?.let(playlistService::fill)
                 options?.let {
                     showReleaseNotes.set(it.showReleaseNotes)
                     includePreReleases.set(it.includePreReleases)
@@ -77,7 +87,7 @@ class SettingsModel(
         }
     }
 
-    /** "Speichern", on the JavaFX thread: saves the fields and closes on success. */
+    /** "Speichern", on the JavaFX thread: saves the fields, then the playlist service connection, and closes on success. */
     fun save() {
         val edit = EditSettings(
             pollingInterval = Duration.ofSeconds(pollingSeconds.get().toLong()),
@@ -90,11 +100,16 @@ class SettingsModel(
         )
         val chosen = language.get()
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
+        val service = playlistService.edit()
         core.execute {
             when (val saved = settings.saveSettings(caller, edit)) {
                 is UseCaseResult.Success -> {
                     updates.changeOptions(caller, options)
+                    (connection.saveConnection(caller, service) as? UseCaseResult.Failure)?.let { refused ->
+                        return@execute fx.execute { onError(playlistService.refusal(refused.error)) }
+                    }
                     fx.execute {
+                        onConnectionChanged()
                         messages.switchTo(UiLanguage(chosen))
                         onClose()
                     }

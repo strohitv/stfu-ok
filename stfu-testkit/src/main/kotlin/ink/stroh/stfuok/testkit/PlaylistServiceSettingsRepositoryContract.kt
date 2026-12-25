@@ -15,10 +15,11 @@ abstract class PlaylistServiceSettingsRepositoryContract {
         assertEquals(PlaylistServiceSettings(), createRepository().load())
     }
 
+    /** PS7b P2: the connection to the new service (address and remembered certificate) round-trips. */
     @Test
-    fun savedSettingsAreLoaded() {
+    fun theAddressAndTheRememberedCertificateAreLoaded() {
         val repository = createRepository()
-        val settings = PlaylistServiceSettings(enabled = true, host = "playlists.local", port = 8443, user = "marco")
+        val settings = PlaylistServiceSettings(enabled = true, address = "playlists.example.org:8443", trustedFingerprint = "AB:CD")
 
         repository.save(settings)
 

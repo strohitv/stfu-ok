@@ -9,6 +9,8 @@ import javafx.beans.property.ObjectProperty
 import javafx.fxml.FXML
 import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
+import javafx.scene.control.Label
+import javafx.scene.control.PasswordField
 import javafx.scene.control.Spinner
 import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory
 import javafx.scene.control.TextField
@@ -33,6 +35,13 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     @FXML lateinit var showReleaseNotes: CheckBox
     @FXML lateinit var includePreReleases: CheckBox
     @FXML lateinit var language: ComboBox<String>
+    @FXML lateinit var playlistServiceOn: CheckBox
+    @FXML lateinit var playlistServiceAddress: TextField
+    @FXML lateinit var playlistServiceKey: PasswordField
+    @FXML lateinit var playlistServiceCertificate: Label
+    @FXML lateinit var forgetCertificateButton: Button
+    @FXML lateinit var testConnectionButton: Button
+    @FXML lateinit var playlistServiceTestResult: Label
 
     private var model: SettingsModel? = null
 
@@ -60,6 +69,20 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
             override fun fromString(text: String?): String? = UiLanguage.SUPPORTED.firstOrNull { toString(it) == text }
         }
         language.valueProperty().bindBidirectional(model.language)
+        bindPlaylistService(model.playlistService)
+    }
+
+    /** PS7b P5, P6: the fields work only while the service is used; "Vergessen" only with a remembered certificate. */
+    private fun bindPlaylistService(group: PlaylistServiceGroup) {
+        playlistServiceOn.selectedProperty().bindBidirectional(group.enabled)
+        playlistServiceAddress.textProperty().bindBidirectional(group.address)
+        playlistServiceKey.textProperty().bindBidirectional(group.accessKey)
+        playlistServiceKey.promptTextProperty().bind(group.accessKeyPrompt)
+        playlistServiceCertificate.textProperty().bind(group.certificate)
+        playlistServiceTestResult.textProperty().bind(group.testResult)
+        val off = playlistServiceOn.selectedProperty().not()
+        listOf(playlistServiceAddress, playlistServiceKey, testConnectionButton).forEach { it.disableProperty().bind(off) }
+        forgetCertificateButton.disableProperty().bind(off.or(group.fingerprint.isNull))
     }
 
     private fun spinner(spinner: Spinner<Int>, minimum: Int, value: IntegerProperty) {
@@ -87,6 +110,16 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     /** "...": chooses the script, starting at the current one; cancelling keeps it (DEC V2). */
     @FXML fun chooseScript() {
         scripts.choose(scriptPath.scene?.window, resources.getString("settings.chooseScript.title"), scriptPath.text)?.let { scriptPath.text = it }
+    }
+
+    /** "Vergessen" (DEC Q289): forgets the remembered certificate in the dialog. */
+    @FXML fun forgetCertificate() {
+        model?.playlistService?.forget()
+    }
+
+    /** "Verbindung testen" (PS7b P5). */
+    @FXML fun testConnection() {
+        model?.playlistService?.testConnection()
     }
 
     /** "Abbrechen": closes without saving. */

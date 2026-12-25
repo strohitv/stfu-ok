@@ -112,6 +112,14 @@ class ArchitectureRulesTest {
         assertNotReported(ArchitectureRules.playlistServiceWithoutDesktopUi(root), "playlistservice.window.CompliantWindow")
     }
 
+    /** PS7b P11: inside stfu-ok only the playlist service adapter and the UI's window host use the client and the window. */
+    @Test
+    fun playlistServiceClientRuleReportsOtherStfuOkPlaces() {
+        val rule = ArchitectureRules.playlistServiceClientOnlyInItsAdapters(root)
+        assertReported(rule, "adapter.youtube.AdapterUsingThePlaylistServiceClient", "ui.ViewUsingThePlaylistServiceWindow")
+        assertNotReported(rule, "adapter.playlistservice.ConnectorUsingTheClient", "adapter.ui.playlistservice.WindowHost")
+    }
+
     /** PS5 P1: Spring web, the servlet API and Tomcat only in the service app. */
     @Test
     fun webRuleReportsWebTypesOutsideTheServiceApp() {

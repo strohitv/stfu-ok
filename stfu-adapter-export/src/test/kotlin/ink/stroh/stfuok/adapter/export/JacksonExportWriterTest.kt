@@ -88,9 +88,8 @@ class JacksonExportWriterTest {
                 },
                 "playlistService" : {
                   "enabled" : false,
-                  "host" : "",
-                  "port" : null,
-                  "user" : ""
+                  "address" : "localhost",
+                  "trustedFingerprint" : null
                 },
                 "endAction" : {
                   "commandLine" : "",

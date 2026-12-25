@@ -30,6 +30,8 @@ class MainController(
     private val templates: (Window?) -> Unit = {},
     private val templateBin: (Window?) -> Unit = {},
     private val playlists: (Window?) -> Unit = {},
+    /** PS7b P7: the playlist service window (DEC Q272, Q289); it needs no channel. */
+    private val playlistService: (Window?) -> Unit = {},
     private val releaseNotes: (Window?) -> Unit = {},
     /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
     private val started: () -> Unit = {},
@@ -113,6 +115,9 @@ class MainController(
 
     /** "Verwalten" > "Playlists..." (DEC Q193), only with a connected channel. */
     @FXML fun openPlaylists() = playlists(menuBar.scene?.window)
+
+    /** "Verwalten" > "Playlistservice..." (PS7b P7). */
+    @FXML fun openPlaylistService() = playlistService(menuBar.scene?.window)
 
     @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
 

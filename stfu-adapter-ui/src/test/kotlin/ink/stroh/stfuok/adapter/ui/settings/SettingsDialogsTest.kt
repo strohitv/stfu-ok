@@ -20,12 +20,16 @@ class SettingsDialogsTest {
     private val port = FakeSettingsPort()
     private val reported = mutableListOf<String>()
     private val stages = mutableListOf<Stage>()
+    private val connection = FakePlaylistServiceConnectionPort()
+    private var changed = 0
     private val dialogs = SettingsDialogs(
         FxmlViews(messages) { SettingsController() },
         messages,
-        { SettingsModel(port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), messages, now, now) },
+        { SettingsModel(port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), connection, messages, now, now) },
         showError = { reported += "error $it" },
+        askTrust = { question -> reported += "ask ${question.lines().first()}"; true },
         stages = { Stage().also { stages += it } },
+        connectionChanged = { changed++ },
     )
 
     private fun save(stage: Stage) = stage.scene.root.lookupAll(".button").map { it as Button }.first { it.text == "Speichern" }.fire()
@@ -43,6 +47,7 @@ class SettingsDialogsTest {
 
         assertEquals(listOf("Einstellungen", true, Modality.WINDOW_MODAL), opened)
         assertEquals(false, showing)
+        assertEquals(1, changed)
         assertEquals(listOf("settings", "saveSettings"), port.calls)
     }
 
@@ -89,5 +94,21 @@ class SettingsDialogsTest {
         assertEquals(false, showing)
         assertEquals("File", messages.text("menu.file"))
         assertEquals(emptyList(), reported)
+    }
+
+    /** PS7b P5: the dialog asks the trust question with its own seam. */
+    @Test
+    fun anUnknownCertificateIsAskedAboutByTheDialog() {
+        connection.connector.next = ink.stroh.stfuok.core.domain.ConnectionTestResult.UnknownCertificate("AB:CD", "CN=playlists")
+
+        FxThread.run {
+            dialogs.open(null)
+            val controller = stages.single().scene.root
+            controller.lookup("#playlistServiceOn").let { (it as javafx.scene.control.CheckBox).isSelected = true }
+            (controller.lookup("#playlistServiceKey") as javafx.scene.control.TextField).text = "key"
+            (controller.lookup("#testConnectionButton") as Button).fire()
+        }
+
+        assertEquals("ask Der Playlistservice zeigt ein unbekanntes Zertifikat.", reported.first())
     }
 }

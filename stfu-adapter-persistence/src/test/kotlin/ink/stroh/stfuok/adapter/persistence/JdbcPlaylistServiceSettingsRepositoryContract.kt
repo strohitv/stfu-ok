@@ -26,15 +26,12 @@ abstract class JdbcPlaylistServiceSettingsRepositoryContract : PlaylistServiceSe
     private fun store(key: String, value: String) =
         JdbcClient.create(dataSource).sql("INSERT INTO app_setting (setting_key, setting_value) VALUES (?, ?)").params(key, value).update()
 
-    /** DEC Q78: a port that is no number from 1 to 65535 gives the default and a warning. */
+    /** PS7b P2: an empty stored fingerprint means no remembered certificate. */
     @Test
-    fun anInvalidStoredPortGivesTheDefaultAndAWarningNamingTheKey() {
-        store("playlistService.port", "0")
-        store("playlistService.host", "playlists.local")
+    fun anEmptyStoredFingerprintReadsAsNone() {
+        store("playlistService.address", "playlists.local")
+        store("playlistService.trustedFingerprint", "")
 
-        val loaded = createRepository().load()
-
-        assertEquals(PlaylistServiceSettings(host = "playlists.local"), loaded)
-        assertEquals(listOf("WARNING Invalid stored setting playlistService.port; using its default"), log.entries)
+        assertEquals(PlaylistServiceSettings(address = "playlists.local"), createRepository().load())
     }
 }

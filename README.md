@@ -143,6 +143,7 @@ Flags:
 | `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
 | `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
 | `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
+| `stfu-adapter-playlistservice` | playlist service adapter: the core's connection to the playlist service ("Verbindung testen") on the PS6 client (PS7b) |
 | `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
@@ -205,6 +206,7 @@ violating and compliant fixtures in `architecture/fixture`.
 | keyring libraries | `com.github.javakeyring..` and `pt.davidafsilva.apple..` only in `adapter.credentials` |
 | no secrets in `toString` | no `toString` reads a field or getter named like a secret (token, secret, password, passphrase, credential, apikey, accesskey, resumehandle), nor the value of a value class named like one |
 | playlist service window stands alone | `playlistservice.window..` uses no stfu-ok package, no part of the service itself (core, app, adapters) and no Spring (PS7a); JavaFX is allowed there only, the headless service packages keep the no-desktop-UI rule |
+| playlist service client in its adapters | inside stfu-ok, only `adapter.playlistservice` and `adapter.ui.playlistservice` (and the wiring) use `playlistservice.api..`, `playlistservice.client..` and `playlistservice.window..` (PS7b) |
 | playlist service client stands alone | `playlistservice.api..` and `playlistservice.client..` use only themselves, the JDK, Kotlin and Jackson: no part of the service, no Spring (PS6) |
 
 Conventions the rules rely on: UI controllers end in `Controller`; the
@@ -2640,6 +2642,50 @@ computer, in the LAN or on the internet.
 - Tests: view models against `FakePlaylistServiceClient` with queue
   executors (threading visible), the component and a smoke test on
   JavaFX's headless platform.
+
+## Playlist service in stfu-ok (step PS7b)
+
+stfu-ok keeps the connection to the playlist service and shows the PS7a
+window (DEC Q272, Q289).
+
+- Stored: `PlaylistServiceSettings` {enabled, address, trustedFingerprint}
+  in `app_setting` (`playlistService.*`, installation-wide); the access key
+  only in the credential store, global secret
+  `playlist-service-access-key`, never in the database, the export or a
+  log. Migration 13 removes the old placeholder rows (host, port, user);
+  the export writes enabled, address and trustedFingerprint.
+- Core: `PlaylistServiceConnectionPort` (`PlaylistServiceConnectionService`)
+  with `connection` (READ), `saveConnection`, `testConnection`,
+  `storeRenewedKey` and `clientSettings` (CHANGE_CONFIGURATION). Switched
+  on, a blank or invalid address and a missing key are `INVALID_SETTING`
+  (`playlistServiceAddress`, `playlistServiceAccessKey`); a refusing
+  credential store is `CREDENTIAL_STORE_FAILED`. The outbound
+  `PlaylistServiceConnector` checks addresses and tests a connection; its
+  adapter `ClientPlaylistServiceConnector` (`stfu-adapter-playlistservice`)
+  uses the PS6 client, `FakePlaylistServiceConnector` (testkit) is the fake,
+  `PlaylistServiceConnectorContract` runs on both.
+- Settings dialog, group "Playlistservice": "Playlistservice verwenden",
+  address (default `localhost`, the client adds port 45892), access key
+  (empty = keep the stored one; the prompt says "gespeichert" or "nicht
+  gespeichert"), "Zertifikat: ..." with "Vergessen", "Verbindung testen"
+  with its answer. The test uses the values in the dialog: an unknown
+  certificate asks "Diesem Zertifikat vertrauen?" (yes takes it and tests
+  again), a changed one is refused with a warning (forget it, then test
+  again, when the change is expected). Another address forgets the
+  certificate. "Speichern" stores the general settings, then the
+  connection; a refused connection keeps the dialog open.
+- "Verwalten" > "Playlistservice..." (no channel needed) opens one window
+  (`PlaylistServiceWindows`, `adapter.ui.playlistservice`): "Der
+  Playlistservice ist nicht eingerichtet." with "Einstellungen öffnen"
+  while it is off or has no address or key, else the PS7a window with an
+  HTTPS client of the stored connection. Its client calls run on virtual
+  threads, the refresh on stfu-ok's scheduler (`SchedulerTicker`), the
+  browser through `java.awt.Desktop` (`WindowBrowser`). A renewed key is
+  stored; if the credential store refuses it, a warning shows the key once
+  in a read-only field to copy. A language change switches the open
+  window; after "Speichern" in the settings it connects again.
+- Not here: the upload step (PS8), the control program (PS7c), setting up
+  the service as an OS service and its question in stfu-ok's window (PS9).
 
 ## Run modes
 

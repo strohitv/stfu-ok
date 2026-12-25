@@ -4,11 +4,11 @@ import ink.stroh.stfuok.core.domain.PlaylistServiceSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** ADD 6, DEC Q52: the external playlist service is only a placeholder in version 1. */
+/** DEC Q289, PS7b P1: the playlist service is off and points to this computer by default. */
 class PlaylistServiceSettingsTest {
 
     @Test
-    fun theServiceIsOffAndUnconfiguredByDefault() {
-        assertEquals(PlaylistServiceSettings(enabled = false, host = "", port = null, user = ""), PlaylistServiceSettings())
+    fun theServiceIsOffAndPointsToThisComputerByDefault() {
+        assertEquals(PlaylistServiceSettings(enabled = false, address = "localhost", trustedFingerprint = null), PlaylistServiceSettings())
     }
 }
