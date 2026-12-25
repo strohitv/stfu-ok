@@ -67,7 +67,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 26 The first close says once that the program goes on in the background.
 
 ### Failed-task notifications (Q318 a)
-- [ ] 27 Every 60 s the tasks failed since the last check are read; one notification per new failure.
+- [x] 27 Every 60 s the tasks failed since the last check are read; one notification per new failure.
 - [ ] 28 More than 5 at once: 5 and "und N weitere".
 - [ ] 29 The last check time is stored; a restart does not repeat old failures.
 - [ ] 30 A service that is down or refuses: no notification, the next check tries again, one log line.
