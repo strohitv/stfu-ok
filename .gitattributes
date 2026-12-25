@@ -23,6 +23,8 @@
 *.cmd        text eol=crlf
 
 # Binary files: no line-ending conversion, no textual diff.
+# The ready Task Scheduler file is UTF-16 with a byte order mark (PS10), kept byte for byte.
+packaging/playlistservice/windows/*.xml binary
 *.png        binary
 *.jpg        binary
 *.jpeg       binary
