@@ -41,6 +41,9 @@ enum class ErrorCode(val category: ResultCategory, val messageKey: String) {
     UPDATE_VERIFICATION_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateVerificationFailed"),
     UPDATE_INSTALL_FAILED(ResultCategory.NEEDS_ATTENTION, "error.updateInstallFailed"),
     EXPORT_FAILED(ResultCategory.NEEDS_ATTENTION, "error.exportFailed"),
+
+    /** PS7b P4: the credential store refused to keep a secret; the parameter is its reason. */
+    CREDENTIAL_STORE_FAILED(ResultCategory.NEEDS_ATTENTION, "error.credentialStoreFailed"),
     GOOGLE_CLIENT_NOT_CONFIGURED(ResultCategory.NEEDS_ATTENTION, "error.googleClientNotConfigured"),
     SIGN_IN_NOT_STARTED(ResultCategory.TEMPORARY_FAILURE, "error.signInNotStarted"),
     ONLY_ONE_ACCOUNT(ResultCategory.INVALID_INPUT, "error.onlyOneAccount"),

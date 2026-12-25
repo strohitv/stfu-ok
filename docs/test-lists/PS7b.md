@@ -90,7 +90,7 @@ host/port/user form without TLS: no characterization tests, the new parts are de
 - [x] 5 On with an address the connector calls invalid → INVALID_SETTING playlistService.address.
 - [x] 6 On without a stored or given key → INVALID_SETTING playlistService.accessKey.
 - [x] 7 Off: any address and no key are stored without a check.
-- [ ] 8 A failing credential store → CREDENTIAL_STORE_FAILED; the settings are not stored either.
+- [x] 8 A failing credential store → CREDENTIAL_STORE_FAILED; the settings are not stored either.
 - [ ] 9 test() passes address, given key and fingerprint to the connector and returns its answer.
 - [ ] 10 test() without a key uses the stored one; with none at all → INVALID_SETTING playlistService.accessKey.
 - [ ] 11 storeRenewedKey replaces the stored key; a failing store → CREDENTIAL_STORE_FAILED.

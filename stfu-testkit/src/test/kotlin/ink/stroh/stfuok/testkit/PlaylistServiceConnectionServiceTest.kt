@@ -8,6 +8,9 @@ import ink.stroh.stfuok.core.port.inbound.ErrorCode
 import ink.stroh.stfuok.core.port.inbound.UseCaseError
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import ink.stroh.stfuok.core.port.outbound.CredentialKey
+import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -81,5 +84,19 @@ class PlaylistServiceConnectionServiceTest {
         val saved = service.saveConnection(caller, EditPlaylistServiceConnection(false, "http://old", null, null))
 
         assertEquals(UseCaseResult.Success(PlaylistServiceConnectionView(false, "http://old", null, false)), saved)
+    }
+
+    private val lockedStore = object : CredentialStore by credentials {
+        override fun save(key: CredentialKey, secret: String) = throw CredentialStoreException("the keyring is locked")
+    }
+
+    @Test
+    fun aFailingCredentialStoreIsReportedAndTheSettingsAreNotStored() {
+        val locked = PlaylistServiceConnectionService(settings, lockedStore, connector)
+
+        val saved = locked.saveConnection(caller, EditPlaylistServiceConnection(true, "playlists.example.org", null, "key-1"))
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.CREDENTIAL_STORE_FAILED, listOf("the keyring is locked"))), saved)
+        assertEquals(PlaylistServiceSettings(), settings.load())
     }
 }

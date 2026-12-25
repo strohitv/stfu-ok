@@ -9,6 +9,7 @@ import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionView
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.outbound.CredentialKey
 import ink.stroh.stfuok.core.port.outbound.CredentialStore
+import ink.stroh.stfuok.core.port.outbound.CredentialStoreException
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceConnector
 import ink.stroh.stfuok.core.port.outbound.PlaylistServiceSettingsRepository
 
@@ -29,9 +30,17 @@ class PlaylistServiceConnectionService(
     override fun saveConnection(caller: CallerContext, edit: EditPlaylistServiceConnection): UseCaseResult<PlaylistServiceConnectionView> {
         if (edit.enabled && (edit.address.isBlank() || !connector.isValidAddress(edit.address))) return failure(ErrorCode.INVALID_SETTING, ADDRESS_FIELD)
         if (edit.enabled && edit.accessKey == null && credentials.load(ACCESS_KEY) == null) return failure(ErrorCode.INVALID_SETTING, ACCESS_KEY_FIELD)
-        edit.accessKey?.let { credentials.save(ACCESS_KEY, it) }
+        edit.accessKey?.let { key -> storeKey(key)?.let { return it } }
         settings.save(PlaylistServiceSettings(edit.enabled, edit.address, edit.trustedFingerprint))
         return connection(caller)
+    }
+
+    /** Null when stored, else CREDENTIAL_STORE_FAILED with the store's reason (PS7b P4). */
+    private fun storeKey(key: String): UseCaseResult.Failure? = try {
+        credentials.save(ACCESS_KEY, key)
+        null
+    } catch (refused: CredentialStoreException) {
+        failure(ErrorCode.CREDENTIAL_STORE_FAILED, refused.message.orEmpty())
     }
 
     companion object {
