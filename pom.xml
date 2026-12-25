@@ -28,6 +28,7 @@
         <module>stfu-ok-playlistservice-credentials</module>
         <module>stfu-ok-playlistservice-youtube</module>
         <module>stfu-ok-playlistservice-app</module>
+        <module>stfu-ok-playlistservice-window</module>
         <module>stfu-adapter-persistence</module>
         <module>stfu-adapter-export</module>
         <module>stfu-adapter-image</module>
@@ -123,6 +124,11 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-ok-playlistservice-app</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ok-playlistservice-window</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

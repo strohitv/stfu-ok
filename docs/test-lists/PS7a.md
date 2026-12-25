@@ -78,7 +78,7 @@ refresh, error texts: 19-34).
       VerificationCodeReceiver becomes a thin wrapper; E3's tests follow the move unchanged in content.
 - [x] R2 The desktop-UI rule of PS5 P1 names the service packages (core, app, adapters, api, client) instead of
       all of playlistservice; ArchitectureRulesTest's fixtures stay green.
-- [ ] B1 build: the module stfu-ok-playlistservice-window in the reactor (JavaFX on its headless platform in tests).
+- [x] B1 build: the module stfu-ok-playlistservice-window in the reactor (JavaFX on its headless platform in tests).
 
 ## Module, architecture, texts (P1, P2)
 - [ ] 1 Architecture rules: JavaFX only in playlistservice.window among the playlist service packages; the
