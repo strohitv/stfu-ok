@@ -83,7 +83,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 
 ### Architecture, texts, docs
 - [x] 37 Rule for the control program (fixtures); the shared modules have no stfu-ok or service types.
-- [ ] 38 i18n checks cover the new bundle; FXML lists updated.
+- [x] 38 i18n checks cover the new bundle; FXML lists updated.
 - [x] 39 Smoke: the program starts on a temporary folder with a running test service and shows "läuft".
 - [ ] 40 README: the program, its folder, start and stop, tray, notifications, autostart; manual checklist per OS
        (tray, notification, autostart).
