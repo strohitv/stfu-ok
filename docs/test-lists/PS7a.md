@@ -110,7 +110,7 @@ refresh, error texts: 19-34).
       URI; the list is read again and the dialog closes.
 - [x] 13 A pasted address finishes the sign-in like the redirect; a wrong state, a refused consent or a refused
       code (SIGN_IN_FAILED) shows its text and links nothing; "Abbrechen" stops the receiver.
-- [ ] 14 A browser that cannot be opened leaves the address to copy with a hint.
+- [x] 14 A browser that cannot be opened leaves the address to copy with a hint.
 - [ ] 15 "Verknüpfung lösen" asks with the channel's title; yes unlinks and reads channels and tasks again, no
       does nothing.
 

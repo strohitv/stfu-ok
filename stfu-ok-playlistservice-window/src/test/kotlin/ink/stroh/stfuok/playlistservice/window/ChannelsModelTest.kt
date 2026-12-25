@@ -15,6 +15,7 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** PS7a items 11-15, P7 (DEC Q279): the tab "Kanäle". */
@@ -133,5 +134,16 @@ class ChannelsModelTest {
         assertEquals("", cancelled.error.get())
         assertEquals(1, finished)
         assertTrue(fake.youTube.linkRequests.map { it.code } == listOf("code-2", "code-4"))
+    }
+
+    @Test
+    fun aBrowserThatCannotBeOpenedLeavesTheAddressToCopy() {
+        val (opened, _) = started()
+        assertFalse(opened.browserFailed)
+
+        browserWorks = false
+        val (notOpened, _) = started()
+        assertTrue(notOpened.browserFailed)
+        assertTrue(notOpened.address.startsWith("https://accounts.google.com/"))
     }
 }
