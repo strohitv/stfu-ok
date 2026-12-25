@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
+import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -25,6 +27,7 @@ class ControlModel(
     /** Opens a folder in the file manager (java.awt.Desktop in the app); throws when it cannot. */
     private val folders: (Path) -> Unit = { Desktop.getDesktop().open(it.toFile()) },
     private val starter: ServiceStarter? = null,
+    private val clients: ((PlaylistServiceConnection) -> PlaylistServiceClient)? = null,
     private val check: (ServiceTarget) -> LocalServiceState,
 ) {
     val state: StringProperty = SimpleStringProperty("")
@@ -34,6 +37,9 @@ class ControlModel(
 
     /** Shows a message on the JavaFX thread (an information dialog in the app). */
     var tell: (String) -> Unit = {}
+
+    /** Asks a yes/no question on the JavaFX thread. */
+    var ask: (String) -> Boolean = { false }
 
     fun shown() {
         refresh()
@@ -74,6 +80,17 @@ class ControlModel(
         worker.execute {
             if (check(local) != LocalServiceState.Stopped) return@execute
             if (!starts.start(local.folder)) fx.execute { tell(texts.text("start.noJar")) }
+            refresh()
+        }
+    }
+
+    /** "Stoppen" (DEC Q315 a): asks first, then POST /stop; the state is read again. */
+    fun stop() {
+        val local = target() as? ServiceTarget.Local ?: return
+        val connect = clients ?: return
+        if (!ask(texts.text("stop.question"))) return
+        worker.execute {
+            local.connection().onSuccess { connect(it).stop() }
             refresh()
         }
     }

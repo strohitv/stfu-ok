@@ -58,7 +58,7 @@ Items 41-44 were added for Q314 (c); item 17 of the draft was dropped (the tray 
 - [x] 20 "Starten" runs java -jar <service JAR> with the instance folder as a separate process; only while it is
        not running.
 - [x] 21 The JAR is found next to the program's JAR, else from the setting; none found: its text.
-- [ ] 22 "Stoppen" asks first, then calls stop; the state turns to "läuft nicht".
+- [x] 22 "Stoppen" asks first, then calls stop; the state turns to "läuft nicht".
 
 ### Tray and background (X8, Q271 a)
 - [ ] 23 With a visible tray the icon is shown; closing the window keeps the program in the tray.

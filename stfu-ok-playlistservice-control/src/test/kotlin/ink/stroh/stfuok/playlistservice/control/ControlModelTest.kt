@@ -69,4 +69,24 @@ class ControlModelTest {
             launched.map { command -> command.map { it.replace('\\', '/') } },
         )
     }
+
+    @Test
+    fun stoppingAsksFirstThenStopsTheServiceAndShowsItsNewState(@org.junit.jupiter.api.io.TempDir folder: java.nio.file.Path) {
+        val service = ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient(version = "1.2.3")
+        java.nio.file.Files.writeString(folder.resolve("access-key"), service.accessKey)
+        val asked = mutableListOf<String>()
+        var answer = false
+        val stopping = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { ServiceTarget.Local(folder) }, clients = { service },
+        ) { ServiceTarget.state(it) { service } }.apply { ask = { asked += it; answer } }
+
+        stopping.stop()
+        val kept = service.stopped
+        answer = true
+        stopping.stop()
+
+        assertEquals(false to true, kept to service.stopped)
+        assertEquals(listOf("Den Playlistservice auf diesem Computer stoppen?", "Den Playlistservice auf diesem Computer stoppen?"), asked)
+        assertEquals("läuft nicht", stopping.state.get())
+    }
 }
