@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.account
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.scene.Scene
 import javafx.scene.control.Alert
@@ -33,6 +34,7 @@ class SignInDialogs(
             initModality(Modality.WINDOW_MODAL)
             setOnCloseRequest { model.cancel() }
         }
+        WindowKeys.install(stage.scene, messages.bundle)
         model.onOpen = stage::show
         model.onClose = stage::hide
         model.onError = showError

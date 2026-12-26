@@ -53,7 +53,7 @@ Windows (each test loads the window with its controller, installs WindowKeys and
         Esc "Abbrechen".
 - [x] 11 Einstellungen: Strg+O "..." (Skript wählen), Strg+T "Verbindung testen", Enter and Strg+S "Speichern", Esc
         "Abbrechen"; "Vergessen" has no key.
-- [ ] 12 Anmelden mit Google: Strg+O "Im Browser öffnen", Enter and Strg+S "Übernehmen", Esc "Abbrechen".
+- [x] 12 Anmelden mit Google: Strg+O "Im Browser öffnen", Enter and Strg+S "Übernehmen", Esc "Abbrechen".
 - [ ] 13 Update: Enter "Installieren", Strg+G "Erneut versuchen", Strg+O "Zur Download-Seite", Esc "Später";
         "Installation abbrechen" has no key.
 - [ ] 14 Neue Funktionen: Enter and Esc "Schließen" (as today, characterization).

@@ -80,4 +80,21 @@ class SignInDialogsTest {
         assertEquals(listOf(false), showing)
         assertEquals(listOf("error " + messages.text(ErrorCode.SIGN_IN_NOT_STARTED.messageKey)), reported)
     }
+
+    /** KB3 tests 12 and 16: Strg+O "Im Browser öffnen", Enter (now the default button) and Strg+S "Übernehmen", Esc "Abbrechen". */
+    @Test
+    fun theKeysOfTheDialog() {
+        val fired = FxThread.run {
+            dialogs.open(SignInKind.CHANNEL, null)
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(
+                    stages.single().scene, shortcut(javafx.scene.input.KeyCode.O), key(javafx.scene.input.KeyCode.ENTER, on = "pasted"),
+                    shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE), key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        // The first Esc leaves the pasted field (DEC Q261 a).
+        assertEquals(listOf("Im Browser öffnen", "Übernehmen", "Übernehmen", "-", "Abbrechen"), fired)
+    }
 }
