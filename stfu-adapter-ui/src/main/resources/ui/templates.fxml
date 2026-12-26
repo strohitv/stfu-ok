@@ -35,12 +35,12 @@
             <padding><Insets right="12.0"/></padding>
             <ListView fx:id="list" prefWidth="220.0"/>
             <VBox spacing="4.0" styleClass="tool-column">
-                <Button text="%templates.add.symbol" onAction="#addTemplate"><tooltip><Tooltip text="%templates.add"/></tooltip></Button>
-                <Button fx:id="upButton" text="%templates.up.symbol" onAction="#moveUp"><tooltip><Tooltip text="%templates.up"/></tooltip></Button>
-                <Button fx:id="downButton" text="%templates.down.symbol" onAction="#moveDown"><tooltip><Tooltip text="%templates.down"/></tooltip></Button>
-                <Button fx:id="removeButton" text="%templates.remove.symbol" onAction="#remove"><tooltip><Tooltip text="%templates.remove"/></tooltip></Button>
-                <Button text="%templates.removeAll.symbol" onAction="#removeAll"><tooltip><Tooltip text="%templates.removeAll"/></tooltip></Button>
-                <Button fx:id="duplicateButton" text="%templates.duplicate.symbol" onAction="#duplicate"><tooltip><Tooltip text="%templates.duplicate"/></tooltip></Button>
+                <Button fx:id="addButton" text="%templates.add.symbol" onAction="#addTemplate"><properties shortcut="Shortcut+N" shortcutFor="list"/><tooltip><Tooltip text="%templates.add"/></tooltip></Button>
+                <Button fx:id="upButton" text="%templates.up.symbol" onAction="#moveUp"><properties shortcut="Shortcut+Up" shortcutFor="list"/><tooltip><Tooltip text="%templates.up"/></tooltip></Button>
+                <Button fx:id="downButton" text="%templates.down.symbol" onAction="#moveDown"><properties shortcut="Shortcut+Down" shortcutFor="list"/><tooltip><Tooltip text="%templates.down"/></tooltip></Button>
+                <Button fx:id="removeButton" text="%templates.remove.symbol" onAction="#remove"><properties shortcut="Delete" shortcutFor="list"/><tooltip><Tooltip text="%templates.remove"/></tooltip></Button>
+                <Button fx:id="removeAllButton" text="%templates.removeAll.symbol" onAction="#removeAll"><properties shortcut="Shortcut+L" shortcutFor="list"/><tooltip><Tooltip text="%templates.removeAll"/></tooltip></Button>
+                <Button fx:id="duplicateButton" text="%templates.duplicate.symbol" onAction="#duplicate"><properties shortcut="Shortcut+D"/><tooltip><Tooltip text="%templates.duplicate"/></tooltip></Button>
             </VBox>
         </HBox>
     </left>

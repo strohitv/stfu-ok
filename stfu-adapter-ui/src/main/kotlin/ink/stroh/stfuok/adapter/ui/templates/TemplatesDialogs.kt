@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.templates
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -10,6 +11,8 @@ import javafx.stage.FileChooser
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.Window
+import javafx.event.Event
+import javafx.stage.WindowEvent
 import java.io.File
 
 /**
@@ -61,6 +64,8 @@ class TemplatesDialogs(
         stage.setOnCloseRequest { event ->
             if (model.dirty.get() && !confirm(messages.text("templates.question.unsaved"))) event.consume() else stage.hide()
         }
+        // KB3 PC3: Esc closes the window as its close button does, with the same question about unsaved changes.
+        WindowKeys.install(stage.scene, messages.bundle, close = { Event.fireEvent(stage, WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST)) })
         model.onOpen = stage::show
         model.onError = showError
         model.open()

@@ -61,4 +61,31 @@ class TemplatesDialogsTest {
         assertEquals(listOf("Templates bearbeiten", "true", "${Modality.WINDOW_MODAL}", "true", "false"), states)
         assertEquals(List(2) { "Es gibt ungespeicherte Änderungen. Sollen sie verworfen werden?" }, questions)
     }
+
+    /** Opens the window with three templates, the middle one selected. */
+    private fun openWithThree(): javafx.scene.Scene {
+        templates.templates += Template(TemplateId(2), AccountId("UC1"), name = "Vlog")
+        templates.templates += Template(TemplateId(3), AccountId("UC1"), name = "Shorts")
+        dialogs.open(null)
+        @Suppress("UNCHECKED_CAST")
+        (stages.single().scene.lookup("#list") as javafx.scene.control.ListView<Any>).selectionModel.select(1)
+        return stages.single().scene
+    }
+
+    /** KB3 test 28: the templates list's keys while it has the focus; Strg+D "⁂" also elsewhere. */
+    @Test
+    fun theKeysOfTheTemplatesList() {
+        val fired = FxThread.run {
+            val scene = openWithThree()
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(
+                    scene, shortcut(javafx.scene.input.KeyCode.N, on = "list"), shortcut(javafx.scene.input.KeyCode.UP), shortcut(javafx.scene.input.KeyCode.DOWN),
+                    key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L), shortcut(javafx.scene.input.KeyCode.D),
+                    shortcut(javafx.scene.input.KeyCode.D, on = "name"), shortcut(javafx.scene.input.KeyCode.N),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("addButton", "upButton", "downButton", "removeButton", "removeAllButton", "duplicateButton", "duplicateButton", "-"), fired)
+    }
 }

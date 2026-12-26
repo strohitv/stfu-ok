@@ -111,7 +111,7 @@ Done:
 ### Tests
 - [x] 27 WindowKeysTest: with `shortcutFor`, Strg+N fires only the button of the list that has the focus, and
         nothing when none of them has it.
-- [ ] 28 Templates list (focused): Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x"; Strg+D "⁂"
+- [x] 28 Templates list (focused): Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x"; Strg+D "⁂"
         (Duplizieren) also elsewhere.
 - [ ] 29 Veröffentlichung (slot table focused): Strg+N "Hinzufügen", Strg+Up / Strg+Down, Del "-", Strg+L "x"; +1, -1,
         +7, -7 have no key.
