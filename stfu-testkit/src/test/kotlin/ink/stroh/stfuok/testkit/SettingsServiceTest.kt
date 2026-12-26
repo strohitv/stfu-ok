@@ -118,6 +118,16 @@ class SettingsServiceTest {
         assertEquals(listOf(null, "en", "en"), listOf(before, ui.load().language, service.settings(caller).orFail().language))
     }
 
+    /** KB4 P7: "Kein Tray-Symbol sichtbar" is read and saved with the language. */
+    @Test
+    fun noVisibleTrayIsReadAndSavedWithTheRest() {
+        val before = service.settings(caller).orFail().noVisibleTray
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, language = "de", noVisibleTray = true)).orFail()
+
+        assertEquals(listOf(false, true, true), listOf(before, ui.load().noVisibleTray, service.settings(caller).orFail().noVisibleTray))
+    }
+
     @Test
     fun aSafetyRescanSwitchedOffIsStoredAndReadAsOff() {
         service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", madeForKidsDefault = false))

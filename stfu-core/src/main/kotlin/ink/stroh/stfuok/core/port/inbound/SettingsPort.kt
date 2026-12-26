@@ -24,6 +24,8 @@ data class SettingsView(
     val endActions: EndActionSettings = EndActionSettings(),
     /** The language of the user interface ("de", "en"), null until chosen (DEC Q242); a change counts from the next start. */
     val language: String? = null,
+    /** KB4 P7: "Kein Tray-Symbol sichtbar". */
+    val noVisibleTray: Boolean = false,
 )
 
 /** The values to store, checked against the minimums (DEC P2); [safetyRescanInterval] null switches it off. */
@@ -37,4 +39,6 @@ data class EditSettings(
     val endActions: EndActionSettings = EndActionSettings(),
     /** The chosen language, null keeps it unchosen (DEC Q242). */
     val language: String? = null,
+    /** KB4 P7: "Kein Tray-Symbol sichtbar". */
+    val noVisibleTray: Boolean = false,
 )

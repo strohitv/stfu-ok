@@ -33,7 +33,7 @@ class SettingsService(
         )
         templates.save(TemplateSettings(settings.madeForKidsDefault))
         endActions.save(settings.endActions)
-        ui.save(UiSettings(settings.language))
+        ui.save(UiSettings(settings.language, settings.noVisibleTray))
         return settings(caller)
     }
 
@@ -48,6 +48,7 @@ class SettingsService(
                 madeForKidsDefault = templates.load().madeForKidsDefault,
                 endActions = endActions.load(),
                 language = ui.load().language,
+                noVisibleTray = ui.load().noVisibleTray,
             ),
         )
     }
