@@ -192,6 +192,17 @@ class MainControllerTest {
         assertEquals(listOf("Shortcut+Comma", "Shortcut+E", "Shortcut+E"), keys)
     }
 
+    /** KB2 test 7, DEC Q339 a: the German menu writes "Strg" and "Esc" on Windows and Linux. */
+    @Test
+    fun theMenuWritesTheShortcutsInGerman() {
+        val texts = FxThread.run {
+            (views.load("main").lookup(".menu-bar") as MenuBar).leaves().filter { it.text in setOf("Einstellungen...", "Herunterfahren abbrechen", "Warteschlange anzeigen") }
+                .map { it.accelerator.displayText }
+        }
+
+        assertEquals(listOf("Strg+E", "Esc", "F6"), texts)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {
@@ -204,7 +215,7 @@ class MainControllerTest {
             items.forEach { item -> item.addEventHandler(javafx.event.ActionEvent.ACTION) { fired += item.text } }
             val enabled = items.filterNot { it.isDisable }.map { it.text }
             items.filterNot { it.isDisable }.forEach { item ->
-                val key = item.accelerator as javafx.scene.input.KeyCodeCombination
+                val key = javafx.scene.input.KeyCombination.valueOf(item.accelerator.name) as javafx.scene.input.KeyCodeCombination
                 ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key.code, shortcut = key.shortcut == javafx.scene.input.KeyCombination.ModifierValue.DOWN)
             }
             fired to enabled

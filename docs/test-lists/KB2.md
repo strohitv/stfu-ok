@@ -53,7 +53,7 @@
        the others have none.
 - [x] 5 Pressing each shortcut in the main window fires its entry once (a key event on the scene).
 - [x] 6 macOS (os.name "Mac OS X"): Einstellungen on Shortcut+Comma; on Windows and Linux on Shortcut+E.
-- [ ] 7 The menu shows "Strg+E" for Einstellungen on Linux and Windows in German, "Ctrl+E" in English, and Del as
+- [x] 7 The menu shows "Strg+E" for Einstellungen on Linux and Windows in German, "Ctrl+E" in English, and Del as
        "Entf" / "Del" (Q339 a); on macOS JavaFX's symbols.
 - [ ] 8 A shortcut of a disabled entry does nothing (Strg+T without a channel opens no window).
 - [ ] 9 F10 opens the "Datei" menu (the CI runs it on Linux, Windows and macOS).

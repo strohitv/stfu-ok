@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui
 
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.adapter.ui.keys.MenuKeys
 import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.application.Platform
@@ -12,6 +13,7 @@ import javafx.scene.control.ButtonType
 import java.util.ResourceBundle
 import javafx.scene.control.Hyperlink
 import javafx.scene.control.Label
+import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.input.KeyCode
@@ -94,6 +96,8 @@ class MainController(
         mailStatus.textProperty().bind(account.mailText)
         // DEC Q333 a: Einstellungen on Cmd+, as usual on macOS; Strg+E (main.fxml) elsewhere.
         if (os.startsWith("Mac")) settingsItem.accelerator = KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN)
+        val keys = MenuKeys(resources, os)
+        entries(menuBar.menus).forEach { item -> item.accelerator?.let { item.accelerator = keys.named(it) } }
         account.onInfo = showInfo
         queueController.runControlController.attach(
             UploadsMenu(addVideosItem, clearQueueItem, queueItem, finishItem, autoUploaderItem, startTimesItem, allItem, programsItem, cancelShutdownItem),
@@ -103,6 +107,8 @@ class MainController(
         menuBar.sceneProperty().addListener { _, _, scene -> if (scene == null) account.stop() }
         started()
     }
+
+    private fun entries(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) entries(it.items) else listOf(it) }
 
     @FXML fun quit() {
         val model = quitting ?: return exit()
