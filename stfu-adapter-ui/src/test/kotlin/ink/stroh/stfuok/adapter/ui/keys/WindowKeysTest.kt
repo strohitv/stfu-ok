@@ -163,4 +163,25 @@ class WindowKeysTest {
 
         assertEquals(listOf(listOf("remove", "clear", "up", "down", "edit", "add"), listOf("add"), listOf("b")), steps)
     }
+
+    /** Test 20, part B PB3: Esc in a window without a cancel button closes it; with one, the cancel button is pressed. */
+    @Test
+    fun escClosesAWindowWithoutACancelButton() {
+        val closed = mutableListOf<String>()
+        FxThread.run {
+            listOf(true, false).forEach { withCancel ->
+                val texts = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+                val root = FxmlViews(texts, "/test-ui/") { error("no controller") }.load("window-keys")
+                val scene = Scene(root)
+                root.applyCss()
+                root.button("cancel").isCancelButton = withCancel
+                root.button("cancel").setOnAction { fired += "cancel" }
+                WindowKeys.install(scene, texts.bundle, "Linux", close = { closed += "closed" })
+                Keys.press(root, KeyCode.ESCAPE)
+            }
+        }
+
+        assertEquals(listOf("cancel"), fired)
+        assertEquals(listOf("closed"), closed)
+    }
 }

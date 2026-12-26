@@ -21,7 +21,8 @@ import java.util.ResourceBundle
 object WindowKeys {
     const val SHORTCUT = "shortcut"
 
-    fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name")) {
+    /** [close], for a window without a cancel button, is called on Esc (KB3 PB3). */
+    fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
         // The skins put the tabs' content into the scene graph.
         scene.root.applyCss()
         // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them.
@@ -37,6 +38,14 @@ object WindowKeys {
         val names = MenuKeys(texts, os)
         all(scene.root).forEach { button -> showKeys(button, names) }
         EscapeLeavesTextFields.install(scene)
+        // A handler, not a filter: a text field's Esc (leaving it) and an open popup come first.
+        if (close != null) scene.addEventHandler(KeyEvent.KEY_PRESSED) { event ->
+            val cancels = all(scene.root).any { it is Button && it.isCancelButton && !it.isDisabled && shown(it) }
+            if (event.code == KeyCode.ESCAPE && !event.isConsumed && !cancels) {
+                close()
+                event.consume()
+            }
+        }
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event -> switchTabs(scene, event) }
     }
 
