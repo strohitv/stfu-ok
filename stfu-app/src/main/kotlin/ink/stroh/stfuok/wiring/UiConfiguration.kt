@@ -600,9 +600,11 @@ class UiConfiguration {
 
     /**
      * KB4 P3, P4 (DEC X8, Q271 a, Q345 a): the tray icon with its menu and what closing the main window does. The menu's
-     * entries run on the JavaFX thread; the hint and the question show on the Swing thread that reports the close.
+     * entries run on the JavaFX thread; the hint and the question show on the Swing thread that reports the close. Lazy: only
+     * the desktop UI creates it (its run model follows the events on the JavaFX thread, which a headless context lacks).
      */
     @Bean(destroyMethod = "close")
+    @org.springframework.context.annotation.Lazy
     fun mainShell(
         messages: UiMessages,
         window: MainWindow,
