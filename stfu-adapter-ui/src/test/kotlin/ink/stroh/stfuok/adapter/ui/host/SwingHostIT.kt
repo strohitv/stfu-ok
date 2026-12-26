@@ -46,10 +46,27 @@ class SwingHostIT {
         val window = frame.window!!
         assertTrue(window.isVisible)
         assertEquals("stfu-ok test", window.title)
-        // A window manager keeps a window inside the usable screen area (macOS CI: 1024 x 677).
-        val usable = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
-        assertEquals(java.awt.Dimension(minOf(1024, usable.width), minOf(720, usable.height)), window.size)
         assertSame(loaded.get(), FxThread.run { frame.panel!!.scene.root })
+    }
+
+    /** KB4 test 2, P1: the window opens maximized where the system can; un-maximized it has the initial size, limited to the screen. */
+    @Test
+    fun theWindowOpensMaximizedAndRestoresToItsInitialSize() {
+        show()
+        val window = frame.window!!
+        val maximized = SwingUtilities.invokeAndWait { }.let { window.extendedState and java.awt.Frame.MAXIMIZED_BOTH == java.awt.Frame.MAXIMIZED_BOTH }
+
+        SwingUtilities.invokeAndWait { window.extendedState = java.awt.Frame.NORMAL }
+        // A window manager restores the size a moment later (CI's Xvfb has none and keeps it).
+        val usable = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+        val initial = java.awt.Dimension(minOf(1024, usable.width), minOf(720, usable.height))
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (window.size != initial && System.nanoTime() < deadline) SwingUtilities.invokeAndWait { }
+
+        // Maximized wherever the window system can (CI's Xvfb has no window manager and cannot).
+        assertEquals(java.awt.Toolkit.getDefaultToolkit().isFrameStateSupported(java.awt.Frame.MAXIMIZED_BOTH), maximized, "opened maximized")
+        // A window manager keeps a window inside the usable screen area (macOS CI: 1024 x 677).
+        assertEquals(initial, window.size)
     }
 
     /** DEC X5: a language switch gives the window a new title and new content in the same scene. */
@@ -69,7 +86,8 @@ class SwingHostIT {
     /** On a small screen the app itself opens the window inside the usable area, not only the window manager. */
     @Test
     fun theInitialSizeIsLimitedToTheUsableScreenArea() {
-        val small = SwingHostFrame(usableArea = { java.awt.Rectangle(0, 0, 800, 600) })
+        // Not maximized: the limit is for the size the window has when it is not (KB4 starts it maximized).
+        val small = SwingHostFrame(usableArea = { java.awt.Rectangle(0, 0, 800, 600) }, maximized = false)
         val content = CompletableFuture<Parent>()
         try {
             small.show("stfu-ok test", { StackPane().also { content.complete(it) } }) { }

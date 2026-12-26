@@ -17,7 +17,7 @@ import javax.swing.WindowConstants
 /**
  * The Swing host (spec/04): a JFrame with one JFXPanel, built on the Swing thread; the JavaFX content is created on
  * the JavaFX Application Thread. A close request is only reported, the app decides (DEC Q134). Size and position are
- * not stored yet; the initial size is limited to the screen's [usableArea] (DEC R1). Before the first JFXPanel starts
+ * not stored yet; the window starts maximized (KB4), its size when un-maximized is limited to the screen's [usableArea] (DEC R1). Before the first JFXPanel starts
  * JavaFX, its scale is aligned with Swing's ([FxScale]). The shown window goes to [onShown], which the app wires to the
  * taskbar progress (DEC G2).
  */
@@ -26,6 +26,8 @@ class SwingHostFrame(
     private val height: Int = 720,
     private val onShown: (Window) -> Unit = {},
     private val usableArea: () -> Rectangle = { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds },
+    /** KB4 P1: the window starts maximized. */
+    private val maximized: Boolean = true,
 ) : HostFrame {
     @Volatile
     internal var window: JFrame? = null
@@ -47,6 +49,8 @@ class SwingHostFrame(
             // this@SwingHostFrame: inside apply, plain width and height would be the JFrame's own (still 0) size.
             size = initialSize(Dimension(this@SwingHostFrame.width, this@SwingHostFrame.height), usableArea())
             setLocationRelativeTo(null)
+            // KB4 P1: maximized at the start; un-maximized it has the size above.
+            if (maximized) extendedState = extendedState or java.awt.Frame.MAXIMIZED_BOTH
         }
         this.panel = panel
         window = frame

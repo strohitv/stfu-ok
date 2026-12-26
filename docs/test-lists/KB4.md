@@ -30,7 +30,7 @@
 
 ## Tests
 - [x] 1 The templates window opens maximized (TemplatesDialogsTest).
-- [ ] 2 The main window opens maximized; un-maximized it has the initial size limited to the screen (SwingHostIT, with a
+- [x] 2 The main window opens maximized; un-maximized it has the initial size limited to the screen (SwingHostIT, with a
        display: Xvfb in CI).
 - [ ] 3 The queue entry's "Aktionen" button sits as Q346 decides (UploadItemTest, measured after layout).
 - [ ] 4 stfu-desktop-tray holds the moved tray and close classes with their tests; the control program uses them and
