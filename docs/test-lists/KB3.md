@@ -64,4 +64,107 @@ Windows (each test loads the window with its controller, installs WindowKeys and
         Template endgültig löschen, Papierkorb leeren have "Nein" as default button and as Esc.
 
 Done:
-- [ ] 18 (moved to the end of the list, after part E)
+- [x] 18 (moved to the end of the list: test 46)
+
+## Part B: dialogs with lists (owner: open)
+
+### Proposals
+- PB1 A dialog with one list gets the list keys on its buttons, in the FXML: "+" Strg+N, "↑" / "↓" Strg+Up /
+  Strg+Down, "-" Del, "x" Strg+L, plus the table's other keys. They work wherever the focus is in the dialog.
+- PB2 Keys that change a list (Del, Strg+L, Strg+Up, Strg+Down, F2) do nothing while a text field has the focus, so
+  Del deletes text there (table: "except in a text field"). WindowKeys decides this by the key, for every window.
+- PB3 A window without a cancel button closes on Esc: `WindowKeys.install(scene, texts, close = stage::hide)`
+  (Playlists; "Playlistservice nicht eingerichtet" moves to it).
+- PB4 Missing Enter and Esc buttons: Template-Papierkorb "Wiederherstellen" becomes the default button, Pfade
+  "Abbrechen" the cancel button.
+
+### Tests
+- [ ] 19 WindowKeysTest: Del and Strg+L fire their buttons while a list has the focus, not while a text field has
+        it (Del deletes a letter there); Strg+N fires in both.
+- [ ] 20 WindowKeysTest: Esc in a window without a cancel button calls `close`; with one, the cancel button.
+- [ ] 21 Videos hinzufügen: Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x", Strg+T "T", Enter and Strg+S
+        "Hinzufügen", Esc "Abbrechen".
+- [ ] 22 Pfade: Strg+N, Strg+Up, Strg+Down, Del, Strg+L on its list buttons, Strg+O "Pfad wählen", Enter and Strg+S
+        "Speichern", Esc "Abbrechen"; "Zielordner wählen" and "Alle Videos als hochgeladen markieren" have no key; Del
+        in its path field deletes text only.
+- [ ] 23 Template-Papierkorb: Enter "Wiederherstellen", Del "Endgültig löschen" and Strg+L "Papierkorb leeren" (both
+        ask, "Nein" on Enter), Esc "Schließen".
+- [ ] 24 Playlists: Strg+R and F5 "Playlists aktualisieren!", Esc closes the window.
+- [ ] 25 Programmenden abwarten: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen".
+- [ ] 26 The Dialogs classes of 21-25 install WindowKeys (checked in their Dialogs tests).
+
+## Part C: templates window (owner: open)
+
+### Proposals
+- PC1 The window has four lists with the same keys (templates, slots, planned videos, JARs). A button's key then
+  acts only while the focus is in its list: `<properties shortcut="Shortcut+N" shortcutFor="slotTable"/>` (the
+  fx:id of the list). Without a focused list of its own, the key does nothing.
+- PC2 The menu bar: see Q342.
+- PC3 Esc closes the window as its close button does today (with today's question about unsaved changes).
+- PC4 The script editors count as text fields: Esc closes the completion first, then leaves the editor, then closes
+  the window; Enter adds a line; Strg+Space stays the completion.
+- PC5 "Speichern" stays the default button as today: Enter in a single-line field saves, in a multi-line field or
+  the script editor it adds a line; Strg+S saves from everywhere.
+
+### Tests
+- [ ] 27 WindowKeysTest: with `shortcutFor`, Strg+N fires only the button of the list that has the focus, and
+        nothing when none of them has it.
+- [ ] 28 Templates list (focused): Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x"; Strg+D "⁂"
+        (Duplizieren) also elsewhere.
+- [ ] 29 Veröffentlichung (slot table focused): Strg+N "Hinzufügen", Strg+Up / Strg+Down, Del "-", Strg+L "x"; +1, -1,
+        +7, -7 have no key.
+- [ ] 30 Sonstiges: Strg+O "..." (Thumbnail wählen); Videos planen (list focused): Strg+N, Del, Strg+L; Referenzierte
+        JARs (list focused): Strg+N "JAR hinzufügen...".
+- [ ] 31 Strg+S "Speichern" from a single-line field, a multi-line field and a script editor; Enter saves only from a
+        single-line field.
+- [ ] 32 Strg+PageDown / Strg+PageUp switch the main tabs; inside "Kotlin-Scripting" they switch its own tabs.
+- [ ] 33 Script editor: Esc closes the open completion, the next Esc leaves the editor, the next closes the window.
+- [ ] 34 Esc closes the window as its close button does (same question about unsaved changes).
+- [ ] 35 The menu bar of Q342: its menus and entries in order, each entry's key, and each entry calls what its button
+        calls.
+
+## Part D: playlist service windows and control program (owner: open)
+
+### Proposals
+- PD1 These windows are in stfu-ok-playlistservice-window and -control, which do not depend on stfu-adapter-ui. The key
+  helpers (MenuKeys, WindowKeys, EscapeLeavesTextFields, Questions) move to a new small module `stfu-ui-keys`
+  (JavaFX only, with its own key names bundle), used by all three. A refactoring: same tests, moved.
+- PD2 The menu bar of the playlist service window: see Q343.
+- PD3 Its questions (Verknüpfung lösen, Aufgabe löschen, Alle löschen, Neuen Zugangsschlüssel erstellen) answer "Nein"
+  on Enter and Esc (Q341 a).
+
+### Tests
+- [ ] 36 stfu-ui-keys holds the helpers and their tests; stfu-adapter-ui and both playlist service modules use it; the
+        architecture tests allow it (JavaFX only, no core).
+- [ ] 37 Playlist service window: Strg+G "Erneut verbinden" (only while not connected), Strg+E "Einstellungen öffnen",
+        Strg+PageDown / Strg+PageUp the tabs; Kanäle: Strg+N "Kanal verknüpfen ...", Del "Verknüpfung lösen";
+        Aufgaben: Strg+R and F5 "Aktualisieren", Strg+N "Neu ...", F2 "Bearbeiten ...", Del "Löschen", Strg+G "Erneut
+        versuchen", Strg+L "Alle löschen"; Einstellungen: Strg+S "Speichern"; "Neuen Zugangsschlüssel erstellen" has no
+        key. A tab's keys work only while it is shown.
+- [ ] 38 Its four questions answer "Nein" on Enter and Esc.
+- [ ] 39 Aufgabe dialog: Enter and Strg+S "Speichern", Esc "Abbrechen". Its sign-in: Strg+O "Im Browser öffnen", Enter
+        (default button) and Strg+S "Übernehmen", Esc "Abbrechen".
+- [ ] 40 Control program: Strg+U starts a stopped service and stops a running one, Strg+D opens the "Dienst" menu,
+        Strg+E "Einstellungen ..." (Cmd+, on macOS); its settings: Strg+T "Verbindung testen", Enter and Strg+S
+        "Speichern", Esc "Abbrechen", "Vergessen" no key.
+- [ ] 41 The menu bar of Q343: menus and entries in order, their keys, each calls what its button calls; it shows in
+        stfu-ok and in the control program.
+
+## Part E: the overview "Tastenkürzel" (owner: open)
+
+### Proposals
+- PE1 Where the overview gets its list and how it opens: see Q344.
+- PE2 A window "Tastenkürzel": one tab per window (Hauptfenster first), each a table "Befehl | Taste", the keys
+  written as in the menu (Q339 a), in the UI's language; Esc and "Schließen" close it.
+
+### Tests
+- [ ] 42 "Hilfe / Support > Tastenkürzel" (and the key of Q344) opens the overview.
+- [ ] 43 The overview shows every window of the table with its commands and keys; in English with "Ctrl".
+- [ ] 44 The overview's list and the views agree: every key written in a view is in the list for that window, and
+        every key of the list exists in its view (no drift).
+- [ ] 45 The overview window itself: Esc and Enter "Schließen", Strg+PageDown / Strg+PageUp its tabs.
+
+## Done
+- [ ] 46 Full build green (mvn -o clean install), architecture tests green, README and 12-shortcuts.md updated (how keys
+        are declared and shown, the menu bars, the overview), PLAN KB3 ticked, CI green on all jobs.
+
