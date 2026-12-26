@@ -137,7 +137,7 @@ Done:
   on Enter and Esc (Q341 a).
 
 ### Tests
-- [ ] 36 stfu-ui-keys holds the helpers and their tests; stfu-adapter-ui and both playlist service modules use it; the
+- [x] 36 stfu-ui-keys holds the helpers and their tests; stfu-adapter-ui and both playlist service modules use it; the
         architecture tests allow it (JavaFX only, no core).
 - [ ] 37 Playlist service window: Strg+G "Erneut verbinden" (only while not connected), Strg+E "Einstellungen öffnen",
         Strg+PageDown / Strg+PageUp the tabs; Kanäle: Strg+N "Kanal verknüpfen ...", Del "Verknüpfung lösen";
