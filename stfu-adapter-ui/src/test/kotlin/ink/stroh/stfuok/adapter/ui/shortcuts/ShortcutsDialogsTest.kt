@@ -42,4 +42,21 @@ class ShortcutsDialogsTest {
         assertTrue("Erneut verbinden | Strg+G" in service && "Aktualisieren | Strg+R, F5" in service, "$service")
         assertTrue("Settings... | Ctrl+E" in english, "$english")
     }
+
+    /** Test 45: Enter and Esc "Schließen", Strg+PageDown / Strg+PageUp its tabs. */
+    @Test
+    fun theKeysOfTheOverview() {
+        val steps = FxThread.run {
+            dialogs("de").open(null)
+            val stage = stages.single()
+            val tabs = stage.scene.lookup("#tabs") as TabPane
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                val moved = fired(stage.scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN)) + tabs.selectionModel.selectedItem.text +
+                    fired(stage.scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP)) + tabs.selectionModel.selectedItem.text
+                moved + fired(stage.scene, key(javafx.scene.input.KeyCode.ENTER), key(javafx.scene.input.KeyCode.ESCAPE))
+            }.also { stage.hide() }
+        }
+
+        assertEquals(listOf("-", "Hauptfenster", "-", "Alle Fenster", "closeButton", "closeButton"), steps)
+    }
 }

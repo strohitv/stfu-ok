@@ -166,7 +166,7 @@ Done:
 - [x] 43 The overview shows every window of the table with its commands and keys; in English with "Ctrl".
 - [x] 44 The overview's list and the views agree: every key written in a view is in the list for that window, and
         every key of the list exists in its view (no drift).
-- [ ] 45 The overview window itself: Esc and Enter "Schließen", Strg+PageDown / Strg+PageUp its tabs.
+- [x] 45 The overview window itself: Esc and Enter "Schließen", Strg+PageDown / Strg+PageUp its tabs.
 
 ## Done
 - [ ] 46 Full build green (mvn -o clean install), architecture tests green, README and 12-shortcuts.md updated (how keys
