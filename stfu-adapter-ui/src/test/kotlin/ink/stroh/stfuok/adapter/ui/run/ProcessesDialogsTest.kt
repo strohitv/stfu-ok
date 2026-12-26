@@ -47,4 +47,20 @@ class ProcessesDialogsTest {
         assertEquals(listOf("Prozesse wählen", "${Modality.WINDOW_MODAL}", "true", "2", "false", "false"), states)
         assertEquals(listOf(setOf(8L, 9L), emptySet()), chosen)
     }
+
+    /** KB3 tests 25 and 26: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen". */
+    @Test
+    fun theKeysOfTheDialog() {
+        val fired = FxThread.run {
+            dialogs.open(null, emptySet()) {}
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(
+                    stages.single().scene, shortcut(javafx.scene.input.KeyCode.R), key(javafx.scene.input.KeyCode.F5), key(javafx.scene.input.KeyCode.ENTER),
+                    shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("refreshButton", "refreshButton", "confirmButton", "confirmButton", "cancelButton"), fired)
+    }
 }

@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.run
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.stage.Modality
 import javafx.stage.Stage
@@ -29,6 +30,7 @@ class ProcessesDialogs(
         }
         model.onOpen = {
             controller.show(model, confirm = { stage.hide(); done(model.chosen()) }, cancel = { stage.hide(); done(emptySet()) })
+            WindowKeys.install(stage.scene, messages.bundle)
             stage.show()
         }
         model.open(chosen)

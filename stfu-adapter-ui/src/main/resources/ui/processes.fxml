@@ -32,9 +32,13 @@
     <bottom>
         <HBox spacing="8.0" alignment="CENTER_LEFT">
             <padding><Insets top="8.0"/></padding>
-            <Button fx:id="refreshButton" text="%processes.refresh"/>
+            <Button fx:id="refreshButton" text="%processes.refresh">
+                <properties shortcut="Shortcut+R, F5"/>
+            </Button>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="confirmButton" text="%processes.confirm" defaultButton="true"/>
+            <Button fx:id="confirmButton" text="%processes.confirm" defaultButton="true">
+                <properties shortcut="Shortcut+S"/>
+            </Button>
             <Button fx:id="cancelButton" text="%processes.cancel" cancelButton="true"/>
         </HBox>
     </bottom>

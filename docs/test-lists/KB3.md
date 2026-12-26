@@ -90,8 +90,8 @@ Done:
 - [x] 23 Template-Papierkorb: Enter "Wiederherstellen", Del "Endgültig löschen" and Strg+L "Papierkorb leeren" (both
         ask, "Nein" on Enter), Esc "Schließen".
 - [x] 24 Playlists: Strg+R and F5 "Playlists aktualisieren!", Esc closes the window.
-- [ ] 25 Programmenden abwarten: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen".
-- [ ] 26 The Dialogs classes of 21-25 install WindowKeys (checked in their Dialogs tests).
+- [x] 25 Programmenden abwarten: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen".
+- [x] 26 The Dialogs classes of 21-25 install WindowKeys (checked in their Dialogs tests).
 
 ## Part C: templates window (owner: accepted)
 
