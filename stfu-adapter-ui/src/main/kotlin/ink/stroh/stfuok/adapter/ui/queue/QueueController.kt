@@ -44,13 +44,29 @@ class QueueController(
         model.start()
     }
 
-    /** KB2 P7, DEC Q336 a: the keys of the focused entry; Enter opens its "Aktionen" menu. */
+    /**
+     * KB2 P7, DEC Q336 a: the keys of the focused entry. Enter opens its "Aktionen" menu; F2, Del, Strg+Up and Strg+Down
+     * (Cmd on macOS) call Details bearbeiten, Aus der Liste entfernen and the moves, only while the entry offers them.
+     */
     private fun onKey(event: KeyEvent) {
         val index = list.focusModel.focusedIndex.takeIf { it >= 0 } ?: return
-        if (event.code == KeyCode.ENTER && !event.isShortcutDown && !event.isShiftDown && !event.isAltDown) {
+        val plain = !event.isShortcutDown && !event.isShiftDown && !event.isAltDown
+        val shortcut = event.isShortcutDown && !event.isShiftDown && !event.isAltDown
+        if (event.code == KeyCode.ENTER && plain) {
             cellAt(index)?.actions?.show()
             event.consume()
+            return
         }
+        val action = when {
+            plain && event.code == KeyCode.F2 -> ItemAction.EDIT_DETAILS
+            plain && event.code == KeyCode.DELETE -> ItemAction.REMOVE
+            shortcut && event.code == KeyCode.UP -> ItemAction.MOVE_UP
+            shortcut && event.code == KeyCode.DOWN -> ItemAction.MOVE_DOWN
+            else -> return
+        }
+        val item = list.items[index]
+        if (action in item.actions) model.act(item, action)
+        event.consume()
     }
 
     private fun cellAt(index: Int): UploadItem? = list.lookupAll(".list-cell").filterIsInstance<ListCell<*>>().firstOrNull { it.index == index }?.graphic as? UploadItem

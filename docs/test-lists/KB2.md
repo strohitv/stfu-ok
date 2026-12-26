@@ -77,9 +77,9 @@
 - [x] 19 Strg+PageDown / Strg+PageUp show the next / previous tab while the focus is in the queue list, and in the
         archive table.
 - [x] 20 Enter on the focused queue entry opens its "Aktionen" menu.
-- [ ] 21 F2, Del, Strg+Up, Strg+Down on the focused entry call Details bearbeiten, Aus der Liste entfernen, Nach oben
+- [x] 21 F2, Del, Strg+Up, Strg+Down on the focused entry call Details bearbeiten, Aus der Liste entfernen, Nach oben
         and Nach unten schieben; a key whose action the entry does not offer (Nach oben on the first entry) does nothing.
-- [ ] 22 macOS: Cmd+Up / Cmd+Down move the entry (Shortcut+Up/Down).
+- [x] 22 macOS: Cmd+Up / Cmd+Down move the entry (Shortcut+Up/Down).
 - [ ] 23 Del in the archive table deletes the selected videos; with none selected it does nothing.
 - [ ] 24 The run controls show the groups of P11 in this order, "Am Ende" with its title, box, check box and "...".
 - [x] 25 The English menu (UiLanguage "en") has a text for every entry (no missing key).

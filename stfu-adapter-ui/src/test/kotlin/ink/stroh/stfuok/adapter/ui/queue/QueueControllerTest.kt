@@ -109,4 +109,23 @@ class QueueControllerTest {
 
         assertEquals(listOf(true), showing)
     }
+
+    /** KB2 tests 21, 22, P7: F2, Del, Strg+Up / Strg+Down (Cmd on macOS, the CI runs it there) act on the focused entry; a key the entry does not offer does nothing. */
+    @Test
+    fun theKeysOfTheFocusedEntryCallItsActions() {
+        queue.put(QueueEntryView(QueueEntryId(2), 3, AccountId("a"), null, "/v/2.mp4", JobState.NOT_STARTED, false, VideoDetails(title = "B")))
+
+        withFocusedEntry(0) { list ->
+            val press = { code: javafx.scene.input.KeyCode, shortcut: Boolean -> ink.stroh.stfuok.adapter.ui.keys.Keys.press(list, code, shortcut = shortcut) }
+            press(javafx.scene.input.KeyCode.UP, true)
+            press(javafx.scene.input.KeyCode.F2, false)
+            press(javafx.scene.input.KeyCode.DOWN, true)
+            list.focusModel.focus(1)
+            press(javafx.scene.input.KeyCode.UP, true)
+            press(javafx.scene.input.KeyCode.DELETE, false)
+        }
+
+        assertEquals(listOf(1L), edited)
+        assertEquals(listOf("move 1 1 DOWN", "move 2 3 UP", "remove 2 3"), queue.calls.filter { it.startsWith("move") || it.startsWith("remove") })
+    }
 }
