@@ -220,4 +220,21 @@ class PlaylistServiceWindowsTest {
         assertEquals(listOf(setupCommand), setups)
         assertEquals(true, service.stopped)
     }
+
+    /** KB3 tests 15 and 16: "nicht eingerichtet": Enter and Strg+E "Einstellungen öffnen", Esc closes the window. */
+    @Test
+    fun theKeysOfTheNotSetUpView() {
+        val shown = FxThread.run {
+            windows.open(null)
+            val stage = stages.single()
+            val keys = ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(stage.scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.E))
+            }
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            keys + "${stage.isShowing}"
+        }
+
+        assertEquals(listOf("Einstellungen öffnen", "Einstellungen öffnen", "false"), shown)
+        FxThread.run { stages.forEach(Stage::close) }
+    }
 }

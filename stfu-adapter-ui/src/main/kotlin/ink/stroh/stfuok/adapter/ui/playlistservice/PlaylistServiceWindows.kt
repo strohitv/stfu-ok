@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.playlistservice
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
@@ -22,6 +23,8 @@ import javafx.scene.control.TextField
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.Executor
@@ -95,6 +98,7 @@ class PlaylistServiceWindows(
         fx.execute {
             val content = content(stage, settings)
             stage.scene?.let { it.root = content } ?: run { stage.scene = Scene(content) }
+            if (content !is PlaylistServiceWindow) WindowKeys.install(stage.scene, messages.bundle)
             then()
         }
     }
@@ -145,6 +149,8 @@ class PlaylistServiceWindows(
 
     private fun notSetUp(stage: Stage) = views.loadWithController<PlaylistServiceNotSetUpController>("playlistservice-not-set-up").let { (root, controller) ->
         controller.onOpenSettings = { openSettings(stage) }
+        // KB3: no cancel button here; Esc closes the window.
+        root.addEventHandler(KeyEvent.KEY_PRESSED) { event -> if (event.code == KeyCode.ESCAPE) stage.hide() }
         root
     }
 
