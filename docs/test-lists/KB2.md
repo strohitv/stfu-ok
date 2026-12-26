@@ -74,7 +74,7 @@
 - [x] 17 Esc in the speed limit field moves the focus out of it and does not cancel a running countdown; the next Esc
         cancels it.
 - [x] 18 F6, F7, F8 and their entries select Warteschlange, Zu überwachende Pfade and the archive tab.
-- [ ] 19 Strg+PageDown / Strg+PageUp show the next / previous tab while the focus is in the queue list, and in the
+- [x] 19 Strg+PageDown / Strg+PageUp show the next / previous tab while the focus is in the queue list, and in the
         archive table.
 - [ ] 20 Enter on the focused queue entry opens its "Aktionen" menu.
 - [ ] 21 F2, Del, Strg+Up, Strg+Down on the focused entry call Details bearbeiten, Aus der Liste entfernen, Nach oben

@@ -112,8 +112,10 @@ class MainController(
         // A language switch builds a new main view (DEC X5); the old one stops following the events.
         menuBar.sceneProperty().addListener { _, old, scene ->
             old?.removeEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            old?.removeEventFilter(KeyEvent.KEY_PRESSED, switchTabs)
             old?.let(EscapeLeavesTextFields::uninstall)
             scene?.addEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            scene?.addEventFilter(KeyEvent.KEY_PRESSED, switchTabs)
             scene?.let(EscapeLeavesTextFields::install)
             if (scene == null) account.stop()
         }
@@ -124,6 +126,18 @@ class MainController(
     private val openFirstMenu = EventHandler<KeyEvent> { event ->
         if (event.code == KeyCode.F10 && !event.isShiftDown && !event.isControlDown && !event.isAltDown && !event.isMetaDown) {
             menuBar.menus.firstOrNull()?.show()
+            event.consume()
+        }
+    }
+
+    /** DEC Q337 a: Strg+PageDown / Strg+PageUp show the next / previous tab, also where a list would take the keys. */
+    private val switchTabs = EventHandler<KeyEvent> { event ->
+        val shortcutOnly = event.isShortcutDown && !event.isShiftDown && !event.isAltDown
+        if (shortcutOnly && event.code == KeyCode.PAGE_DOWN) {
+            tabs.selectionModel.selectNext()
+            event.consume()
+        } else if (shortcutOnly && event.code == KeyCode.PAGE_UP) {
+            tabs.selectionModel.selectPrevious()
             event.consume()
         }
     }

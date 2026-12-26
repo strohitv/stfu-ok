@@ -306,6 +306,33 @@ class MainControllerTest {
         assertEquals(listOf("Videos, die nicht hochgeladen werden sollen", "Zu überwachende Pfade", "Warteschlange"), shown)
     }
 
+    /** KB2 test 19, P9, DEC Q337 a: Strg+PageDown / Strg+PageUp show the next / previous tab, also from the queue list and the archive table. */
+    @Test
+    fun ctrlPageDownAndUpSwitchTabsFromTheLists() {
+        val shown = FxThread.run {
+            val root = views.load("main")
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                val tabs = root.lookup(".tab-pane") as javafx.scene.control.TabPane
+                val queue = tabs.tabs[0].content.lookup(".list-view")
+                queue.requestFocus()
+                val fromQueue = stage.scene.focusOwner === queue
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(queue, javafx.scene.input.KeyCode.PAGE_DOWN, shortcut = true)
+                val next = tabs.selectionModel.selectedItem.text
+                tabs.selectionModel.select(2)
+                val archive = root.lookup(".table-view")
+                archive.requestFocus()
+                val fromArchive = stage.scene.focusOwner === archive
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(archive, javafx.scene.input.KeyCode.PAGE_UP, shortcut = true)
+                listOf(fromQueue, next, fromArchive, tabs.selectionModel.selectedItem.text)
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(true, "Zu überwachende Pfade", true, "Zu überwachende Pfade"), shown)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {
