@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- A test window for WindowKeys (KB3): buttons with shortcuts in their FXML, on two tabs, and every kind of text field. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1">
+    <TabPane fx:id="tabs">
+        <Tab text="Eins">
+            <VBox>
+                <TextField fx:id="field"/>
+                <PasswordField fx:id="password"/>
+                <TextArea fx:id="area"/>
+                <ComboBox fx:id="combo" editable="true"/>
+                <Spinner fx:id="spinner" editable="true" min="0" max="9"/>
+                <CheckBox fx:id="check" text="Prüfen"/>
+                <Button fx:id="refresh" text="Aktualisieren">
+                    <properties shortcut="Shortcut+R, F5"/>
+                    <tooltip><Tooltip text="Neu lesen"/></tooltip>
+                </Button>
+            </VBox>
+        </Tab>
+        <Tab text="Zwei">
+            <Button fx:id="choose" text="Wählen">
+                <properties shortcut="Shortcut+O"/>
+            </Button>
+        </Tab>
+    </TabPane>
+    <Button fx:id="save" text="Speichern" defaultButton="true">
+        <properties shortcut="Shortcut+S"/>
+    </Button>
+    <Button fx:id="cancel" text="Abbrechen" cancelButton="true"/>
+</VBox>
