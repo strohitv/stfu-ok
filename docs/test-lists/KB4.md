@@ -1,12 +1,13 @@
-# KB4 Window details: test list (owner: open; DEC Q263, X8, Q271)
+# KB4 Window details: test list (owner: accepted; DEC Q263, X8, Q271, Q345 a, Q346 a)
 
 ## Proposals
 - P1 Maximized at start: the main window (the JFrame starts maximized; un-maximizing gives today's initial size, limited
   to the screen, DEC R1) and the templates window (its Stage). The other windows stay as they are.
-- P2 The queue entry's "Aktionen" button: see Q346.
+- P2 The queue entry's "Aktionen" button is centered vertically in the entry (Q346 a).
 - P3 One tray icon for the whole app, from the start until the app ends, where a tray can be shown (P5) and the setting
   of P7 is off. It also carries the desktop notifications on Windows and macOS (today TrayNotifier adds a second icon
-  of its own at the first notification). A click on the icon shows the main window. The menu: see Q345; its start and
+  of its own at the first notification). A click on the icon shows the main window. The menu (Q345 a): "Fenster anzeigen", "Alles starten / Alles stoppen",
+  "Warteschlange starten / stoppen", "AutoUploader starten / stoppen", "Beenden"; its start and
   stop entries follow the run state as the Uploads menu does (KB2 P2); "Beenden" does what "Datei > Beenden" does
   (asks while uploads run, DEC Q226).
 - P4 Closing the main window (not "Datei > Beenden", not the tray's "Beenden"):
