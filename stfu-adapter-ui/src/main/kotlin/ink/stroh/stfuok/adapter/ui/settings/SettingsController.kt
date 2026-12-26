@@ -35,6 +35,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     @FXML lateinit var showReleaseNotes: CheckBox
     @FXML lateinit var includePreReleases: CheckBox
     @FXML lateinit var language: ComboBox<String>
+    @FXML lateinit var noVisibleTray: javafx.scene.control.CheckBox
     @FXML lateinit var playlistServiceOn: CheckBox
     @FXML lateinit var playlistServiceAddress: TextField
     @FXML lateinit var playlistServiceKey: PasswordField
@@ -69,6 +70,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
             override fun fromString(text: String?): String? = UiLanguage.SUPPORTED.firstOrNull { toString(it) == text }
         }
         language.valueProperty().bindBidirectional(model.language)
+        noVisibleTray.selectedProperty().bindBidirectional(model.noVisibleTray)
         bindPlaylistService(model.playlistService)
     }
 

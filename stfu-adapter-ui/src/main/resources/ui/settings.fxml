@@ -85,9 +85,11 @@
             </HBox>
         </GridPane>
     </TitledPane>
-    <TitledPane text="%settings.group.language" collapsible="false">
-        <VBox>
+    <!-- KB4 P7: the language and "Kein Tray-Symbol sichtbar" (DEC Q271 a). -->
+    <TitledPane text="%settings.group.ui" collapsible="false">
+        <VBox spacing="6.0">
             <ComboBox fx:id="language"/>
+            <CheckBox fx:id="noVisibleTray" text="%settings.noVisibleTray"/>
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
