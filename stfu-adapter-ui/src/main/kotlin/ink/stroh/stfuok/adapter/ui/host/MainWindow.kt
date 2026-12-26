@@ -6,8 +6,8 @@ import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 
 /**
- * The main window (DEC Q134): title from the bundle, the main view as content. Closing it hides it and calls [onClose];
- * the app goes on (DEC X2) until "Beenden".
+ * The main window (DEC Q134): title from the bundle, the main view as content. Closing it only calls [onClose]: the app
+ * decides whether it [hide]s or quits (KB4 P4, MainShell).
  */
 class MainWindow(
     private val messages: UiMessages,
@@ -19,10 +19,7 @@ class MainWindow(
     private var root: Parent? = null
 
     fun open() {
-        frame.show(messages.text("main.title"), ::build) {
-            frame.hide()
-            onClose()
-        }
+        frame.show(messages.text("main.title"), ::build) { onClose() }
         messages.onSwitch { frame.replace(messages.text("main.title"), ::build) }
     }
 
@@ -34,6 +31,9 @@ class MainWindow(
             root = view
         }
     }
+
+    /** The window goes, the app goes on in the background (KB4 P4). */
+    fun hide() = frame.hide()
 
     /** A new start or the Dock asks for the window (DEC Q229, X2). */
     fun bringBack() = frame.bringBack()

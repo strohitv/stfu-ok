@@ -47,6 +47,10 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-desktop-tray</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-ui-keys</artifactId>
             <type>test-jar</type>
             <scope>test</scope>

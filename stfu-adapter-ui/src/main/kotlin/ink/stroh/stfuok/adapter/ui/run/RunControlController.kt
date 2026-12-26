@@ -107,12 +107,12 @@ class RunControlController(
         menu.clearQueue.setOnAction { askToClearQueue() }
         menu.queue.textProperty().bind(toggleText(model.canStopQueue, "run.queue.stop", "run.queue.start"))
         menu.queue.disableProperty().bind(model.canStartQueue.or(model.canStopQueue).not())
-        menu.queue.setOnAction { if (model.canStopQueue.get()) model.stopQueue() else model.startQueue() }
+        menu.queue.setOnAction { model.toggleQueue() }
         menu.finish.disableProperty().bind(finishItem.disableProperty())
         menu.finish.setOnAction { model.finishThenStop() }
         menu.autoUploader.textProperty().bind(toggleText(model.canStopAutoUploader, "run.autoUploader.stop", "run.autoUploader.start"))
         menu.autoUploader.disableProperty().bind(model.canStartAutoUploader.or(model.canStopAutoUploader).not())
-        menu.autoUploader.setOnAction { if (model.canStopAutoUploader.get()) model.stopAutoUploader() else model.startAutoUploader() }
+        menu.autoUploader.setOnAction { model.toggleAutoUploader() }
         menu.startTimes.disableProperty().bind(advancedButton.disableProperty())
         menu.startTimes.setOnAction { startWithTimes() }
         menu.all.textProperty().bind(model.allText)

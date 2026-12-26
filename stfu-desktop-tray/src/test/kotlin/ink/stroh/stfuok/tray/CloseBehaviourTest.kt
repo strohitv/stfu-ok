@@ -1,8 +1,7 @@
-package ink.stroh.stfuok.playlistservice.control
+package ink.stroh.stfuok.tray
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -15,14 +14,14 @@ class CloseBehaviourTest {
     private val asked = mutableListOf<String>()
     private var answer = CloseBehaviour.Choice.QUIT
 
-    private fun behaviour(trayVisible: Boolean) = CloseBehaviour(ControlTexts(Locale.GERMAN), folder, { trayVisible }, { told += it }) { asked += it; answer }
+    private fun behaviour(trayVisible: Boolean) = CloseBehaviour(folder, { "läuft im Tray weiter" }, { "im Hintergrund weiterlaufen?" }, { trayVisible }, { told += it }) { asked += it; answer }
 
     @Test
     fun withAVisibleTrayClosingHidesAndSaysSoOnlyTheFirstTime() {
         val choices = listOf(behaviour(true).closeRequested(), behaviour(true).closeRequested())
 
         assertEquals(listOf(CloseBehaviour.Choice.BACKGROUND, CloseBehaviour.Choice.BACKGROUND), choices)
-        assertEquals(listOf("STFU-OK Playlistservice läuft im Tray weiter. Zum Beenden: Tray-Symbol > Beenden."), told)
+        assertEquals(listOf("läuft im Tray weiter"), told)
         assertEquals(emptyList(), asked)
     }
 
@@ -34,6 +33,6 @@ class CloseBehaviourTest {
 
         assertEquals(listOf(CloseBehaviour.Choice.QUIT, CloseBehaviour.Choice.BACKGROUND), listOf(quit, background))
         assertEquals(2, asked.size)
-        assertEquals("Kein Tray-Symbol zu sehen. Soll STFU-OK Playlistservice im Hintergrund weiterlaufen? (Wieder öffnen: das Programm noch einmal starten.)", asked.first())
+        assertEquals("im Hintergrund weiterlaufen?", asked.first())
     }
 }

@@ -26,4 +26,18 @@ abstract class UiSettingsRepositoryContract {
 
         assertEquals(listOf(UiSettings("en"), UiSettings("de")), listOf(english, repository.load()))
     }
+
+    /** KB4 P7 (DEC Q271 a): "Kein Tray-Symbol sichtbar" is off until it is saved, and is kept with the language. */
+    @Test
+    fun noVisibleTrayIsOffUntilSavedAndKeptWithTheLanguage() {
+        val repository = createRepository()
+        val before = repository.load().noVisibleTray
+
+        repository.save(UiSettings("de", noVisibleTray = true))
+        val on = repository.load()
+        repository.save(UiSettings("de", noVisibleTray = false))
+
+        assertEquals(listOf(false, true, false), listOf(before, on.noVisibleTray, repository.load().noVisibleTray))
+        assertEquals("de", on.language)
+    }
 }

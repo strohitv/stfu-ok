@@ -30,7 +30,9 @@ class SettingsDialogsTest {
         askTrust = { question -> reported += "ask ${question.lines().first()}"; true },
         stages = { Stage().also { stages += it } },
         connectionChanged = { changed++ },
+        trayChanged = { trays += it },
     )
+    private val trays = mutableListOf<Boolean>()
 
     private fun save(stage: Stage) = stage.scene.root.lookupAll(".button").map { it as Button }.first { it.text == "Speichern" }.fire()
 
@@ -128,5 +130,17 @@ class SettingsDialogsTest {
         }
 
         assertEquals(listOf("chooseScriptButton", "testConnectionButton", "Speichern", "Speichern", "Abbrechen"), fired)
+    }
+
+    /** KB4 test 13, P7: a save tells the app the tray setting, so the icon goes or comes at once. */
+    @Test
+    fun aSaveTellsTheTraySetting() {
+        FxThread.run {
+            dialogs.open(null)
+            (stages.single().scene.lookup("#noVisibleTray") as javafx.scene.control.CheckBox).isSelected = true
+            save(stages.single())
+        }
+
+        assertEquals(listOf(true), trays)
     }
 }

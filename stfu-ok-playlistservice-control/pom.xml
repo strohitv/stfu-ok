@@ -36,6 +36,10 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-desktop-notifications</artifactId>
         </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-desktop-tray</artifactId>
+        </dependency>
         <!-- Q314 c: the access key of another service in the OS credential store. -->
         <dependency>
             <groupId>ink.stroh</groupId>

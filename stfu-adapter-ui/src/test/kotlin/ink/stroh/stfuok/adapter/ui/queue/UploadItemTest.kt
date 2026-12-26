@@ -152,4 +152,20 @@ class UploadItemTest {
         assertEquals(1, chosen.size)
         assertEquals(true, chosen.single().endsWith("EDIT_DETAILS"))
     }
+
+    /** KB4 test 3, Q346 a: the "Aktionen" button is centered vertically in the entry, whatever its texts. */
+    @Test
+    fun theActionsButtonIsCenteredVertically() {
+        val (centers, entry) = FxThread.run {
+            val item = UploadItem(bundle)
+            item.bind(model(title = "Ein Titel, der so lang ist, dass er in diesem schmalen Eintrag auf mehrere Zeilen umbricht"))
+            javafx.scene.Scene(item, 400.0, 200.0)
+            item.applyCss()
+            item.layout()
+            val bounds = item.actions.boundsInParent
+            (bounds.minY + bounds.height / 2) to item.height / 2
+        }
+
+        assertEquals(entry, centers, 1.0)
+    }
 }

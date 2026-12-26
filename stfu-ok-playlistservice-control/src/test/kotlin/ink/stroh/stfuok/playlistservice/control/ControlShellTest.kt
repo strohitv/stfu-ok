@@ -17,18 +17,19 @@ class ControlShellTest {
         override fun toFront() { calls += "toFront" }
         override fun hide() { calls += "hide" }
     }
-    private val tray = object : ControlTray {
-        override fun install(tooltip: String, menu: () -> List<TrayMenu.Entry>, onOpen: () -> Unit): Boolean {
+    private val tray = object : ink.stroh.stfuok.tray.AppTray {
+        override fun install(tooltip: String, menu: () -> List<ink.stroh.stfuok.tray.TrayEntry>, onOpen: () -> Unit): Boolean {
             calls += "tray $tooltip"
             return true
         }
+        override fun refreshMenu() {}
         override fun remove() { calls += "tray removed" }
     }
     private val texts = ControlTexts(Locale.GERMAN)
 
-    private fun shell(choice: CloseBehaviour.Choice = CloseBehaviour.Choice.QUIT, trayVisible: Boolean = true) = ControlShell(
+    private fun shell(choice: ink.stroh.stfuok.tray.CloseBehaviour.Choice = ink.stroh.stfuok.tray.CloseBehaviour.Choice.QUIT, trayVisible: Boolean = true) = ControlShell(
         host, tray, TrayMenu(TrayMenu.Actions({}, {}, {}, {}, {})), texts, { true },
-        CloseBehaviour(texts, folder, { trayVisible }, { calls += "told" }) { choice },
+        ink.stroh.stfuok.tray.CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { trayVisible }, { calls += "told" }) { choice },
     ) { calls += "quit" }
 
     @Test

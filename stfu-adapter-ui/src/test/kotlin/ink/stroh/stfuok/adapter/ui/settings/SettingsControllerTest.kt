@@ -64,7 +64,7 @@ class SettingsControllerTest {
                 "Updates", "Neue Funktionen beim Start anzeigen", "Vorabversionen anbieten",
                 "Playlistservice", "Playlistservice verwenden", "Adresse:", "localhost", "Zugangsschlüssel:",
                 "Zertifikat: keines", "Vergessen", "Verbindung testen",
-                "Sprache",
+                "Oberfläche", "Kein Tray-Symbol sichtbar",
                 "Speichern", "Abbrechen",
             ),
             texts,
@@ -84,7 +84,7 @@ class SettingsControllerTest {
         assertEquals(1, lefts.toSet().size, "left edges: $lefts")
     }
 
-    /** DEC Q242: group "Sprache" offers each language by its own name and sets the model's language. */
+    /** DEC Q242: group "Oberfläche" (KB4, before "Sprache") offers each language by its own name and sets the model's language. */
     @Test
     fun theLanguageIsChosenByItsOwnName() {
         val (shown, chosen) = withView { _, controller ->
@@ -138,6 +138,25 @@ class SettingsControllerTest {
             listOf(EditSettings(Duration.ofSeconds(45), Duration.ofMinutes(10), Duration.ofSeconds(8), "*.tmp", madeForKidsDefault = true)),
             port.saved,
         )
+    }
+
+    /** KB4 P7: group "Oberfläche" holds the language and "Kein Tray-Symbol sichtbar"; the box shows, saves and tells the change. */
+    @Test
+    fun theTrayCheckBoxIsShownSavedAndTold() {
+        port.stored = port.stored.copy(noVisibleTray = true)
+        val told = mutableListOf<Boolean>()
+        model.onTrayChanged = { told += it }
+        val shown = withView { root, controller ->
+            val group = root.lookupAll(".titled-pane").map { it as TitledPane }.single { it.text == "Oberfläche" }
+            val before = controller.noVisibleTray.isSelected
+            controller.noVisibleTray.isSelected = false
+            button(root, "Speichern").fire()
+            listOf("$before", controller.noVisibleTray.text, "${controller.noVisibleTray in group.content.lookupAll(".check-box")}")
+        }
+
+        assertEquals(listOf("true", "Kein Tray-Symbol sichtbar", "true"), shown)
+        assertEquals(listOf(false), port.saved.map { it.noVisibleTray })
+        assertEquals(listOf(false), told)
     }
 
     /** DEC P7: "Abbrechen" saves nothing. */

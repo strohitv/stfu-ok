@@ -35,6 +35,8 @@ class SettingsDialogs(
     private val stages: () -> Stage = ::Stage,
     /** PS7b P7: told after a successful save, so an open playlist service window connects again. */
     private val connectionChanged: () -> Unit = {},
+    /** KB4 P7: told after a successful save, so the tray icon goes or comes at once. */
+    private val trayChanged: (Boolean) -> Unit = {},
 ) {
     fun open(owner: Window?) {
         val model = models()
@@ -52,6 +54,7 @@ class SettingsDialogs(
         model.onError = showError
         model.playlistService.askTrust = askTrust
         model.onConnectionChanged = connectionChanged
+        model.onTrayChanged = trayChanged
         model.open()
     }
 }

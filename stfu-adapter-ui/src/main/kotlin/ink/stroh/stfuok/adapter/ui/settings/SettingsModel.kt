@@ -54,6 +54,10 @@ class SettingsModel(
     val language: StringProperty = SimpleStringProperty(messages.locale.language)
     private var storedLanguage: String? = null
 
+    /** KB4 P7 (DEC Q271 a): "Kein Tray-Symbol sichtbar"; after a save [onTrayChanged] gets it (the icon goes or comes). */
+    val noVisibleTray: BooleanProperty = SimpleBooleanProperty(false)
+    var onTrayChanged: (Boolean) -> Unit = {}
+
     /** Group "Playlistservice" (DEC Q289, PS7b P5, P6). */
     val playlistService = PlaylistServiceGroup(connection, messages, core, fx, caller) { onError(it) }
 
@@ -97,6 +101,7 @@ class SettingsModel(
             madeForKidsDefault = madeForKidsDefault.get(),
             endActions = EndActionSettings(commandLine.get(), closeAppWhenCommandStarts.get(), scriptPath.get(), closeAppWhenScriptStarts.get()),
             language = language.get().takeUnless { storedLanguage == null && it == messages.locale.language },
+            noVisibleTray = noVisibleTray.get(),
         )
         val chosen = language.get()
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
@@ -110,6 +115,7 @@ class SettingsModel(
                     }
                     fx.execute {
                         onConnectionChanged()
+                        onTrayChanged(edit.noVisibleTray)
                         messages.switchTo(UiLanguage(chosen))
                         onClose()
                     }
@@ -139,6 +145,7 @@ class SettingsModel(
         closeAppWhenScriptStarts.set(view.endActions.closeAppWhenScriptStarts)
         storedLanguage = view.language
         language.set(view.language ?: messages.locale.language)
+        noVisibleTray.set(view.noVisibleTray)
     }
 
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()

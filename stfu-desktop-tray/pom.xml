@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-desktop-tray</artifactId>
+    <name>stfu-desktop-tray</name>
+    <description>The tray icon with its menu and what closing a program's window does, for both desktop programs (DEC X8,
+        Q271, KB4 P6). Its AWT icon also carries the desktop notifications on Windows and macOS. Knows labels and texts
+        only.</description>
+    <dependencies>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-desktop-notifications</artifactId>
+        </dependency>
+    </dependencies>
+</project>

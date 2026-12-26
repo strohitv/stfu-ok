@@ -121,18 +121,21 @@ class MainWindowTest {
         assertEquals(0, closed)
     }
 
-    /** DEC X2, Q230: closing hides the window and tells the app; "show" brings it back. */
+    /** DEC X2, Q230, KB4 P4: closing is only reported (the app decides: hide or ask); hide hides, "show" brings it back. */
     @Test
-    fun closingHidesTheWindowAndShowBringsItBack() {
-        val hidden = mutableListOf<String>()
-        val background = MainWindow(messages, views, frame) { hidden += "hidden" }
+    fun closingIsReportedHideHidesAndShowBringsItBack() {
+        val requests = mutableListOf<String>()
+        val background = MainWindow(messages, views, frame) { requests += "close requested" }
         background.open()
 
         frame.closeRequest!!()
+        val afterRequest = frame.visibility.toList()
+        background.hide()
         background.bringBack()
 
+        assertEquals(emptyList(), afterRequest)
         assertEquals(listOf("hide", "back"), frame.visibility)
-        assertEquals(listOf("hidden"), hidden)
+        assertEquals(listOf("close requested"), requests)
     }
 
     /** DEC X5, Q247: a language switch builds the main view again with the new texts and title; the selected tab stays. */

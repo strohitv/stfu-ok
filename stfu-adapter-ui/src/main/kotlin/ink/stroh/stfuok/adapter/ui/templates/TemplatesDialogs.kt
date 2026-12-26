@@ -62,6 +62,8 @@ class TemplatesDialogs(
             scene = Scene(root)
             owner?.let(::initOwner)
             initModality(Modality.WINDOW_MODAL)
+            // KB4 P1: the window with the most fields starts maximized.
+            isMaximized = true
         }
         stage.setOnCloseRequest { event ->
             if (model.dirty.get() && !confirm(messages.text("templates.question.unsaved"))) event.consume() else stage.hide()
