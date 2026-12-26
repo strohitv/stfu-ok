@@ -72,6 +72,7 @@ class MainController(
     @FXML lateinit var channelLink: Hyperlink
     @FXML lateinit var openChannelItem: MenuItem
     @FXML lateinit var mailStatus: Label
+    @FXML lateinit var tabs: javafx.scene.control.TabPane
     @FXML lateinit var queueController: ink.stroh.stfuok.adapter.ui.queue.QueueController
     @FXML lateinit var addVideosItem: MenuItem
     @FXML lateinit var clearQueueItem: MenuItem
@@ -167,6 +168,13 @@ class MainController(
 
     /** "Verwalten" > "Playlistservice..." (PS7b P7). */
     @FXML fun openPlaylistService() = playlistService(menuBar.scene?.window)
+
+    /** KB2 P9: F6, F7, F8 show the tabs Warteschlange, Zu überwachende Pfade and the archive. */
+    @FXML fun showQueueTab() = tabs.selectionModel.select(0)
+
+    @FXML fun showPathsTab() = tabs.selectionModel.select(1)
+
+    @FXML fun showArchiveTab() = tabs.selectionModel.select(2)
 
     @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
 

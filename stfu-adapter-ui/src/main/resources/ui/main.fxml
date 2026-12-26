@@ -42,7 +42,7 @@
                 <MenuItem fx:id="templateBinItem" text="%menu.manage.templateBin" onAction="#openTemplateBin"/>
                 <MenuItem fx:id="pathsItem" text="%menu.manage.paths" accelerator="Shortcut+O" onAction="#openPaths"/>
                 <SeparatorMenuItem/>
-                <MenuItem fx:id="pathsTabItem" text="%menu.templates.pathsTab" accelerator="F7"/>
+                <MenuItem fx:id="pathsTabItem" text="%menu.templates.pathsTab" accelerator="F7" onAction="#showPathsTab"/>
             </Menu>
             <!-- KB2 P1: the run controls as entries (DEC Q262 a); each calls the same function as its button. -->
             <Menu text="%menu.uploads">
@@ -61,8 +61,8 @@
                 <MenuItem fx:id="programsItem" text="%menu.uploads.programs"/>
                 <MenuItem fx:id="cancelShutdownItem" text="%run.shutdown.cancel" accelerator="Esc"/>
                 <SeparatorMenuItem/>
-                <MenuItem fx:id="queueTabItem" text="%menu.uploads.queueTab" accelerator="F6"/>
-                <MenuItem fx:id="archiveTabItem" text="%menu.uploads.archiveTab" accelerator="F8"/>
+                <MenuItem fx:id="queueTabItem" text="%menu.uploads.queueTab" accelerator="F6" onAction="#showQueueTab"/>
+                <MenuItem fx:id="archiveTabItem" text="%menu.uploads.archiveTab" accelerator="F8" onAction="#showArchiveTab"/>
             </Menu>
             <Menu text="%menu.help">
                 <MenuItem text="%menu.help.releaseNotes" onAction="#openReleaseNotes"/>
@@ -71,7 +71,7 @@
         </MenuBar>
     </top>
     <center>
-        <TabPane tabClosingPolicy="UNAVAILABLE">
+        <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">
             <Tab text="%queue.tab">
                 <content>
                     <fx:include fx:id="queue" source="queue.fxml"/>

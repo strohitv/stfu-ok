@@ -289,6 +289,23 @@ class MainControllerTest {
         assertEquals(listOf("cancelEndAction"), runs.calls)
     }
 
+    /** KB2 test 18, P9: F6, F7 and F8 (and their entries) show the three tabs. */
+    @Test
+    fun f6ToF8ShowTheTabs() {
+        val shown = FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            val tabs = root.lookup(".tab-pane") as javafx.scene.control.TabPane
+            listOf(javafx.scene.input.KeyCode.F8, javafx.scene.input.KeyCode.F7, javafx.scene.input.KeyCode.F6).map { key ->
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key)
+                tabs.selectionModel.selectedItem.text
+            }
+        }
+
+        assertEquals(listOf("Videos, die nicht hochgeladen werden sollen", "Zu überwachende Pfade", "Warteschlange"), shown)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {
