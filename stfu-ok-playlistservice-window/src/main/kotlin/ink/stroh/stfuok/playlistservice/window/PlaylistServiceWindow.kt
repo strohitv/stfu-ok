@@ -20,6 +20,7 @@ import javafx.scene.layout.BorderPane
 import javafx.stage.Modality
 import javafx.stage.Stage
 import java.time.LocalDate
+import ink.stroh.stfuok.keys.MenuEntries
 import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.keys.WindowKeys
 import java.util.Locale
@@ -41,6 +42,7 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
     @FXML lateinit var reconnect: Button
     @FXML lateinit var openSettings: Button
     @FXML lateinit var tabs: TabPane
+    @FXML lateinit var menuBar: javafx.scene.control.MenuBar
     @FXML lateinit var channels: ListView<ChannelRow>
     @FXML lateinit var link: Button
     @FXML lateinit var unlink: Button
@@ -151,6 +153,7 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
             setController(this@PlaylistServiceWindow)
             load()
         }
+        MenuEntries.wire(menuBar, this, locale)
         connection = ConnectionModel(context.client, context.address, texts, worker, context.fx, context.openSettings)
         channelsModel = ChannelsModel(context.client, texts, worker, context.fx, connection, context.browser, context.waiter)
         tasksModel = TasksModel(context.client, texts, worker, context.fx, connection, context.zone, context.ticker)

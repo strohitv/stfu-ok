@@ -2,6 +2,9 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
@@ -19,18 +22,39 @@
      "Einstellungen". The Kotlin class ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow. -->
 <fx:root type="javafx.scene.layout.BorderPane" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1">
     <top>
-        <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
-            <Label fx:id="statusAddress"/>
-            <Label fx:id="statusVersion"/>
-            <Label fx:id="statusState"/>
-            <Button fx:id="reconnect" text="%status.reconnect" onAction="#reconnect">
-                <properties shortcut="Shortcut+G"/>
-            </Button>
-            <Button fx:id="openSettings" text="%status.openSettings" onAction="#openSettings">
-                <properties shortcut="Shortcut+E"/>
-            </Button>
-        </HBox>
+        <VBox>
+            <!-- KB3 PD2, DEC Q343 a: an entry presses its button, its tab shown first (MenuEntries); keys that act on a tab are not shown. -->
+            <MenuBar fx:id="menuBar">
+                <Menu text="%menu.connection">
+                    <MenuItem text="%status.reconnect" accelerator="Shortcut+G"><properties fires="reconnect"/></MenuItem>
+                    <MenuItem text="%status.openSettings" accelerator="Shortcut+E"><properties fires="openSettings"/></MenuItem>
+                </Menu>
+                <Menu text="%menu.channels">
+                    <MenuItem text="%channels.link"><properties fires="link"/></MenuItem>
+                    <MenuItem text="%channels.unlink"><properties fires="unlink"/></MenuItem>
+                </Menu>
+                <Menu text="%menu.tasks">
+                    <MenuItem text="%tasks.refresh" accelerator="Shortcut+R"><properties fires="refresh"/></MenuItem>
+                    <MenuItem text="%tasks.new"><properties fires="newTask"/></MenuItem>
+                    <MenuItem text="%tasks.edit"><properties fires="editTask"/></MenuItem>
+                    <MenuItem text="%tasks.delete"><properties fires="deleteTask"/></MenuItem>
+                    <MenuItem text="%tasks.retry"><properties fires="retryTask"/></MenuItem>
+                    <MenuItem text="%tasks.deleteAll"><properties fires="deleteAllTasks"/></MenuItem>
+                </Menu>
+            </MenuBar>
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
+                <Label fx:id="statusAddress"/>
+                <Label fx:id="statusVersion"/>
+                <Label fx:id="statusState"/>
+                <Button fx:id="reconnect" text="%status.reconnect" onAction="#reconnect">
+                    <properties shortcut="Shortcut+G"/>
+                </Button>
+                <Button fx:id="openSettings" text="%status.openSettings" onAction="#openSettings">
+                    <properties shortcut="Shortcut+E"/>
+                </Button>
+            </HBox>
+        </VBox>
     </top>
     <center>
         <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">

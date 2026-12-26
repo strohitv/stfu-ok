@@ -229,4 +229,39 @@ class PlaylistServiceWindowTest {
         // In the sign-in the first Esc leaves the pasted field (DEC Q261 a).
         assertEquals(listOf("save", "save", "cancel", "openBrowser", "accept", "accept", "-", "cancel"), fired)
     }
+
+    /** KB3 test 41, Q343 a: the menu bar; an entry presses its button with its tab shown first; tab keys are not shown in the menu. */
+    @Test
+    fun theMenuBarHasTheWindowsCommands() {
+        val (menus, pressed) = FxThread.run {
+            val window = PlaylistServiceWindow(context(openSettings = {}))
+            window.open()
+            val bar = window.lookup(".menu-bar") as javafx.scene.control.MenuBar
+            val menus = bar.menus.map { menu -> menu.text to menu.items.map { it.text + (it.accelerator?.let { key -> " [${key.name}]" } ?: "") } }
+            val pressed = mutableListOf<String>()
+            // Without a scene the tabs' content is not among the children yet: every button, so that none runs its own action.
+            fun all(node: javafx.scene.Node): List<javafx.scene.Node> = listOf(node) + ((node as? javafx.scene.Parent)?.childrenUnmodifiable?.flatMap(::all) ?: emptyList()) +
+                ((node as? javafx.scene.control.TabPane)?.tabs?.mapNotNull { it.content }?.flatMap(::all) ?: emptyList())
+            all(window).filterIsInstance<Button>().distinct().forEach { button ->
+                button.addEventFilter(javafx.event.ActionEvent.ACTION) { event -> pressed += "${button.id}@${window.tabs.selectionModel.selectedItem.text}"; event.consume() }
+            }
+            listOf(window.unlink, window.editTask, window.deleteTask, window.retryTask, window.deleteAllTasks).forEach { it.disableProperty().unbind(); it.isDisable = false }
+            bar.menus.flatMap { it.items }.forEach { it.fire() }
+            menus to pressed.toList()
+        }
+
+        assertEquals(
+            listOf(
+                "Verbindung" to listOf("Erneut verbinden [Shortcut+G]", "Einstellungen öffnen [Shortcut+E]"),
+                "Kanäle" to listOf("Kanal verknüpfen ...", "Verknüpfung lösen"),
+                "Aufgaben" to listOf("Aktualisieren [Shortcut+R]", "Neu ...", "Bearbeiten ...", "Löschen", "Erneut versuchen", "Alle löschen"),
+            ),
+            menus,
+        )
+        assertEquals(
+            listOf("reconnect@Kanäle", "openSettings@Kanäle", "link@Kanäle", "unlink@Kanäle") +
+                listOf("refresh", "newTask", "editTask", "deleteTask", "retryTask", "deleteAllTasks").map { "$it@Aufgaben" },
+            pressed,
+        )
+    }
 }

@@ -150,7 +150,7 @@ Done:
 - [x] 40 Control program: Strg+U starts a stopped service and stops a running one, Strg+D opens the "Dienst" menu,
         Strg+E "Einstellungen ..." (Cmd+, on macOS); its settings: Strg+T "Verbindung testen", Enter and Strg+S
         "Speichern", Esc "Abbrechen", "Vergessen" no key.
-- [ ] 41 The menu bar of Q343: menus and entries in order, their keys, each calls what its button calls; it shows in
+- [x] 41 The menu bar of Q343: menus and entries in order, their keys, each calls what its button calls; it shows in
         stfu-ok and in the control program.
 
 ## Part E: the overview "Tastenkürzel" (owner: accepted)
