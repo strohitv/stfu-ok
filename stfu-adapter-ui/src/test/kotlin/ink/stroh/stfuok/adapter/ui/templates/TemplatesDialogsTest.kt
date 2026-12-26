@@ -303,4 +303,15 @@ class TemplatesDialogsTest {
             views,
         )
     }
+
+    /** KB4 test 1, P1: the templates window opens maximized. */
+    @Test
+    fun theWindowOpensMaximized() {
+        val maximized = FxThread.run {
+            dialogs.open(null)
+            stages.single().isMaximized.also { stages.single().hide() }
+        }
+
+        assertEquals(true, maximized)
+    }
 }
