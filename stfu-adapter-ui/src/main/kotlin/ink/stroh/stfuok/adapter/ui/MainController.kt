@@ -59,6 +59,7 @@ class MainController(
     @FXML lateinit var mailSignInItem: MenuItem
     @FXML lateinit var mailSignOutItem: MenuItem
     @FXML lateinit var channelLink: Hyperlink
+    @FXML lateinit var openChannelItem: MenuItem
     @FXML lateinit var mailStatus: Label
     @FXML lateinit var queueController: ink.stroh.stfuok.adapter.ui.queue.QueueController
     @FXML lateinit var addVideosItem: MenuItem
@@ -83,6 +84,7 @@ class MainController(
         mailSignOutItem.disableProperty().bind(account.mailSignOutEnabled.not())
         channelLink.textProperty().bind(account.channelText)
         channelLink.disableProperty().bind(account.channelLink.isEmpty)
+        openChannelItem.disableProperty().bind(account.channelLink.isEmpty)
         mailStatus.textProperty().bind(account.mailText)
         account.onInfo = showInfo
         queueController.runControlController.attach(

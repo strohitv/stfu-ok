@@ -160,17 +160,24 @@ class MainControllerTest {
         assertEquals(listOf("browse https://www.youtube.com/channel/UC1"), actions)
     }
 
-    /** DEC Q161, Q163, Q171, Q193: "Templates...", "Pfade..." and "Playlists..." need a connected channel. */
+    /** DEC Q161, Q163, Q171, Q193, KB2 P3: the channel's entries and the queue's add and clear need a connected channel; "Kanal öffnen" a channel link. */
     @Test
-    fun thePathsEntryNeedsAConnectedChannel() {
+    fun theChannelEntriesNeedAConnectedChannel() {
         accounts.overview = accounts.overview.copy(accounts = emptyList())
 
-        val entry = FxThread.run {
+        val disabled = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
-            bar.menus.flatMap { it.items }.filter { it.text in setOf("Templates...", "Pfade...", "Playlists...") }.map { it.isDisable }
+            val names = listOf("Templates...", "Template-Papierkorb...", "Pfade...", "Playlists...", "Videos hinzufügen...", "Warteschlange leeren...", "Kanal öffnen")
+            bar.menus.flatMap { it.items }.filter { it.text in names }.associate { it.text to it.isDisable }
         }
 
-        assertEquals(listOf(true, true, true), entry)
+        assertEquals(
+            mapOf(
+                "Kanal öffnen" to true, "Playlists..." to true, "Templates..." to true, "Template-Papierkorb..." to true, "Pfade..." to true,
+                "Videos hinzufügen..." to true, "Warteschlange leeren..." to true,
+            ),
+            disabled,
+        )
     }
 
     /** PS7b P7: "Playlistservice..." needs no channel; without a connection the window says it is not set up. */

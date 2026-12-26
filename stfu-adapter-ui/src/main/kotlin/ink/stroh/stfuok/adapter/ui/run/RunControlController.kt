@@ -99,7 +99,9 @@ class RunControlController(
 
     /** KB2 P2, P4: the main window's Uploads entries call what the buttons call; a start/stop pair is one entry. */
     fun attach(menu: UploadsMenu) {
+        menu.addVideos.disableProperty().bind(addVideosButton.disableProperty())
         menu.addVideos.setOnAction { openAddVideos() }
+        menu.clearQueue.disableProperty().bind(clearQueueButton.disableProperty())
         menu.clearQueue.setOnAction { askToClearQueue() }
         menu.queue.setOnAction { if (model.canStopQueue.get()) model.stopQueue() else model.startQueue() }
         menu.finish.setOnAction { model.finishThenStop() }

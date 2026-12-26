@@ -47,7 +47,7 @@
 - [x] 1 The menu bar has the menus and entries of P1 in this order, with today's enabling (signed-in channel, no
        mail login). Replaces theMenuBarHasTheAccountEntriesEnabledAsInTheOldApp (the old menu is gone).
 - [x] 2 Every entry calls its action (extends theMenuEntriesCallTheirActions to the new entries).
-- [ ] 3 Without a channel: Templates..., Template-Papierkorb..., Pfade..., Playlists..., Videos hinzufügen...,
+- [x] 3 Without a channel: Templates..., Template-Papierkorb..., Pfade..., Playlists..., Videos hinzufügen...,
        Warteschlange leeren... are disabled; Playlistservice... is not; Kanal öffnen is disabled without a channel link.
 - [ ] 4 Each entry of P1 has its shortcut (Shortcut+E, +Q, +P, +D, +T, +O, +N, +L, +U, +F, +G, F6, F7, F8, Esc) and
        the others have none.
