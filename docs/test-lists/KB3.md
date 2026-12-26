@@ -84,7 +84,7 @@ Done:
 - [x] 20 WindowKeysTest: Esc in a window without a cancel button calls `close`; with one, the cancel button.
 - [x] 21 Videos hinzufügen: Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x", Strg+T "T", Enter and Strg+S
         "Hinzufügen", Esc "Abbrechen".
-- [ ] 22 Pfade: Strg+N, Strg+Up, Strg+Down, Del, Strg+L on its list buttons, Strg+O "Pfad wählen", Enter and Strg+S
+- [x] 22 Pfade: Strg+N, Strg+Up, Strg+Down, Del, Strg+L on its list buttons, Strg+O "Pfad wählen", Enter and Strg+S
         "Speichern", Esc "Abbrechen"; "Zielordner wählen" and "Alle Videos als hochgeladen markieren" have no key; Del
         in its path field deletes text only.
 - [ ] 23 Template-Papierkorb: Enter "Wiederherstellen", Del "Endgültig löschen" and Strg+L "Papierkorb leeren" (both

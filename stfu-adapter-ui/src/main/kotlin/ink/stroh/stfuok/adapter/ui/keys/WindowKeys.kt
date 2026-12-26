@@ -5,7 +5,9 @@ import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBase
+import javafx.scene.control.ListView
 import javafx.scene.control.TabPane
+import javafx.scene.control.TableView
 import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
@@ -33,6 +35,8 @@ object WindowKeys {
             if (button != null) {
                 button.fire()
                 event.consume()
+            } else {
+                fromList(scene, event)
             }
         }
         val names = MenuKeys(texts, os)
@@ -72,6 +76,21 @@ object WindowKeys {
         val text = keys.joinToString(", ") { names.named(it).displayText }
         val own = button.tooltip
         if (own == null) button.tooltip = Tooltip(text) else own.text = "${own.text} ($text)"
+    }
+
+    /** A list that is not being edited would keep Enter and Esc; in a dialog they are the default and the cancel button. */
+    private fun fromList(scene: Scene, event: KeyEvent) {
+        val list = scene.focusOwner
+        val idle = (list is ListView<*> && list.editingIndex < 0) || (list is TableView<*> && list.editingCell == null)
+        if (!idle || event.isShortcutDown || event.isShiftDown || event.isAltDown) return
+        val wanted: (Button) -> Boolean = when (event.code) {
+            KeyCode.ENTER -> Button::isDefaultButton
+            KeyCode.ESCAPE -> Button::isCancelButton
+            else -> return
+        }
+        val button = all(scene.root).filterIsInstance<Button>().firstOrNull { wanted(it) && !it.isDisabled && shown(it) } ?: return
+        button.fire()
+        event.consume()
     }
 
     /** KB3 PB2: the keys that change a list (Del, F2, Strg+L, Strg+Up, Strg+Down) do nothing while a text field has the focus. */
