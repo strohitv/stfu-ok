@@ -1990,7 +1990,7 @@ take a language tag. A change of language needs a restart (Q137).
   left-aligned like the other groups; (b) other. Recommendation: (a).
 
 ## New phases (owner request 2026-12-19, DEC X7); answered when the phase starts
-- [ ] Q260 (KB1) Kind of shortcuts (rewritten 2026-12-26 after the owner's idea).
+- [x] Q260 (KB1) Kind of shortcuts (rewritten 2026-12-26 after the owner's idea).
   The idea: the later console view (CLI phase) looks as close to the JavaFX
   windows as a character grid allows (boxes, buttons, lists, tables, tabs,
   dialogs; no thumbnails), and it is used in three ways at once:
@@ -2019,14 +2019,14 @@ take a language tag. A change of language needs a restart (Q137).
       mouse, the layout of each window, a library such as JLine 3 or
       Lanterna) is designed in the CLI phase, as a UI adapter of its own
       next to JavaFX that uses the same commands.
-  Recommendation: (c).
+  Recommendation: (c). Answered (c), owner 2026-12-26.
 - [x] Q261 (KB1) Text fields take letters. Options: (a) single-letter keys
   act only when no text field has the focus; Esc leaves a text field;
   (b) other. Recommendation: (a). Answered (a), owner 2026-12-26.
-- [ ] Q262 (KB2) The menu. Options: (a) every menu entry shows its shortcut
+- [x] Q262 (KB2) The menu. Options: (a) every menu entry shows its shortcut
   and the menu bar gets F10 / Alt as usual; the menu is regrouped by task
   (Uploads, Templates, Channel, Settings, Help) in the concept of KB1;
-  (b) only shortcuts, the menu stays. Recommendation: (a).
+  (b) only shortcuts, the menu stays. Recommendation: (a). Answered (a), owner 2026-12-26.
 - [x] Q263 (KB4) "Taskbar entry": a tray icon (answered, DEC X8).
 - [x] Q271 (KB4) Telling whether a tray icon can be seen. Java only says
   whether the desktop supports a tray (SystemTray.isSupported); some

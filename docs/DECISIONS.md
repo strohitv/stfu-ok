@@ -1563,8 +1563,21 @@
 ## Answers before KB1 (owner 2026-12-26)
 - Q261 (a): single-letter keys act only when no text field has the focus;
   Esc leaves a text field.
-- Still open: Q260 (rewritten after the owner's idea of a console view with
-  cursor, mouse and Ctrl shortcuts), Q262, Q264.
+- Q260 (c): one list of commands, each with a Ctrl+letter shortcut that is
+  the same in the JavaFX windows and in the later console view. Not used:
+  Ctrl+I/M/H/[ (Tab, Enter, Backspace, Esc in a terminal), Ctrl+Shift+letter,
+  Ctrl+digit, Ctrl+Shift+C/V and the editing keys Ctrl+A/C/V/X/Z/Y. Moving
+  around by arrow keys, Tab, Enter, Esc and the mouse; a shortcut bar like
+  nano's where a window has room. KB1 writes only the table; the console view
+  (cursor, mouse, layout, library) is designed in the CLI phase as a UI
+  adapter of its own that looks as close to the JavaFX windows as a character
+  grid allows (no thumbnails). With (c) there are no single-letter commands,
+  so of Q261 the Esc rule applies.
+- Q262 (a): every menu entry shows its shortcut, F10 opens the menu bar, and
+  the menu is regrouped by task (for example Uploads, Templates, Kanal,
+  Einstellungen, Hilfe); commands that are only buttons today get a menu
+  entry too. The exact grouping is part of the KB1 table the owner accepts.
+- Still open: Q264.
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
