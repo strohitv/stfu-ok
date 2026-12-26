@@ -575,6 +575,12 @@ So that the app is a verified Google OAuth client without the "unverified app" w
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
 
+## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
+
+- [ ] **AC1 Accessibility requirements** Depends: YT4 | Read: DEC X10 | Gate: stop
+  - [ ] placeholder: refined by the owner and Opus once the other work on version 1 is done and before G, so that
+        version 1 is accessible when it is released; the steps of this phase are planned here then
+
 
 
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md

@@ -1435,6 +1435,10 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X10 (owner request 2026-12-26) New phase AC (accessibility), a
+  placeholder: it is refined once the other work on version 1 is done and
+  before G, so that version 1 is accessible when it is released. Order now:
+  F, PS, KB, YT, AC, G, LR, H.
 - X9 (owner 2026-12-21) The playlist service must run on ANY machine that
   is suitable to run a service: Windows, macOS, Linux (with or without
   systemd), a home server, a vServer on the internet, a Raspberry Pi. The
