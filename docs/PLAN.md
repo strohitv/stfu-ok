@@ -562,12 +562,12 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
   - [x] docs/analysis/16-accessibility.md: WCAG 2.2 AA as the checklist (DEC Q347-Q352), the requirements per
         criterion, the limits and the steps below; UI changes of later phases (for example YT3) follow its rules
-- [ ] **AC2 Accessibility facts** Depends: AC1 | Read: docs/analysis/16-accessibility.md, DEC Q348, Q349 | Gate: stop
-  - [ ] whether screen readers reach JavaFX content in the main window's JFXPanel, and JavaFX on Linux, with sources;
+- [x] **AC2 Accessibility facts** Depends: AC1 | Read: docs/analysis/16-accessibility.md, DEC Q348, Q349 | Gate: stop
+  - [x] whether screen readers reach JavaFX content in the main window's JFXPanel, and JavaFX on Linux, with sources;
         if the JFXPanel hides it, a question to the owner (Q349 a)
-  - [ ] an automated check that lists every control without a spoken name, every colour pair under its contrast and
+  - [x] an automated check that lists every control without a spoken name, every colour pair under its contrast and
         every button under 24 x 24 pixels
-- [ ] **AC3 Spoken names and announcements** Depends: AC2 | Read: docs/analysis/16-accessibility.md | Gate: test list
+- [ ] **AC3 Spoken names and announcements** Depends: AC2, DEC Q353 | Read: docs/analysis/16-accessibility.md | Gate: test list
   - [ ] WCAG 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.1-3.3.3, 4.1.2, 4.1.3 in every window of stfu-ok and the control
         program; a test over every view keeps every control named
 - [ ] **AC4 Seeing** Depends: AC2 | Read: docs/analysis/16-accessibility.md, DEC Q351, Q352 | Gate: test list
