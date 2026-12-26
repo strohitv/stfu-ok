@@ -203,6 +203,21 @@ class MainControllerTest {
         assertEquals(listOf("Strg+E", "Esc", "F6"), texts)
     }
 
+    /** KB2 test 8, P3: the shortcut of a disabled entry does nothing (Strg+T without a channel). */
+    @Test
+    fun theShortcutOfADisabledEntryDoesNothing() {
+        accounts.overview = accounts.overview.copy(accounts = emptyList())
+
+        FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.T, shortcut = true)
+        }
+
+        assertEquals(emptyList(), actions)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {

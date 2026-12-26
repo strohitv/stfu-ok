@@ -55,7 +55,7 @@
 - [x] 6 macOS (os.name "Mac OS X"): Einstellungen on Shortcut+Comma; on Windows and Linux on Shortcut+E.
 - [x] 7 The menu shows "Strg+E" for Einstellungen on Linux and Windows in German, "Ctrl+E" in English, and Del as
        "Entf" / "Del" (Q339 a); on macOS JavaFX's symbols.
-- [ ] 8 A shortcut of a disabled entry does nothing (Strg+T without a channel opens no window).
+- [x] 8 A shortcut of a disabled entry does nothing (Strg+T without a channel opens no window).
 - [ ] 9 F10 opens the "Datei" menu (the CI runs it on Linux, Windows and macOS).
 - [ ] 10 Uploads: the queue entry says "Warteschlange starten" while stopped and "Warteschlange stoppen" while
         running, enabled like the buttons; the same for the AutoUploader entry; "Alles" shows the button's text.
