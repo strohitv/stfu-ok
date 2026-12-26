@@ -147,7 +147,7 @@ Done:
 - [x] 38 Its four questions answer "Nein" on Enter and Esc.
 - [x] 39 Aufgabe dialog: Enter and Strg+S "Speichern", Esc "Abbrechen". Its sign-in: Strg+O "Im Browser öffnen", Enter
         (default button) and Strg+S "Übernehmen", Esc "Abbrechen".
-- [ ] 40 Control program: Strg+U starts a stopped service and stops a running one, Strg+D opens the "Dienst" menu,
+- [x] 40 Control program: Strg+U starts a stopped service and stops a running one, Strg+D opens the "Dienst" menu,
         Strg+E "Einstellungen ..." (Cmd+, on macOS); its settings: Strg+T "Verbindung testen", Enter and Strg+S
         "Speichern", Esc "Abbrechen", "Vergessen" no key.
 - [ ] 41 The menu bar of Q343: menus and entries in order, their keys, each calls what its button calls; it shows in
