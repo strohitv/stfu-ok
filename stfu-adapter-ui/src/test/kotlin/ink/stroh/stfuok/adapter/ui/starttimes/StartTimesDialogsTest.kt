@@ -64,4 +64,17 @@ class StartTimesDialogsTest {
         )
         assertEquals(listOf(StartChoices(emptySet(), mapOf(WatchPathId(1) to StartOptions(uploadPrivate = true)), StartOptions(startDate = LocalDateTime.parse("2026-12-17T11:00")))), chosen)
     }
+
+    /** KB3 tests 9 and 16: Enter and Strg+S "Start", Esc "Abbrechen". */
+    @Test
+    fun theKeysOfTheDialog() {
+        val fired = FxThread.run {
+            dialogs.open(null) {}
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                fired(stages.single().scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE))
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("startButton", "startButton", "cancelButton"), fired)
+    }
 }

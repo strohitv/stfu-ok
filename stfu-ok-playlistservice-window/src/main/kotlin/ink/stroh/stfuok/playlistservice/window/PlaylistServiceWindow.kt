@@ -20,6 +20,9 @@ import javafx.scene.layout.BorderPane
 import javafx.stage.Modality
 import javafx.stage.Stage
 import java.time.LocalDate
+import ink.stroh.stfuok.keys.MenuEntries
+import ink.stroh.stfuok.keys.Questions
+import ink.stroh.stfuok.keys.WindowKeys
 import java.util.Locale
 
 /** A choice of a filter or setting: [value] for the model, [label] for the user. */
@@ -39,6 +42,7 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
     @FXML lateinit var reconnect: Button
     @FXML lateinit var openSettings: Button
     @FXML lateinit var tabs: TabPane
+    @FXML lateinit var menuBar: javafx.scene.control.MenuBar
     @FXML lateinit var channels: ListView<ChannelRow>
     @FXML lateinit var link: Button
     @FXML lateinit var unlink: Button
@@ -67,11 +71,12 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
     @FXML lateinit var saveSettings: Button
     @FXML lateinit var renewKey: Button
 
-    /** Asks a yes/no question. */
-    var ask: (String) -> Boolean = { question ->
-        Alert(Alert.AlertType.CONFIRMATION, question, ButtonType.YES, ButtonType.NO).apply { headerText = null; title = texts.text("window.question") }
-            .showAndWait().orElse(ButtonType.NO) == ButtonType.YES
-    }
+    /** Asks a yes/no question; its questions are hard to undo, so "Nein" is the answer on Enter and Esc (DEC Q341 a). */
+    var ask: (String) -> Boolean = { question -> question(question).ask() }
+
+    /** The question [ask] shows by default. */
+    fun question(text: String): Questions.Question =
+        Questions.yesNo(Alert.AlertType.CONFIRMATION, texts.text("window.question"), text, texts.text("window.yes"), texts.text("window.no"))
 
     /** Shows a message. */
     var tell: (String) -> Unit = { message ->
@@ -86,6 +91,7 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
             scene?.window?.let(::initOwner)
             this@PlaylistServiceWindow.scene?.window?.let(::initOwner)
             scene = Scene(content)
+            WindowKeys.install(scene, locale)
             show()
         }
         stage::close
@@ -105,7 +111,11 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
 
     init {
         build(context.locale)
+        // KB3 part D: the keys written in the view, in the window's scene (stfu-ok's stage or the control program).
+        sceneProperty().addListener { _, _, scene -> scene?.let { WindowKeys.install(it, locale) } }
     }
+
+    private var locale = context.locale
 
     /** Shows the window's content: connects, then reads channels, tasks and settings (P6). */
     fun open() {
@@ -124,6 +134,8 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
         val filters = listOf(tasksModel.channelFilter.get(), tasksModel.stateFilter.get(), tasksModel.textFilter.get(), tasksModel.fromFilter.get(), tasksModel.toFilter.get())
         close()
         build(locale)
+        this.locale = locale
+        scene?.let { WindowKeys.install(it, locale) }
         tasksModel.channelFilter.set(filters[0] as Long?)
         tasksModel.stateFilter.set(filters[1] as String?)
         tasksModel.textFilter.set(filters[2] as String?)
@@ -141,6 +153,7 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
             setController(this@PlaylistServiceWindow)
             load()
         }
+        MenuEntries.wire(menuBar, this, locale)
         connection = ConnectionModel(context.client, context.address, texts, worker, context.fx, context.openSettings)
         channelsModel = ChannelsModel(context.client, texts, worker, context.fx, connection, context.browser, context.waiter)
         tasksModel = TasksModel(context.client, texts, worker, context.fx, connection, context.zone, context.ticker)

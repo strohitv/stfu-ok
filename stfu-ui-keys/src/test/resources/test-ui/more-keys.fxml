@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- A test window for WindowKeys (KB3 part D): a start/stop pair on one key, a key that differs on macOS, a menu button. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1">
+    <Button fx:id="start" text="Starten">
+        <properties shortcut="Shortcut+U"/>
+    </Button>
+    <Button fx:id="stop" text="Stoppen">
+        <properties shortcut="Shortcut+U"/>
+    </Button>
+    <Button fx:id="settings" text="Einstellungen">
+        <properties shortcut="Shortcut+E" shortcutMac="Shortcut+Comma"/>
+    </Button>
+    <MenuButton fx:id="service" text="Dienst">
+        <properties shortcut="Shortcut+D"/>
+        <items>
+            <MenuItem text="Einrichten"/>
+        </items>
+    </MenuButton>
+</VBox>

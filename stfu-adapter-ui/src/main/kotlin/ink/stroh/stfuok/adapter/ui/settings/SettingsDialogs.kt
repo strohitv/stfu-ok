@@ -1,10 +1,11 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
-import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import javafx.stage.Modality
 import javafx.stage.Stage
@@ -26,12 +27,10 @@ class SettingsDialogs(
     },
     /** PS7b P5: the trust-on-first-use question, by default a confirmation with "Ja" and "Nein". */
     private val askTrust: (String) -> Boolean = { question ->
-        val yes = ButtonType(messages.text("settings.playlistService.trust.yes"), ButtonBar.ButtonData.YES)
-        val no = ButtonType(messages.text("settings.playlistService.trust.no"), ButtonBar.ButtonData.NO)
-        Alert(Alert.AlertType.CONFIRMATION, question, yes, no).apply {
-            title = messages.text("settings.playlistService.trust.title")
-            headerText = null
-        }.showAndWait().orElse(no) == yes
+        Questions.yesNo(
+            Alert.AlertType.CONFIRMATION, messages.text("settings.playlistService.trust.title"), question,
+            messages.text("settings.playlistService.trust.yes"), messages.text("settings.playlistService.trust.no"),
+        ).ask()
     },
     private val stages: () -> Stage = ::Stage,
     /** PS7b P7: told after a successful save, so an open playlist service window connects again. */
@@ -47,6 +46,7 @@ class SettingsDialogs(
             owner?.let(::initOwner)
             initModality(Modality.WINDOW_MODAL)
         }
+        WindowKeys.install(stage.scene, messages.locale)
         model.onOpen = stage::show
         model.onClose = stage::hide
         model.onError = showError

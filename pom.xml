@@ -31,6 +31,7 @@
         <module>stfu-ok-playlistservice-credentials</module>
         <module>stfu-ok-playlistservice-youtube</module>
         <module>stfu-ok-playlistservice-app</module>
+        <module>stfu-ui-keys</module>
         <module>stfu-ok-playlistservice-window</module>
         <module>stfu-ok-playlistservice-setup</module>
         <module>stfu-ok-playlistservice-control</module>
@@ -131,6 +132,17 @@
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-ok-playlistservice-app</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ui-keys</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-ui-keys</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>

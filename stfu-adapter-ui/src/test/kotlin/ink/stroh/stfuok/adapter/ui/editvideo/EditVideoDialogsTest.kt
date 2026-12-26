@@ -55,4 +55,32 @@ class EditVideoDialogsTest {
         assertEquals(listOf("Hochzuladendes Video bearbeiten", "${Modality.WINDOW_MODAL}", "true", "Folge 1", "false", "false"), states)
         assertEquals(listOf("editDetails 1 4 Folge 2 "), queue.calls.filter { it.startsWith("editDetails") })
     }
+
+    /** KB3 tests 10 and 16: Strg+O the thumbnail, Strg+PageDown/PageUp the tabs, Strg+S also from the description, Enter not there, Esc. */
+    @Test
+    fun theKeysOfTheDialog() {
+        val steps = FxThread.run {
+            dialogs.open(null, 1)
+            val scene = stages.single().scene
+            val tabs = controllers.single().editor.tabs
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                val keys = fired(scene, shortcut(javafx.scene.input.KeyCode.O), shortcut(javafx.scene.input.KeyCode.PAGE_DOWN))
+                val next = tabs.selectionModel.selectedItem.text
+                val back = fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP))
+                val first = tabs.selectionModel.selectedItem.text
+                val rest = fired(
+                    scene,
+                    shortcut(javafx.scene.input.KeyCode.S, on = "description"), key(javafx.scene.input.KeyCode.ENTER, on = "description"),
+                    key(javafx.scene.input.KeyCode.ENTER, on = "title"), key(javafx.scene.input.KeyCode.ESCAPE), key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+                keys + next + back + first + rest
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(
+            // The first Esc leaves the title field (DEC Q261 a), the second cancels.
+            listOf("chooseThumbnail", "-", "Benachrichtigungen", "-", "Allgemeine Daten", "applyButton", "-", "applyButton", "-", "cancelButton"),
+            steps,
+        )
+    }
 }

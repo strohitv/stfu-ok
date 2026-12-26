@@ -55,4 +55,20 @@ class PlaylistsDialogsTest {
             shown,
         )
     }
+
+    /** KB3 tests 24 and 26: Strg+R and F5 "Playlists aktualisieren!", Esc closes the window (it has no cancel button). */
+    @Test
+    fun theKeysOfTheDialog() {
+        val shown = FxThread.run {
+            dialogs.open(null)
+            val stage = stages.single()
+            val keys = ink.stroh.stfuok.keys.KeyProbe.run {
+                fired(stage.scene, shortcut(javafx.scene.input.KeyCode.R), key(javafx.scene.input.KeyCode.F5))
+            }
+            ink.stroh.stfuok.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            keys + "${stage.isShowing}"
+        }
+
+        assertEquals(listOf("refreshButton", "refreshButton", "false"), shown)
+    }
 }

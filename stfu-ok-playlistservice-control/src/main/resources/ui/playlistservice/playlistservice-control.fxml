@@ -17,11 +17,19 @@
             <Label text="%control.state"/>
             <Label fx:id="state"/>
             <Pane HBox.hgrow="ALWAYS"/>
-            <Button fx:id="start" text="%control.start" onAction="#start"/>
-            <Button fx:id="stop" text="%control.stop" onAction="#stop"/>
+            <Button fx:id="start" text="%control.start" onAction="#start">
+                <properties shortcut="Shortcut+U"/>
+            </Button>
+            <Button fx:id="stop" text="%control.stop" onAction="#stop">
+                <properties shortcut="Shortcut+U"/>
+            </Button>
             <Button fx:id="logs" text="%control.logs" onAction="#openLogs"/>
-            <MenuButton fx:id="service" text="%setup.menu"/>
-            <Button fx:id="settings" text="%control.settings" onAction="#openSettings"/>
+            <MenuButton fx:id="service" text="%setup.menu">
+                <properties shortcut="Shortcut+D"/>
+            </MenuButton>
+            <Button fx:id="settings" text="%control.settings" onAction="#openSettings">
+                <properties shortcut="Shortcut+E" shortcutMac="Shortcut+Comma"/>
+            </Button>
         </HBox>
     </top>
     <center>

@@ -1,15 +1,15 @@
 package ink.stroh.stfuok.adapter.ui
 
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
-import ink.stroh.stfuok.adapter.ui.keys.EscapeLeavesTextFields
-import ink.stroh.stfuok.adapter.ui.keys.MenuKeys
+import ink.stroh.stfuok.keys.EscapeLeavesTextFields
+import ink.stroh.stfuok.keys.MenuKeys
 import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.application.Platform
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
-import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import java.util.ResourceBundle
 import javafx.scene.control.Hyperlink
@@ -42,6 +42,8 @@ class MainController(
     /** PS7b P7: the playlist service window (DEC Q272, Q289); it needs no channel. */
     private val playlistService: (Window?) -> Unit = {},
     private val releaseNotes: (Window?) -> Unit = {},
+    /** KB3 part E: the overview "Tastenkürzel". */
+    private val shortcuts: (Window?) -> Unit = {},
     /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
     private val started: () -> Unit = {},
     /** Asks before "Beenden" while uploads run (DEC Q226); null ends at once. */
@@ -102,7 +104,7 @@ class MainController(
         mailStatus.textProperty().bind(account.mailText)
         // DEC Q333 a: Einstellungen on Cmd+, as usual on macOS; Strg+E (main.fxml) elsewhere.
         if (os.startsWith("Mac")) settingsItem.accelerator = KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN)
-        val keys = MenuKeys(resources, os)
+        val keys = MenuKeys(resources.locale ?: java.util.Locale.ROOT, os)
         entries(menuBar.menus).forEach { item -> item.accelerator?.let { item.accelerator = keys.named(it) } }
         account.onInfo = showInfo
         queueController.runControlController.attach(
@@ -150,15 +152,9 @@ class MainController(
         model.quit(ask = { ask(resources.getString("main.quit.title"), resources.getString("main.quit.question")) }, exit = exit)
     }
 
-    /** By default a warning dialog with "Ja" and "Nein" (old W1). */
-    private fun askToQuit(title: String, text: String): Boolean {
-        val yes = ButtonType(resources.getString("main.quit.yes"), ButtonBar.ButtonData.YES)
-        val no = ButtonType(resources.getString("main.quit.no"), ButtonBar.ButtonData.NO)
-        return Alert(Alert.AlertType.WARNING, text, yes, no).apply {
-            this.title = title
-            headerText = null
-        }.showAndWait().orElse(no) == yes
-    }
+    /** By default a warning dialog with "Ja" and "Nein" (old W1); "Nein" on Enter and Esc (DEC Q341 a). */
+    private fun askToQuit(title: String, text: String): Boolean =
+        Questions.yesNo(Alert.AlertType.WARNING, title, text, resources.getString("main.quit.yes"), resources.getString("main.quit.no")).ask()
 
     @FXML fun openSettings() = settings(menuBar.scene?.window)
 
@@ -173,6 +169,8 @@ class MainController(
 
     /** "Hilfe" > "Neue Funktionen" (old W12, DEC W3). */
     @FXML fun openReleaseNotes() = releaseNotes(menuBar.scene?.window)
+
+    @FXML fun openShortcuts() = shortcuts(menuBar.scene?.window)
 
     /** "Verwalten" > "Pfade..." (DEC Q161), only with a connected channel. */
     @FXML fun openPaths() = paths(menuBar.scene?.window)

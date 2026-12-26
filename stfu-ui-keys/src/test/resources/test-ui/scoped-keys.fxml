@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- A test window for WindowKeys (KB3 PC1): two lists whose buttons share Strg+N, each for its own list. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1">
+    <ListView fx:id="first"/>
+    <Button fx:id="addFirst" text="+">
+        <properties shortcut="Shortcut+N" shortcutFor="first"/>
+    </Button>
+    <ListView fx:id="second"/>
+    <Button fx:id="addSecond" text="+">
+        <properties shortcut="Shortcut+N" shortcutFor="second"/>
+    </Button>
+    <TextField fx:id="field"/>
+</VBox>

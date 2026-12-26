@@ -1620,6 +1620,17 @@
   Beenden while uploads run, and trusting a new certificate. The update
   question keeps its default.
 - Part A of the KB3 test list is accepted as recommended.
+- Q342 (b): the templates window's menu bar has "Template" (Neues Template,
+  Duplizieren, Nach oben, Nach unten, Löschen, Alle löschen, Speichern,
+  Verwerfen, Schließen), "Bearbeiten" (the commands of the slot, planned-videos
+  and JAR lists) and "Ansicht" (the seven tabs); list entries show no key, their
+  keys act on the focused list.
+- Q343 (a): the playlist service window's menu bar has "Verbindung", "Kanäle"
+  and "Aufgaben"; an entry opens its tab first.
+- Q344 (a): the overview "Tastenkürzel" reads a list in the resources that a
+  test compares with the views; it opens with "Hilfe / Support > Tastenkürzel"
+  and F1.
+- Parts B-E of the KB3 test list are accepted as recommended.
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information

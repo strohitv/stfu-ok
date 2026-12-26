@@ -43,6 +43,16 @@
         <!-- PS7b P7: the playlist service window and its client, used only in adapter.ui.playlistservice (P11). -->
         <dependency>
             <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ui-keys</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ui-keys</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-window</artifactId>
         </dependency>
         <dependency>

@@ -1,10 +1,11 @@
 package ink.stroh.stfuok.adapter.ui.templatebin
 
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
-import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import javafx.stage.Modality
 import javafx.stage.Stage
@@ -35,16 +36,12 @@ class TemplateBinDialogs(
             }.show()
         }
         controller.show(model, close = stage::hide)
+        WindowKeys.install(stage.scene, messages.locale)
         model.open()
         stage.show()
     }
 
     private fun ask(text: String): Boolean {
-        val yes = ButtonType(messages.text("templateBin.yes"), ButtonBar.ButtonData.YES)
-        val no = ButtonType(messages.text("templateBin.no"), ButtonBar.ButtonData.NO)
-        return Alert(Alert.AlertType.WARNING, text, yes, no).apply {
-            title = messages.text("templateBin.window.title")
-            headerText = null
-        }.showAndWait().orElse(no) == yes
+        return Questions.yesNo(Alert.AlertType.WARNING, messages.text("templateBin.window.title"), text, messages.text("templateBin.yes"), messages.text("templateBin.no")).ask()
     }
 }

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>ink.stroh</groupId>
+        <artifactId>stfu-ok</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>stfu-ui-keys</artifactId>
+    <name>stfu-ui-keys</name>
+    <description>The keyboard control of the JavaFX windows (step KB3): the keys written in the views, their names, the menu
+        entries that press buttons and the yes/no questions. Used by stfu-ok, the playlist service window and the
+        control program; JavaFX only, nothing of stfu-ok or the playlist service.</description>
+    <properties>
+        <!-- JavaFX loads its native libraries; see README "JDK 25 warnings and native access". -->
+        <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+    </properties>
+    <dependencies>
+        <!-- The OS classifier is chosen by the OpenJFX parent pom for the build machine (DEC Q132). -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <!-- Unit tests run JavaFX on its headless platform, no display needed (DEC Q132, Q138). -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <glass.platform>headless</glass.platform>
+                        <prism.order>sw</prism.order>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- The test helpers (pressing keys, recording which button fired) for the modules with windows. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

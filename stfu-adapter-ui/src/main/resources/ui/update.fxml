@@ -21,11 +21,15 @@
     <Label fx:id="status" wrapText="true"/>
     <ProgressBar fx:id="progress" maxWidth="Infinity"/>
     <HBox spacing="8.0" alignment="CENTER_RIGHT">
-        <Button fx:id="retryButton" text="%update.retry"/>
+        <Button fx:id="retryButton" text="%update.retry">
+            <properties shortcut="Shortcut+G"/>
+        </Button>
         <Button fx:id="cancelPendingButton" text="%update.cancelPending"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="installButton" text="%update.install" defaultButton="true"/>
-        <Button fx:id="downloadPageButton" text="%update.downloadPage"/>
+        <Button fx:id="downloadPageButton" text="%update.downloadPage">
+            <properties shortcut="Shortcut+O"/>
+        </Button>
         <Button fx:id="laterButton" text="%update.later" cancelButton="true"/>
     </HBox>
 </VBox>

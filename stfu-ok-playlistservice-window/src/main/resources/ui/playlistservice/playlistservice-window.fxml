@@ -2,6 +2,9 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
@@ -19,14 +22,39 @@
      "Einstellungen". The Kotlin class ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow. -->
 <fx:root type="javafx.scene.layout.BorderPane" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1">
     <top>
-        <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
-            <Label fx:id="statusAddress"/>
-            <Label fx:id="statusVersion"/>
-            <Label fx:id="statusState"/>
-            <Button fx:id="reconnect" text="%status.reconnect" onAction="#reconnect"/>
-            <Button fx:id="openSettings" text="%status.openSettings" onAction="#openSettings"/>
-        </HBox>
+        <VBox>
+            <!-- KB3 PD2, DEC Q343 a: an entry presses its button, its tab shown first (MenuEntries); keys that act on a tab are not shown. -->
+            <MenuBar fx:id="menuBar">
+                <Menu text="%menu.connection">
+                    <MenuItem text="%status.reconnect" accelerator="Shortcut+G"><properties fires="reconnect"/></MenuItem>
+                    <MenuItem text="%status.openSettings" accelerator="Shortcut+E"><properties fires="openSettings"/></MenuItem>
+                </Menu>
+                <Menu text="%menu.channels">
+                    <MenuItem text="%channels.link"><properties fires="link"/></MenuItem>
+                    <MenuItem text="%channels.unlink"><properties fires="unlink"/></MenuItem>
+                </Menu>
+                <Menu text="%menu.tasks">
+                    <MenuItem text="%tasks.refresh" accelerator="Shortcut+R"><properties fires="refresh"/></MenuItem>
+                    <MenuItem text="%tasks.new"><properties fires="newTask"/></MenuItem>
+                    <MenuItem text="%tasks.edit"><properties fires="editTask"/></MenuItem>
+                    <MenuItem text="%tasks.delete"><properties fires="deleteTask"/></MenuItem>
+                    <MenuItem text="%tasks.retry"><properties fires="retryTask"/></MenuItem>
+                    <MenuItem text="%tasks.deleteAll"><properties fires="deleteAllTasks"/></MenuItem>
+                </Menu>
+            </MenuBar>
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
+                <Label fx:id="statusAddress"/>
+                <Label fx:id="statusVersion"/>
+                <Label fx:id="statusState"/>
+                <Button fx:id="reconnect" text="%status.reconnect" onAction="#reconnect">
+                    <properties shortcut="Shortcut+G"/>
+                </Button>
+                <Button fx:id="openSettings" text="%status.openSettings" onAction="#openSettings">
+                    <properties shortcut="Shortcut+E"/>
+                </Button>
+            </HBox>
+        </VBox>
     </top>
     <center>
         <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">
@@ -35,8 +63,12 @@
                     <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
                     <ListView fx:id="channels" VBox.vgrow="ALWAYS"/>
                     <HBox spacing="10.0">
-                        <Button fx:id="link" text="%channels.link" onAction="#link"/>
-                        <Button fx:id="unlink" text="%channels.unlink" onAction="#unlink"/>
+                        <Button fx:id="link" text="%channels.link" onAction="#link">
+                            <properties shortcut="Shortcut+N"/>
+                        </Button>
+                        <Button fx:id="unlink" text="%channels.unlink" onAction="#unlink">
+                            <properties shortcut="Delete" shortcutFor="channels"/>
+                        </Button>
                     </HBox>
                 </VBox>
             </Tab>
@@ -54,7 +86,9 @@
                         <DatePicker fx:id="fromFilter" prefWidth="130.0"/>
                         <Label text="%tasks.filter.to"/>
                         <DatePicker fx:id="toFilter" prefWidth="130.0"/>
-                        <Button fx:id="refresh" text="%tasks.refresh" onAction="#refresh"/>
+                        <Button fx:id="refresh" text="%tasks.refresh" onAction="#refresh">
+                            <properties shortcut="Shortcut+R, F5"/>
+                        </Button>
                     </HBox>
                     <TableView fx:id="tasks" VBox.vgrow="ALWAYS">
                         <columns>
@@ -67,11 +101,21 @@
                         </columns>
                     </TableView>
                     <HBox spacing="10.0">
-                        <Button fx:id="newTask" text="%tasks.new" onAction="#newTask"/>
-                        <Button fx:id="editTask" text="%tasks.edit" onAction="#editTask"/>
-                        <Button fx:id="deleteTask" text="%tasks.delete" onAction="#deleteTask"/>
-                        <Button fx:id="retryTask" text="%tasks.retry" onAction="#retryTask"/>
-                        <Button fx:id="deleteAllTasks" text="%tasks.deleteAll" onAction="#deleteAllTasks"/>
+                        <Button fx:id="newTask" text="%tasks.new" onAction="#newTask">
+                            <properties shortcut="Shortcut+N"/>
+                        </Button>
+                        <Button fx:id="editTask" text="%tasks.edit" onAction="#editTask">
+                            <properties shortcut="F2" shortcutFor="tasks"/>
+                        </Button>
+                        <Button fx:id="deleteTask" text="%tasks.delete" onAction="#deleteTask">
+                            <properties shortcut="Delete" shortcutFor="tasks"/>
+                        </Button>
+                        <Button fx:id="retryTask" text="%tasks.retry" onAction="#retryTask">
+                            <properties shortcut="Shortcut+G" shortcutFor="tasks"/>
+                        </Button>
+                        <Button fx:id="deleteAllTasks" text="%tasks.deleteAll" onAction="#deleteAllTasks">
+                            <properties shortcut="Shortcut+L"/>
+                        </Button>
                     </HBox>
                 </VBox>
             </Tab>
@@ -87,7 +131,9 @@
                         <Label fx:id="setupQuestionHint" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
                     </GridPane>
                     <HBox spacing="10.0">
-                        <Button fx:id="saveSettings" text="%settings.save" onAction="#saveSettings"/>
+                        <Button fx:id="saveSettings" text="%settings.save" onAction="#saveSettings">
+                            <properties shortcut="Shortcut+S"/>
+                        </Button>
                         <Button fx:id="renewKey" text="%settings.renew" onAction="#renewKey"/>
                     </HBox>
                 </VBox>

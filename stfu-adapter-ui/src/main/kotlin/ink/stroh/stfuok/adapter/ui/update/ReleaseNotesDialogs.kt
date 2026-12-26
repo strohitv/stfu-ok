@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.update
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -38,6 +39,7 @@ class ReleaseNotesDialogs(
                 owner?.let(::initOwner)
             }
             controller.show(model, NotesView(browser), close = stage::hide)
+            WindowKeys.install(stage.scene, messages.locale)
             shown += stage
             stage.setOnHidden { shown -= stage }
             stage.show()

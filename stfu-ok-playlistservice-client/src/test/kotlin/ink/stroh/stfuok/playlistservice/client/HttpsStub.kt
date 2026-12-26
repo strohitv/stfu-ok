@@ -25,7 +25,7 @@ data class StubRequest(
 
 /** A loopback HTTPS server with [identity] that answers what a test sets and records what it received. */
 class HttpsStub(identity: TlsIdentity) : AutoCloseable {
-    private class Answer(val status: Int, val body: String?, val headers: Map<String, String>, val hang: Boolean)
+    private class Answer(val status: Int, val body: String?, val headers: Map<String, String>, val hang: Boolean, val drop: Boolean = false)
 
     private val answers = mutableMapOf<String, Answer>()
     val requests = CopyOnWriteArrayList<StubRequest>()
@@ -51,9 +51,15 @@ class HttpsStub(identity: TlsIdentity) : AutoCloseable {
         answer("GET", "/api/v1/version", 200, """{"version":"1.2.3","apiVersion":1}""")
     }
 
-    /** Answers [method] on [pathAndQuery] with [status] and [body] (JSON unless [headers] say otherwise); [hang] answers only at close. */
-    fun answer(method: String, pathAndQuery: String, status: Int, body: String? = null, headers: Map<String, String> = emptyMap(), hang: Boolean = false) {
-        answers["$method $pathAndQuery"] = Answer(status, body, headers, hang)
+    /**
+     * Answers [method] on [pathAndQuery] with [status] and [body] (JSON unless [headers] say otherwise); [hang] answers
+     * only at close; [drop] closes the connection without an answer, so the client finds the service unreachable at once.
+     */
+    fun answer(
+        method: String, pathAndQuery: String, status: Int, body: String? = null, headers: Map<String, String> = emptyMap(), hang: Boolean = false,
+        drop: Boolean = false,
+    ) {
+        answers["$method $pathAndQuery"] = Answer(status, body, headers, hang, drop)
     }
 
     /** The requests other than the version check. */
@@ -69,6 +75,7 @@ class HttpsStub(identity: TlsIdentity) : AutoCloseable {
         val answer = answers["${exchange.requestMethod} $pathAndQuery"] ?: Answer(404, """{"code":"NOT_FOUND","category":"NOT_FOUND","detail":"stub"}""", emptyMap(), false)
         // A hanging answer waits until the stub closes, so a client timeout always comes first; no sleeping.
         if (answer.hang) closed.await(1, TimeUnit.MINUTES)
+        if (answer.drop) return exchange.close()
         val bytes = answer.body?.encodeToByteArray()
         exchange.responseHeaders.add("Content-Type", "application/json")
         answer.headers.forEach { (name, value) -> exchange.responseHeaders.set(name, value) }

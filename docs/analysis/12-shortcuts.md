@@ -21,7 +21,7 @@ enough for every command; rarely used and destructive commands get none.
   - Ctrl+B: the prefix key of tmux; a user in tmux would have to press it twice.
   - Ctrl+W: Cmd+W closes a window on macOS (Q333); Ctrl+H and Ctrl+M are out anyway (Cmd+H hides, Cmd+M
     minimizes).
-- Other keys (Q334 a): Enter, Esc, Tab, Shift+Tab, the arrows, Space, Del, F2, F5, F6-F8 (main window tabs), F10,
+- Other keys (Q334 a): Enter, Esc, Tab, Shift+Tab, the arrows, Space, Del, F1 (the overview, KB3), F2, F5, F6-F8 (main window tabs), F10,
   Ctrl+Up/Down, Ctrl+PageUp/PageDown, Ctrl+Space. A terminal delivers all of them (section 5 names the exceptions).
 
 ### The same in every window
@@ -250,8 +250,9 @@ Ctrl+N, Del, Ctrl+L and Ctrl+Up/Down appear several times on purpose: they act o
 | Einstellungen: Speichern | #saveSettings | Ctrl+S |
 | Einstellungen: Neuen Zugangsschlüssel erstellen | #renewKey | — |
 
-Ctrl+N and Del act on the list of the tab that is shown (Kanäle or Aufgaben). Ctrl+G is "Erneut verbinden" only while the window is not connected (then the tabs are not shown) and "Erneut
-versuchen" of the focused task otherwise, so it has one meaning at a time.
+Ctrl+N and Del act on the list of the tab that is shown (Kanäle or Aufgaben). Changed in KB3: "Erneut verbinden" is
+always shown, so Ctrl+G is "Erneut versuchen" while the task table has the focus and "Erneut verbinden" otherwise (a
+list's key comes first). The window has a menu bar (Verbindung, Kanäle, Aufgaben; DEC Q343 a).
 
 ### Aufgabe (playlistservice-task-dialog.fxml)
 | Command | Today | Shortcut |
@@ -275,6 +276,17 @@ versuchen" of the focused task otherwise, so it has one meaning at a time.
 | Speichern | "Speichern" | Enter, Ctrl+S |
 | Abbrechen | "Abbrechen" | Esc |
 
+## 4a How the keys are written and shown (KB3)
+- A button's key is in its FXML: `<properties shortcut="Shortcut+S"/>` ("Shortcut+R, F5" for two); `shortcutFor` names
+  the list it acts on where several lists share keys (templates window: templates, slots, planned videos, JARs);
+  `shortcutMac` gives another key on macOS (control program: Einstellungen on Cmd+,).
+- Every button with a key names it in its tooltip; the default and cancel buttons also name Enter and Esc (DEC Q340 a).
+- The templates window has the menus Template, Bearbeiten and Ansicht (DEC Q342 b); its list entries show no key, as
+  the keys act on the focused list. In the templates window "Referenzierte JARs" is a text area, not a list.
+- "Hilfe / Support > Tastenkürzel" (F1) shows the keys of every window (DEC Q344 a), read from
+  stfu-adapter-ui/src/main/resources/ui/shortcuts.txt.
+- The control program: Strg+U is the key of "Stoppen" while the service runs, else of "Starten".
+
 ## 5 Console notes
 - Raw mode: the console view switches off the terminal's flow control and signal keys while it runs, so Ctrl+S,
   Ctrl+Q and Ctrl+U reach it; Ctrl+C is not a command (text editing, Q260 c).
@@ -285,6 +297,7 @@ versuchen" of the focused task otherwise, so it has one meaning at a time.
 - Ctrl+Up/Down: macOS uses Ctrl+arrows for Mission Control by default, so in the macOS console the "Aktionen" menu
   (Nach oben / Nach unten schieben) and the mouse remain; the JavaFX windows on macOS use Cmd+Up/Down.
 - Ctrl+Space reaches a terminal as NUL, so the completion works in the console too.
+- F1 is delivered by every common terminal, so the overview opens in the console too.
 - File and folder choosers (Ctrl+O) and the browser have no console counterpart yet; the CLI phase designs them.
 
 ## 6 How the command list was made (check 1)

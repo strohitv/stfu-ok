@@ -2515,3 +2515,21 @@ PS2-PS9 refer to the draft split in Q301.
   certificate keep "Ja"; (c) keep "Ja" everywhere. Recommendation: (a): Enter pressed by habit must not cut off
   uploads or trust a certificate either. The update question (Jetzt / Nach den Uploads / Abbrechen) keeps its default.
   Answered (a), owner 2026-12-26.
+- [x] Q342 (KB3 part C) The menu bar of the templates window (DEC Q340 b). Options: (a) "Template": Neues Template,
+  Duplizieren (Strg+D), Nach oben, Nach unten, Löschen, Alle löschen, ---, Speichern (Strg+S), Verwerfen, ---,
+  Schließen (Esc); "Ansicht": the seven tabs. The list entries act on the templates list and show no key in the menu,
+  as their keys act on the focused list (the buttons' tooltips name them); (b) like (a) plus a menu "Bearbeiten" with
+  the commands of the slot, planned-videos and JAR lists; (c) only "Template", no "Ansicht". Recommendation: (a): the
+  other lists' commands sit next to them, the menu covers the window's own commands and its many tabs. Answered (b), owner 2026-12-26.
+- [x] Q343 (KB3 part D) The menu bar of the playlist service window (DEC Q340 b), shown in stfu-ok and in the control
+  program. Options: (a) "Verbindung": Erneut verbinden (Strg+G), Einstellungen öffnen (Strg+E); "Kanäle": Kanal
+  verknüpfen ..., Verknüpfung lösen; "Aufgaben": Aktualisieren (Strg+R), Neu ..., Bearbeiten ..., Löschen, Erneut
+  versuchen, Alle löschen; entries whose key acts on a tab show no key in the menu (the tooltips name them), and an
+  entry opens its tab first; (b) one menu "Playlistservice" with all of them; (c) only "Verbindung". Recommendation:
+  (a). Answered (a), owner 2026-12-26.
+- [x] Q344 (KB3 part E) Where the overview "Tastenkürzel" gets its list, and its key. Options: (a) a list in the
+  resources (window, command, keys) that a test compares with the views, so it cannot drift; it also holds the keys
+  made in code (the queue entry's Enter, F2, Del); opened by "Hilfe / Support > Tastenkürzel" and F1, the usual help
+  key (a terminal delivers it); (b) read at runtime from the FXML files: no second list, but the keys made in code
+  are missing; (c) like (a) without F1. Recommendation: (a). Answered (a), owner 2026-12-26.
+

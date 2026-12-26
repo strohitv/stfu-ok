@@ -8,6 +8,7 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -49,7 +50,10 @@
             <Label text="%settings.scriptPath" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
             <HBox spacing="8.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
                 <TextField fx:id="scriptPath" HBox.hgrow="ALWAYS"/>
-                <Button fx:id="chooseScriptButton" text="%settings.chooseScript" onAction="#chooseScript"/>
+                <Button fx:id="chooseScriptButton" text="%settings.chooseScript" onAction="#chooseScript">
+                    <tooltip><Tooltip text="%settings.chooseScript.tooltip"/></tooltip>
+                    <properties shortcut="Shortcut+O"/>
+                </Button>
             </HBox>
             <CheckBox fx:id="closeAppWhenScriptStarts" text="%settings.closeAppWhenScriptStarts" GridPane.rowIndex="3"
                       GridPane.columnIndex="0" GridPane.columnSpan="2"/>
@@ -74,7 +78,9 @@
                 <Button fx:id="forgetCertificateButton" text="%settings.playlistService.forget" onAction="#forgetCertificate"/>
             </HBox>
             <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2">
-                <Button fx:id="testConnectionButton" text="%settings.playlistService.test" onAction="#testConnection"/>
+                <Button fx:id="testConnectionButton" text="%settings.playlistService.test" onAction="#testConnection">
+                    <properties shortcut="Shortcut+T"/>
+                </Button>
                 <Label fx:id="playlistServiceTestResult" wrapText="true"/>
             </HBox>
         </GridPane>
@@ -85,7 +91,9 @@
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
-        <Button text="%settings.save" defaultButton="true" onAction="#save"/>
+        <Button text="%settings.save" defaultButton="true" onAction="#save">
+            <properties shortcut="Shortcut+S"/>
+        </Button>
         <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>
     </HBox>
 </VBox>

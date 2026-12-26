@@ -12,13 +12,17 @@
     <Label text="%signIn.explanation" wrapText="true"/>
     <HBox spacing="10.0">
         <TextField fx:id="address" editable="false" HBox.hgrow="ALWAYS"/>
-        <Button fx:id="openBrowser" text="%signIn.openBrowser" onAction="#openBrowser"/>
+        <Button fx:id="openBrowser" text="%signIn.openBrowser" onAction="#openBrowser">
+            <properties shortcut="Shortcut+O"/>
+        </Button>
     </HBox>
     <Label fx:id="browserHint" wrapText="true"/>
     <Label text="%signIn.paste"/>
     <HBox spacing="10.0">
         <TextField fx:id="pasted" HBox.hgrow="ALWAYS"/>
-        <Button fx:id="accept" text="%signIn.accept" onAction="#accept"/>
+        <Button fx:id="accept" text="%signIn.accept" defaultButton="true" onAction="#accept">
+            <properties shortcut="Shortcut+S"/>
+        </Button>
     </HBox>
     <Label fx:id="error" wrapText="true"/>
     <HBox spacing="10.0" alignment="CENTER_RIGHT">

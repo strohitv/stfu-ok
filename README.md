@@ -2885,7 +2885,7 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   - [ ] macOS: tray icon in the menu bar, notice in the Notification Center,
         LaunchAgent starts it after login.
 
-## Keyboard control (steps KB1, KB2)
+## Keyboard control (steps KB1-KB3)
 
 [docs/analysis/12-shortcuts.md](docs/analysis/12-shortcuts.md) lists every
 command of every window with its shortcut: Ctrl+letter (Cmd on the macOS
@@ -2909,7 +2909,27 @@ KB2 made the main window work by keyboard:
 
 The menu entries reach the run controls through the included controllers
 (main.fxml -> queue.fxml -> run-control.fxml, `RunControlController.attach`),
-so a button and its entry do the same. KB3 does the other windows.
+so a button and its entry do the same.
+
+KB3 made every other window work by keyboard. The module `stfu-ui-keys`
+(JavaFX only, used by stfu-ok, the playlist service window and the control
+program) holds the helpers:
+- A button's key is written in its FXML: `<properties shortcut="Shortcut+S"/>`,
+  several with a comma; `shortcutFor="<fx:id of a list>"` when several lists
+  of a window share keys (the templates window), `shortcutMac` for another key
+  on macOS. `WindowKeys.install(scene, locale)` fires a button on its key while
+  it is enabled and shown, names the keys in its tooltip ("Speichern (Strg+S)"),
+  lets Esc leave a text field first, passes Enter and Esc on from a list, and
+  switches tabs with Strg+PageDown/PageUp. The keys that change a list (Del,
+  Strg+L, Strg+Up/Down, F2) do nothing while a text field has the focus.
+- The templates window and the playlist service window have a menu bar whose
+  entries press the window's buttons (`MenuEntries`: `fires`, `shows`,
+  `closes` in the FXML).
+- The yes/no questions that are hard to undo answer "Nein" on Enter and Esc
+  (`Questions`, DEC Q341 a).
+- "Hilfe / Support > Tastenkürzel" (F1) shows every window's keys, read from
+  `stfu-adapter-ui/src/main/resources/ui/shortcuts.txt`; `ShortcutOverviewTest`
+  checks that this list and the views agree.
 
 ## Run modes
 

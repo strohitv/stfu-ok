@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
 import javafx.event.Event
 import javafx.event.EventTarget

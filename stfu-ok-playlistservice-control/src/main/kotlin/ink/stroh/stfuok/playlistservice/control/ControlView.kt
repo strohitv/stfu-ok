@@ -8,6 +8,7 @@ import ink.stroh.stfuok.playlistservice.window.PlaylistServiceWindow
 import ink.stroh.stfuok.playlistservice.window.Ticker
 import ink.stroh.stfuok.playlistservice.window.WindowContext
 import javafx.fxml.FXML
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.Button
 import javafx.collections.ListChangeListener
@@ -66,6 +67,15 @@ class ControlView(private val context: Context) : BorderPane() {
     init {
         build()
         context.model.setupActions.addListener(ListChangeListener { showSetupActions() })
+        // KB3 test 40: the keys written in the view; Strg+U is the key of "Stoppen" while the service runs, else of "Starten".
+        sceneProperty().addListener { _, _, scene -> scene?.let { WindowKeys.install(it, locale) } }
+        context.model.running.addListener { _, _, _ -> toggleKeys() }
+    }
+
+    private fun toggleKeys() {
+        val running = context.model.running.get()
+        start.properties[WindowKeys.SHORTCUT_OFF] = running
+        stop.properties[WindowKeys.SHORTCUT_OFF] = !running
     }
 
     private fun build() {
@@ -78,6 +88,7 @@ class ControlView(private val context: Context) : BorderPane() {
         state.textProperty().bind(context.model.state)
         listOf(start, stop, logs).forEach { it.disableProperty().bind(context.model.localActions.not()) }
         showSetupActions()
+        toggleKeys()
     }
 
     private fun showSetupActions() {

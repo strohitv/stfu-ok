@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.playlistservice.control
 
 import javafx.fxml.FXML
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
@@ -36,6 +37,8 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
             setController(this@ControlSettingsPane)
             load()
         }
+        // KB3 test 40: the keys written in the view, in the settings window.
+        sceneProperty().addListener { _, _, scene -> scene?.let { WindowKeys.install(it, texts.locale) } }
         model.load()
         other.selectedProperty().bindBidirectional(model.other)
         local.isSelected = !model.other.get()

@@ -20,11 +20,15 @@
             <Label text="%signIn.explanation" wrapText="true"/>
             <Label text="%signIn.link"/>
             <TextField fx:id="address" editable="false"/>
-            <Button text="%signIn.openBrowser" onAction="#openBrowser"/>
+            <Button text="%signIn.openBrowser" onAction="#openBrowser">
+                <properties shortcut="Shortcut+O"/>
+            </Button>
             <Label fx:id="browserHint" wrapText="true"/>
             <Label text="%signIn.paste"/>
             <TextField fx:id="pasted"/>
-            <Button text="%signIn.finish" onAction="#finish"/>
+            <Button text="%signIn.finish" defaultButton="true" onAction="#finish">
+                <properties shortcut="Shortcut+S"/>
+            </Button>
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT">

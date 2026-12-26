@@ -32,7 +32,9 @@
     <bottom>
         <HBox alignment="CENTER_RIGHT">
             <padding><Insets top="8.0"/></padding>
-            <Button fx:id="refreshButton" text="%playlists.refresh"/>
+            <Button fx:id="refreshButton" text="%playlists.refresh">
+                <properties shortcut="Shortcut+R, F5"/>
+            </Button>
         </HBox>
     </bottom>
 </BorderPane>

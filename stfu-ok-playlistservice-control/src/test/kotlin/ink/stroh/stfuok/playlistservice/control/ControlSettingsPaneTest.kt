@@ -51,4 +51,26 @@ class ControlSettingsPaneTest {
         assertEquals(ControlSettings(service = ServiceMode.OTHER, otherAddress = "playlists.example.org"), ControlSettingsFile(folder).load())
         assertEquals(listOf("close"), closed)
     }
+
+    /** KB3 test 40: Strg+T "Verbindung testen" (with another service chosen), Enter and Strg+S "Speichern", Esc "Abbrechen"; "Vergessen" has no key. */
+    @Test
+    fun theKeysOfTheSettings() {
+        val fired = FxThread.run {
+            val pane = pane()
+            pane.other.isSelected = true
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(pane); show() }
+            try {
+                ink.stroh.stfuok.keys.KeyProbe.run {
+                    fired(
+                        stage.scene, shortcut(javafx.scene.input.KeyCode.T), key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S),
+                        key(javafx.scene.input.KeyCode.ESCAPE),
+                    )
+                }
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf("test", "Speichern", "Speichern", "Abbrechen"), fired)
+    }
 }

@@ -2,7 +2,6 @@ package ink.stroh.stfuok.playlistservice.client
 
 import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
-import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
@@ -44,18 +43,15 @@ class AccessKeyAndVersionTest {
 
     @Test
     fun aFittingVersionIsAskedOncePerInstanceAndAgainAfterAnUnreachableService() {
-        val client = HttpPlaylistServiceClient(
-            PlaylistServiceConnection("localhost:${stub.port}", "the-key", identity.fingerprint),
-            systemTrust = TestTls.Ca().trust(),
-            requestTimeout = Duration.ofMillis(300),
-        )
+        // The service drops the connection instead of hanging: no short timeout that a slow machine could miss (CI flake).
+        val client = client()
         fun versionChecks() = stub.requests.count { it.pathAndQuery == "/api/v1/version" }
 
         client.channels()
         client.channels()
         assertEquals(1, versionChecks())
 
-        stub.answer("GET", "/api/v1/channels", 200, "[]", hang = true)
+        stub.answer("GET", "/api/v1/channels", 200, "[]", drop = true)
         assertIs<ClientError.Unreachable>(assertIs<ClientResult.Failure>(client.channels()).error)
         stub.answer("GET", "/api/v1/channels", 200, "[]")
         client.channels()

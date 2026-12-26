@@ -40,7 +40,9 @@
                     <Button fx:id="forget" text="%settings.forget" onAction="#forget"/>
                 </HBox>
                 <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2">
-                    <Button fx:id="test" text="%settings.test" onAction="#test"/>
+                    <Button fx:id="test" text="%settings.test" onAction="#test">
+                        <properties shortcut="Shortcut+T"/>
+                    </Button>
                     <Label fx:id="testResult" wrapText="true"/>
                 </HBox>
             </GridPane>
@@ -59,7 +61,9 @@
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
-        <Button text="%settings.save" defaultButton="true" onAction="#save"/>
+        <Button text="%settings.save" defaultButton="true" onAction="#save">
+            <properties shortcut="Shortcut+S"/>
+        </Button>
         <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>
     </HBox>
 </fx:root>

@@ -67,4 +67,43 @@ class UpdateDialogsTest {
 
         assertEquals(listOf("Update verfügbar" to false, "Update available" to true, "Version 1.3.0 is available." to true), windows)
     }
+
+    /** An update dialog whose events the test sends, for an offer that can or cannot be installed here. */
+    private fun dialogsWith(events: FakeEventPort, installable: Boolean) = UpdateDialogs(
+        FxmlViews(messages) { UpdateController().also { controllers += it } },
+        messages,
+        UpdateModel(
+            FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = installable) },
+            RecordingRunControl(), events, messages, now, now,
+        ),
+        browser = {},
+        exit = {},
+        askTiming = { null },
+        stages = { Stage().also { stages += it } },
+    )
+
+    /** KB3 tests 13 and 16: Enter "Installieren", Strg+G "Erneut versuchen", Strg+O "Zur Download-Seite", Esc "Später", each only while shown. */
+    @Test
+    fun theKeysOfTheDialog() {
+        val events = FakeEventPort()
+        val fired = FxThread.run {
+            dialogsWith(events, installable = true).start(null)
+            val scene = stages.last().scene
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                val offered = fired(
+                    scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.G), shortcut(javafx.scene.input.KeyCode.O),
+                    key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+                events.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.UPDATE_FAILED, "update", null, 1, java.time.Instant.EPOCH, emptyMap()))
+                val failed = fired(scene, shortcut(javafx.scene.input.KeyCode.G))
+                stages.last().hide()
+                dialogsWith(FakeEventPort(), installable = false).start(null)
+                val elsewhere = fired(stages.last().scene, shortcut(javafx.scene.input.KeyCode.O), key(javafx.scene.input.KeyCode.ENTER))
+                stages.last().hide()
+                offered + failed + elsewhere
+            }
+        }
+
+        assertEquals(listOf("installButton", "-", "-", "laterButton", "retryButton", "downloadPageButton", "-"), fired)
+    }
 }

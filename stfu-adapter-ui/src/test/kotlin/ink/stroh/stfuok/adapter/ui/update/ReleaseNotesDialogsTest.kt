@@ -54,4 +54,23 @@ class ReleaseNotesDialogsTest {
 
         assertEquals(false, showing)
     }
+
+    /** KB3 tests 14 and 16: Enter and Esc "Schließen" (as before), and its tooltip names both keys (DEC Q340 a). */
+    @Test
+    fun theKeysOfTheDialog() {
+        val shown = FxThread.run {
+            dialogs.onDemand(null)
+            val stage = stages.single()
+            val keys = ink.stroh.stfuok.keys.KeyProbe.run {
+                fired(stage.scene, key(javafx.scene.input.KeyCode.ENTER), key(javafx.scene.input.KeyCode.ESCAPE))
+            }
+            stage.hide()
+            keys + "${controllers.single().closeButton.tooltip?.text}"
+        }
+
+        // The dialog writes the keys for the system it runs on: German names, JavaFX's symbols on macOS (DEC Q339 a).
+        val mac = System.getProperty("os.name").startsWith("Mac")
+        fun javaFx(key: String) = javafx.scene.input.KeyCombination.valueOf(key).displayText
+        assertEquals(listOf("closeButton", "closeButton", if (mac) "${javaFx("Enter")}, ${javaFx("Esc")}" else "Enter, Esc"), shown)
+    }
 }

@@ -67,6 +67,12 @@
             <artifactId>stfu-ok-playlistservice-testkit</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ui-keys</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- Test certificates for the local service's tls/ folder. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>

@@ -26,18 +26,23 @@
         <ListView fx:id="list" prefHeight="180.0" HBox.hgrow="ALWAYS"/>
         <VBox spacing="4.0" styleClass="tool-column">
             <Button fx:id="addButton" text="%paths.dialog.add.symbol" onAction="#addDirectory">
+                <properties shortcut="Shortcut+N"/>
                 <tooltip><Tooltip text="%paths.dialog.add"/></tooltip>
             </Button>
             <Button fx:id="upButton" text="%paths.dialog.up.symbol" onAction="#moveUp">
+                <properties shortcut="Shortcut+Up"/>
                 <tooltip><Tooltip text="%paths.dialog.up"/></tooltip>
             </Button>
             <Button fx:id="downButton" text="%paths.dialog.down.symbol" onAction="#moveDown">
+                <properties shortcut="Shortcut+Down"/>
                 <tooltip><Tooltip text="%paths.dialog.down"/></tooltip>
             </Button>
             <Button fx:id="removeButton" text="%paths.dialog.remove.symbol" onAction="#remove">
+                <properties shortcut="Delete"/>
                 <tooltip><Tooltip text="%paths.dialog.remove"/></tooltip>
             </Button>
             <Button fx:id="removeAllButton" text="%paths.dialog.removeAll.symbol" onAction="#removeAll">
+                <properties shortcut="Shortcut+L"/>
                 <tooltip><Tooltip text="%paths.dialog.removeAll"/></tooltip>
             </Button>
         </VBox>
@@ -47,7 +52,9 @@
             <Label text="%paths.dialog.directory" GridPane.rowIndex="0"/>
             <HBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
                 <TextField fx:id="directory" HBox.hgrow="ALWAYS"/>
-                <Button text="%paths.dialog.chooseDirectory" onAction="#chooseDirectory"/>
+                <Button text="%paths.dialog.chooseDirectory" onAction="#chooseDirectory">
+                    <properties shortcut="Shortcut+O"/>
+                </Button>
             </HBox>
             <Label text="%paths.dialog.filter" GridPane.rowIndex="1"/>
             <TextField fx:id="filter" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
@@ -67,8 +74,10 @@
             </HBox>
             <HBox spacing="8.0" GridPane.rowIndex="6" GridPane.columnIndex="1">
                 <Button text="%paths.dialog.markAll" onAction="#markAllAsUploaded"/>
-                <Button text="%paths.dialog.save" onAction="#save" defaultButton="true"/>
-                <Button text="%paths.dialog.cancel" onAction="#cancel"/>
+                <Button text="%paths.dialog.save" onAction="#save" defaultButton="true">
+                    <properties shortcut="Shortcut+S"/>
+                </Button>
+                <Button text="%paths.dialog.cancel" onAction="#cancel" cancelButton="true"/>
             </HBox>
         </GridPane>
     </TitledPane>

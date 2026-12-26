@@ -42,6 +42,9 @@ class ControlModel(
     val state: StringProperty = SimpleStringProperty("")
     val localActions: BooleanProperty = SimpleBooleanProperty()
 
+    /** The service runs: Strg+U stops it, else starts it (KB3 test 40). */
+    val running: BooleanProperty = SimpleBooleanProperty()
+
     /** PS9 item 34: the setup actions the service on this computer offers now. */
     val setupActions: ObservableList<SetupAction> = FXCollections.observableArrayList()
 
@@ -85,6 +88,7 @@ class ControlModel(
         fx.execute {
             state.set(current.text(texts))
             localActions.set(shown is ServiceTarget.Local)
+            running.set(current is LocalServiceState.Running)
             setupActions.setAll(actions)
         }
     }

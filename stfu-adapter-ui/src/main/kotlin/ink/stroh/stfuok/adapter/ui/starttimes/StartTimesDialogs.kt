@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.starttimes
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -35,6 +36,7 @@ class StartTimesDialogs(
             owner?.let(::initOwner)
             initModality(Modality.WINDOW_MODAL)
         }
+        WindowKeys.install(stage.scene, messages.locale)
         model.onOpen = {
             controller.show(model, start = { stage.hide(); chosen(model.choices()) }, cancel = stage::hide)
             stage.show()

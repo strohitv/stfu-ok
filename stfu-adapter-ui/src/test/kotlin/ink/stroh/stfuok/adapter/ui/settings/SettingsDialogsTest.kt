@@ -111,4 +111,22 @@ class SettingsDialogsTest {
 
         assertEquals("ask Der Playlistservice zeigt ein unbekanntes Zertifikat.", reported.first())
     }
+
+    /** KB3 tests 11 and 16: Strg+O "...", Strg+T "Verbindung testen", Enter and Strg+S "Speichern", Esc "Abbrechen"; "Vergessen" has none. */
+    @Test
+    fun theKeysOfTheDialog() {
+        val fired = FxThread.run {
+            dialogs.open(null)
+            // "Verbindung testen" is enabled only with the playlist service switched on.
+            (stages.single().scene.lookup("#playlistServiceOn") as javafx.scene.control.CheckBox).isSelected = true
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                fired(
+                    stages.single().scene, shortcut(javafx.scene.input.KeyCode.O), shortcut(javafx.scene.input.KeyCode.T),
+                    key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("chooseScriptButton", "testConnectionButton", "Speichern", "Speichern", "Abbrechen"), fired)
+    }
 }

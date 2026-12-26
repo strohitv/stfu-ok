@@ -25,12 +25,12 @@
                 <ListView fx:id="list" prefWidth="300.0" VBox.vgrow="ALWAYS"/>
             </VBox>
             <VBox fx:id="buttonColumn" spacing="4.0">
-                <Button fx:id="addButton" text="%addVideos.button.add"><tooltip><Tooltip text="%addVideos.add"/></tooltip></Button>
-                <Button fx:id="upButton" text="%addVideos.button.up"><tooltip><Tooltip text="%addVideos.up"/></tooltip></Button>
-                <Button fx:id="downButton" text="%addVideos.button.down"><tooltip><Tooltip text="%addVideos.down"/></tooltip></Button>
-                <Button fx:id="removeButton" text="%addVideos.button.remove"><tooltip><Tooltip text="%addVideos.remove"/></tooltip></Button>
-                <Button fx:id="clearButton" text="%addVideos.button.clear"><tooltip><Tooltip text="%addVideos.clear"/></tooltip></Button>
-                <Button fx:id="templateButton" text="%addVideos.button.template"><tooltip><Tooltip text="%addVideos.template"/></tooltip></Button>
+                <Button fx:id="addButton" text="%addVideos.button.add"><properties shortcut="Shortcut+N"/><tooltip><Tooltip text="%addVideos.add"/></tooltip></Button>
+                <Button fx:id="upButton" text="%addVideos.button.up"><properties shortcut="Shortcut+Up"/><tooltip><Tooltip text="%addVideos.up"/></tooltip></Button>
+                <Button fx:id="downButton" text="%addVideos.button.down"><properties shortcut="Shortcut+Down"/><tooltip><Tooltip text="%addVideos.down"/></tooltip></Button>
+                <Button fx:id="removeButton" text="%addVideos.button.remove"><properties shortcut="Delete"/><tooltip><Tooltip text="%addVideos.remove"/></tooltip></Button>
+                <Button fx:id="clearButton" text="%addVideos.button.clear"><properties shortcut="Shortcut+L"/><tooltip><Tooltip text="%addVideos.clear"/></tooltip></Button>
+                <Button fx:id="templateButton" text="%addVideos.button.template"><properties shortcut="Shortcut+T"/><tooltip><Tooltip text="%addVideos.template"/></tooltip></Button>
             </VBox>
         </HBox>
     </left>
@@ -41,7 +41,9 @@
         <HBox spacing="8.0" alignment="CENTER_RIGHT">
             <padding><Insets top="8.0"/></padding>
             <Label fx:id="busyText" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-            <Button fx:id="confirmButton" text="%addVideos.confirm" defaultButton="true"/>
+            <Button fx:id="confirmButton" text="%addVideos.confirm" defaultButton="true">
+                <properties shortcut="Shortcut+S"/>
+            </Button>
             <Button fx:id="cancelButton" text="%addVideos.cancel" cancelButton="true"/>
         </HBox>
     </bottom>

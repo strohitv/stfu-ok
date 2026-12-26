@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.playlistservice
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.keys.WindowKeys
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceConnectionPort
@@ -95,6 +96,7 @@ class PlaylistServiceWindows(
         fx.execute {
             val content = content(stage, settings)
             stage.scene?.let { it.root = content } ?: run { stage.scene = Scene(content) }
+            if (content !is PlaylistServiceWindow) WindowKeys.install(stage.scene, messages.locale, close = stage::hide)
             then()
         }
     }

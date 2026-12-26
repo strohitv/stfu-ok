@@ -80,4 +80,29 @@ class AddVideosDialogsTest {
             manual.calls,
         )
     }
+
+    /** KB3 tests 21 and 26: the list keys on "+", "↑", "↓", "-", "x", Strg+T "T", Enter and Strg+S "Hinzufügen", Esc "Abbrechen". */
+    @Test
+    fun theKeysOfTheDialog() {
+        val fired = FxThread.run {
+            dialogs.open(null)
+            val controller = controllers.single()
+            controller.addButton.fire()
+            controller.addButton.fire()
+            controller.list.selectionModel.select(1)
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                fired(
+                    stages.single().scene, shortcut(javafx.scene.input.KeyCode.N), shortcut(javafx.scene.input.KeyCode.UP),
+                    shortcut(javafx.scene.input.KeyCode.DOWN), key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L),
+                    shortcut(javafx.scene.input.KeyCode.T), key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S),
+                    key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(
+            listOf("addButton", "upButton", "downButton", "removeButton", "clearButton", "templateButton", "confirmButton", "confirmButton", "cancelButton"),
+            fired,
+        )
+    }
 }
