@@ -3,7 +3,11 @@ package ink.stroh.stfuok.adapter.ui.keys
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.Scene
+import javafx.scene.control.Button
 import javafx.scene.control.ButtonBase
+import javafx.scene.control.Tooltip
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import java.util.ResourceBundle
 
@@ -18,15 +22,30 @@ object WindowKeys {
         buttons(scene.root).forEach { button ->
             keys(button).forEach { key -> scene.accelerators[key] = Runnable { if (!button.isDisabled && shown(button)) button.fire() } }
         }
+        val names = MenuKeys(texts, os)
+        all(scene.root).forEach { button -> showKeys(button, names) }
+    }
+
+    /** DEC Q340 a: the tooltip names the keys ("Neu lesen (Strg+R, F5)", "Strg+S"), Enter and Esc of the default and cancel button too. */
+    private fun showKeys(button: ButtonBase, names: MenuKeys) {
+        val keys = listOfNotNull(
+            KeyCodeCombination(KeyCode.ENTER).takeIf { (button as? Button)?.isDefaultButton == true },
+            KeyCodeCombination(KeyCode.ESCAPE).takeIf { (button as? Button)?.isCancelButton == true },
+        ) + (if (button.properties[SHORTCUT] is String) keys(button) else emptyList())
+        if (keys.isEmpty()) return
+        val text = keys.joinToString(", ") { names.named(it).displayText }
+        val own = button.tooltip
+        if (own == null) button.tooltip = Tooltip(text) else own.text = "${own.text} ($text)"
     }
 
     /** The keys of [button], several separated by commas ("Shortcut+R, F5"). */
     fun keys(button: ButtonBase): List<KeyCombination> =
         (button.properties[SHORTCUT] as String).split(',').map { KeyCombination.valueOf(it.trim()) }
 
-    private fun buttons(node: Node): List<ButtonBase> =
-        (if (node is ButtonBase && node.properties[SHORTCUT] is String) listOf(node) else emptyList()) +
-            ((node as? Parent)?.childrenUnmodifiable?.flatMap(::buttons) ?: emptyList())
+    private fun buttons(node: Node): List<ButtonBase> = all(node).filter { it.properties[SHORTCUT] is String }
+
+    private fun all(node: Node): List<ButtonBase> =
+        (if (node is ButtonBase) listOf(node) else emptyList()) + ((node as? Parent)?.childrenUnmodifiable?.flatMap(::all) ?: emptyList())
 
     /** Visible up to the scene's root; the content of a tab that is not shown is invisible. */
     private fun shown(node: Node): Boolean = generateSequence(node) { it.parent }.all { it.isVisible }

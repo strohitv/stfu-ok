@@ -15,16 +15,16 @@ import kotlin.test.assertEquals
 /** KB3 part A: the keys of a window, written in its FXML (P2, P3). */
 class WindowKeysTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
-    private val views = FxmlViews(messages, "/test-ui/") { error("no controller") }
     private val fired = mutableListOf<String>()
 
     /** The test window in a scene with its skins and WindowKeys; every button records when it fires. */
-    private fun window(): Parent {
-        val root = views.load("window-keys")
+    private fun window(language: String = "de", os: String = "Linux"): Parent {
+        val texts = UiMessages.load(UiLanguage(language), UiMessages.BASE_NAME)
+        val root = FxmlViews(texts, "/test-ui/") { error("no controller") }.load("window-keys")
         val scene = Scene(root)
         root.applyCss()
         root.lookupAll(".button").filterIsInstance<Button>().forEach { button -> button.setOnAction { fired += button.id } }
-        WindowKeys.install(scene, messages.bundle, "Linux")
+        WindowKeys.install(scene, texts.bundle, os)
         return root
     }
 
@@ -56,5 +56,28 @@ class WindowKeysTest {
         }
 
         assertEquals(listOf("refresh", "refresh"), fired)
+    }
+
+    /** Test 3, DEC Q340 a: the tooltips name the keys, as the menu writes them (DEC Q339 a). */
+    @Test
+    fun theTooltipsNameTheKeys() {
+        val ids = listOf("refresh", "choose", "save", "cancel")
+        val tips = FxThread.run {
+            listOf("de" to "Linux", "en" to "Windows 11", "de" to "Mac OS X").map { (language, os) ->
+                val root = window(language, os)
+                ids.map { root.button(it).tooltip?.text }
+            }
+        }
+
+        // On macOS JavaFX's own texts stay (its symbols there; this JVM's platform decides what JavaFX writes).
+        fun javaFx(key: String) = javafx.scene.input.KeyCombination.valueOf(key).displayText
+        assertEquals(
+            listOf(
+                listOf("Neu lesen (Strg+R, F5)", "Strg+O", "Enter, Strg+S", "Esc"),
+                listOf("Neu lesen (Ctrl+R, F5)", "Ctrl+O", "Enter, Ctrl+S", "Esc"),
+                listOf("Neu lesen (${javaFx("Shortcut+R")}, ${javaFx("F5")})", javaFx("Shortcut+O"), "${javaFx("Enter")}, ${javaFx("Shortcut+S")}", javaFx("Esc")),
+            ),
+            tips,
+        )
     }
 }
