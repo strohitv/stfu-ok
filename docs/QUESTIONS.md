@@ -2504,13 +2504,14 @@ PS2-PS9 refer to the draft split in Q301.
   menu bar in every window. Recommendation: (a) and (b); dialogs keep their buttons, a menu bar there is unusual on
   every system. Answered (a) and (b), owner 2026-12-26.
 
-## Open questions from KB3a (DEC Q261 a, Q340, table 12-shortcuts.md)
-- [ ] Q341 (KB3a) The default answer (Enter) of the yes/no questions made in code. Today "Ja" is the default
+## Open questions from KB3 (answered by the owner 2026-12-26)
+- [x] Q341 (KB3) The default answer (Enter) of the yes/no questions made in code. Today "Ja" is the default
   everywhere. The accepted table says a question whose default would delete or overwrite gets the harmless answer as
   its default. These questions do something hard to undo with "Ja": Warteschlange leeren, Template endgültig löschen
   and Papierkorb leeren, the playlist service window's questions (Verknüpfung lösen, Aufgabe löschen, Alle löschen,
-  Neuen Zugangsschlüssel erstellen; KB3d), and two that are not deletes: Beenden while uploads run (the uploads are
+  Neuen Zugangsschlüssel erstellen; part D of KB3), and two that are not deletes: Beenden while uploads run (the uploads are
   cut off and resume at the next start) and trusting a new certificate of the playlist service. Options: (a) "Nein"
   is the default (Enter) and Esc answers "Nein" in all of them; (b) only the deleting ones, Beenden and the
   certificate keep "Ja"; (c) keep "Ja" everywhere. Recommendation: (a): Enter pressed by habit must not cut off
   uploads or trust a certificate either. The update question (Jetzt / Nach den Uploads / Abbrechen) keeps its default.
+  Answered (a), owner 2026-12-26.
