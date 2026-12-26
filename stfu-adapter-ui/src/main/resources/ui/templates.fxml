@@ -134,7 +134,9 @@
                         <Label text="%templates.thumbnail" GridPane.rowIndex="3"/>
                         <HBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
                             <TextField fx:id="thumbnail" HBox.hgrow="ALWAYS"/>
-                            <Button text="%templates.thumbnail.choose" onAction="#chooseThumbnail"/>
+                            <Button text="%templates.thumbnail.choose" onAction="#chooseThumbnail">
+                                <properties shortcut="Shortcut+O"/>
+                            </Button>
                         </HBox>
                         <VBox spacing="6.0" GridPane.rowIndex="4" GridPane.columnIndex="1">
                             <CheckBox fx:id="embeddable" text="%templates.embeddable"/>
@@ -158,9 +160,15 @@
                             <Label text="%templates.planned.files"/>
                             <ListView fx:id="plannedList" prefWidth="260.0" VBox.vgrow="ALWAYS"/>
                             <HBox spacing="4.0">
-                                <Button text="%templates.add.symbol" onAction="#addPlanned"/>
-                                <Button text="%templates.remove.symbol" onAction="#removePlanned"/>
-                                <Button text="%templates.removeAll.symbol" onAction="#clearPlanned"/>
+                                <Button fx:id="addPlannedButton" text="%templates.add.symbol" onAction="#addPlanned">
+                                    <properties shortcut="Shortcut+N" shortcutFor="plannedList"/>
+                                </Button>
+                                <Button fx:id="removePlannedButton" text="%templates.remove.symbol" onAction="#removePlanned">
+                                    <properties shortcut="Delete" shortcutFor="plannedList"/>
+                                </Button>
+                                <Button fx:id="clearPlannedButton" text="%templates.removeAll.symbol" onAction="#clearPlanned">
+                                    <properties shortcut="Shortcut+L" shortcutFor="plannedList"/>
+                                </Button>
                             </HBox>
                         </VBox>
                         <VBox spacing="4.0" HBox.hgrow="ALWAYS">
@@ -197,7 +205,9 @@
                         <Tab text="%templates.scripting.jars">
                             <VBox spacing="4.0">
                                 <ScriptArea fx:id="extraJars" VBox.vgrow="ALWAYS"/>
-                                <Button text="%templates.scripting.addJar" onAction="#addJar"/>
+                                <Button fx:id="addJarButton" text="%templates.scripting.addJar" onAction="#addJar">
+                                    <properties shortcut="Shortcut+N" shortcutFor="extraJars"/>
+                                </Button>
                             </VBox>
                         </Tab>
                         <Tab text="%templates.scripting.preparation">

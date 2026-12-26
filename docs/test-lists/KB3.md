@@ -115,7 +115,7 @@ Done:
         (Duplizieren) also elsewhere.
 - [x] 29 Veröffentlichung (slot table focused): Strg+N "Hinzufügen", Strg+Up / Strg+Down, Del "-", Strg+L "x"; +1, -1,
         +7, -7 have no key.
-- [ ] 30 Sonstiges: Strg+O "..." (Thumbnail wählen); Videos planen (list focused): Strg+N, Del, Strg+L; Referenzierte
+- [x] 30 Sonstiges: Strg+O "..." (Thumbnail wählen); Videos planen (list focused): Strg+N, Del, Strg+L; Referenzierte
         JARs (list focused): Strg+N "JAR hinzufügen...".
 - [ ] 31 Strg+S "Speichern" from a single-line field, a multi-line field and a script editor; Enter saves only from a
         single-line field.

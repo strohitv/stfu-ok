@@ -111,4 +111,31 @@ class TemplatesDialogsTest {
 
         assertEquals(listOf("addSlotButton", "slotUpButton", "slotDownButton", "removeSlotsButton", "clearSlotsButton", "addButton"), fired)
     }
+
+    /** KB3 test 30: Strg+O the thumbnail; the planned-videos list and the JAR list with their own keys while they have the focus. */
+    @Test
+    fun theKeysOfTheOtherTabs() {
+        val fired = FxThread.run {
+            val scene = openWithThree()
+            val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
+            model.expertMode.set(true)
+            fun show(text: String) = tabs.selectionModel.select(tabs.tabs.single { it.text == text })
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                show("Sonstiges")
+                val other = fired(scene, shortcut(javafx.scene.input.KeyCode.O))
+                show("Videos planen")
+                val planned = fired(
+                    scene, shortcut(javafx.scene.input.KeyCode.N, on = "plannedList"), key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L),
+                )
+                show("Kotlin-Scripting (Expertenmodus)")
+                (tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane).let { pane ->
+                    pane.selectionModel.select(pane.tabs.single { it.text == "Referenzierte JARs" })
+                }
+                scene.root.applyCss()
+                other + planned + fired(scene, shortcut(javafx.scene.input.KeyCode.N, on = "extraJars"))
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("...", "addPlannedButton", "removePlannedButton", "clearPlannedButton", "addJarButton"), fired)
+    }
 }

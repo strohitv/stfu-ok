@@ -27,12 +27,11 @@ object WindowKeys {
 
     /** [close], for a window without a cancel button, is called on Esc (KB3 PB3). */
     fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
-        // The skins put the tabs' content into the scene graph.
-        scene.root.applyCss()
-        // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them.
-        val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }
+        // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them. The
+        // buttons are looked up at each key, as tabs come and go (the templates window's "Kotlin-Scripting").
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
             val typing = EscapeLeavesTextFields.isTextField(scene.focusOwner)
+            val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }
             val button = shortcuts.firstOrNull { (key, button) ->
                 key.match(event) && !button.isDisabled && shown(button) && !(typing && changesList(key)) && forFocus(scene, button)
             }?.second
@@ -44,7 +43,7 @@ object WindowKeys {
             }
         }
         val names = MenuKeys(texts, os)
-        all(scene.root).forEach { button -> showKeys(button, names) }
+        nameKeys(scene, names)
         EscapeLeavesTextFields.install(scene)
         // A handler, not a filter: a text field's Esc (leaving it) and an open popup come first.
         if (close != null) scene.addEventHandler(KeyEvent.KEY_PRESSED) { event ->
@@ -69,6 +68,25 @@ object WindowKeys {
         if (event.code == KeyCode.PAGE_DOWN) tabs.selectionModel.selectNext() else tabs.selectionModel.selectPrevious()
         event.consume()
     }
+
+    /**
+     * Names the keys in the tooltips of the buttons in the scene graph now; again when a tab pane's tabs or shown tab
+     * change, as the skins add a tab's content only then.
+     */
+    private fun nameKeys(scene: Scene, names: MenuKeys) {
+        // The skins put the tabs' content into the scene graph.
+        scene.root.applyCss()
+        all(scene.root).filter { it.properties.put(NAMED, true) == null }.forEach { button -> showKeys(button, names) }
+        tabPanes(scene.root).filter { it.properties.put(NAMED, true) == null }.forEach { tabs ->
+            tabs.tabs.addListener(javafx.collections.ListChangeListener { nameKeys(scene, names) })
+            tabs.selectionModel.selectedItemProperty().addListener { _, _, _ -> nameKeys(scene, names) }
+        }
+    }
+
+    private const val NAMED = "windowKeys.named"
+
+    private fun tabPanes(node: Node): List<TabPane> =
+        (if (node is TabPane) listOf(node) else emptyList()) + ((node as? Parent)?.childrenUnmodifiable?.flatMap(::tabPanes) ?: emptyList())
 
     /** DEC Q340 a: the tooltip names the keys ("Neu lesen (Strg+R, F5)", "Strg+S"), Enter and Esc of the default and cancel button too. */
     private fun showKeys(button: ButtonBase, names: MenuKeys) {
