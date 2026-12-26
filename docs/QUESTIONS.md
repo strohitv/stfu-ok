@@ -2568,3 +2568,15 @@ PS2-PS9 refer to the draft split in Q301.
 - [x] Q352 (AC1) High contrast. Options: (a) follow the system's high contrast setting where JavaFX reports it
   (Windows), with a high contrast style of the app's own colours; (b) no high contrast style, only the contrast
   rules of AC4. Recommendation: (a). Answered (a), owner 2026-12-26.
+
+## Open questions from AC2 (docs/analysis/16-accessibility.md section 2a)
+- [ ] Q353 (AC2, from Q349 a) The main window, and the control program's window, are a JFXPanel in a Swing JFrame (a
+  fixed decision). The facts (section 2a) say their JavaFX content most likely does not reach screen readers on any
+  system; every other window (a JavaFX Stage) does on Windows and macOS. Options: (a) a two-minute check by the owner
+  first: start stfu-ok on Windows with Narrator (Ctrl+Win+Enter) and Tab through the main window; does it read the
+  buttons? Then (b) or (c) with the result; (b) if confirmed: the main window and the control program become JavaFX
+  Stages like the other windows. Cost: the Windows taskbar progress (DEC G2) is attached to the Swing window today and
+  needs another way (to be found, perhaps a native call), and the fixed decision in CLAUDE.md changes; (c) keep the
+  Swing host and write the main window as a known limit for screen reader users (the app's central window).
+  Recommendation: (a), then (b) if Narrator reads nothing: a main window a screen reader cannot read fails the goal of
+  phase AC.

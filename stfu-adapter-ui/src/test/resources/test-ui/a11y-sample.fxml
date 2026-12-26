@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- A test view for the accessibility audit (AC2): one of each finding, and the same controls done right. -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" style="-fx-background-color: white;">
+    <Button fx:id="symbol" text="+" minWidth="32"/>
+    <Button fx:id="namedSymbol" text="+" minWidth="32" accessibleText="Hinzufügen"/>
+    <Button fx:id="save" text="Speichern"/>
+    <ImageView fx:id="picture"/>
+    <TextField fx:id="title"/>
+    <!-- labelFor needs the field defined before it. -->
+    <Label text="Titel:" labelFor="$title"/>
+    <TextField fx:id="unlabelled"/>
+    <Label fx:id="pale" text="blasser Text" style="-fx-text-fill: #bbbbbb;"/>
+    <Label fx:id="dark" text="dunkler Text" style="-fx-text-fill: #222222;"/>
+    <!-- A check box's label belongs to its target: one text line high is not small. -->
+    <CheckBox fx:id="check" text="Prüfen"/>
+    <Button fx:id="tiny" text="Klein" minWidth="16" prefWidth="16" maxWidth="16" minHeight="16" prefHeight="16" maxHeight="16"/>
+</VBox>

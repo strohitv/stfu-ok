@@ -24,6 +24,28 @@ colours badly (DEC X10). UI changes of later phases follow the rules of this doc
   as it reaches a JavaFX Stage. JavaFX supports screen readers on Windows (UI Automation) and macOS (VoiceOver); on
   Linux it has no bridge to Orca as far as its documentation says, which AC2 confirms with the JavaFX version in use.
 
+## 2a Facts checked in AC2 (2026-12-26)
+- Linux: JavaFX has no bridge to the Linux accessibility interface (ATK / AT-SPI), so Orca cannot read JavaFX
+  windows. The OpenJFX lead said in 2018 that it is not planned
+  (https://mail.openjdk.org/pipermail/openjfx-dev/2018-October/022771.html); projects in 2026 still describe the same
+  limit (https://github.com/Enadeag/car-charge-planner/issues/132). Known limit, DEC Q348 a.
+- The main window (a JFXPanel in a Swing JFrame) is most likely not readable by screen readers on any system:
+  - In the JavaFX 27.0.1.1 classes in use, accessibility reaches a screen reader through `com.sun.glass.ui.Accessible`,
+    which `GlassViewEventHandler` hands out for a native JavaFX window; the embedded scene of a JFXPanel
+    (`EmbeddedScene`) has no such handler, and `JFXPanel` has no `AccessibleContext` of its own for Swing's bridge
+    (checked by searching the class files for "accessib").
+  - A report with this symptom: a screen reader reads the frame's title but not the JavaFX content in a JFrame, the
+    Java Access Bridge did not help (https://community.oracle.com/thread/4206358). No OpenJDK bug or fix for it was found
+    (https://wiki.openjdk.org/display/OpenJFX/Accessibility+Exploration).
+  - Not run with a screen reader (Opus cannot, DEC Q350 a). The control program is a JFXPanel in a JFrame as well.
+  - Every other window of stfu-ok is a JavaFX Stage and reaches screen readers on Windows (UI Automation) and macOS.
+  - Following Q349 a, the owner decides with these facts: Q353.
+- The automated audit (AccessibilityAudit, AccessibilityReportTest): 124 findings in the 21 views of stfu-ok, listed
+  in docs/analysis/16b-accessibility-audit.md: 32 controls without a spoken name (the symbol buttons and images), 73
+  fields without a label tied to them, 16 texts under 4.5:1 (the script editor's line numbers), 3 buttons too small.
+  Not audited yet: the playlist service window and the control program (other modules), and the entries that only
+  appear with data (queue entries, tables); AC3 and AC4 add them.
+
 ## 3 The target (Q347 a)
 WCAG 2.2 level AA, applied to desktop software the way EN 301 549 chapter 11 does, is the checklist. There is no formal
 conformance report. Where a criterion speaks of "web pages", it means "windows" here.
