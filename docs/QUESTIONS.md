@@ -2497,3 +2497,9 @@ PS2-PS9 refer to the draft split in Q301.
   on macOS as JavaFX does; (b) JavaFX's English names everywhere, as many Java programs show them. Recommendation:
   (a): a German keyboard says "Strg", and the texts must come from the ResourceBundles; it costs one small class
   that describes a key for the menu. Answered (a), owner 2026-12-26.
+- [x] Q340 (KB3) Helping users find the shortcuts outside the main window's menu. Options: (a) every button with a
+  shortcut shows it in its tooltip ("Speichern (Strg+S)", key names as in the menu, Q339 a), and "Hilfe / Support >
+  Tastenkürzel" opens an overview of the table of docs/analysis/12-shortcuts.md, grouped by window; (b) also a small
+  menu bar in the windows with many commands and tabs: the templates window and the playlist service window; (c) a
+  menu bar in every window. Recommendation: (a) and (b); dialogs keep their buttons, a menu bar there is unusual on
+  every system. Answered (a) and (b), owner 2026-12-26.
