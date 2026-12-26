@@ -1,0 +1,53 @@
+# KB4 Window details: test list (owner: open; DEC Q263, X8, Q271)
+
+## Proposals
+- P1 Maximized at start: the main window (the JFrame starts maximized; un-maximizing gives today's initial size, limited
+  to the screen, DEC R1) and the templates window (its Stage). The other windows stay as they are.
+- P2 The queue entry's "Aktionen" button: see Q346.
+- P3 One tray icon for the whole app, from the start until the app ends, where a tray can be shown (P5) and the setting
+  of P7 is off. It also carries the desktop notifications on Windows and macOS (today TrayNotifier adds a second icon
+  of its own at the first notification). A click on the icon shows the main window. The menu: see Q345; its start and
+  stop entries follow the run state as the Uploads menu does (KB2 P2); "Beenden" does what "Datei > Beenden" does
+  (asks while uploads run, DEC Q226).
+- P4 Closing the main window (not "Datei > Beenden", not the tray's "Beenden"):
+  - with a tray icon that can be seen: the window hides and the app goes on, the first time with today's hint (DEC Q231);
+  - without one (no tray, or the setting of P7 on): a question "Im Hintergrund weiterlaufen" / "Beenden"; the first
+    is the default (nothing is lost), Esc keeps the window open; "Beenden" then does what "Datei > Beenden" does.
+- P5 Q271 asked KB4 to look for a better test on Linux than SystemTray.isSupported. Result: AWT draws a tray icon on
+  Linux only through the old X11 tray protocol (XEmbed), and SystemTray.isSupported checks exactly for such a tray
+  (under Wayland through XWayland). GNOME without an extension answers false, so closing asks; KDE Plasma (through
+  xembedsniproxy), Xfce, Cinnamon and MATE answer true and show the icon. A check for a StatusNotifier host over D-Bus
+  would only help a tray that draws through D-Bus, which AWT cannot. So: SystemTray.isSupported, plus the setting
+  for desktops that answer true but hide the icon.
+- P6 The control program already has this (DEC X8, Q271 for PS9): its tray icon with a menu and its close behaviour.
+  These parts move into a new shared module `stfu-desktop-tray` (package `ink.stroh.stfuok.tray`, JavaFX- and
+  stfu-free, in the architecture rule of the shared modules) and both programs use it; a refactoring, the control
+  program's tests move along unchanged in what they check.
+- P7 The setting "Kein Tray-Symbol sichtbar" in stfu-ok's Einstellungen, group "Sprache" renamed "Oberfläche"
+  ("Sprache" and the new check box), stored with the UI settings (UiSettings, a new column with a Flyway migration for
+  SQLite and PostgreSQL); off by default; it takes effect at once (the icon goes or comes).
+
+## Tests
+- [ ] 1 The templates window opens maximized (TemplatesDialogsTest).
+- [ ] 2 The main window opens maximized; un-maximized it has the initial size limited to the screen (SwingHostIT, with a
+       display: Xvfb in CI).
+- [ ] 3 The queue entry's "Aktionen" button sits as Q346 decides (UploadItemTest, measured after layout).
+- [ ] 4 stfu-desktop-tray holds the moved tray and close classes with their tests; the control program uses them and
+       its tests stay green; the architecture rule of the shared modules covers `tray`.
+- [ ] 5 stfu-ok's tray menu (a fake tray): the entries of Q345 in order, their texts and enabling following the run
+       state and the channel (as the Uploads menu).
+- [ ] 6 Each tray entry calls what its menu entry calls (start/stop through the run controls, "Fenster anzeigen" shows
+       the window, "Beenden" asks while uploads run like "Datei > Beenden").
+- [ ] 7 A click on the icon shows the main window.
+- [ ] 8 The icon is installed at the start only when the tray is supported and the setting is off; switching the
+       setting removes or adds it at once.
+- [ ] 9 With a visible tray, closing the window hides it, the app goes on, the hint shows only the first time.
+- [ ] 10 Without a visible tray, closing asks; "Im Hintergrund weiterlaufen" (default) hides the window, "Beenden" quits
+        like "Datei > Beenden", Esc keeps the window open.
+- [ ] 11 "Datei > Beenden" and the tray's "Beenden" never ask the background question (only the uploads question).
+- [ ] 12 On Windows and macOS the notifications use the app's tray icon (no second icon): the notifier gets it.
+- [ ] 13 UiSettings keeps "Kein Tray-Symbol sichtbar": core service test, repository contract tests for SQLite and
+        PostgreSQL (Flyway migrations of both vendors), the settings dialog's check box saves and loads it.
+- [ ] 14 Without a display or a tray nothing breaks: no icon, closing asks.
+- [ ] 15 Done: full build green (mvn -o clean install), architecture tests green, README updated (tray, closing,
+        maximized windows, the setting), PLAN KB4 ticked, CI green on all jobs.

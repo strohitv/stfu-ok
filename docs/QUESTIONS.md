@@ -2533,3 +2533,14 @@ PS2-PS9 refer to the draft split in Q301.
   key (a terminal delivers it); (b) read at runtime from the FXML files: no second list, but the keys made in code
   are missing; (c) like (a) without F1. Recommendation: (a). Answered (a), owner 2026-12-26.
 
+
+## Open questions from KB4 (DEC Q263, X8, Q271)
+- [ ] Q345 (KB4) The tray icon's menu in stfu-ok (X8: "show the window, start/stop, quit"). Options: (a) "Fenster
+  anzeigen", "Alles starten / Alles stoppen", "Warteschlange starten / stoppen", "AutoUploader starten / stoppen",
+  "Beenden"; (b) only "Fenster anzeigen", "Alles starten / Alles stoppen", "Beenden"; (c) like (a) plus "Nach dem
+  aktuellen Upload beenden". Recommendation: (a): the queue and the AutoUploader can be started on their own in the
+  window too, and the tray is for the window being hidden.
+- [ ] Q346 (KB4) The queue entry's "Aktionen" button sits at the top right of the entry today (the HBox's default),
+  so it is lower than the title and higher than the status text depending on the texts. Options: (a) centered
+  vertically in the entry; (b) at the top, on the line of the title; (c) on the line of the status text.
+  Recommendation: (a): it stays in the same place whatever the texts.
