@@ -26,7 +26,7 @@ class PlaylistServiceWindowTest {
     private val direct = Executor { it.run() }
     private val ticker = ManualTicker()
 
-    private fun context(locale: Locale = Locale.GERMAN, fx: Executor = direct, waiter: Executor = direct) = WindowContext(
+    private fun context(locale: Locale = Locale.GERMAN, fx: Executor = direct, waiter: Executor = direct, openSettings: (() -> Unit)? = null) = WindowContext(
         client = fake,
         address = "pi.local",
         locale = locale,
@@ -37,6 +37,7 @@ class PlaylistServiceWindowTest {
         browser = { true },
         ticker = ticker,
         onAccessKeyRenewed = {},
+        openSettings = openSettings,
     )
 
     @Test
@@ -144,5 +145,42 @@ class PlaylistServiceWindowTest {
         }
 
         assertEquals(listOf(listOf("Channels", "Tasks", "Settings"), 1, "Folge", "Failed", "Connected", "New ..."), shown)
+    }
+
+    /** KB3 test 37: the window's keys; a tab's keys only while it is shown, a list's keys (Del, F2, Strg+G of a task) while it has the focus. */
+    @Test
+    fun theKeysOfTheWindow() {
+        val fired = FxThread.run {
+            val window = PlaylistServiceWindow(context(openSettings = {}))
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(window); show() }
+            try {
+                window.open()
+                // The commands that need a channel or a task: enabled here, the keys are what this test checks.
+                window.unlink.disableProperty().unbind()
+                listOf(window.unlink, window.editTask, window.deleteTask, window.retryTask, window.deleteAllTasks).forEach { it.isDisable = false }
+                ink.stroh.stfuok.keys.KeyProbe.run {
+                    val scene = stage.scene
+                    val status = fired(scene, shortcut(javafx.scene.input.KeyCode.G), shortcut(javafx.scene.input.KeyCode.E))
+                    val channels = fired(scene, shortcut(javafx.scene.input.KeyCode.N, on = "channels"), key(javafx.scene.input.KeyCode.DELETE))
+                    fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN))
+                    val tasks = fired(
+                        scene, shortcut(javafx.scene.input.KeyCode.R, on = "tasks"), key(javafx.scene.input.KeyCode.F5), shortcut(javafx.scene.input.KeyCode.N),
+                        key(javafx.scene.input.KeyCode.F2), key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.G), shortcut(javafx.scene.input.KeyCode.L),
+                    )
+                    fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN))
+                    val settings = fired(scene, shortcut(javafx.scene.input.KeyCode.S))
+                    status + channels + tasks + settings
+                }
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(
+            listOf(
+                "reconnect", "openSettings", "link", "unlink", "refresh", "refresh", "newTask", "editTask", "deleteTask", "retryTask", "deleteAllTasks", "saveSettings",
+            ),
+            fired,
+        )
     }
 }

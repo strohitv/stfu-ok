@@ -34,7 +34,8 @@ object WindowKeys {
         // buttons are looked up at each key, as tabs come and go (the templates window's "Kotlin-Scripting").
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
             val typing = EscapeLeavesTextFields.isTextField(scene.focusOwner)
-            val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }
+            // A key of the list that has the focus comes before the same key of the window (Strg+G of a task, of the connection).
+            val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }.sortedBy { (_, button) -> button.properties[SHORTCUT_FOR] == null }
             val button = shortcuts.firstOrNull { (key, button) ->
                 key.match(event) && !button.isDisabled && shown(button) && !(typing && changesList(key)) && forFocus(scene, button)
             }?.second

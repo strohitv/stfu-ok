@@ -139,7 +139,7 @@ Done:
 ### Tests
 - [x] 36 stfu-ui-keys holds the helpers and their tests; stfu-adapter-ui and both playlist service modules use it; the
         architecture tests allow it (JavaFX only, no core).
-- [ ] 37 Playlist service window: Strg+G "Erneut verbinden" (only while not connected), Strg+E "Einstellungen öffnen",
+- [x] 37 Playlist service window: Strg+G "Erneut verbinden" (only while not connected), Strg+E "Einstellungen öffnen",
         Strg+PageDown / Strg+PageUp the tabs; Kanäle: Strg+N "Kanal verknüpfen ...", Del "Verknüpfung lösen";
         Aufgaben: Strg+R and F5 "Aktualisieren", Strg+N "Neu ...", F2 "Bearbeiten ...", Del "Löschen", Strg+G "Erneut
         versuchen", Strg+L "Alle löschen"; Einstellungen: Strg+S "Speichern"; "Neuen Zugangsschlüssel erstellen" has no

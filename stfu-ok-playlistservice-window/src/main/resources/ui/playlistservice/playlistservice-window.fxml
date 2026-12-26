@@ -24,8 +24,12 @@
             <Label fx:id="statusAddress"/>
             <Label fx:id="statusVersion"/>
             <Label fx:id="statusState"/>
-            <Button fx:id="reconnect" text="%status.reconnect" onAction="#reconnect"/>
-            <Button fx:id="openSettings" text="%status.openSettings" onAction="#openSettings"/>
+            <Button fx:id="reconnect" text="%status.reconnect" onAction="#reconnect">
+                <properties shortcut="Shortcut+G"/>
+            </Button>
+            <Button fx:id="openSettings" text="%status.openSettings" onAction="#openSettings">
+                <properties shortcut="Shortcut+E"/>
+            </Button>
         </HBox>
     </top>
     <center>
@@ -35,8 +39,12 @@
                     <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
                     <ListView fx:id="channels" VBox.vgrow="ALWAYS"/>
                     <HBox spacing="10.0">
-                        <Button fx:id="link" text="%channels.link" onAction="#link"/>
-                        <Button fx:id="unlink" text="%channels.unlink" onAction="#unlink"/>
+                        <Button fx:id="link" text="%channels.link" onAction="#link">
+                            <properties shortcut="Shortcut+N"/>
+                        </Button>
+                        <Button fx:id="unlink" text="%channels.unlink" onAction="#unlink">
+                            <properties shortcut="Delete" shortcutFor="channels"/>
+                        </Button>
                     </HBox>
                 </VBox>
             </Tab>
@@ -54,7 +62,9 @@
                         <DatePicker fx:id="fromFilter" prefWidth="130.0"/>
                         <Label text="%tasks.filter.to"/>
                         <DatePicker fx:id="toFilter" prefWidth="130.0"/>
-                        <Button fx:id="refresh" text="%tasks.refresh" onAction="#refresh"/>
+                        <Button fx:id="refresh" text="%tasks.refresh" onAction="#refresh">
+                            <properties shortcut="Shortcut+R, F5"/>
+                        </Button>
                     </HBox>
                     <TableView fx:id="tasks" VBox.vgrow="ALWAYS">
                         <columns>
@@ -67,11 +77,21 @@
                         </columns>
                     </TableView>
                     <HBox spacing="10.0">
-                        <Button fx:id="newTask" text="%tasks.new" onAction="#newTask"/>
-                        <Button fx:id="editTask" text="%tasks.edit" onAction="#editTask"/>
-                        <Button fx:id="deleteTask" text="%tasks.delete" onAction="#deleteTask"/>
-                        <Button fx:id="retryTask" text="%tasks.retry" onAction="#retryTask"/>
-                        <Button fx:id="deleteAllTasks" text="%tasks.deleteAll" onAction="#deleteAllTasks"/>
+                        <Button fx:id="newTask" text="%tasks.new" onAction="#newTask">
+                            <properties shortcut="Shortcut+N"/>
+                        </Button>
+                        <Button fx:id="editTask" text="%tasks.edit" onAction="#editTask">
+                            <properties shortcut="F2" shortcutFor="tasks"/>
+                        </Button>
+                        <Button fx:id="deleteTask" text="%tasks.delete" onAction="#deleteTask">
+                            <properties shortcut="Delete" shortcutFor="tasks"/>
+                        </Button>
+                        <Button fx:id="retryTask" text="%tasks.retry" onAction="#retryTask">
+                            <properties shortcut="Shortcut+G" shortcutFor="tasks"/>
+                        </Button>
+                        <Button fx:id="deleteAllTasks" text="%tasks.deleteAll" onAction="#deleteAllTasks">
+                            <properties shortcut="Shortcut+L"/>
+                        </Button>
                     </HBox>
                 </VBox>
             </Tab>
@@ -87,7 +107,9 @@
                         <Label fx:id="setupQuestionHint" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
                     </GridPane>
                     <HBox spacing="10.0">
-                        <Button fx:id="saveSettings" text="%settings.save" onAction="#saveSettings"/>
+                        <Button fx:id="saveSettings" text="%settings.save" onAction="#saveSettings">
+                            <properties shortcut="Shortcut+S"/>
+                        </Button>
                         <Button fx:id="renewKey" text="%settings.renew" onAction="#renewKey"/>
                     </HBox>
                 </VBox>

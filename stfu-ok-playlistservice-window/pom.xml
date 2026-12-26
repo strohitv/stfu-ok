@@ -25,6 +25,10 @@
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-oauth-loopback</artifactId>
         </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ui-keys</artifactId>
+        </dependency>
         <!-- The OS classifier is chosen by the OpenJFX parent pom for the build machine (DEC Q132). -->
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -37,6 +41,12 @@
         <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ok-playlistservice-testkit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ui-keys</artifactId>
+            <type>test-jar</type>
             <scope>test</scope>
         </dependency>
     </dependencies>
