@@ -51,7 +51,7 @@ Windows (each test loads the window with its controller, installs WindowKeys and
 - [x] 10 Video bearbeiten: Strg+O "[...]" (Thumbnail wählen), Strg+PageDown / Strg+PageUp the tabs Allgemeine Daten,
         Benachrichtigungen, Playlists, Strg+S "Übernehmen" also from the description, Enter not in the description,
         Esc "Abbrechen".
-- [ ] 11 Einstellungen: Strg+O "..." (Skript wählen), Strg+T "Verbindung testen", Enter and Strg+S "Speichern", Esc
+- [x] 11 Einstellungen: Strg+O "..." (Skript wählen), Strg+T "Verbindung testen", Enter and Strg+S "Speichern", Esc
         "Abbrechen"; "Vergessen" has no key.
 - [ ] 12 Anmelden mit Google: Strg+O "Im Browser öffnen", Enter and Strg+S "Übernehmen", Esc "Abbrechen".
 - [ ] 13 Update: Enter "Installieren", Strg+G "Erneut versuchen", Strg+O "Zur Download-Seite", Esc "Später";
