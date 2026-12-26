@@ -16,7 +16,8 @@ class MenuKeys(locale: Locale, os: String) {
     private val texts: ResourceBundle =
         ResourceBundle.getBundle("i18n/keys", locale, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
 
-    private val mac = os.startsWith("Mac")
+    /** macOS: JavaFX's symbols, and the keys of `shortcutMac` (WindowKeys). */
+    val mac = os.startsWith("Mac")
 
     /** The menu's keys have at most the Shortcut modifier; any other key keeps JavaFX's text. */
     fun named(key: KeyCombination): KeyCombination {

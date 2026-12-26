@@ -6,6 +6,7 @@ import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBase
 import javafx.scene.control.ListView
+import javafx.scene.control.MenuButton
 import javafx.scene.control.TabPane
 import javafx.scene.control.TableView
 import javafx.scene.control.Tooltip
@@ -24,10 +25,14 @@ import java.util.Locale
 object WindowKeys {
     const val SHORTCUT = "shortcut"
     const val SHORTCUT_FOR = "shortcutFor"
+    /** Set in code: the key of this button is off for now (one of a start/stop pair on the same key). */
+    const val SHORTCUT_OFF = "shortcutOff"
+    const val SHORTCUT_MAC = "shortcutMac"
 
     /** [close], for a window without a cancel button, is called on Esc (KB3 PB3). */
     fun install(scene: Scene, locale: Locale, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
         val names = MenuKeys(locale, os)
+        val mac = os.startsWith("Mac")
         // Once per scene: a window shown inside another (the playlist service window in the control program) only names its keys.
         if (scene.properties.put(INSTALLED, true) != null) return nameKeys(scene, names)
         // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them. The
@@ -35,12 +40,14 @@ object WindowKeys {
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
             val typing = EscapeLeavesTextFields.isTextField(scene.focusOwner)
             // A key of the list that has the focus comes before the same key of the window (Strg+G of a task, of the connection).
-            val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }.sortedBy { (_, button) -> button.properties[SHORTCUT_FOR] == null }
+            val shortcuts = buttons(scene.root).filter { it.properties[SHORTCUT_OFF] != true }
+                .flatMap { button -> keys(button, mac).map { key -> key to button } }.sortedBy { (_, button) -> button.properties[SHORTCUT_FOR] == null }
             val button = shortcuts.firstOrNull { (key, button) ->
                 key.match(event) && !button.isDisabled && shown(button) && !(typing && changesList(key)) && forFocus(scene, button)
             }?.second
             if (button != null) {
-                button.fire()
+                // A menu button's key opens its menu (the control program's "Dienst").
+                if (button is MenuButton) button.show() else button.fire()
                 event.consume()
             } else {
                 fromList(scene, event)
@@ -97,7 +104,7 @@ object WindowKeys {
         val keys = listOfNotNull(
             KeyCodeCombination(KeyCode.ENTER).takeIf { (button as? Button)?.isDefaultButton == true },
             KeyCodeCombination(KeyCode.ESCAPE).takeIf { (button as? Button)?.isCancelButton == true },
-        ) + (if (button.properties[SHORTCUT] is String) keys(button) else emptyList())
+        ) + (if (button.properties[SHORTCUT] is String) keys(button, names.mac) else emptyList())
         if (keys.isEmpty()) return
         val text = keys.joinToString(", ") { names.named(it).displayText }
         val own = button.tooltip
@@ -132,9 +139,10 @@ object WindowKeys {
         return (!shortcut && code in setOf(KeyCode.DELETE, KeyCode.F2)) || (shortcut && code in setOf(KeyCode.L, KeyCode.UP, KeyCode.DOWN))
     }
 
-    /** The keys of [button], several separated by commas ("Shortcut+R, F5"). */
-    fun keys(button: ButtonBase): List<KeyCombination> =
-        (button.properties[SHORTCUT] as String).split(',').map { KeyCombination.valueOf(it.trim()) }
+    /** The keys of [button], several separated by commas ("Shortcut+R, F5"); on macOS `shortcutMac` where it has one. */
+    fun keys(button: ButtonBase, mac: Boolean = false): List<KeyCombination> =
+        ((if (mac) button.properties[SHORTCUT_MAC] as? String else null) ?: button.properties[SHORTCUT] as String)
+            .split(',').map { KeyCombination.valueOf(it.trim()) }
 
     private fun buttons(node: Node): List<ButtonBase> = all(node).filter { it.properties[SHORTCUT] is String }
 

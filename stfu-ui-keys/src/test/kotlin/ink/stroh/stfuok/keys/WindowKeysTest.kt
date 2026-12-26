@@ -211,4 +211,28 @@ class WindowKeysTest {
 
         assertEquals(listOf("save", "Enter, Strg+S"), fired)
     }
+
+    /** Part D: `shortcutOff` turns a key off for now (a start/stop pair on one key), `shortcutMac` is the key on macOS, a menu button's key opens it. */
+    @Test
+    fun aKeyCanBeOffDifferOnMacOsAndOpenAMenu() {
+        val steps = FxThread.run {
+            listOf("Linux", "Mac OS X").map { os ->
+                val root = load("more-keys")
+                val stage = javafx.stage.Stage().apply { scene = Scene(root); show() }
+                try {
+                    WindowKeys.install(stage.scene, german, os)
+                    root.lookup("#stop").properties[WindowKeys.SHORTCUT_OFF] = true
+                    val running = KeyProbe.run { fired(stage.scene, shortcut(KeyCode.U)) }
+                    root.lookup("#stop").properties[WindowKeys.SHORTCUT_OFF] = false
+                    root.lookup("#start").properties[WindowKeys.SHORTCUT_OFF] = true
+                    val stopped = KeyProbe.run { fired(stage.scene, shortcut(KeyCode.U), shortcut(KeyCode.E), shortcut(KeyCode.COMMA), shortcut(KeyCode.D)) }
+                    running + stopped + "${(root.lookup("#service") as javafx.scene.control.MenuButton).isShowing}"
+                } finally {
+                    stage.hide()
+                }
+            }
+        }
+
+        assertEquals(listOf(listOf("start", "stop", "settings", "-", "-", "true"), listOf("start", "stop", "-", "settings", "-", "true")), steps)
+    }
 }
