@@ -186,6 +186,7 @@
                         <HBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
                             <TextField fx:id="thumbnail" HBox.hgrow="ALWAYS"/>
                             <Button text="%templates.thumbnail.choose" onAction="#chooseThumbnail">
+                                <tooltip><Tooltip text="%templates.thumbnail.choose.tooltip"/></tooltip>
                                 <properties shortcut="Shortcut+O"/>
                             </Button>
                         </HBox>

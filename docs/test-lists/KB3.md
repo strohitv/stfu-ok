@@ -164,7 +164,7 @@ Done:
 ### Tests
 - [ ] 42 "Hilfe / Support > Tastenkürzel" (and the key of Q344) opens the overview.
 - [ ] 43 The overview shows every window of the table with its commands and keys; in English with "Ctrl".
-- [ ] 44 The overview's list and the views agree: every key written in a view is in the list for that window, and
+- [x] 44 The overview's list and the views agree: every key written in a view is in the list for that window, and
         every key of the list exists in its view (no drift).
 - [ ] 45 The overview window itself: Esc and Enter "Schließen", Strg+PageDown / Strg+PageUp its tabs.
 

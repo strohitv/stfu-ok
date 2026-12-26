@@ -1,0 +1,148 @@
+# The overview "Tastenkürzel" (KB3 part E, DEC Q344 a). A section per window: "[<title key>] <views>", the views under
+# /ui/; "@ps" takes the texts from the playlist service window's bundle. Then "<keys> = <text key>", keys as in the
+# views (Shortcut is Strg, Cmd on macOS). A key written in a view is checked against it (ShortcutOverviewTest); "code:"
+# marks a key made in code. The general keys (first section) hold in every window.
+
+[shortcuts.window.general]
+code: Esc = shortcuts.leaveField
+code: Shortcut+Page Down = shortcuts.nextTab
+code: Shortcut+Page Up = shortcuts.previousTab
+code: Shortcut+Space = shortcuts.completion
+
+[shortcuts.window.main] main.fxml
+Shortcut+E = menu.file.settings
+Shortcut+Q = menu.file.quit
+Shortcut+P = menu.manage.playlists
+Shortcut+D = menu.manage.playlistService
+Shortcut+T = menu.manage.templates
+Shortcut+O = menu.manage.paths
+F7 = menu.templates.pathsTab
+Shortcut+N = menu.uploads.add
+Shortcut+L = menu.uploads.clear
+Shortcut+U = run.queue.start
+Shortcut+F = run.queue.finish
+Shortcut+G = run.autoUploader.start
+Esc = run.shutdown.cancel
+F6 = menu.uploads.queueTab
+F8 = menu.uploads.archiveTab
+code: F10 = shortcuts.menu
+code: Enter = queue.item.actions
+code: F2 = queue.action.EDIT_DETAILS
+code: Delete = queue.action.REMOVE
+code: Shortcut+Up = queue.action.MOVE_UP
+code: Shortcut+Down = queue.action.MOVE_DOWN
+code: Delete = archive.delete
+
+[addVideos.window.title] add-videos.fxml
+Shortcut+N = addVideos.add
+Shortcut+Up = addVideos.up
+Shortcut+Down = addVideos.down
+Delete = addVideos.remove
+Shortcut+L = addVideos.clear
+Shortcut+T = addVideos.template
+Enter, Shortcut+S = addVideos.confirm
+Esc = addVideos.cancel
+
+[selectTemplate.window.title] select-template.fxml
+Enter, Shortcut+S = selectTemplate.apply
+Esc = selectTemplate.cancel
+
+[startTimes.window.title] start-times.fxml
+Enter, Shortcut+S = startTimes.start
+Esc = startTimes.cancel
+
+[editVideo.window.title] edit-video.fxml, components/video-details-editor.fxml
+Enter, Shortcut+S = editVideo.apply
+Esc = editVideo.cancel
+Shortcut+O = videoDetails.thumbnail.choose
+
+[paths.dialog.title] paths-dialog.fxml
+Shortcut+N = paths.dialog.add
+Shortcut+Up = paths.dialog.up
+Shortcut+Down = paths.dialog.down
+Delete = paths.dialog.remove
+Shortcut+L = paths.dialog.removeAll
+Shortcut+O = paths.dialog.chooseDirectory
+Enter, Shortcut+S = paths.dialog.save
+Esc = paths.dialog.cancel
+
+[templates.window.title] templates.fxml
+Esc = templates.menu.close
+Shortcut+N = templates.menu.new
+Shortcut+Up = templates.menu.up
+Shortcut+Down = templates.menu.down
+Delete = templates.menu.remove
+Shortcut+L = templates.menu.removeAll
+Shortcut+D = templates.menu.duplicate
+Enter, Shortcut+S = templates.save
+Shortcut+Up = templates.menu.slot.up
+Shortcut+Down = templates.menu.slot.down
+Delete = templates.menu.slot.remove
+Shortcut+L = templates.menu.slot.clear
+Shortcut+N = templates.menu.slot.add
+Shortcut+O = templates.thumbnail.choose.tooltip
+Shortcut+N = templates.menu.planned.add
+Delete = templates.menu.planned.remove
+Shortcut+L = templates.menu.planned.clear
+Shortcut+N = templates.scripting.addJar
+
+[templateBin.window.title] template-bin.fxml
+Enter = templateBin.restore
+Delete = templateBin.delete
+Shortcut+L = templateBin.empty
+Esc = templateBin.close
+
+[playlists.window.title] playlists.fxml
+Shortcut+R, F5 = playlists.refresh
+code: Esc = shortcuts.close
+
+[settings.title] settings.fxml
+Shortcut+O = settings.chooseScript.tooltip
+Shortcut+T = settings.playlistService.test
+Enter, Shortcut+S = settings.save
+Esc = settings.cancel
+
+[signIn.title.channel] sign-in.fxml
+Shortcut+O = signIn.openBrowser
+Enter, Shortcut+S = signIn.finish
+Esc = signIn.cancel
+
+[processes.window.title] processes.fxml
+Shortcut+R, F5 = processes.refresh
+Enter, Shortcut+S = processes.confirm
+Esc = processes.cancel
+
+[update.window.title] update.fxml
+Shortcut+G = update.retry
+Enter = update.install
+Shortcut+O = update.downloadPage
+Esc = update.later
+
+[releaseNotes.window.title] release-notes.fxml
+Enter, Esc = releaseNotes.close
+
+[shortcuts.window.playlistServiceNotSetUp] playlistservice-not-set-up.fxml
+Enter, Shortcut+E = playlistService.openSettings
+code: Esc = shortcuts.close
+
+[window.title] @ps playlistservice/playlistservice-window.fxml
+Shortcut+G = status.reconnect
+Shortcut+E = status.openSettings
+Shortcut+N = channels.link
+Delete = channels.unlink
+Shortcut+R, F5 = tasks.refresh
+Shortcut+N = tasks.new
+F2 = tasks.edit
+Delete = tasks.delete
+Shortcut+G = tasks.retry
+Shortcut+L = tasks.deleteAll
+Shortcut+S = settings.save
+
+[taskDialog.newTitle] @ps playlistservice/playlistservice-task-dialog.fxml
+Enter, Shortcut+S = taskDialog.save
+Esc = taskDialog.cancel
+
+[signIn.title] @ps playlistservice/playlistservice-sign-in.fxml
+Shortcut+O = signIn.openBrowser
+Enter, Shortcut+S = signIn.accept
+Esc = signIn.cancel

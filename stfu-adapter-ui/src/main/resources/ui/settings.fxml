@@ -8,6 +8,7 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -50,6 +51,7 @@
             <HBox spacing="8.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
                 <TextField fx:id="scriptPath" HBox.hgrow="ALWAYS"/>
                 <Button fx:id="chooseScriptButton" text="%settings.chooseScript" onAction="#chooseScript">
+                    <tooltip><Tooltip text="%settings.chooseScript.tooltip"/></tooltip>
                     <properties shortcut="Shortcut+O"/>
                 </Button>
             </HBox>
