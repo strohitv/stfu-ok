@@ -181,6 +181,28 @@ class MainControllerTest {
         )
     }
 
+    /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
+    @Test
+    fun eachShortcutFiresItsEntryOnce() {
+        val (fired, enabled) = FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            val items = (root.lookup(".menu-bar") as MenuBar).leaves().filter { it.accelerator != null }
+            val fired = mutableListOf<String>()
+            items.forEach { item -> item.addEventHandler(javafx.event.ActionEvent.ACTION) { fired += item.text } }
+            val enabled = items.filterNot { it.isDisable }.map { it.text }
+            items.filterNot { it.isDisable }.forEach { item ->
+                val key = item.accelerator as javafx.scene.input.KeyCodeCombination
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key.code, shortcut = key.shortcut == javafx.scene.input.KeyCombination.ModifierValue.DOWN)
+            }
+            fired to enabled
+        }
+
+        assertEquals(enabled, fired)
+        assertEquals(true, enabled.size >= 12, "most entries are enabled: $enabled")
+    }
+
     /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */
     @Test
     fun theStatusBarShowsTheChannelAsALinkAndTheMailLogin() {

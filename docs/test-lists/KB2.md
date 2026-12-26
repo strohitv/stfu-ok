@@ -51,7 +51,7 @@
        Warteschlange leeren... are disabled; Playlistservice... is not; Kanal öffnen is disabled without a channel link.
 - [x] 4 Each entry of P1 has its shortcut (Shortcut+E, +Q, +P, +D, +T, +O, +N, +L, +U, +F, +G, F6, F7, F8, Esc) and
        the others have none.
-- [ ] 5 Pressing each shortcut in the main window fires its entry once (a key event on the scene).
+- [x] 5 Pressing each shortcut in the main window fires its entry once (a key event on the scene).
 - [ ] 6 macOS (os.name "Mac OS X"): Einstellungen on Shortcut+Comma; on Windows and Linux on Shortcut+E.
 - [ ] 7 The menu shows "Strg+E" for Einstellungen on Linux and Windows in German, "Ctrl+E" in English, and Del as
        "Entf" / "Del" (Q339 a); on macOS JavaFX's symbols.
