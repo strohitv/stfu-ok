@@ -82,9 +82,9 @@ class MainControllerTest {
         if (item is SeparatorMenuItem) listOf("---") else if (item is Menu) listOf(item.text + ":") + item.describe().map { "  $it" } else listOf(item.text + if (item.isDisable) " (aus)" else "")
     }
 
-    /** DEC Q146, O7: the menus and their enabling with a signed-in channel and no mail login. */
+    /** KB2 P1 (DEC Q262 a, Q338 a): the menus and entries in their order, and today's enabling of the account entries. */
     @Test
-    fun theMenuBarHasTheAccountEntriesEnabledAsInTheOldApp() {
+    fun theMenuBarHasTheRegroupedMenusWithTheAccountEntriesEnabledAsBefore() {
         val menus = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
             bar.menus.map { menu -> menu.text to menu.describe() }
@@ -92,14 +92,21 @@ class MainControllerTest {
 
         assertEquals(
             listOf(
-                "Datei" to listOf("Einstellungen...", "---", "Beenden"),
-                "Verwalten" to listOf(
-                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Template-Papierkorb...", "Pfade...",
-                    "Playlists...", "Playlistservice...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
+                "Datei" to listOf("Einstellungen...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)", "---", "Beenden"),
+                "Kanal" to listOf(
+                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Kanal öffnen", "---", "Playlists...", "Playlistservice...",
+                ),
+                "Templates" to listOf("Templates...", "Template-Papierkorb...", "Pfade...", "---", "Zu überwachende Pfade anzeigen"),
+                "Uploads" to listOf(
+                    "Videos hinzufügen...", "Warteschlange leeren...", "---",
+                    "Warteschlange starten", "Nach dem aktuellen Upload beenden", "AutoUploader starten", "AutoUploader mit Startzeiten...", "Alles starten", "---",
+                    "Am Ende:", "  Nichts tun", "  Programm schließen", "  Herunterfahren", "  Befehl ausführen", "  Skript ausführen",
+                    "Programmenden abwarten", "Programme wählen...", "Herunterfahren abbrechen", "---",
+                    "Warteschlange anzeigen", "Videos, die nicht hochgeladen werden sollen, anzeigen",
                 ),
                 "Hilfe / Support" to listOf("Neue Funktionen", "Logverzeichnis öffnen"),
             ),
-            menus,
+            menus.map { (menu, entries) -> menu to if (menu == "Uploads") entries.map { it.removeSuffix(" (aus)") } else entries },
         )
     }
 
@@ -114,10 +121,13 @@ class MainControllerTest {
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "templateBin", "paths", "playlists", "playlistService", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes", "logs"),
+            listOf(
+                "settings", "sign in MAIL", "info Mailversand abgemeldet", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "playlists", "playlistService",
+                "templates", "templateBin", "paths", "releaseNotes", "logs",
+            ),
             actions,
         )
-        assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
+        assertEquals(listOf("signOutMail", "signOut UC1"), accounts.calls.filter { it.startsWith("signOut") })
     }
 
     /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */
@@ -142,7 +152,7 @@ class MainControllerTest {
 
         val entry = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
-            bar.menus[1].items.filter { it.text in setOf("Templates...", "Pfade...", "Playlists...") }.map { it.isDisable }
+            bar.menus.flatMap { it.items }.filter { it.text in setOf("Templates...", "Pfade...", "Playlists...") }.map { it.isDisable }
         }
 
         assertEquals(listOf(true, true, true), entry)
@@ -155,7 +165,7 @@ class MainControllerTest {
 
         val disabled = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
-            bar.menus[1].items.single { it.text == "Playlistservice..." }.isDisable
+            bar.menus.flatMap { it.items }.single { it.text == "Playlistservice..." }.isDisable
         }
 
         assertEquals(false, disabled)

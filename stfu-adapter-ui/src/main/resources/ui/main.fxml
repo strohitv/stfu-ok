@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.CheckMenuItem?>
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.RadioMenuItem?>
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 
-<!-- The main window's content (DEC Q144, Q146): the menu bar, the tabs "Warteschlange", "Zu überwachende Pfade" (DEC Q161) and the archive (DEC Q198). -->
+<!-- The main window's content (DEC Q144, Q146): the menu bar (regrouped in KB2, DEC Q262 a, Q338 a), the tabs "Warteschlange", "Zu überwachende Pfade" (DEC Q161) and the archive (DEC Q198). -->
 <BorderPane styleClass="main-view" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ink.stroh.stfuok.adapter.ui.MainController"
             prefWidth="1024.0" prefHeight="720.0">
@@ -19,23 +21,54 @@
         <MenuBar fx:id="menuBar">
             <Menu text="%menu.file">
                 <MenuItem text="%menu.file.settings" onAction="#openSettings"/>
-                <SeparatorMenuItem/>
-                <MenuItem text="%menu.file.quit" onAction="#quit"/>
-            </Menu>
-            <Menu text="%menu.manage">
-                <Menu text="%menu.manage.youtube">
-                    <MenuItem fx:id="channelSignInItem" text="%menu.signIn" onAction="#signInChannel"/>
-                    <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut" onAction="#signOutChannel"/>
-                </Menu>
-                <MenuItem fx:id="templatesItem" text="%menu.manage.templates" onAction="#openTemplates"/>
-                <MenuItem fx:id="templateBinItem" text="%menu.manage.templateBin" onAction="#openTemplateBin"/>
-                <MenuItem fx:id="pathsItem" text="%menu.manage.paths" onAction="#openPaths"/>
-                <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" onAction="#openPlaylists"/>
-                <MenuItem text="%menu.manage.playlistService" onAction="#openPlaylistService"/>
                 <Menu text="%menu.manage.mail">
                     <MenuItem fx:id="mailSignInItem" text="%menu.signIn" onAction="#signInMail"/>
                     <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>
                 </Menu>
+                <SeparatorMenuItem/>
+                <MenuItem text="%menu.file.quit" onAction="#quit"/>
+            </Menu>
+            <Menu text="%menu.channel">
+                <Menu text="%menu.manage.youtube">
+                    <MenuItem fx:id="channelSignInItem" text="%menu.signIn" onAction="#signInChannel"/>
+                    <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut" onAction="#signOutChannel"/>
+                </Menu>
+                <MenuItem fx:id="openChannelItem" text="%menu.channel.open"/>
+                <SeparatorMenuItem/>
+                <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" onAction="#openPlaylists"/>
+                <MenuItem text="%menu.manage.playlistService" onAction="#openPlaylistService"/>
+            </Menu>
+            <Menu text="%menu.templates">
+                <MenuItem fx:id="templatesItem" text="%menu.manage.templates" onAction="#openTemplates"/>
+                <MenuItem fx:id="templateBinItem" text="%menu.manage.templateBin" onAction="#openTemplateBin"/>
+                <MenuItem fx:id="pathsItem" text="%menu.manage.paths" onAction="#openPaths"/>
+                <SeparatorMenuItem/>
+                <MenuItem fx:id="pathsTabItem" text="%menu.templates.pathsTab"/>
+            </Menu>
+            <!-- KB2 P1: the run controls as entries (DEC Q262 a); each calls the same function as its button. -->
+            <Menu text="%menu.uploads">
+                <MenuItem fx:id="addVideosItem" text="%menu.uploads.add"/>
+                <MenuItem fx:id="clearQueueItem" text="%menu.uploads.clear"/>
+                <SeparatorMenuItem/>
+                <MenuItem fx:id="queueItem" text="%run.queue.start"/>
+                <MenuItem fx:id="finishItem" text="%run.queue.finish"/>
+                <MenuItem fx:id="autoUploaderItem" text="%run.autoUploader.start"/>
+                <MenuItem fx:id="startTimesItem" text="%menu.uploads.startTimes"/>
+                <MenuItem fx:id="allItem" text="%run.all.start"/>
+                <SeparatorMenuItem/>
+                <Menu fx:id="endActionMenu" text="%menu.uploads.endAction">
+                    <RadioMenuItem text="%run.endAction.NOTHING"/>
+                    <RadioMenuItem text="%run.endAction.CLOSE_PROGRAM"/>
+                    <RadioMenuItem text="%run.endAction.SHUT_DOWN"/>
+                    <RadioMenuItem text="%run.endAction.RUN_COMMAND"/>
+                    <RadioMenuItem text="%run.endAction.RUN_SCRIPT"/>
+                </Menu>
+                <CheckMenuItem fx:id="waitForProgramsItem" text="%run.waitForPrograms"/>
+                <MenuItem fx:id="programsItem" text="%menu.uploads.programs"/>
+                <MenuItem fx:id="cancelShutdownItem" text="%run.shutdown.cancel"/>
+                <SeparatorMenuItem/>
+                <MenuItem fx:id="queueTabItem" text="%menu.uploads.queueTab"/>
+                <MenuItem fx:id="archiveTabItem" text="%menu.uploads.archiveTab"/>
             </Menu>
             <Menu text="%menu.help">
                 <MenuItem text="%menu.help.releaseNotes" onAction="#openReleaseNotes"/>

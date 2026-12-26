@@ -44,7 +44,7 @@
   README section "Keyboard control" says what KB2 made work.
 
 ## Tests (stfu-adapter-ui; MainControllerTest, RunControlControllerTest, a new MainWindowKeysTest)
-- [ ] 1 The menu bar has the menus and entries of P1 in this order, with today's enabling (signed-in channel, no
+- [x] 1 The menu bar has the menus and entries of P1 in this order, with today's enabling (signed-in channel, no
        mail login). Replaces theMenuBarHasTheAccountEntriesEnabledAsInTheOldApp (the old menu is gone).
 - [ ] 2 Every entry calls its action (extends theMenuEntriesCallTheirActions to the new entries).
 - [ ] 3 Without a channel: Templates..., Template-Papierkorb..., Pfade..., Playlists..., Videos hinzufügen...,
