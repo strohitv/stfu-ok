@@ -47,6 +47,8 @@ class MainController(
             headerText = null
         }.show()
     },
+    /** The operating system (os.name): the shortcuts differ on macOS (KB2 P5, DEC Q333 a). */
+    private val os: String = System.getProperty("os.name"),
 ) {
     @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var menuBar: MenuBar

@@ -20,13 +20,13 @@
     <top>
         <MenuBar fx:id="menuBar">
             <Menu text="%menu.file">
-                <MenuItem text="%menu.file.settings" onAction="#openSettings"/>
+                <MenuItem text="%menu.file.settings" accelerator="Shortcut+E" onAction="#openSettings"/>
                 <Menu text="%menu.manage.mail">
                     <MenuItem fx:id="mailSignInItem" text="%menu.signIn" onAction="#signInMail"/>
                     <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>
                 </Menu>
                 <SeparatorMenuItem/>
-                <MenuItem text="%menu.file.quit" onAction="#quit"/>
+                <MenuItem text="%menu.file.quit" accelerator="Shortcut+Q" onAction="#quit"/>
             </Menu>
             <Menu text="%menu.channel">
                 <Menu text="%menu.manage.youtube">
@@ -35,24 +35,24 @@
                 </Menu>
                 <MenuItem fx:id="openChannelItem" text="%menu.channel.open" onAction="#openChannel"/>
                 <SeparatorMenuItem/>
-                <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" onAction="#openPlaylists"/>
-                <MenuItem text="%menu.manage.playlistService" onAction="#openPlaylistService"/>
+                <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" accelerator="Shortcut+P" onAction="#openPlaylists"/>
+                <MenuItem text="%menu.manage.playlistService" accelerator="Shortcut+D" onAction="#openPlaylistService"/>
             </Menu>
             <Menu text="%menu.templates">
-                <MenuItem fx:id="templatesItem" text="%menu.manage.templates" onAction="#openTemplates"/>
+                <MenuItem fx:id="templatesItem" text="%menu.manage.templates" accelerator="Shortcut+T" onAction="#openTemplates"/>
                 <MenuItem fx:id="templateBinItem" text="%menu.manage.templateBin" onAction="#openTemplateBin"/>
-                <MenuItem fx:id="pathsItem" text="%menu.manage.paths" onAction="#openPaths"/>
+                <MenuItem fx:id="pathsItem" text="%menu.manage.paths" accelerator="Shortcut+O" onAction="#openPaths"/>
                 <SeparatorMenuItem/>
-                <MenuItem fx:id="pathsTabItem" text="%menu.templates.pathsTab"/>
+                <MenuItem fx:id="pathsTabItem" text="%menu.templates.pathsTab" accelerator="F7"/>
             </Menu>
             <!-- KB2 P1: the run controls as entries (DEC Q262 a); each calls the same function as its button. -->
             <Menu text="%menu.uploads">
-                <MenuItem fx:id="addVideosItem" text="%menu.uploads.add"/>
-                <MenuItem fx:id="clearQueueItem" text="%menu.uploads.clear"/>
+                <MenuItem fx:id="addVideosItem" text="%menu.uploads.add" accelerator="Shortcut+N"/>
+                <MenuItem fx:id="clearQueueItem" text="%menu.uploads.clear" accelerator="Shortcut+L"/>
                 <SeparatorMenuItem/>
-                <MenuItem fx:id="queueItem" text="%run.queue.start"/>
-                <MenuItem fx:id="finishItem" text="%run.queue.finish"/>
-                <MenuItem fx:id="autoUploaderItem" text="%run.autoUploader.start"/>
+                <MenuItem fx:id="queueItem" text="%run.queue.start" accelerator="Shortcut+U"/>
+                <MenuItem fx:id="finishItem" text="%run.queue.finish" accelerator="Shortcut+F"/>
+                <MenuItem fx:id="autoUploaderItem" text="%run.autoUploader.start" accelerator="Shortcut+G"/>
                 <MenuItem fx:id="startTimesItem" text="%menu.uploads.startTimes"/>
                 <MenuItem fx:id="allItem" text="%run.all.start"/>
                 <SeparatorMenuItem/>
@@ -65,10 +65,10 @@
                 </Menu>
                 <CheckMenuItem fx:id="waitForProgramsItem" text="%run.waitForPrograms"/>
                 <MenuItem fx:id="programsItem" text="%menu.uploads.programs"/>
-                <MenuItem fx:id="cancelShutdownItem" text="%run.shutdown.cancel"/>
+                <MenuItem fx:id="cancelShutdownItem" text="%run.shutdown.cancel" accelerator="Esc"/>
                 <SeparatorMenuItem/>
-                <MenuItem fx:id="queueTabItem" text="%menu.uploads.queueTab"/>
-                <MenuItem fx:id="archiveTabItem" text="%menu.uploads.archiveTab"/>
+                <MenuItem fx:id="queueTabItem" text="%menu.uploads.queueTab" accelerator="F6"/>
+                <MenuItem fx:id="archiveTabItem" text="%menu.uploads.archiveTab" accelerator="F8"/>
             </Menu>
             <Menu text="%menu.help">
                 <MenuItem text="%menu.help.releaseNotes" onAction="#openReleaseNotes"/>

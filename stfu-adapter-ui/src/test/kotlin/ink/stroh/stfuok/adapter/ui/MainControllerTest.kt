@@ -46,6 +46,7 @@ class MainControllerTest {
     private val actions = mutableListOf<String>()
     private val starts = mutableListOf<String>()
     private var logsFail = false
+    private var os = "Linux"
     private val runs = ink.stroh.stfuok.adapter.ui.run.RecordingRunControl()
     private val views = FxmlViews(messages) { type ->
         when (type) {
@@ -80,6 +81,7 @@ class MainControllerTest {
                 logs = { failed -> actions += "logs"; if (logsFail) failed() },
                 confirm = { title, text -> actions += "confirm $title | $text"; false },
                 showInfo = { title, _ -> actions += "info $title" },
+                os = os,
             )
         }
     }
@@ -153,6 +155,30 @@ class MainControllerTest {
 
         assertEquals(emptySet(), keys - english.stringPropertyNames(), "keys without an English text")
         assertEquals(true, keys.size > 30, "the menu's keys were found")
+    }
+
+    private fun MenuBar.leaves(): List<MenuItem> {
+        fun all(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) listOf(it) + all(it.items) else listOf(it) }
+        return all(menus.flatMap { it.items }).filter { it !is SeparatorMenuItem }
+    }
+
+    /** KB2 test 4, table 12-shortcuts.md section 2: the entries with a shortcut have it, the others have none. */
+    @Test
+    fun theEntriesHaveTheShortcutsOfTheTable() {
+        val keys = FxThread.run {
+            (views.load("main").lookup(".menu-bar") as MenuBar).leaves().filter { it.accelerator != null }.associate { it.text to it.accelerator.name }
+        }
+
+        assertEquals(
+            mapOf(
+                "Einstellungen..." to "Shortcut+E", "Beenden" to "Shortcut+Q", "Playlists..." to "Shortcut+P", "Playlistservice..." to "Shortcut+D",
+                "Templates..." to "Shortcut+T", "Pfade..." to "Shortcut+O", "Zu überwachende Pfade anzeigen" to "F7",
+                "Videos hinzufügen..." to "Shortcut+N", "Warteschlange leeren..." to "Shortcut+L", "Warteschlange starten" to "Shortcut+U",
+                "Nach dem aktuellen Upload beenden" to "Shortcut+F", "AutoUploader starten" to "Shortcut+G", "Herunterfahren abbrechen" to "Esc",
+                "Warteschlange anzeigen" to "F6", "Videos, die nicht hochgeladen werden sollen, anzeigen" to "F8",
+            ),
+            keys,
+        )
     }
 
     /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */

@@ -49,7 +49,7 @@
 - [x] 2 Every entry calls its action (extends theMenuEntriesCallTheirActions to the new entries).
 - [x] 3 Without a channel: Templates..., Template-Papierkorb..., Pfade..., Playlists..., Videos hinzufügen...,
        Warteschlange leeren... are disabled; Playlistservice... is not; Kanal öffnen is disabled without a channel link.
-- [ ] 4 Each entry of P1 has its shortcut (Shortcut+E, +Q, +P, +D, +T, +O, +N, +L, +U, +F, +G, F6, F7, F8, Esc) and
+- [x] 4 Each entry of P1 has its shortcut (Shortcut+E, +Q, +P, +D, +T, +O, +N, +L, +U, +F, +G, F6, F7, F8, Esc) and
        the others have none.
 - [ ] 5 Pressing each shortcut in the main window fires its entry once (a key event on the scene).
 - [ ] 6 macOS (os.name "Mac OS X"): Einstellungen on Shortcut+Comma; on Windows and Linux on Shortcut+E.
