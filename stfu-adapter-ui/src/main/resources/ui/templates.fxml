@@ -4,6 +4,10 @@
 <?import ink.stroh.stfuok.adapter.ui.templates.ScriptArea?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.SeparatorMenuItem?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -30,6 +34,51 @@
     <padding>
         <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
     </padding>
+    <!-- KB3 PC2, DEC Q342 b: the window's commands; each entry presses its button (MenuEntries). List entries show no key:
+         their keys act on the focused list. -->
+    <top>
+        <MenuBar>
+            <Menu text="%templates.menu.template">
+                <MenuItem text="%templates.menu.new"><properties fires="addButton"/></MenuItem>
+                <MenuItem text="%templates.menu.duplicate" accelerator="Shortcut+D"><properties fires="duplicateButton"/></MenuItem>
+                <MenuItem text="%templates.menu.up"><properties fires="upButton"/></MenuItem>
+                <MenuItem text="%templates.menu.down"><properties fires="downButton"/></MenuItem>
+                <MenuItem text="%templates.menu.remove"><properties fires="removeButton"/></MenuItem>
+                <MenuItem text="%templates.menu.removeAll"><properties fires="removeAllButton"/></MenuItem>
+                <SeparatorMenuItem/>
+                <MenuItem text="%templates.save" accelerator="Shortcut+S"><properties fires="saveButton"/></MenuItem>
+                <MenuItem text="%templates.discard"><properties fires="discardButton"/></MenuItem>
+                <SeparatorMenuItem/>
+                <MenuItem text="%templates.menu.close" accelerator="Esc"><properties closes="true"/></MenuItem>
+            </Menu>
+            <Menu text="%templates.menu.edit">
+                <MenuItem text="%templates.menu.slot.add"><properties fires="addSlotButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.up"><properties fires="slotUpButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.down"><properties fires="slotDownButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.plusDay"><properties fires="plusDayButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.minusDay"><properties fires="minusDayButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.plusWeek"><properties fires="plusWeekButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.minusWeek"><properties fires="minusWeekButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.remove"><properties fires="removeSlotsButton"/></MenuItem>
+                <MenuItem text="%templates.menu.slot.clear"><properties fires="clearSlotsButton"/></MenuItem>
+                <SeparatorMenuItem/>
+                <MenuItem text="%templates.menu.planned.add"><properties fires="addPlannedButton"/></MenuItem>
+                <MenuItem text="%templates.menu.planned.remove"><properties fires="removePlannedButton"/></MenuItem>
+                <MenuItem text="%templates.menu.planned.clear"><properties fires="clearPlannedButton"/></MenuItem>
+                <SeparatorMenuItem/>
+                <MenuItem text="%templates.scripting.addJar"><properties fires="addJarButton"/></MenuItem>
+            </Menu>
+            <Menu text="%templates.menu.view">
+                <MenuItem text="%templates.tab.general"><properties shows="generalTab"/></MenuItem>
+                <MenuItem text="%templates.tab.publish"><properties shows="publishTab"/></MenuItem>
+                <MenuItem text="%templates.tab.other"><properties shows="otherTab"/></MenuItem>
+                <MenuItem text="%templates.tab.playlists"><properties shows="playlistsTab"/></MenuItem>
+                <MenuItem text="%templates.tab.planned"><properties shows="plannedTab"/></MenuItem>
+                <MenuItem text="%templates.tab.notifications"><properties shows="notificationsTab"/></MenuItem>
+                <MenuItem text="%templates.tab.scripting"><properties shows="scriptingTab"/></MenuItem>
+            </Menu>
+        </MenuBar>
+    </top>
     <left>
         <HBox spacing="4.0">
             <padding><Insets right="12.0"/></padding>
@@ -49,14 +98,14 @@
             <HBox spacing="8.0">
                 <Label text="%templates.name"/>
                 <TextField fx:id="name" HBox.hgrow="ALWAYS"/>
-                <Button text="%templates.save" onAction="#save" defaultButton="true">
+                <Button fx:id="saveButton" text="%templates.save" onAction="#save" defaultButton="true">
                     <properties shortcut="Shortcut+S"/>
                 </Button>
-                <Button text="%templates.discard" onAction="#discard"/>
+                <Button fx:id="discardButton" text="%templates.discard" onAction="#discard"/>
                 <CheckBox fx:id="expertMode" text="%templates.expertMode"/>
             </HBox>
             <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-                <Tab text="%templates.tab.general">
+                <Tab fx:id="generalTab" text="%templates.tab.general">
                     <GridPane hgap="8.0" vgap="6.0">
                         <padding><Insets top="8.0"/></padding>
                         <Label text="%templates.title" GridPane.rowIndex="0"/>
@@ -124,7 +173,7 @@
                         </VBox>
                     </VBox>
                 </Tab>
-                <Tab text="%templates.tab.other">
+                <Tab fx:id="otherTab" text="%templates.tab.other">
                     <GridPane hgap="8.0" vgap="6.0">
                         <padding><Insets top="8.0"/></padding>
                         <Label text="%templates.category" GridPane.rowIndex="0"/>
@@ -150,7 +199,7 @@
                         </VBox>
                     </GridPane>
                 </Tab>
-                <Tab text="%templates.tab.playlists">
+                <Tab fx:id="playlistsTab" text="%templates.tab.playlists">
                     <VBox fx:id="playlistBox">
                         <padding><Insets top="8.0"/></padding>
                     </VBox>
@@ -181,7 +230,7 @@
                         </VBox>
                     </HBox>
                 </Tab>
-                <Tab text="%templates.tab.notifications">
+                <Tab fx:id="notificationsTab" text="%templates.tab.notifications">
                     <VBox fx:id="notificationBox">
                         <padding><Insets top="8.0"/></padding>
                     </VBox>

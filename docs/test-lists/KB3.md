@@ -122,7 +122,7 @@ Done:
 - [x] 32 Strg+PageDown / Strg+PageUp switch the main tabs; inside "Kotlin-Scripting" they switch its own tabs.
 - [x] 33 Script editor: Esc closes the open completion, the next Esc leaves the editor, the next closes the window.
 - [x] 34 Esc closes the window as its close button does (same question about unsaved changes).
-- [ ] 35 The menu bar of Q342: its menus and entries in order, each entry's key, and each entry calls what its button
+- [x] 35 The menu bar of Q342: its menus and entries in order, each entry's key, and each entry calls what its button
         calls.
 
 ## Part D: playlist service windows and control program (owner: accepted)

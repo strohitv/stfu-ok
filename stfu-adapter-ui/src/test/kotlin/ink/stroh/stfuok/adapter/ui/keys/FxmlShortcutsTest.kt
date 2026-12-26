@@ -20,7 +20,8 @@ class FxmlShortcutsTest {
 
     /** The keys with the list they act on (`shortcutFor`, KB3 PC1), null for the whole window. */
     private fun scopedKeys(view: Path): List<Pair<String, String?>> {
-        val text = view.readText()
+        // A menu entry that presses a button (MenuEntries) repeats that button's key: one meaning, counted once.
+        val text = view.readText().replace(Regex("""accelerator="[^"]+"(?=><properties fires=)"""), "")
         val written = Regex("""(?:accelerator|shortcut)="([^"]+)"(?:\s+shortcutFor="([^"]+)")?""").findAll(text).flatMap { match ->
             match.groupValues[1].split(',').map { it.trim() to match.groupValues[2].ifEmpty { null } }
         }

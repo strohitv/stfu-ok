@@ -160,7 +160,7 @@ class TemplatesDialogsTest {
             }.also { stages.single().hide() }
         }
 
-        assertEquals(listOf("Speichern", "Speichern", "Speichern", "-", "Speichern", "-"), fired)
+        assertEquals(listOf("saveButton", "saveButton", "saveButton", "-", "saveButton", "-"), fired)
     }
 
     /** KB3 test 32: Strg+PageDown / Strg+PageUp switch the main tabs, and inside "Kotlin-Scripting" its own tabs. */
@@ -237,5 +237,70 @@ class TemplatesDialogsTest {
 
         assertEquals(listOf(true, false), states)
         assertEquals(List(2) { "Es gibt ungespeicherte Änderungen. Sollen sie verworfen werden?" }, questions)
+    }
+
+    /** KB3 test 35, Q342 b: the menu bar's menus and entries with their keys; an entry presses its button (its tab shown first), "Ansicht" shows the tabs. */
+    @Test
+    fun theMenuBarHasTheWindowsCommands() {
+        val (menus, pressed, views) = FxThread.run {
+            val scene = openWithThree()
+            val bar0 = scene.lookup(".menu-bar") as javafx.scene.control.MenuBar
+            // Without expert mode the scripting tab is missing: its entries are disabled when a menu opens; so are the slot entries.
+            fun opened(menu: Int) = bar0.menus[menu].onShowing.handle(javafx.event.Event(javafx.scene.control.Menu.ON_SHOWING))
+            opened(1)
+            opened(2)
+            val disabled = (bar0.menus[1].items + bar0.menus[2].items).filter { it.isDisable }.map { it.text }
+            model.expertMode.set(true)
+            // The slot buttons are enabled only with "Veröffentlichen um" ticked.
+            (scene.lookup("#shouldPublishAt") as javafx.scene.control.CheckBox).isSelected = true
+            val bar = scene.lookup(".menu-bar") as javafx.scene.control.MenuBar
+            val menus = bar.menus.map { menu ->
+                menu.text to menu.items.map { if (it is javafx.scene.control.SeparatorMenuItem) "---" else it.text + (it.accelerator?.let { key -> " [${key.name}]" } ?: "") }
+            }
+            val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
+            val pressed = mutableListOf<String>()
+            fun all(node: javafx.scene.Node): List<javafx.scene.Node> = listOf(node) + ((node as? javafx.scene.Parent)?.childrenUnmodifiable?.flatMap(::all) ?: emptyList()) +
+                ((node as? javafx.scene.control.TabPane)?.tabs?.mapNotNull { it.content }?.flatMap(::all) ?: emptyList())
+            all(scene.root).filterIsInstance<javafx.scene.control.Button>().distinct().forEach { button ->
+                button.addEventFilter(javafx.event.ActionEvent.ACTION) { event -> pressed += "${button.id}@${tabs.selectionModel.selectedItem.text}"; event.consume() }
+            }
+            (bar.menus[0].items.dropLast(1) + bar.menus[1].items).filterNot { it is javafx.scene.control.SeparatorMenuItem }.forEach { it.fire() }
+            val views = bar.menus[2].items.map { it.fire(); tabs.selectionModel.selectedItem.text }
+            // The changes above make the template unsaved; "Schließen" asks like the close button, and this test discards.
+            answer = true
+            bar.menus[0].items.last().fire()
+            Triple(menus, pressed.toList(), views + "${stages.single().isShowing}" + disabled)
+        }
+
+        assertEquals(
+            listOf(
+                "Template" to listOf(
+                    "Neues Template", "Duplizieren [Shortcut+D]", "Nach oben", "Nach unten", "Löschen", "Alle löschen", "---", "Speichern [Shortcut+S]", "Verwerfen",
+                    "---", "Schließen [Esc]",
+                ),
+                "Bearbeiten" to listOf(
+                    "Startzeit hinzufügen", "Startzeit nach oben", "Startzeit nach unten", "Startzeiten +1 Tag", "Startzeiten -1 Tag", "Startzeiten +1 Woche",
+                    "Startzeiten -1 Woche", "Startzeiten löschen", "Alle Startzeiten löschen", "---", "Geplantes Video hinzufügen", "Geplante Videos löschen",
+                    "Alle geplanten Videos löschen", "---", "JAR hinzufügen...",
+                ),
+                "Ansicht" to listOf("Allgemein", "Veröffentlichung", "Sonstiges", "Playlists", "Videos planen", "Benachrichtigungen", "Kotlin-Scripting (Expertenmodus)"),
+            ),
+            menus,
+        )
+        assertEquals(
+            listOf("addButton", "duplicateButton", "upButton", "downButton", "removeButton", "removeAllButton", "saveButton", "discardButton").map { "$it@Allgemein" } +
+                listOf("addSlotButton", "slotUpButton", "slotDownButton", "plusDayButton", "minusDayButton", "plusWeekButton", "minusWeekButton", "removeSlotsButton", "clearSlotsButton")
+                    .map { "$it@Veröffentlichung" } +
+                listOf("addPlannedButton", "removePlannedButton", "clearPlannedButton").map { "$it@Videos planen" } + "addJarButton@Kotlin-Scripting (Expertenmodus)",
+            pressed,
+        )
+        assertEquals(
+            listOf("Allgemein", "Veröffentlichung", "Sonstiges", "Playlists", "Videos planen", "Benachrichtigungen", "Kotlin-Scripting (Expertenmodus)", "false") +
+                listOf(
+                    "Startzeit hinzufügen", "Startzeit nach oben", "Startzeit nach unten", "Startzeiten +1 Tag", "Startzeiten -1 Tag", "Startzeiten +1 Woche",
+                    "Startzeiten -1 Woche", "Startzeiten löschen", "Alle Startzeiten löschen", "JAR hinzufügen...", "Kotlin-Scripting (Expertenmodus)",
+                ),
+            views,
+        )
     }
 }
