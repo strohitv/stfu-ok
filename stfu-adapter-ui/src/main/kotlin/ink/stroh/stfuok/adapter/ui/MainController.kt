@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui
 
+import ink.stroh.stfuok.adapter.ui.fx.Questions
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
 import ink.stroh.stfuok.adapter.ui.keys.EscapeLeavesTextFields
@@ -9,7 +10,6 @@ import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.application.Platform
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
-import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import java.util.ResourceBundle
 import javafx.scene.control.Hyperlink
@@ -150,15 +150,9 @@ class MainController(
         model.quit(ask = { ask(resources.getString("main.quit.title"), resources.getString("main.quit.question")) }, exit = exit)
     }
 
-    /** By default a warning dialog with "Ja" and "Nein" (old W1). */
-    private fun askToQuit(title: String, text: String): Boolean {
-        val yes = ButtonType(resources.getString("main.quit.yes"), ButtonBar.ButtonData.YES)
-        val no = ButtonType(resources.getString("main.quit.no"), ButtonBar.ButtonData.NO)
-        return Alert(Alert.AlertType.WARNING, text, yes, no).apply {
-            this.title = title
-            headerText = null
-        }.showAndWait().orElse(no) == yes
-    }
+    /** By default a warning dialog with "Ja" and "Nein" (old W1); "Nein" on Enter and Esc (DEC Q341 a). */
+    private fun askToQuit(title: String, text: String): Boolean =
+        Questions.yesNo(Alert.AlertType.WARNING, title, text, resources.getString("main.quit.yes"), resources.getString("main.quit.no")).ask()
 
     @FXML fun openSettings() = settings(menuBar.scene?.window)
 

@@ -60,7 +60,7 @@ Windows (each test loads the window with its controller, installs WindowKeys and
 - [x] 15 Playlistservice nicht eingerichtet: Enter and Strg+E "Einstellungen öffnen", Esc closes the window.
 - [x] 16 Every Dialogs class of 8-15 installs WindowKeys on its Stage (in its Dialogs test: the stage's scene fires a
         shortcut).
-- [ ] 17 Questions made in code (Q341 a): Beenden while uploading, Warteschlange leeren, trusting a certificate,
+- [x] 17 Questions made in code (Q341 a): Beenden while uploading, Warteschlange leeren, trusting a certificate,
         Template endgültig löschen, Papierkorb leeren have "Nein" as default button and as Esc.
 
 Done:

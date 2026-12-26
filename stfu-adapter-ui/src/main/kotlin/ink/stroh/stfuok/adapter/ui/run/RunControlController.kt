@@ -1,11 +1,11 @@
 package ink.stroh.stfuok.adapter.ui.run
 
+import ink.stroh.stfuok.adapter.ui.fx.Questions
 import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
 import ink.stroh.stfuok.core.domain.EndAction
 import javafx.fxml.FXML
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
-import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
@@ -156,12 +156,7 @@ class RunControlController(
 
     /** By default a warning dialog with "Ja" and "Nein" (old W1). */
     private fun ask(title: String, text: String): Boolean {
-        val yes = ButtonType(resources.getString("run.queue.clear.yes"), ButtonBar.ButtonData.YES)
-        val no = ButtonType(resources.getString("run.queue.clear.no"), ButtonBar.ButtonData.NO)
-        return Alert(Alert.AlertType.WARNING, text, yes, no).apply {
-            this.title = title
-            headerText = null
-        }.showAndWait().orElse(no) == yes
+        return Questions.yesNo(Alert.AlertType.WARNING, title, text, resources.getString("run.queue.clear.yes"), resources.getString("run.queue.clear.no")).ask()
     }
 
     /** By default a warning dialog titled like the queue group. */
