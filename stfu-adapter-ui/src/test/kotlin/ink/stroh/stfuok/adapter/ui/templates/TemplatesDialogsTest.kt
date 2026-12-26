@@ -138,4 +138,28 @@ class TemplatesDialogsTest {
 
         assertEquals(listOf("...", "addPlannedButton", "removePlannedButton", "clearPlannedButton", "addJarButton"), fired)
     }
+
+    /** KB3 test 31, PC5: Strg+S saves from a single-line field, the description and a script editor; Enter only from a single-line field. */
+    @Test
+    fun strgSSavesFromEveryFieldAndEnterOnlyFromASingleLineOne() {
+        val fired = FxThread.run {
+            val scene = openWithThree()
+            model.expertMode.set(true)
+            val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                val general = fired(
+                    scene, shortcut(javafx.scene.input.KeyCode.S, on = "name"), key(javafx.scene.input.KeyCode.ENTER, on = "name"),
+                    shortcut(javafx.scene.input.KeyCode.S, on = "description"), key(javafx.scene.input.KeyCode.ENTER, on = "description"),
+                )
+                tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
+                (tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane).let { pane ->
+                    pane.selectionModel.select(pane.tabs.single { it.text == "Upload-Vorbereitungsskript" })
+                }
+                scene.root.applyCss()
+                general + fired(scene, shortcut(javafx.scene.input.KeyCode.S, on = "preparationScript"), key(javafx.scene.input.KeyCode.ENTER, on = "preparationScript"))
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("Speichern", "Speichern", "Speichern", "-", "Speichern", "-"), fired)
+    }
 }

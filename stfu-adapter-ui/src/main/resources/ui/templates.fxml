@@ -49,7 +49,9 @@
             <HBox spacing="8.0">
                 <Label text="%templates.name"/>
                 <TextField fx:id="name" HBox.hgrow="ALWAYS"/>
-                <Button text="%templates.save" onAction="#save" defaultButton="true"/>
+                <Button text="%templates.save" onAction="#save" defaultButton="true">
+                    <properties shortcut="Shortcut+S"/>
+                </Button>
                 <Button text="%templates.discard" onAction="#discard"/>
                 <CheckBox fx:id="expertMode" text="%templates.expertMode"/>
             </HBox>

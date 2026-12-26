@@ -117,7 +117,7 @@ Done:
         +7, -7 have no key.
 - [x] 30 Sonstiges: Strg+O "..." (Thumbnail wählen); Videos planen (list focused): Strg+N, Del, Strg+L; Referenzierte
         JARs (list focused): Strg+N "JAR hinzufügen...".
-- [ ] 31 Strg+S "Speichern" from a single-line field, a multi-line field and a script editor; Enter saves only from a
+- [x] 31 Strg+S "Speichern" from a single-line field, a multi-line field and a script editor; Enter saves only from a
         single-line field.
 - [ ] 32 Strg+PageDown / Strg+PageUp switch the main tabs; inside "Kotlin-Scripting" they switch its own tabs.
 - [ ] 33 Script editor: Esc closes the open completion, the next Esc leaves the editor, the next closes the window.
