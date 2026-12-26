@@ -2956,6 +2956,12 @@ program) holds the helpers:
 - Checked by hand only (AWT trays cannot run in the headless tests): the icon,
   its menu and the notifications on it.
 
+## Accessibility (phase AC)
+
+[docs/analysis/16-accessibility.md](docs/analysis/16-accessibility.md) holds the requirements: WCAG 2.2 level AA as it
+applies to desktop software (DEC Q347 a), each criterion with what it means here and the step that does it (AC2-AC6),
+and the known limits (no screen reader bridge in JavaFX on Linux, DEC Q348 a). AC1 wrote them; nothing is built yet.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
