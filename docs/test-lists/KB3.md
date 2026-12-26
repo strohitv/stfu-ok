@@ -56,7 +56,7 @@ Windows (each test loads the window with its controller, installs WindowKeys and
 - [x] 12 Anmelden mit Google: Strg+O "Im Browser öffnen", Enter and Strg+S "Übernehmen", Esc "Abbrechen".
 - [x] 13 Update: Enter "Installieren", Strg+G "Erneut versuchen", Strg+O "Zur Download-Seite", Esc "Später";
         "Installation abbrechen" has no key.
-- [ ] 14 Neue Funktionen: Enter and Esc "Schließen" (as today, characterization).
+- [x] 14 Neue Funktionen: Enter and Esc "Schließen" (as today, characterization).
 - [ ] 15 Playlistservice nicht eingerichtet: Enter and Strg+E "Einstellungen öffnen", Esc closes the window.
 - [ ] 16 Every Dialogs class of 8-15 installs WindowKeys on its Stage (in its Dialogs test: the stage's scene fires a
         shortcut).

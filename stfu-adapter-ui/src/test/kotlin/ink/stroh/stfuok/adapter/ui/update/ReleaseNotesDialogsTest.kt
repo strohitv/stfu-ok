@@ -54,4 +54,20 @@ class ReleaseNotesDialogsTest {
 
         assertEquals(false, showing)
     }
+
+    /** KB3 tests 14 and 16: Enter and Esc "Schließen" (as before), and its tooltip names both keys (DEC Q340 a). */
+    @Test
+    fun theKeysOfTheDialog() {
+        val shown = FxThread.run {
+            dialogs.onDemand(null)
+            val stage = stages.single()
+            val keys = ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(stage.scene, key(javafx.scene.input.KeyCode.ENTER), key(javafx.scene.input.KeyCode.ESCAPE))
+            }
+            stage.hide()
+            keys + "${controllers.single().closeButton.tooltip?.text}"
+        }
+
+        assertEquals(listOf("closeButton", "closeButton", "Enter, Esc"), shown)
+    }
 }
