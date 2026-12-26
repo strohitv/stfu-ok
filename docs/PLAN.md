@@ -544,7 +544,7 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **KB2 Main window menu and shortcuts** Depends: KB1 | Read: DEC Q260-Q262, docs/analysis/12-shortcuts.md | Gate: test list
   - [x] the global menu reworked; every command of the main window reachable by its shortcut
   - [x] the run controls: "Am Ende" as a group of its own beside the start/stop groups (owner review)
-- [ ] **KB3 Keyboard control of every other window** Depends: KB2 | Read: docs/analysis/12-shortcuts.md, DEC Q340, Q341 | Gate: test list (docs/test-lists/KB3.md; one step, not split, owner 2026-12-26)
+- [!] **KB3 Keyboard control of every other window** Depends: KB2 | Read: docs/analysis/12-shortcuts.md, DEC Q340, Q341 | Gate: test list (docs/test-lists/KB3.md; one step, not split, owner 2026-12-26)
   - [ ] every dialog and window fully usable without a mouse: focus order, shortcuts, Enter and Esc, lists and tables
   - [ ] every button with a shortcut shows it in its tooltip; "Hilfe / Support > Tastenkürzel" opens an overview of
         the shortcut table grouped by window (DEC Q340 a)
