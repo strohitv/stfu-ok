@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-26: steps KB1 (shortcut table) and KB2 (main window menu and shortcuts) done, tags step-KB1,
-step-KB2. 2519 tests green (mvn -o clean install); CI green on all 4 jobs (macOS rerun once: no runner, no step ran).
-KB2: menu Datei, Kanal, Templates, Uploads, Hilfe / Support; Uploads entries call RunControlController.attach (via
-fx:include main -> queue -> run-control); start/stop pairs are one entry; keys as accelerators, written "Strg+E"
-by keys/MenuKeys (Q339 a), Cmd+, for Einstellungen on macOS; F10 opens Datei everywhere; F6-F8 and
-Strg+PageDown/Up switch tabs; queue entry keys (Enter, F2, Del, Strg+Up/Down); Del in the archive;
-keys/EscapeLeavesTextFields (only the speed limit Spinner so far; KB3 adds the text fields of other windows).
-"Am Ende" is a group of its own. Phase AC sits after KB and before YT.
-Q340 (a + b, owner): KB3 also adds shortcut tooltips, a "Tastenkürzel" overview, menu bars in two windows.
+Last session: 2026-12-26: KB1, KB2, KB3 done (tags step-KB1, step-KB2, step-KB3). 2563 tests green (mvn -o clean
+install); KB3's last CI run green on all 4 jobs (two macOS-only test fixes and one Windows timing flake fixed before).
+KB3 (one step, owner): new module stfu-ui-keys (WindowKeys, MenuKeys, MenuEntries, EscapeLeavesTextFields, Questions;
+test-jar with Keys/KeyProbe). Keys in the FXML (shortcut, shortcutFor, shortcutMac), tooltips name them, Esc leaves
+text fields, list keys not in text fields, "Nein" default in questions that are hard to undo (Q341 a), menu bars in
+the templates (Q342 b) and playlist service windows (Q343 a), overview "Tastenkürzel" with F1 from ui/shortcuts.txt,
+checked against the views (Q344 a). Changed from the KB1 table: Strg+G in the playlist service window is "Erneut
+versuchen" while the task table has the focus, else "Erneut verbinden" (that button is always shown).
+Fix in passing: AccessKeyAndVersionTest no longer depends on a 300 ms timeout (Windows CI flake).
 Not changed: watch() still lists the tree before registering (owner to decide whether that is worth a fix).
-Next: KB3 (keyboard control of every other window), Gate: test list.
+Next: KB4 (window details), Gate: test list.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
