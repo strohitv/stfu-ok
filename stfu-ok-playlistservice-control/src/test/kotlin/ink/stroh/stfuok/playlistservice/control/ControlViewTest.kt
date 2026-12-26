@@ -133,4 +133,29 @@ class ControlViewTest {
         assertEquals(listOf<Any>("Dienst", false, listOf("Als Benutzerdienst einrichten", "Als Systemdienst einrichten")), shown)
         assertEquals(listOf(command), setups)
     }
+
+    /** KB3 test 40: Strg+U starts a stopped service and stops a running one, Strg+D opens "Dienst", Strg+E "Einstellungen ...". */
+    @Test
+    fun theKeysOfTheControlProgram() {
+        // "Dienst" is enabled only with setup actions to offer.
+        modelSetup = notSetUp
+        fun keys(): List<String> = FxThread.run {
+            val view = view()
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(view); show() }
+            try {
+                view.open()
+                ink.stroh.stfuok.keys.KeyProbe.run {
+                    fired(stage.scene, shortcut(javafx.scene.input.KeyCode.U), shortcut(javafx.scene.input.KeyCode.E), shortcut(javafx.scene.input.KeyCode.D))
+                } + "${view.service.isShowing}"
+            } finally {
+                stage.hide()
+            }
+        }
+
+        val stopped = keys()
+        Files.writeString(folder.resolve("access-key"), service.accessKey)
+        val running = keys()
+
+        assertEquals(listOf(listOf("start", "settings", "-", "true"), listOf("stop", "settings", "-", "true")), listOf(stopped, running))
+    }
 }
