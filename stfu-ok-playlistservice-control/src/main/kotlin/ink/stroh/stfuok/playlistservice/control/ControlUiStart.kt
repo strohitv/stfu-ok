@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.tray.AwtAppTray
+import ink.stroh.stfuok.tray.CloseBehaviour
+
 import ink.stroh.stfuok.instance.ShowRequests
 import ink.stroh.stfuok.notifications.DBusNotifier
 import ink.stroh.stfuok.notifications.DesktopChoice
@@ -81,10 +84,10 @@ class ControlUiStart(
         frame.contentPane.add(panel)
         Platform.setImplicitExit(false)
         val host = SwingWindowHost(frame)
-        val tray = AwtControlTray()
+        val tray = AwtAppTray()
         lateinit var shell: ControlShell
         val menu = TrayMenu(TrayMenu.Actions({ shell.open() }, model::start, model::stop, model::openLogs, { shell.quitProgram() }))
-        val close = CloseBehaviour(texts, folder, { SystemTray.isSupported() && !settings.load().noTray }, ::tellOnEventThread, ::askOnEventThread)
+        val close = CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { SystemTray.isSupported() && !settings.load().noTray }, ::tellOnEventThread, ::askOnEventThread)
         shell = ControlShell(host, tray, menu, texts, { model.localActions.get() }, close) {
             context.close()
             exitProcess(0)
@@ -169,7 +172,7 @@ class ControlUiStart(
     }
 
     /** DEC E1: D-Bus on Linux, the tray icon on Windows and macOS, else nothing. */
-    private fun notifier(tray: AwtControlTray): (String, String) -> Unit {
+    private fun notifier(tray: AwtAppTray): (String, String) -> Unit {
         val choice = DesktopChoice.choose(osName, GraphicsEnvironment.isHeadless(), SystemTray::isSupported, { NotificationsSession.open() }, log)
         val notifier: DesktopNotifier = when (choice) {
             is DesktopChoice.DBus -> DBusNotifier(choice.session.bus, Executors.newSingleThreadExecutor(), texts.text("window.title"))

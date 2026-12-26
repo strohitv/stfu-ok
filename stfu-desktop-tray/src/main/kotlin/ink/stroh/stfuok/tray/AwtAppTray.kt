@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.playlistservice.control
+package ink.stroh.stfuok.tray
 
 import ink.stroh.stfuok.notifications.AwtTray
 import ink.stroh.stfuok.notifications.Tray
@@ -9,14 +9,14 @@ import java.awt.SystemTray
 import java.awt.TrayIcon
 
 /**
- * DEC X8: the program's tray icon (AWT) with its menu; it also shows the notices on Windows and macOS ([Tray] of
+ * DEC X8: a program's tray icon (AWT) with its menu; it also shows the notices on Windows and macOS ([Tray] of
  * stfu-desktop-notifications). AWT calls on the event thread. Checked by hand (README).
  */
-class AwtControlTray : ControlTray, Tray {
+class AwtAppTray : AppTray, Tray {
     private var icon: TrayIcon? = null
-    private var menu: () -> List<TrayMenu.Entry> = { emptyList() }
+    private var menu: () -> List<TrayEntry> = { emptyList() }
 
-    override fun install(tooltip: String, menu: () -> List<TrayMenu.Entry>, onOpen: () -> Unit): Boolean {
+    override fun install(tooltip: String, menu: () -> List<TrayEntry>, onOpen: () -> Unit): Boolean {
         if (!SystemTray.isSupported()) return false
         this.menu = menu
         return runCatching {
@@ -30,8 +30,7 @@ class AwtControlTray : ControlTray, Tray {
         }.isSuccess
     }
 
-    /** Builds the menu again from its entries (the service's state decides what is enabled). */
-    fun refreshMenu() = EventQueue.invokeLater {
+    override fun refreshMenu() = EventQueue.invokeLater {
         val popup = icon?.popupMenu ?: return@invokeLater
         popup.removeAll()
         menu().forEach { entry ->

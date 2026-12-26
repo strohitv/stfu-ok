@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.tray.AppTray
+import ink.stroh.stfuok.tray.CloseBehaviour
+
 /**
  * DEC X8, Q302: the program around its window: the tray icon comes at the start, the window shows unless the program
  * was started with the login ([start] hidden); closing the window keeps the program in the background or ends it as
@@ -7,7 +10,7 @@ package ink.stroh.stfuok.playlistservice.control
  */
 class ControlShell(
     private val host: WindowHost,
-    private val tray: ControlTray,
+    private val tray: AppTray,
     private val menu: TrayMenu,
     private val texts: ControlTexts,
     private val localActions: () -> Boolean,
