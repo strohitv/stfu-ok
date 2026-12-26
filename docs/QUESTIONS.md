@@ -1990,16 +1990,39 @@ take a language tag. A change of language needs a restart (Q137).
   left-aligned like the other groups; (b) other. Recommendation: (a).
 
 ## New phases (owner request 2026-12-19, DEC X7); answered when the phase starts
-- [ ] Q260 (KB1) Kind of shortcuts. Terminals cannot deliver every key
-  (Ctrl+C, Ctrl+Z, Ctrl+S, Ctrl+Q are taken by the terminal; Alt and the Cmd
-  key are unreliable; Ctrl+Shift is not told apart). Options: (a) commands
-  by single letters and F-keys in the main views (like a TUI: "s" start
-  queue, "a" AutoUploader, F2 edit, Del remove), Ctrl only with letters the
-  terminal leaves free, Esc and Enter as usual; (b) Ctrl combinations like a
-  desktop app. Recommendation: (a), because only it works the same in a CLI.
-- [ ] Q261 (KB1) Text fields take letters. Options: (a) single-letter keys
+- [ ] Q260 (KB1) Kind of shortcuts (rewritten 2026-12-26 after the owner's idea).
+  The idea: the later console view (CLI phase) looks as close to the JavaFX
+  windows as a character grid allows (boxes, buttons, lists, tables, tabs,
+  dialogs; no thumbnails), and it is used in three ways at once:
+  - a cursor (the focus) moved with the arrow keys, Tab, Enter and Esc;
+  - the mouse: terminals report clicks, scrolling and dragging per character
+    cell (Windows Terminal, macOS Terminal, iTerm2, GNOME Terminal, Konsole,
+    also over SSH);
+  - Ctrl+letter shortcuts for quick commands, like nano.
+  A full-screen terminal program runs in raw mode, so Ctrl+C, Ctrl+Z, Ctrl+S
+  and Ctrl+Q reach it too (the first version of this question said the
+  terminal takes them; that was wrong). Not usable as shortcuts:
+  - Ctrl+I, Ctrl+M, Ctrl+H, Ctrl+[: a terminal sends them as Tab, Enter,
+    Backspace and Esc;
+  - Ctrl+Shift+letter: not told apart from Ctrl+letter; Ctrl+digit: mostly
+    not delivered; Ctrl+Shift+C/V: kept by many terminals;
+  - Ctrl+A, C, V, X, Z, Y: text editing, in both views.
+  That leaves about 15 letters per window, enough with a shortcut bar.
+  Options:
+  (a) single letters and F-keys like a TUI (the first recommendation);
+  (b) Ctrl combinations for the desktop only, without thinking of the console;
+  (c) one list of commands, each with a Ctrl+letter shortcut that is the same
+      in the JavaFX windows and in the later console view, without the keys
+      above; moving around by arrow keys, Tab, Enter, Esc and the mouse; a
+      shortcut bar like nano's (for example "^S Start") where a window has
+      room. KB1 writes only this table; the console view itself (cursor,
+      mouse, the layout of each window, a library such as JLine 3 or
+      Lanterna) is designed in the CLI phase, as a UI adapter of its own
+      next to JavaFX that uses the same commands.
+  Recommendation: (c).
+- [x] Q261 (KB1) Text fields take letters. Options: (a) single-letter keys
   act only when no text field has the focus; Esc leaves a text field;
-  (b) other. Recommendation: (a).
+  (b) other. Recommendation: (a). Answered (a), owner 2026-12-26.
 - [ ] Q262 (KB2) The menu. Options: (a) every menu entry shows its shortcut
   and the menu bar gets F10 / Alt as usual; the menu is regrouped by task
   (Uploads, Templates, Channel, Settings, Help) in the concept of KB1;
