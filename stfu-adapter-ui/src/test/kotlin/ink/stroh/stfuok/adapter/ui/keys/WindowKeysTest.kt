@@ -109,4 +109,29 @@ class WindowKeysTest {
             steps,
         )
     }
+
+    /** Test 5, P5: Strg+S confirms from a multi-line field, where Enter adds a line; Enter in a single-line field is the default button. */
+    @Test
+    fun enterAndStrgSInTextFields() {
+        val steps = FxThread.run {
+            val root = window()
+            val stage = javafx.stage.Stage().apply { scene = root.scene; show() }
+            try {
+                val area = root.lookup("#area") as javafx.scene.control.TextArea
+                area.requestFocus()
+                Keys.press(area, KeyCode.ENTER)
+                val afterEnter = fired.toList() to area.text.count { it == '\n' }
+                Keys.press(area, KeyCode.S, shortcut = true)
+                val afterSave = fired.toList()
+                val field = root.lookup("#field")
+                field.requestFocus()
+                Keys.press(field, KeyCode.ENTER)
+                listOf(afterEnter, afterSave, fired.toList())
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(emptyList<String>() to 1, listOf("save"), listOf("save", "save")), steps)
+    }
 }

@@ -39,7 +39,7 @@ Shared (WindowKeysTest, a test view in src/test/resources):
        default button "Enter, Strg+S", the cancel button "Esc"; in English "Ctrl+S"; macOS keeps JavaFX's symbols.
 - [x] 4 Esc in a TextField, a PasswordField, a TextArea, an editable ComboBox and an editable Spinner moves the focus
        out of the field without cancelling; the next Esc fires the cancel button; Esc on a check box cancels at once.
-- [ ] 5 Strg+S in a TextArea fires the button with Strg+S; Enter in the TextArea adds a line and does not fire the
+- [x] 5 Strg+S in a TextArea fires the button with Strg+S; Enter in the TextArea adds a line and does not fire the
        default button; Enter in a TextField fires the default button.
 - [ ] 6 Every shortcut written in any FXML parses, and none uses a key the table rules out (Ctrl+I/M/H/[, J, B, W,
        A, C, V, X, Z, Y, Ctrl+Shift+letter, Ctrl+digit).
