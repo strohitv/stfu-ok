@@ -27,6 +27,9 @@ object WindowKeys {
 
     /** [close], for a window without a cancel button, is called on Esc (KB3 PB3). */
     fun install(scene: Scene, locale: Locale, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
+        val names = MenuKeys(locale, os)
+        // Once per scene: a window shown inside another (the playlist service window in the control program) only names its keys.
+        if (scene.properties.put(INSTALLED, true) != null) return nameKeys(scene, names)
         // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them. The
         // buttons are looked up at each key, as tabs come and go (the templates window's "Kotlin-Scripting").
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
@@ -42,7 +45,6 @@ object WindowKeys {
                 fromList(scene, event)
             }
         }
-        val names = MenuKeys(locale, os)
         nameKeys(scene, names)
         EscapeLeavesTextFields.install(scene)
         // A handler, not a filter: a text field's Esc (leaving it) and an open popup come first.
@@ -84,6 +86,7 @@ object WindowKeys {
     }
 
     private const val NAMED = "windowKeys.named"
+    private const val INSTALLED = "windowKeys.installed"
 
     private fun tabPanes(node: Node): List<TabPane> =
         (if (node is TabPane) listOf(node) else emptyList()) + ((node as? Parent)?.childrenUnmodifiable?.flatMap(::tabPanes) ?: emptyList())

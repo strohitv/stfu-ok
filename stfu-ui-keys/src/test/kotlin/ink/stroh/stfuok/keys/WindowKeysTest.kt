@@ -198,4 +198,17 @@ class WindowKeysTest {
 
         assertEquals(listOf("addFirst", "addSecond", "-"), fired)
     }
+
+    /** Part D: a window inside another (the playlist service window in the control program) may install the keys again; a key still fires once. */
+    @Test
+    fun installingTwiceStillFiresOnce() {
+        FxThread.run {
+            val root = window()
+            WindowKeys.install(root.scene, german, "Linux")
+            Keys.press(root, KeyCode.S, shortcut = true)
+            root.button("save").tooltip.text.also { fired += it }
+        }
+
+        assertEquals(listOf("save", "Enter, Strg+S"), fired)
+    }
 }
