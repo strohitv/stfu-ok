@@ -56,4 +56,21 @@ class TemplateBinDialogsTest {
         assertEquals(listOf("Template-Papierkorb", "1", "true", "true", "false", "false", "true", "false"), states)
         assertEquals(listOf("binned UC1", "restore 2", "binned UC1"), bin.calls)
     }
+
+    /** KB3 tests 23 and 26: Enter "Wiederherstellen", Del "Endgültig löschen", Strg+L "Papierkorb leeren", Esc "Schließen". */
+    @Test
+    fun theKeysOfTheDialog() {
+        val fired = FxThread.run {
+            dialogs.open(null)
+            controllers.single().table.selectionModel.select(0)
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(
+                    stages.single().scene, key(javafx.scene.input.KeyCode.ENTER, on = "table"), key(javafx.scene.input.KeyCode.DELETE),
+                    shortcut(javafx.scene.input.KeyCode.L), key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("restoreButton", "deleteButton", "emptyButton", "closeButton"), fired)
+    }
 }

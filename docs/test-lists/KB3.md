@@ -87,7 +87,7 @@ Done:
 - [x] 22 Pfade: Strg+N, Strg+Up, Strg+Down, Del, Strg+L on its list buttons, Strg+O "Pfad wählen", Enter and Strg+S
         "Speichern", Esc "Abbrechen"; "Zielordner wählen" and "Alle Videos als hochgeladen markieren" have no key; Del
         in its path field deletes text only.
-- [ ] 23 Template-Papierkorb: Enter "Wiederherstellen", Del "Endgültig löschen" and Strg+L "Papierkorb leeren" (both
+- [x] 23 Template-Papierkorb: Enter "Wiederherstellen", Del "Endgültig löschen" and Strg+L "Papierkorb leeren" (both
         ask, "Nein" on Enter), Esc "Schließen".
 - [ ] 24 Playlists: Strg+R and F5 "Playlists aktualisieren!", Esc closes the window.
 - [ ] 25 Programmenden abwarten: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen".

@@ -23,9 +23,13 @@
         </columns>
     </TableView>
     <HBox spacing="8.0" alignment="CENTER_LEFT">
-        <Button fx:id="restoreButton" text="%templateBin.restore"/>
-        <Button fx:id="deleteButton" text="%templateBin.delete"/>
-        <Button fx:id="emptyButton" text="%templateBin.empty"/>
+        <Button fx:id="restoreButton" text="%templateBin.restore" defaultButton="true"/>
+        <Button fx:id="deleteButton" text="%templateBin.delete">
+            <properties shortcut="Delete"/>
+        </Button>
+        <Button fx:id="emptyButton" text="%templateBin.empty">
+            <properties shortcut="Shortcut+L"/>
+        </Button>
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="closeButton" text="%templateBin.close" cancelButton="true"/>
     </HBox>
