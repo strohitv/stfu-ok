@@ -6,7 +6,6 @@
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
-<?import javafx.scene.control.RadioMenuItem?>
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
@@ -56,13 +55,8 @@
                 <MenuItem fx:id="startTimesItem" text="%menu.uploads.startTimes"/>
                 <MenuItem fx:id="allItem" text="%run.all.start"/>
                 <SeparatorMenuItem/>
-                <Menu fx:id="endActionMenu" text="%menu.uploads.endAction">
-                    <RadioMenuItem text="%run.endAction.NOTHING"/>
-                    <RadioMenuItem text="%run.endAction.CLOSE_PROGRAM"/>
-                    <RadioMenuItem text="%run.endAction.SHUT_DOWN"/>
-                    <RadioMenuItem text="%run.endAction.RUN_COMMAND"/>
-                    <RadioMenuItem text="%run.endAction.RUN_SCRIPT"/>
-                </Menu>
+                <!-- The end actions as radio entries, made by the run controls (KB2 test 14). -->
+                <Menu fx:id="endActionMenu" text="%menu.uploads.endAction"/>
                 <CheckMenuItem fx:id="waitForProgramsItem" text="%run.waitForPrograms"/>
                 <MenuItem fx:id="programsItem" text="%menu.uploads.programs"/>
                 <MenuItem fx:id="cancelShutdownItem" text="%run.shutdown.cancel" accelerator="Esc"/>

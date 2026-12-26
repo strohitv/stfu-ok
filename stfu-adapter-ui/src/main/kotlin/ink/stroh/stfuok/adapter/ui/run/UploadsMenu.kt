@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.run
 
+import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 
 /** The entries of the main window's menu "Uploads" that act on the run controls (KB2 P1, P4). */
@@ -15,4 +16,6 @@ class UploadsMenu(
     val all: MenuItem,
     val programs: MenuItem,
     val cancelShutdown: MenuItem,
+    /** "Am Ende": its radio entries are made from the end actions. */
+    val endAction: Menu,
 )

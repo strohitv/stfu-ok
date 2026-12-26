@@ -11,7 +11,9 @@ import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
 import javafx.scene.control.MenuItem
+import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.SplitMenuButton
+import javafx.scene.control.ToggleGroup
 import javafx.scene.layout.HBox
 import javafx.stage.Window
 import javafx.util.StringConverter
@@ -118,6 +120,19 @@ class RunControlController(
         menu.all.setOnAction { model.all() }
         menu.programs.setOnAction { choosePrograms() }
         menu.cancelShutdown.setOnAction { model.cancelShutdown() }
+        val ends = ToggleGroup()
+        menu.endAction.items.setAll(
+            model.endActions.map { action ->
+                RadioMenuItem(model.endActionName(action)).apply {
+                    toggleGroup = ends
+                    userData = action
+                    setOnAction { model.endAction.set(action) }
+                }
+            },
+        )
+        val choose = { action: EndAction? -> ends.toggles.forEach { it.isSelected = it.userData == action } }
+        choose(model.endAction.get())
+        model.endAction.addListener { _, _, action -> choose(action) }
     }
 
     private fun toggleText(stops: javafx.beans.value.ObservableBooleanValue, stop: String, start: String) =

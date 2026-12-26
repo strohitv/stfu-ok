@@ -65,7 +65,7 @@
         "Nein" keeps the queue, "Ja" clears it.
 - [x] 13 AutoUploader mit Startzeiten... opens the start-times dialog and starts with the chosen times, as
         "Erweitert..." did; disabled while the AutoUploader runs.
-- [ ] 14 Am Ende ▸ shows the five end actions as radio entries; the chosen one follows the box, and choosing an entry
+- [x] 14 Am Ende ▸ shows the five end actions as radio entries; the chosen one follows the box, and choosing an entry
         changes the box.
 - [ ] 15 Programmenden abwarten follows the check box (ticked, disabled); ticking it opens "Prozesse wählen";
         Programme wählen... is enabled only while it is ticked.

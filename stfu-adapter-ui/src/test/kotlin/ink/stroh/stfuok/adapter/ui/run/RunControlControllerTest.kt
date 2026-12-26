@@ -65,6 +65,7 @@ class RunControlControllerTest {
         javafx.scene.control.MenuItem("Nach dem aktuellen Upload beenden"), javafx.scene.control.MenuItem(),
         javafx.scene.control.MenuItem("AutoUploader mit Startzeiten..."), javafx.scene.control.MenuItem(),
         javafx.scene.control.MenuItem("Programme wählen..."), javafx.scene.control.MenuItem("Herunterfahren abbrechen"),
+        javafx.scene.control.Menu("Am Ende"),
     )
 
     /** KB2 test 10, P2, P3: a start/stop entry says what it does now and is enabled like its buttons; "Alles" like its button. */
@@ -151,6 +152,30 @@ class RunControlControllerTest {
 
         assertEquals(listOf("startTimes"), opened)
         assertEquals(listOf("startAutoUploader NOTHING [] queue=false ignored=[] options=[]"), runs.calls)
+    }
+
+    /** KB2 test 14: "Am Ende" has the five end actions as radio entries, kept equal to the box both ways. */
+    @Test
+    fun theEndActionEntriesFollowTheBox() {
+        val shown = FxThread.run {
+            val (root, controller) = views.loadWithController<RunControlController>("run-control")
+            val menu = uploadsMenu().also(controller::attach)
+            val entries = menu.endAction.items.map { it as javafx.scene.control.RadioMenuItem }
+            fun chosen() = entries.filter { it.isSelected }.map { it.text }
+            val first = chosen()
+            root.endActionBox().value = EndAction.SHUT_DOWN
+            val fromBox = chosen()
+            entries.single { it.text == "Skript ausführen" }.fire()
+            listOf(entries.map { it.text }, first, fromBox, chosen(), listOf(root.endActionBox().value.name))
+        }
+
+        assertEquals(
+            listOf(
+                listOf("Nichts tun", "Programm schließen", "Herunterfahren", "Befehl ausführen", "Skript ausführen"),
+                listOf("Nichts tun"), listOf("Herunterfahren"), listOf("Skript ausführen"), listOf("RUN_SCRIPT"),
+            ),
+            shown,
+        )
     }
 
     /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
