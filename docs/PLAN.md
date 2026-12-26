@@ -538,8 +538,8 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 ## Phase KB: Keyboard control and UI overhaul (owner request 2026-12-19, DEC X7)
 
-- [ ] **KB1 Shortcut concept** Depends: PS10 | Read: DEC X7, Q260-Q262 | Gate: test list (docs/test-lists/KB1.md)
-  - [ ] docs/analysis/12-shortcuts.md: one table of every command of every window with its shortcut, only keys a
+- [x] **KB1 Shortcut concept** Depends: PS10 | Read: DEC X7, Q260-Q262 | Gate: test list (docs/test-lists/KB1.md)
+  - [x] docs/analysis/12-shortcuts.md: one table of every command of every window with its shortcut, only keys a
         terminal can deliver too (for the later CLI, the same keys); the owner accepts it before KB2
 - [ ] **KB2 Main window menu and shortcuts** Depends: KB1 | Read: DEC Q260-Q262, docs/analysis/12-shortcuts.md | Gate: test list
   - [ ] the global menu reworked; every command of the main window reachable by its shortcut

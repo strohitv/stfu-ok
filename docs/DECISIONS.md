@@ -1583,6 +1583,20 @@
   entry too. The exact grouping is part of the KB1 table the owner accepts.
 - Still open: Q264.
 
+## Answers before KB1, second round (owner 2026-12-26)
+- Q333-Q337 (a) as recommended: Cmd on macOS desktop where the table says
+  Ctrl (Einstellungen on Cmd+,), the console always Ctrl; Enter, Esc, Del,
+  F2, F5, F10, arrows, Tab and Space as usual; a letter keeps one meaning for
+  the same kind of command; list items have a focused item with its keys,
+  Enter opens a queue entry's "Aktionen"; Ctrl+PageUp/PageDown switch tabs,
+  the main window's tabs also in the menu.
+- Q338 (a) with the owner's order: Datei, Kanal, Templates, Uploads, Hilfe.
+- The KB1 test list is accepted (docs/test-lists/KB1.md).
+- The KB1 shortcut table (docs/analysis/12-shortcuts.md) is accepted as
+  written (owner 2026-12-26), including that rarely used and destructive
+  commands have no shortcut and their menu entries show none, and that
+  Ctrl+J, Ctrl+B and Ctrl+W are left out.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows

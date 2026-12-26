@@ -2885,6 +2885,15 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   - [ ] macOS: tray icon in the menu bar, notice in the Notification Center,
         LaunchAgent starts it after login.
 
+## Keyboard control (step KB1, concept only)
+
+[docs/analysis/12-shortcuts.md](docs/analysis/12-shortcuts.md) lists every
+command of every window with its shortcut: Ctrl+letter (Cmd on the macOS
+desktop), the same in the JavaFX windows and in the later console view, plus
+Enter, Esc, Del, F2, F5, F6-F8, F10 and the arrows, and the regrouped menu of
+the main window (Datei, Kanal, Templates, Uploads, Hilfe). KB2 and KB3 build
+it; nothing is wired yet.
+
 ## Run modes
 
 `main` forwards all command line arguments unchanged to Spring Boot
