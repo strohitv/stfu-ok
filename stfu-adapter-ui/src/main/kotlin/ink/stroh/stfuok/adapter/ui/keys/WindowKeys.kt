@@ -24,8 +24,15 @@ object WindowKeys {
     fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name")) {
         // The skins put the tabs' content into the scene graph.
         scene.root.applyCss()
-        buttons(scene.root).forEach { button ->
-            keys(button).forEach { key -> scene.accelerators[key] = Runnable { if (!button.isDisabled && shown(button)) button.fire() } }
+        // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them.
+        val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }
+        scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
+            val typing = EscapeLeavesTextFields.isTextField(scene.focusOwner)
+            val button = shortcuts.firstOrNull { (key, button) -> key.match(event) && !button.isDisabled && shown(button) && !(typing && changesList(key)) }?.second
+            if (button != null) {
+                button.fire()
+                event.consume()
+            }
         }
         val names = MenuKeys(texts, os)
         all(scene.root).forEach { button -> showKeys(button, names) }
@@ -56,6 +63,13 @@ object WindowKeys {
         val text = keys.joinToString(", ") { names.named(it).displayText }
         val own = button.tooltip
         if (own == null) button.tooltip = Tooltip(text) else own.text = "${own.text} ($text)"
+    }
+
+    /** KB3 PB2: the keys that change a list (Del, F2, Strg+L, Strg+Up, Strg+Down) do nothing while a text field has the focus. */
+    private fun changesList(key: KeyCombination): Boolean {
+        val code = (key as? KeyCodeCombination)?.code ?: return false
+        val shortcut = key.shortcut == KeyCombination.ModifierValue.DOWN
+        return (!shortcut && code in setOf(KeyCode.DELETE, KeyCode.F2)) || (shortcut && code in setOf(KeyCode.L, KeyCode.UP, KeyCode.DOWN))
     }
 
     /** The keys of [button], several separated by commas ("Shortcut+R, F5"). */

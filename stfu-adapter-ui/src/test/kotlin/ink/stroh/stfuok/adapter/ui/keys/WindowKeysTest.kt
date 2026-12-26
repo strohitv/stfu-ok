@@ -134,4 +134,33 @@ class WindowKeysTest {
 
         assertEquals(listOf(emptyList<String>() to 1, listOf("save"), listOf("save", "save")), steps)
     }
+
+    /** Test 19, part B PB2: the keys that change a list do nothing while a text field has the focus; Strg+N works there too. */
+    @Test
+    fun listKeysDoNothingInATextField() {
+        val steps = FxThread.run {
+            val root = window()
+            val stage = javafx.stage.Stage().apply { scene = root.scene; show() }
+            try {
+                fun pressAll(): List<String> {
+                    fired.clear()
+                    listOf(KeyCode.DELETE to false, KeyCode.L to true, KeyCode.UP to true, KeyCode.DOWN to true, KeyCode.F2 to false, KeyCode.N to true).forEach { (code, shortcut) ->
+                        Keys.press(stage.scene.focusOwner, code, shortcut = shortcut)
+                    }
+                    return fired.toList()
+                }
+                root.lookup("#items").requestFocus()
+                val inList = pressAll()
+                val field = root.lookup("#field") as javafx.scene.control.TextField
+                field.text = "ab"
+                field.requestFocus()
+                field.positionCaret(0)
+                listOf(inList, pressAll(), listOf(field.text))
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(listOf("remove", "clear", "up", "down", "edit", "add"), listOf("add"), listOf("b")), steps)
+    }
 }

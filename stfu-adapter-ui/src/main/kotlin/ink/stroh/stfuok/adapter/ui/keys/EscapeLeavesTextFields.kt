@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.keys
 
 import javafx.event.EventHandler
+import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.ComboBoxBase
 import javafx.scene.control.Spinner
@@ -17,13 +18,14 @@ import javafx.scene.input.KeyEvent
 object EscapeLeavesTextFields {
     private val leave = EventHandler<KeyEvent> { event ->
         val scene = (event.source as? Scene) ?: return@EventHandler
-        val owner = scene.focusOwner
-        val typing = owner is TextInputControl || (owner is Spinner<*> && owner.isEditable) || (owner is ComboBoxBase<*> && owner.isEditable)
-        if (event.code == KeyCode.ESCAPE && typing) {
+        if (event.code == KeyCode.ESCAPE && isTextField(scene.focusOwner)) {
             scene.root.requestFocus()
             event.consume()
         }
     }
+
+    /** A field the user types into: also an editable Spinner or ComboBox, which hand the keys to their own field. */
+    fun isTextField(node: Node?): Boolean = node is TextInputControl || (node is Spinner<*> && node.isEditable) || (node is ComboBoxBase<*> && node.isEditable)
 
     fun install(scene: Scene) = scene.addEventFilter(KeyEvent.KEY_PRESSED, leave)
 

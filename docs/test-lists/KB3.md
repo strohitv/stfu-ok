@@ -79,7 +79,7 @@ Done:
   "Abbrechen" the cancel button.
 
 ### Tests
-- [ ] 19 WindowKeysTest: Del and Strg+L fire their buttons while a list has the focus, not while a text field has
+- [x] 19 WindowKeysTest: Del and Strg+L fire their buttons while a list has the focus, not while a text field has
         it (Del deletes a letter there); Strg+N fires in both.
 - [ ] 20 WindowKeysTest: Esc in a window without a cancel button calls `close`; with one, the cancel button.
 - [ ] 21 Videos hinzufügen: Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x", Strg+T "T", Enter and Strg+S
