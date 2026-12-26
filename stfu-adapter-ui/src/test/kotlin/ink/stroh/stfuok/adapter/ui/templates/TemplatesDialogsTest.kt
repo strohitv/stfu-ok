@@ -219,4 +219,23 @@ class TemplatesDialogsTest {
             steps,
         )
     }
+
+    /** KB3 test 34, PC3: Esc closes the window as its close button does, with the same question about unsaved changes. */
+    @Test
+    fun escClosesTheWindowAsItsCloseButtonDoes() {
+        val states = FxThread.run {
+            dialogs.open(null)
+            val stage = stages.single()
+            model.select(0)
+            model.title.set("anders")
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            val kept = stage.isShowing
+            answer = true
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            listOf(kept, stage.isShowing)
+        }
+
+        assertEquals(listOf(true, false), states)
+        assertEquals(List(2) { "Es gibt ungespeicherte Änderungen. Sollen sie verworfen werden?" }, questions)
+    }
 }
