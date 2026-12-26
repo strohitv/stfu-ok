@@ -20,7 +20,7 @@
     <top>
         <MenuBar fx:id="menuBar">
             <Menu text="%menu.file">
-                <MenuItem text="%menu.file.settings" accelerator="Shortcut+E" onAction="#openSettings"/>
+                <MenuItem fx:id="settingsItem" text="%menu.file.settings" accelerator="Shortcut+E" onAction="#openSettings"/>
                 <Menu text="%menu.manage.mail">
                     <MenuItem fx:id="mailSignInItem" text="%menu.signIn" onAction="#signInMail"/>
                     <MenuItem fx:id="mailSignOutItem" text="%menu.manage.mail.signOut" onAction="#signOutMail"/>

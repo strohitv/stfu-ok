@@ -181,6 +181,17 @@ class MainControllerTest {
         )
     }
 
+    /** KB2 test 6, DEC Q333 a: Einstellungen is Cmd+, on macOS as usual there, Strg+E on Windows and Linux. */
+    @Test
+    fun settingsUseTheUsualKeyOfEachSystem() {
+        val keys = listOf("Mac OS X", "Windows 11", "Linux").map { system ->
+            os = system
+            FxThread.run { (views.load("main").lookup(".menu-bar") as MenuBar).leaves().single { it.text == "Einstellungen..." }.accelerator.name }
+        }
+
+        assertEquals(listOf("Shortcut+Comma", "Shortcut+E", "Shortcut+E"), keys)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {

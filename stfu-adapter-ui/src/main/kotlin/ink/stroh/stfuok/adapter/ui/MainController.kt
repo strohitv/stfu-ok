@@ -14,6 +14,9 @@ import javafx.scene.control.Hyperlink
 import javafx.scene.control.Label
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyCombination
 import javafx.stage.Window
 
 /**
@@ -52,6 +55,7 @@ class MainController(
 ) {
     @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var menuBar: MenuBar
+    @FXML lateinit var settingsItem: MenuItem
     @FXML lateinit var channelSignInItem: MenuItem
     @FXML lateinit var channelSignOutItem: MenuItem
     @FXML lateinit var templateBinItem: MenuItem
@@ -88,6 +92,8 @@ class MainController(
         channelLink.disableProperty().bind(account.channelLink.isEmpty)
         openChannelItem.disableProperty().bind(account.channelLink.isEmpty)
         mailStatus.textProperty().bind(account.mailText)
+        // DEC Q333 a: Einstellungen on Cmd+, as usual on macOS; Strg+E (main.fxml) elsewhere.
+        if (os.startsWith("Mac")) settingsItem.accelerator = KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN)
         account.onInfo = showInfo
         queueController.runControlController.attach(
             UploadsMenu(addVideosItem, clearQueueItem, queueItem, finishItem, autoUploaderItem, startTimesItem, allItem, programsItem, cancelShutdownItem),
