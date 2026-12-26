@@ -203,6 +203,34 @@ class RunControlControllerTest {
         assertEquals(listOf("processes []", "processes [7]"), opened)
     }
 
+    /** KB2 test 24, P11 (owner review): one row of AutoUploader, Warteschlange, "Alles" and the group "Am Ende"; the shutdown row below. */
+    @Test
+    fun theEndActionIsAGroupOfItsOwnBesideTheOthers() {
+        connect()
+
+        val layout = FxThread.run {
+            val root = views.load("run-control") as Parent
+            val row = root.childrenUnmodifiable.first() as Parent
+            fun leaves(node: Node): List<Node> = if (node is Parent && node !is javafx.scene.control.Control) node.childrenUnmodifiable.flatMap(::leaves) else listOf(node)
+            fun describe(node: Node) = node.id ?: (node as? Label)?.text ?: (node as? ButtonBase)?.text ?: node.javaClass.simpleName
+            val parts = row.childrenUnmodifiable.filterNot { it is javafx.scene.control.Separator }
+            listOf(
+                parts.map { part -> describe(leaves(part).first()) },
+                leaves(parts.last()).map(::describe),
+                root.childrenUnmodifiable.map { it.id ?: it.javaClass.simpleName },
+            )
+        }
+
+        assertEquals(
+            listOf(
+                listOf("Automatischer Videoupload", "Warteschlange", "allButton", "Am Ende"),
+                listOf("Am Ende", "endActionBox", "waitForProgramsBox", "programsButton"),
+                listOf("HBox", "shutdownRow"),
+            ),
+            layout,
+        )
+    }
+
     /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
     @Test
     fun whenNothingRunsTheStartsAreEnabled() {

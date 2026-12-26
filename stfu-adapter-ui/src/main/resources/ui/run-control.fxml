@@ -12,7 +12,8 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- The run controls of the queue tab (old W1, DEC Q205-Q214, U1-U6): the AutoUploader and the queue, each with its
-     own start and stop, a button for both, the end action, the programs to wait for and a waiting shutdown. -->
+     own start and stop, a button for both, the group "Am Ende" with the programs to wait for (KB2 P11), and a waiting
+     shutdown. -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.run.RunControlController" spacing="8.0">
     <HBox spacing="24.0">
@@ -48,12 +49,16 @@
         <VBox spacing="4.0" alignment="BOTTOM_LEFT">
             <Button fx:id="allButton" minWidth="-Infinity"/>
         </VBox>
-    </HBox>
-    <HBox spacing="8.0" alignment="CENTER_LEFT">
-        <Label text="%run.endAction"/>
-        <ComboBox fx:id="endActionBox"/>
-        <CheckBox fx:id="waitForProgramsBox" text="%run.waitForPrograms"/>
-        <Button fx:id="programsButton" minWidth="-Infinity" text="%run.programs"/>
+        <Separator orientation="VERTICAL"/>
+        <!-- KB2 P11 (owner review): the end action as a group of its own beside the start/stop groups. -->
+        <VBox spacing="4.0">
+            <Label text="%run.endAction.title" styleClass="group-title"/>
+            <ComboBox fx:id="endActionBox"/>
+            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                <CheckBox fx:id="waitForProgramsBox" text="%run.waitForPrograms"/>
+                <Button fx:id="programsButton" minWidth="-Infinity" text="%run.programs"/>
+            </HBox>
+        </VBox>
     </HBox>
     <HBox fx:id="shutdownRow" spacing="8.0" alignment="CENTER_LEFT">
         <Label fx:id="shutdownText"/>
