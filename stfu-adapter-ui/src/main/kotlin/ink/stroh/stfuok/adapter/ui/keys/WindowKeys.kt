@@ -16,10 +16,13 @@ object WindowKeys {
 
     fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name")) {
         buttons(scene.root).forEach { button ->
-            val key = KeyCombination.valueOf(button.properties[SHORTCUT] as String)
-            scene.accelerators[key] = Runnable { if (!button.isDisabled && shown(button)) button.fire() }
+            keys(button).forEach { key -> scene.accelerators[key] = Runnable { if (!button.isDisabled && shown(button)) button.fire() } }
         }
     }
+
+    /** The keys of [button], several separated by commas ("Shortcut+R, F5"). */
+    fun keys(button: ButtonBase): List<KeyCombination> =
+        (button.properties[SHORTCUT] as String).split(',').map { KeyCombination.valueOf(it.trim()) }
 
     private fun buttons(node: Node): List<ButtonBase> =
         (if (node is ButtonBase && node.properties[SHORTCUT] is String) listOf(node) else emptyList()) +

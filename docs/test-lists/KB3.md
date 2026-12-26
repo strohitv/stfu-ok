@@ -34,7 +34,7 @@ overview "Tastenkürzel") are added below and shown for the owner's OK before th
 Shared (WindowKeysTest, a test view in src/test/resources):
 - [x] 1 A button with `shortcut="Shortcut+S"` fires on Strg+S (Cmd+S on macOS) while enabled; not while disabled; not
        while it is on a tab that is not shown, and again once that tab is shown.
-- [ ] 2 `shortcut="Shortcut+R, F5"`: both keys fire the button.
+- [x] 2 `shortcut="Shortcut+R, F5"`: both keys fire the button.
 - [ ] 3 Tooltips: an own tooltip "Dateien wählen" becomes "Dateien wählen (Strg+N)"; no tooltip becomes "Strg+S"; the
        default button "Enter, Strg+S", the cancel button "Esc"; in English "Ctrl+S"; macOS keeps JavaFX's symbols.
 - [ ] 4 Esc in a TextField, a PasswordField, a TextArea, an editable ComboBox and an editable Spinner moves the focus

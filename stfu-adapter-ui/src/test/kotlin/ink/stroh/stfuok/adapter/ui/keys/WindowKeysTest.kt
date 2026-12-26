@@ -45,4 +45,16 @@ class WindowKeysTest {
 
         assertEquals(listOf("save", "choose"), fired)
     }
+
+    /** Test 2: several keys, separated by commas, fire the same button. */
+    @Test
+    fun severalKeysFireTheSameButton() {
+        FxThread.run {
+            val root = window()
+            Keys.press(root, KeyCode.R, shortcut = true)
+            Keys.press(root, KeyCode.F5)
+        }
+
+        assertEquals(listOf("refresh", "refresh"), fired)
+    }
 }
