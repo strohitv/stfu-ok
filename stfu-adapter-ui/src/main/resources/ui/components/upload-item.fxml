@@ -11,9 +11,10 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- One entry of the upload queue (analysis/02 C2); the Kotlin class ink.stroh.stfuok.adapter.ui.queue.UploadItem. -->
+<!-- One entry of the upload queue (analysis/02 C2); the Kotlin class ink.stroh.stfuok.adapter.ui.queue.UploadItem. Its parts are
+     centered vertically, so "Aktionen" stays in place whatever the texts (Q346 a). -->
 <fx:root type="javafx.scene.layout.HBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-         styleClass="upload-item" spacing="8.0" stylesheets="@upload-item.css">
+         styleClass="upload-item" spacing="8.0" alignment="CENTER_LEFT" stylesheets="@upload-item.css">
     <padding>
         <Insets top="6.0" right="8.0" bottom="6.0" left="8.0"/>
     </padding>
