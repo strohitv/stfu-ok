@@ -69,7 +69,7 @@
         changes the box.
 - [x] 15 Programmenden abwarten follows the check box (ticked, disabled); ticking it opens "Prozesse wählen";
         Programme wählen... is enabled only while it is ticked.
-- [ ] 16 Herunterfahren abbrechen is enabled only while the countdown runs; Esc then cancels the shutdown; Esc without
+- [x] 16 Herunterfahren abbrechen is enabled only while the countdown runs; Esc then cancels the shutdown; Esc without
         a countdown does nothing.
 - [ ] 17 Esc in the speed limit field moves the focus out of it and does not cancel a running countdown; the next Esc
         cancels it.

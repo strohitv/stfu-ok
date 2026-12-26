@@ -47,12 +47,13 @@ class MainControllerTest {
     private val starts = mutableListOf<String>()
     private var logsFail = false
     private var os = "Linux"
+    private val runEvents = FakeEventPort()
     private val runs = ink.stroh.stfuok.adapter.ui.run.RecordingRunControl()
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
             ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.RunControlController(
-                ink.stroh.stfuok.adapter.ui.run.RunControlModel(accounts, runs, FakeQueuePort(), FakeEventPort(), messages, java.time.ZoneOffset.UTC, now, now),
+                ink.stroh.stfuok.adapter.ui.run.RunControlModel(accounts, runs, FakeQueuePort(), runEvents, messages, java.time.ZoneOffset.UTC, now, now),
                 startTimes = { _, _ -> actions += "startTimes" },
                 processes = { _, _, _ -> actions += "processes" },
                 addVideos = { actions += "addVideos" },
@@ -233,6 +234,33 @@ class MainControllerTest {
         }
 
         assertEquals(listOf("Datei" to true), shown)
+    }
+
+    private fun shutdownWaits() {
+        runs.status = ink.stroh.stfuok.core.domain.RunStatus(
+            ink.stroh.stfuok.core.domain.RunState.STOPPED, ink.stroh.stfuok.core.domain.EndAction.SHUT_DOWN, java.time.Instant.parse("2026-03-01T17:05:30Z"),
+        )
+        runEvents.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.END_ACTION_PENDING, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
+    }
+
+    /** KB2 test 16, P3: "Herunterfahren abbrechen" and its Esc work only while the shutdown waits. */
+    @Test
+    fun escCancelsOnlyAWaitingShutdown() {
+        val enabled = FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            val entry = (root.lookup(".menu-bar") as MenuBar).leaves().single { it.text == "Herunterfahren abbrechen" }
+            val before = !entry.isDisable
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
+            shutdownWaits()
+            val waiting = !entry.isDisable
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
+            before to waiting
+        }
+
+        assertEquals(false to true, enabled)
+        assertEquals(listOf("cancelEndAction"), runs.calls)
     }
 
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */

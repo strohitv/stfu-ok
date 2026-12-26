@@ -123,6 +123,7 @@ class RunControlController(
         menu.waitForPrograms.setOnAction { if (menu.waitForPrograms.isSelected) choosePrograms() }
         menu.programs.disableProperty().bind(programsButton.disableProperty())
         menu.programs.setOnAction { choosePrograms() }
+        menu.cancelShutdown.disableProperty().bind(model.shutdownPending.not())
         menu.cancelShutdown.setOnAction { model.cancelShutdown() }
         val ends = ToggleGroup()
         menu.endAction.items.setAll(
