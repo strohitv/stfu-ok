@@ -162,4 +162,24 @@ class TemplatesDialogsTest {
 
         assertEquals(listOf("Speichern", "Speichern", "Speichern", "-", "Speichern", "-"), fired)
     }
+
+    /** KB3 test 32: Strg+PageDown / Strg+PageUp switch the main tabs, and inside "Kotlin-Scripting" its own tabs. */
+    @Test
+    fun strgPageDownAndUpSwitchTheTabsThatHaveTheFocus() {
+        val shown = FxThread.run {
+            val scene = openWithThree()
+            model.expertMode.set(true)
+            val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN, on = "name")) }
+            val main = tabs.selectionModel.selectedItem.text
+            tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
+            val inner = tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane
+            inner.selectionModel.select(inner.tabs.single { it.text == "Upload-Vorbereitungsskript" })
+            scene.root.applyCss()
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP, on = "preparationScript")) }
+            listOf(main, inner.selectionModel.selectedItem.text, tabs.selectionModel.selectedItem.text).also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("Veröffentlichung", "Referenzierte JARs", "Kotlin-Scripting (Expertenmodus)"), shown)
+    }
 }

@@ -119,7 +119,7 @@ Done:
         JARs (list focused): Strg+N "JAR hinzufügen...".
 - [x] 31 Strg+S "Speichern" from a single-line field, a multi-line field and a script editor; Enter saves only from a
         single-line field.
-- [ ] 32 Strg+PageDown / Strg+PageUp switch the main tabs; inside "Kotlin-Scripting" they switch its own tabs.
+- [x] 32 Strg+PageDown / Strg+PageUp switch the main tabs; inside "Kotlin-Scripting" they switch its own tabs.
 - [ ] 33 Script editor: Esc closes the open completion, the next Esc leaves the editor, the next closes the window.
 - [ ] 34 Esc closes the window as its close button does (same question about unsaved changes).
 - [ ] 35 The menu bar of Q342: its menus and entries in order, each entry's key, and each entry calls what its button
