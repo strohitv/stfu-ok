@@ -31,23 +31,23 @@ are the checks the table must pass before it is shown; KB2 and KB3 turn it into 
   buttons get shortcuts only (no new menu bar, that would be a feature beyond the plan).
 
 ## Checks
-- [ ] 1 Every command of every window of P2 is in a table: a list made from the FXML (every Button, MenuItem,
+- [x] 1 Every command of every window of P2 is in a table: a list made from the FXML (every Button, MenuItem,
        MenuButton, SplitMenuButton, Hyperlink and Tab) and from the item menus is compared with the table, and the
        doc says how it was made.
-- [ ] 2 No shortcut uses a key that Q260 (c) rules out: Ctrl+I, Ctrl+M, Ctrl+H, Ctrl+[, Ctrl+Shift+letter,
+- [x] 2 No shortcut uses a key that Q260 (c) rules out: Ctrl+I, Ctrl+M, Ctrl+H, Ctrl+[, Ctrl+Shift+letter,
        Ctrl+digit, Ctrl+Shift+C/V, Ctrl+A/C/V/X/Z/Y.
-- [ ] 3 Within one window (the main window with all its tabs counts as one) no key has two meanings, and a dialog's
+- [x] 3 Within one window (the main window with all its tabs counts as one) no key has two meanings, and a dialog's
        key does not clash with the keys that are the same everywhere (Q335).
-- [ ] 4 The common letters mean the same in every window that has the command (for example Speichern, Abbrechen,
+- [x] 4 The common letters mean the same in every window that has the command (for example Speichern, Abbrechen,
        Hinzufügen/Neu, Aktualisieren, Beenden; Q335).
-- [ ] 5 Every command of the main window is in the new menu, and every menu entry shows its shortcut (Q262 a).
-- [ ] 6 Every dialog names its Enter button and its Esc button; Esc in a text field first leaves the field (Q261 a).
-- [ ] 7 Every list names its focused-item commands and how the item menu opens (Q336); every tabbed window names
+- [x] 5 Every command of the main window is in the new menu, and every menu entry shows its shortcut (Q262 a).
+- [x] 6 Every dialog names its Enter button and its Esc button; Esc in a text field first leaves the field (Q261 a).
+- [x] 7 Every list names its focused-item commands and how the item menu opens (Q336); every tabbed window names
        how its tabs are switched (Q337).
-- [ ] 8 The console notes: every shortcut reaches a terminal program in raw mode, and keys that common terminals
+- [x] 8 The console notes: every shortcut reaches a terminal program in raw mode, and keys that common terminals
        may keep (for example F10 and F11 in GNOME Terminal, Ctrl+PageUp/PageDown in terminals with tabs) name what
        remains (menu, mouse).
-- [ ] 9 macOS: the table says which modifier the desktop uses there and avoids the letters macOS keeps (Q333).
-- [ ] 10 Today's existing keys are kept or the table says why not: Ctrl+Space for the completion in the script
+- [x] 9 macOS: the table says which modifier the desktop uses there and avoids the letters macOS keeps (Q333).
+- [x] 10 Today's existing keys are kept or the table says why not: Ctrl+Space for the completion in the script
        editor (a terminal sends it as NUL, so the console can still use it).
-- [ ] 11 README points to the table; PLAN KB1 ticked after the owner accepted the table.
+- [x] 11 README points to the table; PLAN KB1 ticked after the owner accepted the table.

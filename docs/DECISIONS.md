@@ -1588,6 +1588,10 @@
   the main window's tabs also in the menu.
 - Q338 (a) with the owner's order: Datei, Kanal, Templates, Uploads, Hilfe.
 - The KB1 test list is accepted (docs/test-lists/KB1.md).
+- The KB1 shortcut table (docs/analysis/12-shortcuts.md) is accepted as
+  written (owner 2026-12-26), including that rarely used and destructive
+  commands have no shortcut and their menu entries show none, and that
+  Ctrl+J, Ctrl+B and Ctrl+W are left out.
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information

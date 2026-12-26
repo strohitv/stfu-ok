@@ -1,14 +1,11 @@
 # Progress
-Last session: 2026-12-26: phase PS (playlist service) complete (tags step-PS6 .. step-PS10, PS8-PS10 done in a row
-while the owner was away; Q321-Q332 all (a)). 2495 tests green.
-Fix branch fix/watch-new-subdirectory-race (merged, CI green on all 4 jobs at the first run): the flaky
-NativeDirectoryChangeSourceIT.aFileInANewSubdirectoryIsReportedWhenRecursive. Cause: on Linux a new subdirectory was
-listed before it was registered, so a folder created in between was reported but never watched. Now each new
-folder is registered first, then listed; a folder found both by listing and by its event is used once (no
-duplicate signals). Two deterministic tests in WatchServiceDirectoryChangeSourceIT; contract IT 30 of 30 green.
-Not changed: watch() itself still lists the tree before registering; a folder created during the call can stay
-unwatched until the safety rescan (owner to decide whether that is worth a fix).
-PS10: release-named JARs in target/release/, packaging/playlistservice/ ready files, docs/server-guide.md.
-Next: phase KB (KB1 shortcut concept) after Q260-Q262.
+Last session: 2026-12-26: step KB1 (shortcut concept) done, tag step-KB1. No code: docs/analysis/12-shortcuts.md
+holds the rules (only keys a terminal delivers in raw mode, Q260 c), the keys common to every window, the new main
+menu (Datei, Kanal, Templates, Uploads, Hilfe) and one table per window; the owner accepted it as written.
+Menu-only commands (rarely used or destructive) have no shortcut; Ctrl+J, Ctrl+B, Ctrl+W are left out.
+Before: fix branch fix/watch-new-subdirectory-race merged (flaky watcher IT, CI green on all 4 jobs); watch()
+itself still lists the tree before registering (owner to decide whether that is worth a fix). 2495 tests green.
+Phase AC (accessibility, DEC X10) added as a placeholder.
+Next: KB2 (main window menu and shortcuts), Gate: test list.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
-Still open: Q260-Q262, Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
+Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
