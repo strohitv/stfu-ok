@@ -1,9 +1,13 @@
-# KB3a Shared window keys and the small dialogs: test list (owner: open; DEC Q261 a, Q340, Q341, table 12-shortcuts.md)
+# KB3 Keyboard control of every other window: test list (DEC Q261 a, Q340, Q341 a, table 12-shortcuts.md)
 
-## Proposals
-- P1 KB3 is split (PLAN): KB3a shared keys and the small dialogs, KB3b the dialogs with lists, KB3c the templates
-  window with its menu bar, KB3d the playlist service windows and the control program (other modules, which need
-  the key helpers in a module of their own), KB3e the overview "Tastenkürzel". AC1 then needs KB3e and KB4.
+One step (owner 2026-12-26). Part A (shared keys, the small dialogs, the questions): owner accepted. Parts B (dialogs
+with lists), C (templates window with its menu bar), D (playlist service windows and control program), E (the
+overview "Tastenkürzel") are added below and shown for the owner's OK before their code.
+
+## Part A
+
+### Proposals
+- P1 (not taken: the owner keeps KB3 as one step.)
 - P2 A button's shortcut is written in its FXML, like a menu accelerator:
   `<properties shortcut="Shortcut+O"/>`, several keys with a comma ("Shortcut+R, F5"). Enter and Esc stay
   JavaFX's defaultButton and cancelButton.
@@ -22,11 +26,11 @@
   line, and Strg+S is the way to confirm from there.
 - P6 Missing Enter and Esc buttons are added: "Übernehmen" of "Anmelden mit Google" becomes the default button;
   "Playlistservice nicht eingerichtet": "Einstellungen öffnen" is the default button, Esc closes the window.
-- P7 The questions made in code follow Q341 (MainController Beenden, RunControlController Warteschlange leeren,
-  SettingsDialogs certificate, TemplateBinDialogs). The playlist service window's questions follow in KB3d.
+- P7 The questions made in code follow Q341 a: "Nein" on Enter and Esc (MainController Beenden, RunControlController Warteschlange leeren,
+  SettingsDialogs certificate, TemplateBinDialogs). The playlist service window's questions follow in part D.
 - P8 README section "Keyboard control" and 12-shortcuts.md section 4 say how the keys are declared and shown.
 
-## Tests
+### Tests
 Shared (WindowKeysTest, a test view in src/test/resources):
 - [ ] 1 A button with `shortcut="Shortcut+S"` fires on Strg+S (Cmd+S on macOS) while enabled; not while disabled; not
        while it is on a tab that is not shown, and again once that tab is shown.
@@ -56,9 +60,8 @@ Windows (each test loads the window with its controller, installs WindowKeys and
 - [ ] 15 Playlistservice nicht eingerichtet: Enter and Strg+E "Einstellungen öffnen", Esc closes the window.
 - [ ] 16 Every Dialogs class of 8-15 installs WindowKeys on its Stage (in its Dialogs test: the stage's scene fires a
         shortcut).
-- [ ] 17 Questions made in code (Q341): Beenden while uploading, Warteschlange leeren, trusting a certificate,
-        Template endgültig löschen, Papierkorb leeren have the answer Q341 chooses as default button and as Esc.
+- [ ] 17 Questions made in code (Q341 a): Beenden while uploading, Warteschlange leeren, trusting a certificate,
+        Template endgültig löschen, Papierkorb leeren have "Nein" as default button and as Esc.
 
 Done:
-- [ ] 18 Full build green (mvn -o clean install), architecture tests green, README and 12-shortcuts.md updated, PLAN
-        KB3a ticked, CI green on all jobs.
+- [ ] 18 (moved to the end of the list, after part E)

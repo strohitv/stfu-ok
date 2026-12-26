@@ -1612,6 +1612,15 @@
   table grouped by window, and the templates window and the playlist service
   window get a small menu bar of their own; other windows get no menu bar.
 
+## Answers before KB3 (owner 2026-12-26)
+- KB3 stays one step (the proposed split into KB3a-KB3e is not taken).
+- Q341 (a): "Nein" is the default (Enter) and the Esc answer of the yes/no
+  questions that are hard to undo: Warteschlange leeren, Template endgültig
+  löschen, Papierkorb leeren, the playlist service window's questions,
+  Beenden while uploads run, and trusting a new certificate. The update
+  question keeps its default.
+- Part A of the KB3 test list is accepted as recommended.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
