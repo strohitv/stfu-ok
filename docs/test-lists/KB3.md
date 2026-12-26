@@ -41,9 +41,9 @@ Shared (WindowKeysTest, a test view in src/test/resources):
        out of the field without cancelling; the next Esc fires the cancel button; Esc on a check box cancels at once.
 - [x] 5 Strg+S in a TextArea fires the button with Strg+S; Enter in the TextArea adds a line and does not fire the
        default button; Enter in a TextField fires the default button.
-- [ ] 6 Every shortcut written in any FXML parses, and none uses a key the table rules out (Ctrl+I/M/H/[, J, B, W,
+- [x] 6 Every shortcut written in any FXML parses, and none uses a key the table rules out (Ctrl+I/M/H/[, J, B, W,
        A, C, V, X, Z, Y, Ctrl+Shift+letter, Ctrl+digit).
-- [ ] 7 Within one FXML no key has two meanings (shortcuts, plus Enter and Esc of the default and cancel buttons).
+- [x] 7 Within one FXML no key has two meanings (shortcuts, plus Enter and Esc of the default and cancel buttons).
 
 Windows (each test loads the window with its controller, installs WindowKeys and presses the keys):
 - [ ] 8 Template wählen: Enter and Strg+S "Einspielen", Esc "Abbrechen".
