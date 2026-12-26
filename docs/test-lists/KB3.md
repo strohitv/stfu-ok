@@ -169,6 +169,6 @@ Done:
 - [x] 45 The overview window itself: Esc and Enter "Schließen", Strg+PageDown / Strg+PageUp its tabs.
 
 ## Done
-- [ ] 46 Full build green (mvn -o clean install), architecture tests green, README and 12-shortcuts.md updated (how keys
+- [x] 46 Full build green (mvn -o clean install), architecture tests green, README and 12-shortcuts.md updated (how keys
         are declared and shown, the menu bars, the overview), PLAN KB3 ticked, CI green on all jobs.
 
