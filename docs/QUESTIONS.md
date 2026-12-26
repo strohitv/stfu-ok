@@ -2462,3 +2462,30 @@ PS2-PS9 refer to the draft split in Q301.
   a day and tells it through GET /version (an API addition). Recommendation: (a).
 - [x] Q332 (PS10) Language of the server guide. Options: (a) English, like the README; (b) German, like the app.
   Recommendation: (a).
+
+## Open questions from KB1 (DEC Q260 c, Q261 a, Q262 a)
+- [ ] Q333 (KB1) macOS. Desktop apps there use Cmd, and a terminal on macOS gets Ctrl but never Cmd. Options:
+  (a) the JavaFX windows use Cmd where the table says Ctrl (JavaFX's "Shortcut" key), the console always Ctrl; the
+  table avoids the letters macOS keeps for Cmd (H hide, M minimize, W close window) and puts Einstellungen on
+  Cmd+, as usual there; (b) Ctrl on macOS too, the same as everywhere. Recommendation: (a).
+- [ ] Q334 (KB1) Keys besides Ctrl+letter. Options: (a) the usual keys that are not letters too: Enter for the
+  default button, Esc for cancel or close (and to leave a text field, Q261), Del removes the focused list item, F2
+  edits it, F5 refreshes, F10 opens the menu bar (Q262), arrows, Tab and Space move and toggle; (b) only Ctrl+letter
+  plus Enter, Esc, Tab, arrows, Space and F10. Recommendation: (a), as they are what people try first; each also has
+  a Ctrl+letter or a menu entry, for terminals that keep an F-key.
+- [ ] Q335 (KB1) The same letter in several windows. About 15 Ctrl letters are free per window. Options: (a) a letter
+  keeps one meaning wherever the command is the same kind (for example Ctrl+S Speichern, Ctrl+N Neu/Hinzufügen,
+  Ctrl+R Aktualisieren, Ctrl+Q Beenden), and a letter used only in one window may mean something else in another;
+  (b) every letter has one meaning in the whole app. Recommendation: (a), (b) runs out of letters.
+- [ ] Q336 (KB1) Commands of list items (queue entries with their "Aktionen" menu, templates, paths, the archive, the
+  playlist service's tasks and channels). Options: (a) a list has a focused item moved with the arrow keys; the
+  item's commands have shortcuts that act on it, and Enter on a queue entry opens its "Aktionen" menu; (b) the item
+  commands only through the item's menu. Recommendation: (a).
+- [ ] Q337 (KB1) Tabs (the main window's three tabs, the templates window, the video editor, the playlist service
+  window). Options: (a) Ctrl+PageDown and Ctrl+PageUp switch tabs in both views (a terminal with tabs of its own may
+  keep them; the mouse and, in the main window, the menu remain); the main window's tabs also get menu entries with
+  a shortcut; a tab's commands work only while it is shown; (b) other. Recommendation: (a).
+- [ ] Q338 (KB2) The first menu of the main window after the regrouping (Q262 a). Options: (a) "Datei" stays first
+  with Einstellungen…, Mailversand and Beenden (KB4 already speaks of "Datei > Beenden"), then Uploads, Templates,
+  Kanal, Hilfe; (b) no "Datei": Beenden ends the first menu "Uploads", Einstellungen gets a menu of its own.
+  Recommendation: (a).
