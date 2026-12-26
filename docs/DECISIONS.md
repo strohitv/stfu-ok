@@ -1643,6 +1643,19 @@
 - KB4 is merged although its macOS CI job got no runner twice (owner
   2026-12-26); the other three jobs were green.
 
+## Answers in AC1 (owner 2026-12-26)
+- Q347 (a): WCAG 2.2 level AA as it applies to desktop software (as EN 301 549
+  chapter 11 does) is the checklist; no formal conformance report.
+- Q348 (a): no screen reader bridge on Linux; a known limit, and the later
+  console view serves screen reader users there.
+- Q349 (a): if the main window's JFXPanel hides its content from screen
+  readers, the owner is asked again with the facts.
+- Q350 (a): Opus writes a screen reader checklist per window (NVDA or Narrator
+  on Windows, VoiceOver on macOS); the owner runs it; Opus fixes with tests.
+- Q351 (a): the app follows the system scaling and works at 200 %.
+- Q352 (a): a high contrast style that follows the system's high contrast
+  setting where JavaFX reports it.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows

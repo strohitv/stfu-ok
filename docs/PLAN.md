@@ -559,16 +559,32 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 ## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
 
-- [!] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
-  - [ ] placeholder: refined by the owner and Opus after phase KB and before YT (DEC X10, moved 2026-12-26),
-        so that version 1 is accessible when it is released; the steps of this phase are planned here then;
-        UI changes of later phases (for example YT3) follow its rules
+- [x] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
+  - [x] docs/analysis/16-accessibility.md: WCAG 2.2 AA as the checklist (DEC Q347-Q352), the requirements per
+        criterion, the limits and the steps below; UI changes of later phases (for example YT3) follow its rules
+- [ ] **AC2 Accessibility facts** Depends: AC1 | Read: docs/analysis/16-accessibility.md, DEC Q348, Q349 | Gate: stop
+  - [ ] whether screen readers reach JavaFX content in the main window's JFXPanel, and JavaFX on Linux, with sources;
+        if the JFXPanel hides it, a question to the owner (Q349 a)
+  - [ ] an automated check that lists every control without a spoken name, every colour pair under its contrast and
+        every button under 24 x 24 pixels
+- [ ] **AC3 Spoken names and announcements** Depends: AC2 | Read: docs/analysis/16-accessibility.md | Gate: test list
+  - [ ] WCAG 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.1-3.3.3, 4.1.2, 4.1.3 in every window of stfu-ok and the control
+        program; a test over every view keeps every control named
+- [ ] **AC4 Seeing** Depends: AC2 | Read: docs/analysis/16-accessibility.md, DEC Q351, Q352 | Gate: test list
+  - [ ] WCAG 1.4.1, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.13, 2.4.7, 2.4.11, 2.5.8: contrast, 200 % system scaling, focus,
+        target size; tests compute contrast and sizes
+  - [ ] a high contrast style that follows the system's high contrast setting (DEC Q352 a)
+- [ ] **AC5 Screen reader check by hand** Depends: AC3, AC4 | Read: docs/analysis/16-accessibility.md, DEC Q350 | Gate: stop
+  - [ ] a checklist per window for NVDA or Narrator (Windows) and VoiceOver (macOS), with focus order and "on focus /
+        on input" (WCAG 2.4.3, 3.2.1, 3.2.2); the owner runs it; the findings fixed with tests
+- [ ] **AC6 Accessibility documents** Depends: AC5 | Read: docs/analysis/16-accessibility.md
+  - [ ] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348)
 
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
 
-- [ ] **YT1 Requirements** Depends: AC1 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
+- [ ] **YT1 Requirements** Depends: AC6 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited

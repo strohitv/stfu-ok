@@ -1,7 +1,7 @@
-# Accessibility of version 1 (step AC1, DEC X10): draft for the owner
+# Accessibility of version 1 (step AC1, DEC X10, Q347-Q352)
 
-Status: draft. The questions Q347-Q352 decide the target; after the answers AC1 writes the final requirements here and
-plans the steps of phase AC in docs/PLAN.md.
+The requirements of phase AC. Answered by the owner 2026-12-26: Q347-Q352 all (a). The steps are planned in
+docs/PLAN.md (AC2-AC6).
 
 ## 1 Goal
 Version 1 is usable by people who use the keyboard only, a screen reader, a magnifier or large text, or who see
@@ -24,18 +24,53 @@ colours badly (DEC X10). UI changes of later phases follow the rules of this doc
   as it reaches a JavaFX Stage. JavaFX supports screen readers on Windows (UI Automation) and macOS (VoiceOver); on
   Linux it has no bridge to Orca as far as its documentation says, which AC2 confirms with the JavaFX version in use.
 
-## 3 Proposed steps of phase AC (after the answers)
-- AC2 Facts: the screen reader questions of section 2 checked (JFXPanel, Linux) with sources, and an automated check
-  that lists every control without a name a screen reader can read.
-- AC3 Names: every control has a spoken name (`accessibleText` from the ResourceBundles, German and English), list and
-  table entries speak their text, images their meaning; a test over every view keeps it so.
-- AC4 Seeing: contrast of every own colour at least 4.5:1 for text (3:1 for large text and controls), checked by a test
-  from the stylesheets; a visible focus everywhere; state never by colour alone; text size per Q351, high contrast
-  per Q352.
-- AC5 By hand: a checklist per window for the screen readers of Q350; the owner (or a helper) runs it, the findings get
-  tests and fixes.
-- AC6 Documents: an accessibility section in the README and later in the user guide (H1), with the known limits (for
-  example Linux, Q348).
+## 3 The target (Q347 a)
+WCAG 2.2 level AA, applied to desktop software the way EN 301 549 chapter 11 does, is the checklist. There is no formal
+conformance report. Where a criterion speaks of "web pages", it means "windows" here.
 
-## 4 Questions
-See docs/QUESTIONS.md, section "Open questions from AC1": Q347-Q352.
+## 4 Requirements
+Each line: the WCAG criterion, what it means for stfu-ok and the control program, and the step that does it.
+
+| WCAG 2.2 | Requirement | Step |
+|---|---|---|
+| 1.1.1 Non-text content | every button, image and icon has a spoken name: the symbol buttons ("+", "↑", "x", "⁂", "..."), the thumbnails ("Vorschaubild von ..."), the tray icon's tooltip | AC3 |
+| 1.3.1 Info and relationships | every field is tied to its label (`Label.labelFor`), groups have their title as name, tables their column titles | AC3 |
+| 1.3.3 Sensory characteristics | no text refers to a place or colour only ("the red one", "the button on the right") | AC3 |
+| 1.4.1 Use of colour | a state is never shown by colour alone: the queue entry's state also as text (already so), errors also as text | AC4 |
+| 1.4.3 Contrast (minimum) | text at least 4.5:1 against its background, large text 3:1, for every colour in the app's stylesheets | AC4 |
+| 1.4.4 Resize text | every window works at 200 % system scaling: no cut-off texts, scrolling where it does not fit (Q351 a) | AC4 |
+| 1.4.10 Reflow | at 200 % a window fits a 1280 x 1024 screen, with scrolling inside where needed | AC4 |
+| 1.4.11 Non-text contrast | controls, their borders and the focus at least 3:1 | AC4 |
+| 1.4.13 Content on hover or focus | tooltips stay while pointed at and close with Esc | AC4 |
+| 2.1.1, 2.1.2 Keyboard, no trap | done in phase KB; AC5 checks it by hand | KB, AC5 |
+| 2.1.4 Character key shortcuts | done: no single-letter keys (DEC Q260 c) | KB |
+| 2.2.1 Timing adjustable | the waiting shutdown can be cancelled (Esc, "Herunterfahren abbrechen"); no other time limit | done |
+| 2.4.3 Focus order | Tab follows the reading order in every window | AC5 |
+| 2.4.6 Headings and labels | group titles and labels say what a field is | AC3 |
+| 2.4.7, 2.4.11 Focus visible, not obscured | the focus is always visible and never hidden behind another part | AC4 |
+| 2.5.8 Target size (minimum) | buttons at least 24 x 24 pixels (at 100 %) | AC4 |
+| 3.1.1 Language | the windows report their language (German or English) to the screen reader | AC3 |
+| 3.2.1, 3.2.2 On focus, on input | moving the focus or choosing a value never starts something by itself (a combo box does not save, a tab does not upload) | AC5 |
+| 3.3.1-3.3.3 Errors | an error names the field and says what is wrong and how to fix it (most already do, DEC P2) | AC3 |
+| 4.1.2 Name, role, value | every control has name, role and value for the screen reader (JavaFX's own roles, `accessibleText` where its text is not enough) | AC3 |
+| 4.1.3 Status messages | changes the user did not focus are announced: the queue entry's progress at a step change, the run state, a finished upload | AC3 |
+
+High contrast (Q352 a): a high contrast style of the app's own colours, used while the system's high contrast setting
+is on (where JavaFX reports it; AC4 checks Windows and macOS).
+
+## 5 Limits
+- Linux has no screen reader bridge in JavaFX (Q348 a): a known limit, written in the README and the user guide; the
+  later console view (CLI phase) serves screen reader users there.
+- The main window is a JFXPanel in a Swing window. If AC2 finds that screen readers do not reach its JavaFX content,
+  the owner decides again with the facts (Q349 a).
+- Opus cannot run a screen reader (Q350 a): AC5's checklist is run by the owner, on Windows (NVDA or Narrator) and
+  macOS (VoiceOver); the findings get tests and fixes.
+
+## 6 The steps of phase AC
+- AC2 Facts: JFXPanel and Linux checked with sources (Q348, Q349); an automated check that lists every control
+  without a spoken name, every colour pair under its contrast, every button under 24 x 24.
+- AC3 Names and announcements: 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.x, 4.1.2, 4.1.3; a test over every view keeps
+  every control named.
+- AC4 Seeing: 1.4.x, 2.4.7, 2.4.11, 2.5.8 and the high contrast style; tests compute contrast and sizes.
+- AC5 By hand: the checklist per window for the owner, the findings fixed with tests.
+- AC6 Documents: the accessibility section of the README and of the user guide (H1), with the limits of section 5.
