@@ -22,8 +22,12 @@ import java.util.concurrent.Executors
 @Configuration(proxyBeanMethods = false)
 class DesktopConfiguration {
 
+    /** KB4 P3: the app's one tray icon, with its menu; it also carries the notifications on Windows and macOS. */
+    @Bean
+    fun appTray(): ink.stroh.stfuok.tray.AwtAppTray = ink.stroh.stfuok.tray.AwtAppTray()
+
     @Bean(destroyMethod = "close")
-    fun systemDesktopNotifications(): SystemDesktopNotifications {
+    fun systemDesktopNotifications(appTray: ink.stroh.stfuok.tray.AwtAppTray): SystemDesktopNotifications {
         val choice = DesktopChoice.choose(
             System.getProperty("os.name"),
             GraphicsEnvironment.isHeadless(),
@@ -32,7 +36,7 @@ class DesktopConfiguration {
             System.getLogger(SystemDesktopNotifications::class.java.name),
         )
         val thread = Thread.ofPlatform().name("desktop-notifications").daemon(true).factory()
-        return SystemDesktopNotifications(choice, Executors.newSingleThreadExecutor(thread))
+        return SystemDesktopNotifications(choice, Executors.newSingleThreadExecutor(thread), { appTray })
     }
 
     /** Only the desktop run mode touches AWT or the bus; the .desktop file name comes from packaging (DEC G4). */

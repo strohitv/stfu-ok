@@ -8,7 +8,10 @@ import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinDialogs
 import ink.stroh.stfuok.adapter.ui.templatebin.TemplateBinModel
 import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
-import ink.stroh.stfuok.adapter.ui.host.BackgroundHint
+import ink.stroh.stfuok.adapter.ui.host.MainShell
+import java.awt.GraphicsEnvironment
+import java.awt.SystemTray
+import javax.swing.JOptionPane
 import ink.stroh.stfuok.instance.ShowRequests
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
@@ -566,6 +569,7 @@ class UiConfiguration {
         runMode: RunMode,
         @Value("\${stfu.ui.enabled:true}") enabled: Boolean,
         window: ObjectProvider<MainWindow>,
+        shell: ObjectProvider<MainShell>,
         exit: ApplicationExit,
     ): DesktopUiStart = DesktopUiStart(
         runMode == RunMode.DESKTOP && enabled,
@@ -574,24 +578,68 @@ class UiConfiguration {
         Thread.ofPlatform().name("stfu-exit").factory(),
     )
 
-    /** Closing the main window closes the app; the shown window carries the taskbar progress on Windows (DEC G2). */
+    /** The main window; closing it is decided by the shell (KB4 P4); the shown window carries the taskbar progress on Windows (DEC G2). */
     @Bean(destroyMethod = "close")
-    fun mainWindow(messages: UiMessages, views: FxmlViews, taskbar: SystemTaskbarProgress, database: DatabaseSettings): MainWindow {
-        val hint = BackgroundHint(database.sqliteFile.toAbsolutePath().resolveSibling("background-hint-shown")) {
-            Platform.runLater {
-                Alert(Alert.AlertType.INFORMATION, messages.text("main.background.text"), ButtonType.OK).apply {
-                    title = messages.text("main.background.title")
-                    headerText = null
-                }.show()
-            }
-        }
-        return MainWindow(messages, views, SwingHostFrame(onShown = taskbar::attach), hint::windowHidden).also { window ->
+    fun mainWindow(messages: UiMessages, views: FxmlViews, taskbar: SystemTaskbarProgress, shell: ObjectProvider<MainShell>): MainWindow =
+        MainWindow(messages, views, SwingHostFrame(onShown = taskbar::attach)) { shell.getObject().closeRequested() }.also { window ->
             // DEC Q229, Q230, X2: a new start and the macOS Dock bring the hidden window back.
             ShowRequests.PROCESS.bind(window::bringBack)
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_EVENT_REOPENED)) {
                 Desktop.getDesktop().addAppEventListener(AppReopenedListener { window.bringBack() })
             }
         }
+
+    /**
+     * KB4 P3, P4 (DEC X8, Q271 a, Q345 a): the tray icon with its menu and what closing the main window does. The menu's
+     * entries run on the JavaFX thread; the hint and the question show on the Swing thread that reports the close.
+     */
+    @Bean(destroyMethod = "close")
+    fun mainShell(
+        messages: UiMessages,
+        window: MainWindow,
+        appTray: ink.stroh.stfuok.tray.AwtAppTray,
+        start: DesktopUiStart,
+        accounts: AccountPort,
+        runs: RunControlPort,
+        queue: QueuePort,
+        events: EventPort,
+        clock: Clock,
+        database: DatabaseSettings,
+        @Qualifier("coreExecutor") core: ExecutorService,
+    ): MainShell {
+        val model = ink.stroh.stfuok.adapter.ui.run.RunControlModel(accounts, runs, queue, events, messages, clock.zone, core, FxExecutor())
+        val quitting = QuitModel(runs, core, FxExecutor())
+        val quit = {
+            Platform.runLater {
+                quitting.quit(ask = {
+                    ink.stroh.stfuok.keys.Questions.yesNo(
+                        Alert.AlertType.WARNING, messages.text("main.quit.title"), messages.text("main.quit.question"),
+                        messages.text("main.quit.yes"), messages.text("main.quit.no"),
+                    ).ask()
+                }, exit = start::closeRequested)
+            }
+        }
+        val menu = ink.stroh.stfuok.adapter.ui.host.AppTrayMenu(messages, model, open = window::bringBack, quit = quit)
+        val entries = { menu.entries().map { entry -> ink.stroh.stfuok.tray.TrayEntry(entry.label, entry.enabled) { Platform.runLater(entry.action) } } }
+        val shell = MainShell(
+            appTray, entries, { messages.text("main.title") }, { !GraphicsEnvironment.isHeadless() && SystemTray.isSupported() },
+            show = window::bringBack, hide = window::hide, quit = quit,
+            folder = database.sqliteFile.toAbsolutePath().parent, hint = { messages.text("main.background.text") },
+            question = { messages.text("main.close.question") },
+            tell = { text -> JOptionPane.showMessageDialog(null, text, messages.text("main.background.title"), JOptionPane.INFORMATION_MESSAGE) },
+        ) { question ->
+            val options = arrayOf(messages.text("main.close.background"), messages.text("menu.file.quit"), messages.text("main.close.cancel"))
+            when (JOptionPane.showOptionDialog(null, question, messages.text("main.title"), JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0])) {
+                0 -> ink.stroh.stfuok.tray.CloseBehaviour.Choice.BACKGROUND
+                1 -> ink.stroh.stfuok.tray.CloseBehaviour.Choice.QUIT
+                else -> ink.stroh.stfuok.tray.CloseBehaviour.Choice.STAY
+            }
+        }
+        // The menu follows the run state (texts and enabling).
+        listOf(model.allText, model.canStopQueue, model.canStopAutoUploader, model.canAll, model.canStartQueue, model.canStartAutoUploader)
+            .forEach { it.addListener { _, _, _ -> appTray.refreshMenu() } }
+        model.start()
+        return shell
     }
 
     @Bean

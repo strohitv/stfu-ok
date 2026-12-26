@@ -46,9 +46,12 @@ class AwtAppTray : AppTray, Tray {
         icon = null
     }
 
-    /** The icon is there from the start; notices only use it. */
+    /** Notices use the icon of the start; without one (the setting "Kein Tray-Symbol sichtbar") a bare icon carries them. */
     override fun addIcon(tooltip: String) {
-        checkNotNull(icon) { "no tray icon" }
+        if (icon != null) return
+        val trayIcon = TrayIcon(AwtTray.icon(), tooltip).apply { isImageAutoSize = true }
+        SystemTray.getSystemTray().add(trayIcon)
+        icon = trayIcon
     }
 
     override fun display(title: String, text: String) {
