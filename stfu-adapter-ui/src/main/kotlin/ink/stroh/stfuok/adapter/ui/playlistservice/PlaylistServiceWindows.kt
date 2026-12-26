@@ -23,8 +23,6 @@ import javafx.scene.control.TextField
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
-import javafx.scene.input.KeyCode
-import javafx.scene.input.KeyEvent
 import java.time.ZoneId
 import java.util.Locale
 import java.util.concurrent.Executor
@@ -98,7 +96,7 @@ class PlaylistServiceWindows(
         fx.execute {
             val content = content(stage, settings)
             stage.scene?.let { it.root = content } ?: run { stage.scene = Scene(content) }
-            if (content !is PlaylistServiceWindow) WindowKeys.install(stage.scene, messages.bundle)
+            if (content !is PlaylistServiceWindow) WindowKeys.install(stage.scene, messages.bundle, close = stage::hide)
             then()
         }
     }
@@ -149,8 +147,6 @@ class PlaylistServiceWindows(
 
     private fun notSetUp(stage: Stage) = views.loadWithController<PlaylistServiceNotSetUpController>("playlistservice-not-set-up").let { (root, controller) ->
         controller.onOpenSettings = { openSettings(stage) }
-        // KB3: no cancel button here; Esc closes the window.
-        root.addEventHandler(KeyEvent.KEY_PRESSED) { event -> if (event.code == KeyCode.ESCAPE) stage.hide() }
         root
     }
 
