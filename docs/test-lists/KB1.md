@@ -1,4 +1,4 @@
-# KB1 Shortcut concept: test list (DEC X7, Q260 c, Q261 a, Q262 a; open: Q333-Q338)
+# KB1 Shortcut concept: test list (owner: accepted; DEC X7, Q260 c, Q261 a, Q262 a, Q333-Q338)
 
 KB1 writes no code: it writes docs/analysis/12-shortcuts.md, which the owner accepts before KB2. The "tests" below
 are the checks the table must pass before it is shown; KB2 and KB3 turn it into code with real tests.
@@ -21,11 +21,12 @@ are the checks the table must pass before it is shown; KB2 and KB3 turn it into 
     cancelling one, no own table.
 - P3 Commands are buttons, menu entries, item menus, links and tab switches. Check boxes, radio buttons and fields
   get no shortcut: they are reached by the focus (Tab, arrows) and toggled with Space, which KB3 makes complete.
-- P4 The menu proposal for the main window (Q262 a; Q338 decides the first menu): Datei (Einstellungen…, Mailversand,
-  Beenden), Uploads (Videos hinzufügen, Warteschlange starten/stoppen, Nach dem aktuellen Upload beenden, Alles
-  starten/stoppen, AutoUploader starten/stoppen, Erweitert…, Am Ende…, Herunterfahren abbrechen, Warteschlange
-  leeren), Templates (Templates…, Template-Papierkorb…, Pfade…), Kanal (Youtube-Account, Kanal öffnen, Playlists…,
-  Playlistservice…), Hilfe (Neue Funktionen, Logverzeichnis öffnen). The three tabs get entries too (Q337).
+- P4 The menu of the main window (Q262 a, Q338 a in the owner's order): Datei (Einstellungen…, Mailversand,
+  Beenden), Kanal (Youtube-Account, Kanal öffnen, Playlists…, Playlistservice…), Templates (Templates…,
+  Template-Papierkorb…, Pfade…), Uploads (Videos hinzufügen, Warteschlange starten/stoppen, Nach dem aktuellen
+  Upload beenden, Alles starten/stoppen, AutoUploader starten/stoppen, Erweitert…, Am Ende…, Herunterfahren
+  abbrechen, Warteschlange leeren), Hilfe (Neue Funktionen, Logverzeichnis öffnen). The three tabs get entries too
+  (Q337).
 - P5 The control program gets the same kind of table; it has no menu bar today, so its "Dienst" menu and its
   buttons get shortcuts only (no new menu bar, that would be a feature beyond the plan).
 
