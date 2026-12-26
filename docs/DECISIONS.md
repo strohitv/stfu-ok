@@ -1439,6 +1439,8 @@
   placeholder: it is refined once the other work on version 1 is done and
   before G, so that version 1 is accessible when it is released. Order now:
   F, PS, KB, YT, AC, G, LR, H.
+  Changed (owner 2026-12-26): AC comes after KB and before YT. Order now:
+  F, PS, KB, AC, YT, G, LR, H.
 - X9 (owner 2026-12-21) The playlist service must run on ANY machine that
   is suitable to run a service: Windows, macOS, Linux (with or without
   systemd), a home server, a vServer on the internet, a Raspberry Pi. The

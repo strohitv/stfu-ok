@@ -553,11 +553,18 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [ ] where no tray icon can be seen, closing the window (except "Datei > Beenden") asks: run on in the
         background or quit (X8, Q271)
 
+## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
+
+- [ ] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
+  - [ ] placeholder: refined by the owner and Opus after phase KB and before YT (DEC X10, moved 2026-12-26),
+        so that version 1 is accessible when it is released; the steps of this phase are planned here then;
+        UI changes of later phases (for example YT3) follow its rules
+
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
 
-- [ ] **YT1 Requirements** Depends: KB4 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
+- [ ] **YT1 Requirements** Depends: AC1 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited
@@ -574,14 +581,6 @@ So that the app is a verified Google OAuth client without the "unverified app" w
 - [ ] **YT5 Mail notifications without a paid assessment** Depends: YT1 | Read: DEC X8, Q264 | Gate: stop
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
-
-## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
-
-- [ ] **AC1 Accessibility requirements** Depends: YT4 | Read: DEC X10 | Gate: stop
-  - [ ] placeholder: refined by the owner and Opus once the other work on version 1 is done and before G, so that
-        version 1 is accessible when it is released; the steps of this phase are planned here then
-
-
 
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
