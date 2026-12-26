@@ -182,4 +182,41 @@ class TemplatesDialogsTest {
 
         assertEquals(listOf("Veröffentlichung", "Referenzierte JARs", "Kotlin-Scripting (Expertenmodus)"), shown)
     }
+
+    /** KB3 test 33, PC4: in a script editor Esc closes the open completion, the next Esc leaves the editor, the next closes the window. */
+    @Test
+    fun escInAScriptEditorClosesTheCompletionThenLeavesThenCloses() {
+        val steps = FxThread.run {
+            val scene = openWithThree()
+            model.expertMode.set(true)
+            val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
+            tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
+            val inner = tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane
+            inner.selectionModel.select(inner.tabs.single { it.text == "Upload-Vorbereitungsskript" })
+            scene.root.applyCss()
+            val editor = scene.lookup("#preparationScript") as ScriptArea
+            editor.replaceText("x = Rea")
+            editor.moveTo(7)
+            // The edit makes the template unsaved; closing asks, and this test discards.
+            answer = true
+            editor.requestFocus()
+            fun popupShown() = javafx.stage.Window.getWindows().any { it is javafx.stage.Popup && it.isShowing }
+            fun state() = "popup=${popupShown()} inEditor=${scene.focusOwner === editor} open=${stages.single().isShowing}"
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(editor, javafx.scene.input.KeyCode.SPACE, control = true)
+            val opened = state()
+            val afterEsc = (1..3).map {
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(scene.focusOwner ?: scene.root, javafx.scene.input.KeyCode.ESCAPE)
+                state()
+            }
+            listOf(opened) + afterEsc
+        }
+
+        assertEquals(
+            listOf(
+                "popup=true inEditor=true open=true", "popup=false inEditor=true open=true", "popup=false inEditor=false open=true",
+                "popup=false inEditor=false open=false",
+            ),
+            steps,
+        )
+    }
 }
