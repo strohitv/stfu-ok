@@ -1,0 +1,121 @@
+package ink.stroh.stfuok.adapter.ui.a11y
+
+import ink.stroh.stfuok.adapter.ui.components.DateTimeField
+import ink.stroh.stfuok.adapter.ui.components.NotificationSettingsEditor
+import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
+import ink.stroh.stfuok.adapter.ui.components.VideoDetailsEditor
+import ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings
+import ink.stroh.stfuok.adapter.ui.templates.ScriptArea
+import ink.stroh.stfuok.adapter.ui.templates.TemplatesController
+import ink.stroh.stfuok.adapter.ui.archive.ArchiveController
+import ink.stroh.stfuok.adapter.ui.archive.fakeArchiveController
+import ink.stroh.stfuok.adapter.ui.paths.PathsDialogController
+import ink.stroh.stfuok.adapter.ui.paths.WatchPathItem
+import ink.stroh.stfuok.adapter.ui.paths.PathsController
+import ink.stroh.stfuok.adapter.ui.paths.fakePathsController
+import ink.stroh.stfuok.adapter.ui.MainController
+import ink.stroh.stfuok.adapter.ui.account.AccountModel
+import ink.stroh.stfuok.adapter.ui.account.FakeAccountPort
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
+import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
+import ink.stroh.stfuok.adapter.ui.queue.FakeQueuePort
+import ink.stroh.stfuok.adapter.ui.queue.QueueController
+import ink.stroh.stfuok.adapter.ui.speedlimit.FakeBandwidthLimitPort
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController
+import ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitModel
+import ink.stroh.stfuok.adapter.ui.queue.QueueListModel
+import ink.stroh.stfuok.adapter.ui.queue.UploadItem
+import ink.stroh.stfuok.adapter.ui.queue.UploadItemPresenter
+import ink.stroh.stfuok.testkit.MutableClock
+import javafx.scene.Node
+import javafx.scene.Parent
+import javafx.scene.control.ComboBox
+import javafx.scene.control.Labeled
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuBar
+import javafx.scene.control.MenuButton
+import javafx.scene.control.MenuItem
+import javafx.scene.control.TitledPane
+import javafx.scene.control.TabPane
+import javafx.scene.control.TextInputControl
+import java.nio.file.Path
+import java.util.Collections
+import java.util.Enumeration
+import java.util.Locale
+import java.util.ResourceBundle
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.nameWithoutExtension
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
+import java.nio.file.Files
+
+/**
+ * AC2: the accessibility audit over every view of stfu-ok, in German, laid out at 1024 x 720; the findings go to
+ * target/accessibility-audit.md, which AC2 copies into docs/analysis/16b-accessibility-audit.md. AC3 and AC4 turn
+ * the findings into fixes and then into assertions; this test only checks that every view was audited.
+ */
+class AccessibilityReportTest {
+    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val now = java.util.concurrent.Executor { it.run() }
+
+    /** Controllers with dependencies get fakes, as in ViewsInPseudoLocaleTest. */
+    private val views = FxmlViews(messages) { type ->
+        when (type) {
+            QueueController::class.java -> QueueController(
+                QueueListModel(FakeQueuePort(), FakeEventPort(), UploadItemPresenter(messages, MutableClock()), messages, now, now),
+                messages,
+            )
+            SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
+            PathsController::class.java -> fakePathsController(messages, now)
+            ArchiveController::class.java -> fakeArchiveController(messages, now)
+            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
+            PathsDialogController::class.java -> PathsDialogController()
+            TemplatesController::class.java -> TemplatesController()
+            MainController::class.java -> MainController(AccountModel(FakeAccountPort(), FakeEventPort(), messages, now, now), { _, _ -> }, { _, _ -> }, {}, {})
+            else -> type.getDeclaredConstructor().newInstance()
+        }
+    }
+    private val names = Path.of("src/main/resources/ui").listDirectoryEntries("*.fxml").map { it.nameWithoutExtension }.sorted()
+
+    @Test
+    fun everyViewIsAuditedAndTheFindingsAreWritten() {
+        val findings = FxThread.run {
+            names.associateWith { name ->
+                val root = views.load(name)
+                javafx.scene.Scene(root, 1024.0, 720.0)
+                root.applyCss()
+                root.layout()
+                AccessibilityAudit.audit(root)
+            }
+        }
+
+        val report = buildString {
+            appendLine("# Accessibility audit of the views (AC2, generated by AccessibilityReportTest)")
+            appendLine()
+            appendLine("Each view laid out at 1024 x 720 in German. NO_NAME: no spoken name (WCAG 1.1.1, 4.1.2); NO_LABEL: no")
+            appendLine("label points to the field (1.3.1); LOW_CONTRAST: text under 4.5:1 (1.4.3); SMALL_TARGET: a button narrower")
+            appendLine("than 24 or lower than 22 pixels (2.5.8).")
+            appendLine()
+            appendLine("| View | Findings | Kind | Control | Detail |")
+            appendLine("|---|---|---|---|---|")
+            findings.forEach { (view, list) ->
+                if (list.isEmpty()) appendLine("| $view | 0 | | | |")
+                list.forEachIndexed { index, finding ->
+                    appendLine("| ${if (index == 0) view else ""} | ${if (index == 0) list.size.toString() else ""} | ${finding.kind} | ${finding.node} | ${finding.detail} |")
+                }
+            }
+            appendLine()
+            appendLine("Total: ${findings.values.sumOf { it.size }} findings in ${findings.size} views; " +
+                AccessibilityAudit.Kind.entries.joinToString { kind -> "${findings.values.sumOf { list -> list.count { it.kind == kind } }} $kind" } + ".")
+        }
+        Files.createDirectories(Path.of("target"))
+        Files.writeString(Path.of("target/accessibility-audit.md"), report)
+
+        assertEquals(names, findings.keys.toList())
+    }
+}
