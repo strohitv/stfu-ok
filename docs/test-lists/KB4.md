@@ -33,7 +33,7 @@
 - [x] 2 The main window opens maximized; un-maximized it has the initial size limited to the screen (SwingHostIT, with a
        display: Xvfb in CI).
 - [x] 3 The queue entry's "Aktionen" button sits as Q346 decides (UploadItemTest, measured after layout).
-- [ ] 4 stfu-desktop-tray holds the moved tray and close classes with their tests; the control program uses them and
+- [x] 4 stfu-desktop-tray holds the moved tray and close classes with their tests; the control program uses them and
        its tests stay green; the architecture rule of the shared modules covers `tray`.
 - [ ] 5 stfu-ok's tray menu (a fake tray): the entries of Q345 in order, their texts and enabling following the run
        state and the channel (as the Uploads menu).

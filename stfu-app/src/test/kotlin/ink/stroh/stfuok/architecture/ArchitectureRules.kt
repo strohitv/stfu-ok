@@ -221,9 +221,9 @@ object ArchitectureRules {
 
     /**
      * PS7c item 37 (DEC Q313 a): the modules both programs share know neither stfu-ok nor the playlist service; KB3 test
-     * 36: so do the window keys (stfu-ui-keys).
+     * 36: so do the window keys (stfu-ui-keys); KB4 test 4: so does the tray (stfu-desktop-tray).
      */
-    val SHARED_PACKAGES = listOf("instance", "notifications", "folders", "ossecrets", "oauth", "jdbc", "keys")
+    val SHARED_PACKAGES = listOf("instance", "notifications", "folders", "ossecrets", "oauth", "jdbc", "keys", "tray")
 
     fun sharedModulesStandAlone(root: String): ArchRule =
         noClasses().that().resideInAnyPackage(*SHARED_PACKAGES.map { "$root.$it.." }.toTypedArray())
