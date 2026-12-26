@@ -544,11 +544,20 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **KB2 Main window menu and shortcuts** Depends: KB1 | Read: DEC Q260-Q262, docs/analysis/12-shortcuts.md | Gate: test list
   - [x] the global menu reworked; every command of the main window reachable by its shortcut
   - [x] the run controls: "Am Ende" as a group of its own beside the start/stop groups (owner review)
-- [ ] **KB3 Keyboard control of every other window** Depends: KB2 | Read: docs/analysis/12-shortcuts.md, DEC Q340 | Gate: test list
-  - [ ] every dialog and window fully usable without a mouse: focus order, shortcuts, Enter and Esc, lists and tables
-  - [ ] every button with a shortcut shows it in its tooltip; "Hilfe / Support > Tastenkürzel" opens an overview of
-        the shortcut table grouped by window (DEC Q340 a)
-  - [ ] a small menu bar in the templates window and in the playlist service window (DEC Q340 b)
+- [!] **KB3a Shared window keys and the small dialogs** Depends: KB2 | Read: docs/analysis/12-shortcuts.md, DEC Q340, Q341 | Gate: test list (docs/test-lists/KB3a.md)
+  (KB3 split into KB3a-KB3e, 2026-12-26)
+  - [ ] the keys of a button declared in its FXML, shown in its tooltip (DEC Q340 a); Esc leaves every text field
+  - [ ] Template wählen, Startzeiten, Video bearbeiten, Einstellungen, Anmelden mit Google, Update, Neue Funktionen,
+        Playlistservice nicht eingerichtet, and the questions made in code: fully usable without a mouse
+- [ ] **KB3b Dialogs with lists** Depends: KB3a | Read: docs/analysis/12-shortcuts.md | Gate: test list
+  - [ ] Videos hinzufügen, Pfade, Template-Papierkorb, Playlists, Programmenden abwarten: the focused-list keys
+- [ ] **KB3c Templates window** Depends: KB3a | Read: docs/analysis/12-shortcuts.md, DEC Q340 | Gate: test list
+  - [ ] its lists, tabs and script editors by keyboard; a small menu bar of its own (DEC Q340 b)
+- [ ] **KB3d Playlist service windows and control program** Depends: KB3a | Read: docs/analysis/12-shortcuts.md, DEC Q340 | Gate: test list
+  - [ ] the playlist service window with a small menu bar (DEC Q340 b), its task dialog and sign-in, the control
+        program and its settings; the shared key helpers in a module these windows can use
+- [ ] **KB3e Shortcut overview** Depends: KB3b, KB3c, KB3d | Read: DEC Q340 | Gate: test list
+  - [ ] "Hilfe / Support > Tastenkürzel" opens an overview of every window's shortcuts (DEC Q340 a)
 - [ ] **KB4 Window details** Depends: KB2 | Read: DEC Q263, X8, Q271 | Gate: test list
   - [ ] the main window and the templates window start maximized
   - [ ] the queue item: check whether the edit button sits lower than the status text, and align it
@@ -558,7 +567,7 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 ## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
 
-- [ ] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
+- [ ] **AC1 Accessibility requirements** Depends: KB3e, KB4 | Read: DEC X10 | Gate: stop
   - [ ] placeholder: refined by the owner and Opus after phase KB and before YT (DEC X10, moved 2026-12-26),
         so that version 1 is accessible when it is released; the steps of this phase are planned here then;
         UI changes of later phases (for example YT3) follow its rules
