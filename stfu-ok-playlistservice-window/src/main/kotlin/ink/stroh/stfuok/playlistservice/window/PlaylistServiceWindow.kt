@@ -20,6 +20,7 @@ import javafx.scene.layout.BorderPane
 import javafx.stage.Modality
 import javafx.stage.Stage
 import java.time.LocalDate
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.keys.WindowKeys
 import java.util.Locale
 
@@ -68,11 +69,12 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
     @FXML lateinit var saveSettings: Button
     @FXML lateinit var renewKey: Button
 
-    /** Asks a yes/no question. */
-    var ask: (String) -> Boolean = { question ->
-        Alert(Alert.AlertType.CONFIRMATION, question, ButtonType.YES, ButtonType.NO).apply { headerText = null; title = texts.text("window.question") }
-            .showAndWait().orElse(ButtonType.NO) == ButtonType.YES
-    }
+    /** Asks a yes/no question; its questions are hard to undo, so "Nein" is the answer on Enter and Esc (DEC Q341 a). */
+    var ask: (String) -> Boolean = { question -> question(question).ask() }
+
+    /** The question [ask] shows by default. */
+    fun question(text: String): Questions.Question =
+        Questions.yesNo(Alert.AlertType.CONFIRMATION, texts.text("window.question"), text, texts.text("window.yes"), texts.text("window.no"))
 
     /** Shows a message. */
     var tell: (String) -> Unit = { message ->

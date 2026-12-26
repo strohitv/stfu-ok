@@ -144,7 +144,7 @@ Done:
         Aufgaben: Strg+R and F5 "Aktualisieren", Strg+N "Neu ...", F2 "Bearbeiten ...", Del "Löschen", Strg+G "Erneut
         versuchen", Strg+L "Alle löschen"; Einstellungen: Strg+S "Speichern"; "Neuen Zugangsschlüssel erstellen" has no
         key. A tab's keys work only while it is shown.
-- [ ] 38 Its four questions answer "Nein" on Enter and Esc.
+- [x] 38 Its four questions answer "Nein" on Enter and Esc.
 - [ ] 39 Aufgabe dialog: Enter and Strg+S "Speichern", Esc "Abbrechen". Its sign-in: Strg+O "Im Browser öffnen", Enter
         (default button) and Strg+S "Übernehmen", Esc "Abbrechen".
 - [ ] 40 Control program: Strg+U starts a stopped service and stops a running one, Strg+D opens the "Dienst" menu,

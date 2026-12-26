@@ -183,4 +183,18 @@ class PlaylistServiceWindowTest {
             fired,
         )
     }
+
+    /** KB3 test 38, DEC Q341 a: the window's questions (unlink, delete, delete all, new key) answer "Nein" on Enter and Esc. */
+    @Test
+    fun theQuestionsAnswerNoOnEnterAndEsc() {
+        val buttons = FxThread.run {
+            val question = PlaylistServiceWindow(context()).question("Verknüpfung wirklich lösen?")
+            listOf(question.yes, question.no).map { type ->
+                val button = question.alert.dialogPane.lookupButton(type) as Button
+                "${button.text} default=${button.isDefaultButton} esc=${button.isCancelButton}"
+            } + question.alert.title
+        }
+
+        assertEquals(listOf("Ja default=false esc=false", "Nein default=true esc=true", "Frage"), buttons)
+    }
 }
