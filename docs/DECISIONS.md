@@ -1640,6 +1640,8 @@
 - The KB4 test list is accepted as recommended (docs/test-lists/KB4.md),
   including the shared module stfu-desktop-tray and the setting "Kein
   Tray-Symbol sichtbar".
+- KB4 is merged although its macOS CI job got no runner twice (owner
+  2026-12-26); the other three jobs were green.
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information

@@ -52,5 +52,6 @@
 - [x] 13 UiSettings keeps "Kein Tray-Symbol sichtbar": core service test, repository contract tests for SQLite and
         PostgreSQL (a new key, no migration), the settings dialog's check box saves and loads it.
 - [x] 14 Without a display or a tray nothing breaks: no icon, closing asks.
-- [ ] 15 Done: full build green (mvn -o clean install), architecture tests green, README updated (tray, closing,
-        maximized windows, the setting), PLAN KB4 ticked, CI green on all jobs.
+- [x] 15 Done: full build green (mvn -o clean install), architecture tests green, README updated (tray, closing,
+        maximized windows, the setting), PLAN KB4 ticked, CI green on all jobs. CI: green on Windows and both Ubuntu jobs;
+        the macOS job got no runner twice (cancelled, no step ran); merged without it on the owner's word (2026-12-26).

@@ -550,11 +550,11 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         the shortcut table grouped by window (DEC Q340 a)
   - [x] a small menu bar in the templates window and in the playlist service window (DEC Q340 b)
   - [x] the yes/no questions that are hard to undo answer "Nein" on Enter and Esc (DEC Q341 a)
-- [ ] **KB4 Window details** Depends: KB2 | Read: DEC Q263, X8, Q271 | Gate: test list (docs/test-lists/KB4.md)
-  - [ ] the main window and the templates window start maximized
-  - [ ] the queue item: check whether the edit button sits lower than the status text, and align it
-  - [ ] a tray icon while the app runs in the background (X8): show the window, start/stop, quit
-  - [ ] where no tray icon can be seen, closing the window (except "Datei > Beenden") asks: run on in the
+- [x] **KB4 Window details** Depends: KB2 | Read: DEC Q263, X8, Q271 | Gate: test list (docs/test-lists/KB4.md)
+  - [x] the main window and the templates window start maximized
+  - [x] the queue item: check whether the edit button sits lower than the status text, and align it
+  - [x] a tray icon while the app runs in the background (X8): show the window, start/stop, quit
+  - [x] where no tray icon can be seen, closing the window (except "Datei > Beenden") asks: run on in the
         background or quit (X8, Q271)
 
 ## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
