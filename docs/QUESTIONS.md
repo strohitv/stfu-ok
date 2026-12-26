@@ -2545,26 +2545,26 @@ PS2-PS9 refer to the draft split in Q301.
   vertically in the entry; (b) at the top, on the line of the title; (c) on the line of the status text.
   Recommendation: (a): it stays in the same place whatever the texts. Answered (a), owner 2026-12-26.
 
-## Open questions from AC1 (DEC X10, docs/analysis/16-accessibility.md)
-- [ ] Q347 (AC1) The target. Options: (a) WCAG 2.2 level AA as it applies to desktop software (the way EN 301 549
+## Open questions from AC1 (answered by the owner 2026-12-26)
+- [x] Q347 (AC1) The target. Options: (a) WCAG 2.2 level AA as it applies to desktop software (the way EN 301 549
   chapter 11 does), used as the checklist, without a formal conformance report; (b) a short own list (keyboard,
   spoken names, contrast, text size) without a standard; (c) a formal EN 301 549 conformance report.
-  Recommendation: (a): a known, complete checklist, and nothing to certify.
-- [ ] Q348 (AC1) Screen readers on Linux. JavaFX talks to screen readers on Windows and macOS; for Linux (Orca) it has
+  Recommendation: (a): a known, complete checklist, and nothing to certify. Answered (a), owner 2026-12-26.
+- [x] Q348 (AC1) Screen readers on Linux. JavaFX talks to screen readers on Windows and macOS; for Linux (Orca) it has
   no bridge as far as its documentation says (AC2 confirms). Options: (a) accept it, write it as a known limit, and
   let the later console view (CLI phase) serve screen reader users on Linux (terminal screen readers read it);
-  (b) look for a bridge in AC2 and decide then. Recommendation: (a).
-- [ ] Q349 (AC1) The main window is a JFXPanel in a Swing window (a fixed decision). If AC2 finds that a screen reader
+  (b) look for a bridge in AC2 and decide then. Recommendation: (a). Answered (a), owner 2026-12-26.
+- [x] Q349 (AC1) The main window is a JFXPanel in a Swing window (a fixed decision). If AC2 finds that a screen reader
   does not reach JavaFX content inside it: (a) ask the owner again then, with the facts (for example: the main window
   as a JavaFX Stage like every other window); (b) decide now to move the main window to a JavaFX Stage in that case.
-  Recommendation: (a): the facts first.
-- [ ] Q350 (AC1) Who checks with a screen reader. Opus cannot run one. Options: (a) Opus writes a checklist per window
+  Recommendation: (a): the facts first. Answered (a), owner 2026-12-26.
+- [x] Q350 (AC1) Who checks with a screen reader. Opus cannot run one. Options: (a) Opus writes a checklist per window
   for NVDA or Narrator on Windows and VoiceOver on macOS, the owner runs it and reports, Opus fixes with tests;
   (b) automated checks only (names present, contrast computed), no screen reader run; (c) like (a), but only one
-  system (which). Recommendation: (a).
-- [ ] Q351 (AC1) Text size. Today the app follows the system scaling only. Options: (a) keep that, and make sure every
+  system (which). Recommendation: (a). Answered (a), owner 2026-12-26.
+- [x] Q351 (AC1) Text size. Today the app follows the system scaling only. Options: (a) keep that, and make sure every
   window works at 200 % system scaling (no cut-off texts); (b) also a text size setting of the app (100-200 %).
-  Recommendation: (a): the system setting is where people already set it.
-- [ ] Q352 (AC1) High contrast. Options: (a) follow the system's high contrast setting where JavaFX reports it
+  Recommendation: (a): the system setting is where people already set it. Answered (a), owner 2026-12-26.
+- [x] Q352 (AC1) High contrast. Options: (a) follow the system's high contrast setting where JavaFX reports it
   (Windows), with a high contrast style of the app's own colours; (b) no high contrast style, only the contrast
-  rules of AC4. Recommendation: (a).
+  rules of AC4. Recommendation: (a). Answered (a), owner 2026-12-26.
