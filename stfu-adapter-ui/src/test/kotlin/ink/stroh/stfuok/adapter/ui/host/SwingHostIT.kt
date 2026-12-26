@@ -61,12 +61,14 @@ class SwingHostIT {
         val usable = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
         val initial = java.awt.Dimension(minOf(1024, usable.width), minOf(720, usable.height))
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (window.size != initial && System.nanoTime() < deadline) SwingUtilities.invokeAndWait { }
+        while (window.size.width > initial.width && System.nanoTime() < deadline) SwingUtilities.invokeAndWait { }
 
         // Maximized wherever the window system can (CI's Xvfb has no window manager and cannot).
         assertEquals(java.awt.Toolkit.getDefaultToolkit().isFrameStateSupported(java.awt.Frame.MAXIMIZED_BOTH), maximized, "opened maximized")
-        // A window manager keeps a window inside the usable screen area (macOS CI: 1024 x 677).
-        assertEquals(initial, window.size)
+        // A window manager keeps a window inside the usable screen area (macOS CI: 1024 x 677) and may keep a margin to
+        // its edges when it restores a zoomed window (macOS CI: 1004 x 657), so: the initial size, at most 40 less.
+        val size = window.size
+        assertTrue(size.width in initial.width - 40..initial.width && size.height in initial.height - 40..initial.height, "$size is not about $initial")
     }
 
     /** DEC X5: a language switch gives the window a new title and new content in the same scene. */
