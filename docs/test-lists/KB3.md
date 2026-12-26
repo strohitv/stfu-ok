@@ -113,7 +113,7 @@ Done:
         nothing when none of them has it.
 - [x] 28 Templates list (focused): Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x"; Strg+D "⁂"
         (Duplizieren) also elsewhere.
-- [ ] 29 Veröffentlichung (slot table focused): Strg+N "Hinzufügen", Strg+Up / Strg+Down, Del "-", Strg+L "x"; +1, -1,
+- [x] 29 Veröffentlichung (slot table focused): Strg+N "Hinzufügen", Strg+Up / Strg+Down, Del "-", Strg+L "x"; +1, -1,
         +7, -7 have no key.
 - [ ] 30 Sonstiges: Strg+O "..." (Thumbnail wählen); Videos planen (list focused): Strg+N, Del, Strg+L; Referenzierte
         JARs (list focused): Strg+N "JAR hinzufügen...".

@@ -87,14 +87,22 @@
                                     </columns>
                                 </TableView>
                                 <VBox spacing="4.0">
-                                    <Button fx:id="slotUpButton" text="%templates.up.symbol" onAction="#slotUp"/>
-                                    <Button fx:id="slotDownButton" text="%templates.down.symbol" onAction="#slotDown"/>
+                                    <Button fx:id="slotUpButton" text="%templates.up.symbol" onAction="#slotUp">
+                                        <properties shortcut="Shortcut+Up" shortcutFor="slotTable"/>
+                                    </Button>
+                                    <Button fx:id="slotDownButton" text="%templates.down.symbol" onAction="#slotDown">
+                                        <properties shortcut="Shortcut+Down" shortcutFor="slotTable"/>
+                                    </Button>
                                     <Button fx:id="plusDayButton" text="%templates.slot.plusDay" onAction="#plusDay"/>
                                     <Button fx:id="minusDayButton" text="%templates.slot.minusDay" onAction="#minusDay"/>
                                     <Button fx:id="plusWeekButton" text="%templates.slot.plusWeek" onAction="#plusWeek"/>
                                     <Button fx:id="minusWeekButton" text="%templates.slot.minusWeek" onAction="#minusWeek"/>
-                                    <Button text="%templates.remove.symbol" onAction="#removeSlots"/>
-                                    <Button text="%templates.removeAll.symbol" onAction="#clearSlots"/>
+                                    <Button fx:id="removeSlotsButton" text="%templates.remove.symbol" onAction="#removeSlots">
+                                        <properties shortcut="Delete" shortcutFor="slotTable"/>
+                                    </Button>
+                                    <Button fx:id="clearSlotsButton" text="%templates.removeAll.symbol" onAction="#clearSlots">
+                                        <properties shortcut="Shortcut+L" shortcutFor="slotTable"/>
+                                    </Button>
                                 </VBox>
                             </HBox>
                             <HBox spacing="8.0" alignment="CENTER_LEFT">
@@ -103,7 +111,9 @@
                                 <Label text="%templates.slot.time.label"/>
                                 <Spinner fx:id="slotHour" editable="true" prefWidth="70.0"/>
                                 <Spinner fx:id="slotMinute" editable="true" prefWidth="70.0"/>
-                                <Button fx:id="addSlotButton" text="%templates.slot.add" onAction="#addSlot"/>
+                                <Button fx:id="addSlotButton" text="%templates.slot.add" onAction="#addSlot">
+                                    <properties shortcut="Shortcut+N" shortcutFor="slotTable"/>
+                                </Button>
                             </HBox>
                             <HBox spacing="8.0" alignment="CENTER_LEFT">
                                 <Label text="%templates.nextUpload"/>

@@ -16,11 +16,16 @@ class FxmlShortcutsTest {
     private val views: List<Path> = Files.walk(Path.of("src/main/resources/ui")).use { paths -> paths.filter { it.extension == "fxml" }.toList() }
 
     /** Every key of [view]: accelerators, shortcuts ("A, B" are two), Enter of a default and Esc of a cancel button. */
-    private fun keys(view: Path): List<String> {
+    private fun keys(view: Path): List<String> = scopedKeys(view).map { it.first }
+
+    /** The keys with the list they act on (`shortcutFor`, KB3 PC1), null for the whole window. */
+    private fun scopedKeys(view: Path): List<Pair<String, String?>> {
         val text = view.readText()
-        val written = Regex("""(?:accelerator|shortcut)="([^"]+)"""").findAll(text).flatMap { match -> match.groupValues[1].split(',').map { it.trim() } }
-        val enter = Regex("""defaultButton="true"""").findAll(text).map { "Enter" }
-        val esc = Regex("""cancelButton="true"""").findAll(text).map { "Esc" }
+        val written = Regex("""(?:accelerator|shortcut)="([^"]+)"(?:\s+shortcutFor="([^"]+)")?""").findAll(text).flatMap { match ->
+            match.groupValues[1].split(',').map { it.trim() to match.groupValues[2].ifEmpty { null } }
+        }
+        val enter = Regex("""defaultButton="true"""").findAll(text).map { "Enter" to null }
+        val esc = Regex("""cancelButton="true"""").findAll(text).map { "Esc" to null }
         return (written + enter + esc).toList()
     }
 
@@ -40,11 +45,12 @@ class FxmlShortcutsTest {
         assertTrue(views.sumOf { keys(it).size } > 20, "the keys were found")
     }
 
-    /** Test 7, DEC Q335 a: within one view no key has two meanings. */
+    /** Test 7, DEC Q335 a: within one view no key has two meanings; a key for another list (`shortcutFor`) is another meaning. */
     @Test
     fun noKeyHasTwoMeaningsInOneView() {
         val twice = views.flatMap { view ->
-            keys(view).map { KeyCombination.valueOf(it).name }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.map { "${view.fileName}: $it" }
+            scopedKeys(view).map { (key, list) -> KeyCombination.valueOf(key).name + (list?.let { " for $it" } ?: "") }
+                .groupingBy { it }.eachCount().filterValues { it > 1 }.keys.map { "${view.fileName}: $it" }
         }
 
         assertEquals(emptyList(), twice)

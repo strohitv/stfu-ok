@@ -88,4 +88,27 @@ class TemplatesDialogsTest {
 
         assertEquals(listOf("addButton", "upButton", "downButton", "removeButton", "removeAllButton", "duplicateButton", "duplicateButton", "-"), fired)
     }
+
+    /** KB3 test 29: "Veröffentlichung": the slot table's keys while it has the focus; the templates list keeps its own. */
+    @Test
+    fun theKeysOfTheSlotTable() {
+        val fired = FxThread.run {
+            val scene = openWithThree()
+            val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
+            tabs.selectionModel.select(tabs.tabs.single { it.id == "publishTab" })
+            (scene.lookup("#shouldPublishAt") as javafx.scene.control.CheckBox).isSelected = true
+            val add = scene.lookup("#addSlotButton") as javafx.scene.control.Button
+            repeat(2) { add.fire() }
+            @Suppress("UNCHECKED_CAST")
+            (scene.lookup("#slotTable") as javafx.scene.control.TableView<Any>).selectionModel.select(0)
+            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+                fired(
+                    scene, shortcut(javafx.scene.input.KeyCode.N, on = "slotTable"), shortcut(javafx.scene.input.KeyCode.UP), shortcut(javafx.scene.input.KeyCode.DOWN),
+                    key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L), shortcut(javafx.scene.input.KeyCode.N, on = "list"),
+                )
+            }.also { stages.single().hide() }
+        }
+
+        assertEquals(listOf("addSlotButton", "slotUpButton", "slotDownButton", "removeSlotsButton", "clearSlotsButton", "addButton"), fired)
+    }
 }
