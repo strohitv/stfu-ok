@@ -2,6 +2,9 @@ package ink.stroh.stfuok.adapter.ui
 
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.adapter.ui.keys.EscapeLeavesTextFields
+import ink.stroh.stfuok.adapter.ui.keys.MenuKeys
+import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.application.Platform
 import javafx.fxml.FXML
@@ -11,8 +14,14 @@ import javafx.scene.control.ButtonType
 import java.util.ResourceBundle
 import javafx.scene.control.Hyperlink
 import javafx.scene.control.Label
+import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
+import javafx.event.EventHandler
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyCombination
+import javafx.scene.input.KeyEvent
 import javafx.stage.Window
 
 /**
@@ -46,9 +55,12 @@ class MainController(
             headerText = null
         }.show()
     },
+    /** The operating system (os.name): the shortcuts differ on macOS (KB2 P5, DEC Q333 a). */
+    private val os: String = System.getProperty("os.name"),
 ) {
     @FXML lateinit var resources: ResourceBundle
     @FXML lateinit var menuBar: MenuBar
+    @FXML lateinit var settingsItem: MenuItem
     @FXML lateinit var channelSignInItem: MenuItem
     @FXML lateinit var channelSignOutItem: MenuItem
     @FXML lateinit var templateBinItem: MenuItem
@@ -58,7 +70,21 @@ class MainController(
     @FXML lateinit var mailSignInItem: MenuItem
     @FXML lateinit var mailSignOutItem: MenuItem
     @FXML lateinit var channelLink: Hyperlink
+    @FXML lateinit var openChannelItem: MenuItem
     @FXML lateinit var mailStatus: Label
+    @FXML lateinit var tabs: javafx.scene.control.TabPane
+    @FXML lateinit var queueController: ink.stroh.stfuok.adapter.ui.queue.QueueController
+    @FXML lateinit var addVideosItem: MenuItem
+    @FXML lateinit var clearQueueItem: MenuItem
+    @FXML lateinit var queueItem: MenuItem
+    @FXML lateinit var finishItem: MenuItem
+    @FXML lateinit var autoUploaderItem: MenuItem
+    @FXML lateinit var startTimesItem: MenuItem
+    @FXML lateinit var allItem: MenuItem
+    @FXML lateinit var programsItem: MenuItem
+    @FXML lateinit var cancelShutdownItem: MenuItem
+    @FXML lateinit var endActionMenu: Menu
+    @FXML lateinit var waitForProgramsItem: javafx.scene.control.CheckMenuItem
 
     @FXML
     fun initialize() {
@@ -72,13 +98,51 @@ class MainController(
         mailSignOutItem.disableProperty().bind(account.mailSignOutEnabled.not())
         channelLink.textProperty().bind(account.channelText)
         channelLink.disableProperty().bind(account.channelLink.isEmpty)
+        openChannelItem.disableProperty().bind(account.channelLink.isEmpty)
         mailStatus.textProperty().bind(account.mailText)
+        // DEC Q333 a: Einstellungen on Cmd+, as usual on macOS; Strg+E (main.fxml) elsewhere.
+        if (os.startsWith("Mac")) settingsItem.accelerator = KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN)
+        val keys = MenuKeys(resources, os)
+        entries(menuBar.menus).forEach { item -> item.accelerator?.let { item.accelerator = keys.named(it) } }
         account.onInfo = showInfo
+        queueController.runControlController.attach(
+            UploadsMenu(addVideosItem, clearQueueItem, queueItem, finishItem, autoUploaderItem, startTimesItem, allItem, programsItem, cancelShutdownItem, endActionMenu, waitForProgramsItem),
+        )
         account.start()
         // A language switch builds a new main view (DEC X5); the old one stops following the events.
-        menuBar.sceneProperty().addListener { _, _, scene -> if (scene == null) account.stop() }
+        menuBar.sceneProperty().addListener { _, old, scene ->
+            old?.removeEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            old?.removeEventFilter(KeyEvent.KEY_PRESSED, switchTabs)
+            old?.let(EscapeLeavesTextFields::uninstall)
+            scene?.addEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            scene?.addEventFilter(KeyEvent.KEY_PRESSED, switchTabs)
+            scene?.let(EscapeLeavesTextFields::install)
+            if (scene == null) account.stop()
+        }
         started()
     }
+
+    /** DEC Q262 a: F10 opens the first menu on every system (JavaFX itself only marks it, and not on macOS). */
+    private val openFirstMenu = EventHandler<KeyEvent> { event ->
+        if (event.code == KeyCode.F10 && !event.isShiftDown && !event.isControlDown && !event.isAltDown && !event.isMetaDown) {
+            menuBar.menus.firstOrNull()?.show()
+            event.consume()
+        }
+    }
+
+    /** DEC Q337 a: Strg+PageDown / Strg+PageUp show the next / previous tab, also where a list would take the keys. */
+    private val switchTabs = EventHandler<KeyEvent> { event ->
+        val shortcutOnly = event.isShortcutDown && !event.isShiftDown && !event.isAltDown
+        if (shortcutOnly && event.code == KeyCode.PAGE_DOWN) {
+            tabs.selectionModel.selectNext()
+            event.consume()
+        } else if (shortcutOnly && event.code == KeyCode.PAGE_UP) {
+            tabs.selectionModel.selectPrevious()
+            event.consume()
+        }
+    }
+
+    private fun entries(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) entries(it.items) else listOf(it) }
 
     @FXML fun quit() {
         val model = quitting ?: return exit()
@@ -118,6 +182,13 @@ class MainController(
 
     /** "Verwalten" > "Playlistservice..." (PS7b P7). */
     @FXML fun openPlaylistService() = playlistService(menuBar.scene?.window)
+
+    /** KB2 P9: F6, F7, F8 show the tabs Warteschlange, Zu überwachende Pfade and the archive. */
+    @FXML fun showQueueTab() = tabs.selectionModel.select(0)
+
+    @FXML fun showPathsTab() = tabs.selectionModel.select(1)
+
+    @FXML fun showArchiveTab() = tabs.selectionModel.select(2)
 
     @FXML fun openChannel() = browser.open(account.channelLink.get()) {}
 

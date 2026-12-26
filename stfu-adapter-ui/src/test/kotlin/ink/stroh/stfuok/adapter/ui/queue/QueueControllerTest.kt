@@ -81,4 +81,51 @@ class QueueControllerTest {
 
         assertEquals(listOf(1L), edited)
     }
+
+    /** Shows the queue view in a window and gives its list the focus on the entry at [index]. */
+    private fun <T> withFocusedEntry(index: Int, block: (ListView<UploadItemViewModel>) -> T): T = FxThread.run {
+        val root = views.load("queue")
+        val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root, 900.0, 600.0); show() }
+        try {
+            @Suppress("UNCHECKED_CAST")
+            val list = root.lookup("#list") as ListView<UploadItemViewModel>
+            root.applyCss()
+            root.layout()
+            list.requestFocus()
+            list.focusModel.focus(index)
+            block(list)
+        } finally {
+            stage.hide()
+        }
+    }
+
+    /** KB2 test 20, DEC Q336 a: Enter on the focused entry opens its "Aktionen" menu. */
+    @Test
+    fun enterOpensTheActionsOfTheFocusedEntry() {
+        val showing = withFocusedEntry(0) { list ->
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(list, javafx.scene.input.KeyCode.ENTER)
+            list.lookupAll(".upload-item").map { (it as UploadItem).actions.isShowing }
+        }
+
+        assertEquals(listOf(true), showing)
+    }
+
+    /** KB2 tests 21, 22, P7: F2, Del, Strg+Up / Strg+Down (Cmd on macOS, the CI runs it there) act on the focused entry; a key the entry does not offer does nothing. */
+    @Test
+    fun theKeysOfTheFocusedEntryCallItsActions() {
+        queue.put(QueueEntryView(QueueEntryId(2), 3, AccountId("a"), null, "/v/2.mp4", JobState.NOT_STARTED, false, VideoDetails(title = "B")))
+
+        withFocusedEntry(0) { list ->
+            val press = { code: javafx.scene.input.KeyCode, shortcut: Boolean -> ink.stroh.stfuok.adapter.ui.keys.Keys.press(list, code, shortcut = shortcut) }
+            press(javafx.scene.input.KeyCode.UP, true)
+            press(javafx.scene.input.KeyCode.F2, false)
+            press(javafx.scene.input.KeyCode.DOWN, true)
+            list.focusModel.focus(1)
+            press(javafx.scene.input.KeyCode.UP, true)
+            press(javafx.scene.input.KeyCode.DELETE, false)
+        }
+
+        assertEquals(listOf(1L), edited)
+        assertEquals(listOf("move 1 1 DOWN", "move 2 3 UP", "remove 2 3"), queue.calls.filter { it.startsWith("move") || it.startsWith("remove") })
+    }
 }

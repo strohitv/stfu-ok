@@ -46,11 +46,19 @@ class MainControllerTest {
     private val actions = mutableListOf<String>()
     private val starts = mutableListOf<String>()
     private var logsFail = false
+    private var os = "Linux"
+    private val runEvents = FakeEventPort()
     private val runs = ink.stroh.stfuok.adapter.ui.run.RecordingRunControl()
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
-            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
+            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.RunControlController(
+                ink.stroh.stfuok.adapter.ui.run.RunControlModel(accounts, runs, FakeQueuePort(), runEvents, messages, java.time.ZoneOffset.UTC, now, now),
+                startTimes = { _, _ -> actions += "startTimes" },
+                processes = { _, _, _ -> actions += "processes" },
+                addVideos = { actions += "addVideos" },
+                confirm = { title, _ -> actions += "confirm $title"; false },
+            )
             PathsController::class.java -> fakePathsController(messages, now)
             ArchiveController::class.java -> fakeArchiveController(messages, now)
             QueueController::class.java -> QueueController(
@@ -74,6 +82,7 @@ class MainControllerTest {
                 logs = { failed -> actions += "logs"; if (logsFail) failed() },
                 confirm = { title, text -> actions += "confirm $title | $text"; false },
                 showInfo = { title, _ -> actions += "info $title" },
+                os = os,
             )
         }
     }
@@ -82,9 +91,9 @@ class MainControllerTest {
         if (item is SeparatorMenuItem) listOf("---") else if (item is Menu) listOf(item.text + ":") + item.describe().map { "  $it" } else listOf(item.text + if (item.isDisable) " (aus)" else "")
     }
 
-    /** DEC Q146, O7: the menus and their enabling with a signed-in channel and no mail login. */
+    /** KB2 P1 (DEC Q262 a, Q338 a): the menus and entries in their order, and today's enabling of the account entries. */
     @Test
-    fun theMenuBarHasTheAccountEntriesEnabledAsInTheOldApp() {
+    fun theMenuBarHasTheRegroupedMenusWithTheAccountEntriesEnabledAsBefore() {
         val menus = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
             bar.menus.map { menu -> menu.text to menu.describe() }
@@ -92,32 +101,258 @@ class MainControllerTest {
 
         assertEquals(
             listOf(
-                "Datei" to listOf("Einstellungen...", "---", "Beenden"),
-                "Verwalten" to listOf(
-                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Templates...", "Template-Papierkorb...", "Pfade...",
-                    "Playlists...", "Playlistservice...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)",
+                "Datei" to listOf("Einstellungen...", "Mailversand:", "  Anmelden mit Google", "  Abmelden (aus)", "---", "Beenden"),
+                "Kanal" to listOf(
+                    "Youtube-Account:", "  Anmelden mit Google (aus)", "  Verbindung lösen", "Kanal öffnen", "---", "Playlists...", "Playlistservice...",
+                ),
+                "Templates" to listOf("Templates...", "Template-Papierkorb...", "Pfade...", "---", "Zu überwachende Pfade anzeigen"),
+                "Uploads" to listOf(
+                    "Videos hinzufügen...", "Warteschlange leeren...", "---",
+                    "Warteschlange starten", "Nach dem aktuellen Upload beenden", "AutoUploader starten", "AutoUploader mit Startzeiten...", "Alles starten", "---",
+                    "Am Ende:", "  Nichts tun", "  Programm schließen", "  Herunterfahren", "  Befehl ausführen", "  Skript ausführen",
+                    "Programmenden abwarten", "Programme wählen...", "Herunterfahren abbrechen", "---",
+                    "Warteschlange anzeigen", "Videos, die nicht hochgeladen werden sollen, anzeigen",
                 ),
                 "Hilfe / Support" to listOf("Neue Funktionen", "Logverzeichnis öffnen"),
             ),
-            menus,
+            menus.map { (menu, entries) -> menu to if (menu == "Uploads") entries.map { it.removeSuffix(" (aus)") } else entries },
         )
     }
 
-    /** DEC Q146, O4, P6: each entry calls its action; signing out informs; "Beenden" closes the app. */
+    /** DEC Q146, O4, P6, KB2 P4: each entry calls its action, the Uploads entries those of their buttons; signing out informs; "Beenden" closes the app. */
     @Test
     fun theMenuEntriesCallTheirActions() {
         accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
         FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
             fun all(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) all(it.items) else listOf(it) }
-            all(bar.menus.flatMap { it.items }).forEach { it.fire() }
+            // The radio and check entries are choices, not commands (KB2 tests 14, 15).
+            all(bar.menus.flatMap { it.items }).filter { it !is javafx.scene.control.RadioMenuItem && it !is javafx.scene.control.CheckMenuItem }.forEach { it.fire() }
         }
 
         assertEquals(
-            listOf("settings", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "templates", "templateBin", "paths", "playlists", "playlistService", "sign in MAIL", "info Mailversand abgemeldet", "releaseNotes", "logs"),
+            listOf(
+                "settings", "sign in MAIL", "info Mailversand abgemeldet", "exit", "sign in CHANNEL", "info Verbindung getrennt!",
+                "browse https://www.youtube.com/channel/UC1", "playlists", "playlistService", "templates", "templateBin", "paths",
+                "addVideos", "confirm Warteschlange wirklich leeren?", "startTimes", "processes", "releaseNotes", "logs",
+            ),
             actions,
         )
-        assertEquals(listOf("signOut UC1", "signOutMail"), accounts.calls.filter { it.startsWith("signOut") })
+        assertEquals(listOf("signOutMail", "signOut UC1"), accounts.calls.filter { it.startsWith("signOut") })
+        assertEquals(
+            listOf(
+                "startQueue NOTHING []", "finishThenStop", "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startAutoUploader NOTHING [] queue=true ignored=[] options=[]", "cancelEndAction",
+            ),
+            runs.calls,
+        )
+    }
+
+    /** KB2 P12: every text of the main view has an English text of its own (a missing one would show the German base). */
+    @Test
+    fun everyTextOfTheMainViewHasAnEnglishText() {
+        val keys = Regex("text=\"%([^\"]+)\"").findAll(MainControllerTest::class.java.getResource("/ui/main.fxml")!!.readText()).map { it.groupValues[1] }.toSet()
+        val english = java.util.Properties().apply { MainControllerTest::class.java.getResourceAsStream("/i18n/messages_en.properties")!!.reader(Charsets.UTF_8).use(::load) }
+
+        assertEquals(emptySet(), keys - english.stringPropertyNames(), "keys without an English text")
+        assertEquals(true, keys.size > 30, "the menu's keys were found")
+    }
+
+    private fun MenuBar.leaves(): List<MenuItem> {
+        fun all(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) listOf(it) + all(it.items) else listOf(it) }
+        return all(menus.flatMap { it.items }).filter { it !is SeparatorMenuItem }
+    }
+
+    /** KB2 test 4, table 12-shortcuts.md section 2: the entries with a shortcut have it, the others have none. */
+    @Test
+    fun theEntriesHaveTheShortcutsOfTheTable() {
+        val keys = FxThread.run {
+            (views.load("main").lookup(".menu-bar") as MenuBar).leaves().filter { it.accelerator != null }.associate { it.text to it.accelerator.name }
+        }
+
+        assertEquals(
+            mapOf(
+                "Einstellungen..." to "Shortcut+E", "Beenden" to "Shortcut+Q", "Playlists..." to "Shortcut+P", "Playlistservice..." to "Shortcut+D",
+                "Templates..." to "Shortcut+T", "Pfade..." to "Shortcut+O", "Zu überwachende Pfade anzeigen" to "F7",
+                "Videos hinzufügen..." to "Shortcut+N", "Warteschlange leeren..." to "Shortcut+L", "Warteschlange starten" to "Shortcut+U",
+                "Nach dem aktuellen Upload beenden" to "Shortcut+F", "AutoUploader starten" to "Shortcut+G", "Herunterfahren abbrechen" to "Esc",
+                "Warteschlange anzeigen" to "F6", "Videos, die nicht hochgeladen werden sollen, anzeigen" to "F8",
+            ),
+            keys,
+        )
+    }
+
+    /** KB2 test 6, DEC Q333 a: Einstellungen is Cmd+, on macOS as usual there, Strg+E on Windows and Linux. */
+    @Test
+    fun settingsUseTheUsualKeyOfEachSystem() {
+        val keys = listOf("Mac OS X", "Windows 11", "Linux").map { system ->
+            os = system
+            FxThread.run { (views.load("main").lookup(".menu-bar") as MenuBar).leaves().single { it.text == "Einstellungen..." }.accelerator.name }
+        }
+
+        assertEquals(listOf("Shortcut+Comma", "Shortcut+E", "Shortcut+E"), keys)
+    }
+
+    /** KB2 test 7, DEC Q339 a: the German menu writes "Strg" and "Esc" on Windows and Linux. */
+    @Test
+    fun theMenuWritesTheShortcutsInGerman() {
+        val texts = FxThread.run {
+            (views.load("main").lookup(".menu-bar") as MenuBar).leaves().filter { it.text in setOf("Einstellungen...", "Herunterfahren abbrechen", "Warteschlange anzeigen") }
+                .map { it.accelerator.displayText }
+        }
+
+        assertEquals(listOf("Strg+E", "Esc", "F6"), texts)
+    }
+
+    /** KB2 test 8, P3: the shortcut of a disabled entry does nothing (Strg+T without a channel). */
+    @Test
+    fun theShortcutOfADisabledEntryDoesNothing() {
+        accounts.overview = accounts.overview.copy(accounts = emptyList())
+
+        FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.T, shortcut = true)
+        }
+
+        assertEquals(emptyList(), actions)
+    }
+
+    /** KB2 test 9, DEC Q262 a: F10 opens the first menu, on every system (the CI runs this on Linux, Windows and macOS). */
+    @Test
+    fun f10OpensTheFileMenu() {
+        val shown = FxThread.run {
+            val root = views.load("main")
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.F10)
+                (root.lookup(".menu-bar") as MenuBar).menus.map { it.text to it.isShowing }.filter { it.second }
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf("Datei" to true), shown)
+    }
+
+    private fun shutdownWaits() {
+        runs.status = ink.stroh.stfuok.core.domain.RunStatus(
+            ink.stroh.stfuok.core.domain.RunState.STOPPED, ink.stroh.stfuok.core.domain.EndAction.SHUT_DOWN, java.time.Instant.parse("2026-03-01T17:05:30Z"),
+        )
+        runEvents.publish(ink.stroh.stfuok.core.port.inbound.Event(ink.stroh.stfuok.core.port.inbound.EventType.END_ACTION_PENDING, "run", null, 1, java.time.Instant.EPOCH, emptyMap()))
+    }
+
+    /** KB2 test 16, P3: "Herunterfahren abbrechen" and its Esc work only while the shutdown waits. */
+    @Test
+    fun escCancelsOnlyAWaitingShutdown() {
+        val enabled = FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            val entry = (root.lookup(".menu-bar") as MenuBar).leaves().single { it.text == "Herunterfahren abbrechen" }
+            val before = !entry.isDisable
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
+            shutdownWaits()
+            val waiting = !entry.isDisable
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
+            before to waiting
+        }
+
+        assertEquals(false to true, enabled)
+        assertEquals(listOf("cancelEndAction"), runs.calls)
+    }
+
+    /** KB2 test 17, DEC Q261 a: Esc in a text field (the speed limit) first leaves the field; the next Esc cancels the shutdown. */
+    @Test
+    fun escFirstLeavesATextField() {
+        val steps = FxThread.run {
+            val root = views.load("main")
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                shutdownWaits()
+                // An editable Spinner keeps the focus itself and hands the keys to its text field.
+                val field = root.lookup("#number") as javafx.scene.control.Spinner<*>
+                field.requestFocus()
+                val focused = stage.scene.focusOwner === field
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(field, javafx.scene.input.KeyCode.ESCAPE)
+                val left = stage.scene.focusOwner !== field
+                val callsAfterFirst = runs.calls.toList()
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.focusOwner ?: root, javafx.scene.input.KeyCode.ESCAPE)
+                listOf(focused, left, callsAfterFirst)
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(true, true, emptyList<String>()), steps)
+        assertEquals(listOf("cancelEndAction"), runs.calls)
+    }
+
+    /** KB2 test 18, P9: F6, F7 and F8 (and their entries) show the three tabs. */
+    @Test
+    fun f6ToF8ShowTheTabs() {
+        val shown = FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            val tabs = root.lookup(".tab-pane") as javafx.scene.control.TabPane
+            listOf(javafx.scene.input.KeyCode.F8, javafx.scene.input.KeyCode.F7, javafx.scene.input.KeyCode.F6).map { key ->
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key)
+                tabs.selectionModel.selectedItem.text
+            }
+        }
+
+        assertEquals(listOf("Videos, die nicht hochgeladen werden sollen", "Zu überwachende Pfade", "Warteschlange"), shown)
+    }
+
+    /** KB2 test 19, P9, DEC Q337 a: Strg+PageDown / Strg+PageUp show the next / previous tab, also from the queue list and the archive table. */
+    @Test
+    fun ctrlPageDownAndUpSwitchTabsFromTheLists() {
+        val shown = FxThread.run {
+            val root = views.load("main")
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                val tabs = root.lookup(".tab-pane") as javafx.scene.control.TabPane
+                val queue = tabs.tabs[0].content.lookup(".list-view")
+                queue.requestFocus()
+                val fromQueue = stage.scene.focusOwner === queue
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(queue, javafx.scene.input.KeyCode.PAGE_DOWN, shortcut = true)
+                val next = tabs.selectionModel.selectedItem.text
+                tabs.selectionModel.select(2)
+                val archive = root.lookup(".table-view")
+                archive.requestFocus()
+                val fromArchive = stage.scene.focusOwner === archive
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(archive, javafx.scene.input.KeyCode.PAGE_UP, shortcut = true)
+                listOf(fromQueue, next, fromArchive, tabs.selectionModel.selectedItem.text)
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(true, "Zu überwachende Pfade", true, "Zu überwachende Pfade"), shown)
+    }
+
+    /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
+    @Test
+    fun eachShortcutFiresItsEntryOnce() {
+        val (fired, enabled) = FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            val items = (root.lookup(".menu-bar") as MenuBar).leaves().filter { it.accelerator != null }
+            val fired = mutableListOf<String>()
+            items.forEach { item -> item.addEventHandler(javafx.event.ActionEvent.ACTION) { fired += item.text } }
+            val enabled = items.filterNot { it.isDisable }.map { it.text }
+            items.filterNot { it.isDisable }.forEach { item ->
+                val key = javafx.scene.input.KeyCombination.valueOf(item.accelerator.name) as javafx.scene.input.KeyCodeCombination
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key.code, shortcut = key.shortcut == javafx.scene.input.KeyCombination.ModifierValue.DOWN)
+            }
+            fired to enabled
+        }
+
+        assertEquals(enabled, fired)
+        assertEquals(true, enabled.size >= 12, "most entries are enabled: $enabled")
     }
 
     /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */
@@ -135,17 +370,24 @@ class MainControllerTest {
         assertEquals(listOf("browse https://www.youtube.com/channel/UC1"), actions)
     }
 
-    /** DEC Q161, Q163, Q171, Q193: "Templates...", "Pfade..." and "Playlists..." need a connected channel. */
+    /** DEC Q161, Q163, Q171, Q193, KB2 P3: the channel's entries and the queue's add and clear need a connected channel; "Kanal öffnen" a channel link. */
     @Test
-    fun thePathsEntryNeedsAConnectedChannel() {
+    fun theChannelEntriesNeedAConnectedChannel() {
         accounts.overview = accounts.overview.copy(accounts = emptyList())
 
-        val entry = FxThread.run {
+        val disabled = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
-            bar.menus[1].items.filter { it.text in setOf("Templates...", "Pfade...", "Playlists...") }.map { it.isDisable }
+            val names = listOf("Templates...", "Template-Papierkorb...", "Pfade...", "Playlists...", "Videos hinzufügen...", "Warteschlange leeren...", "Kanal öffnen")
+            bar.menus.flatMap { it.items }.filter { it.text in names }.associate { it.text to it.isDisable }
         }
 
-        assertEquals(listOf(true, true, true), entry)
+        assertEquals(
+            mapOf(
+                "Kanal öffnen" to true, "Playlists..." to true, "Templates..." to true, "Template-Papierkorb..." to true, "Pfade..." to true,
+                "Videos hinzufügen..." to true, "Warteschlange leeren..." to true,
+            ),
+            disabled,
+        )
     }
 
     /** PS7b P7: "Playlistservice..." needs no channel; without a connection the window says it is not set up. */
@@ -155,7 +397,7 @@ class MainControllerTest {
 
         val disabled = FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
-            bar.menus[1].items.single { it.text == "Playlistservice..." }.isDisable
+            bar.menus.flatMap { it.items }.single { it.text == "Playlistservice..." }.isDisable
         }
 
         assertEquals(false, disabled)

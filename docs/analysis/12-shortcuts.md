@@ -65,38 +65,39 @@ No table: Enter is the default answer, Esc the cancelling one, the arrows and Ta
 question whose default would delete or overwrite has the harmless answer as its default.
 
 ## 2 The menu of the main window (Q262 a, Q338 a)
-Every entry shows its shortcut. Commands that are only buttons today get an entry (marked "new entry"). KB2 writes
-the final texts; the texts here are today's.
+Every entry with a shortcut shows it ("Strg+E", "Entf" from the ResourceBundle; macOS: JavaFX's symbols, Q339 a).
+Commands that were only buttons got an entry (marked "new entry"). The texts are the final ones of KB2; the menu
+"Hilfe / Support" keeps its name (owner 2026-12-26).
 
 | Menu | Entry | Shortcut | Today |
 |---|---|---|---|
-| Datei | Einstellungen… | Ctrl+E (macOS: Cmd+,) | main.fxml "Einstellungen..." |
+| Datei | Einstellungen... | Ctrl+E (macOS: Cmd+,) | main.fxml "Einstellungen..." |
 | Datei | Mailversand ▸ Anmelden mit Google / Abmelden | — | main.fxml#mailSignInItem, #mailSignOutItem |
 | Datei | Beenden | Ctrl+Q | main.fxml "Beenden" |
 | Kanal | Youtube-Account ▸ Anmelden mit Google / Verbindung lösen | — | main.fxml#channelSignInItem, #channelSignOutItem |
-| Kanal | Kanal öffnen (new entry) | — | main.fxml#channelLink |
-| Kanal | Playlists… | Ctrl+P | main.fxml#playlistsItem |
-| Kanal | Playlistservice… | Ctrl+D | main.fxml "Playlistservice..." |
-| Templates | Templates… | Ctrl+T | main.fxml#templatesItem |
-| Templates | Template-Papierkorb… | — | main.fxml#templateBinItem |
-| Templates | Pfade… | Ctrl+O | main.fxml#pathsItem |
+| Kanal | Kanal öffnen (new entry) | — | main.fxml#openChannelItem (as the status bar link) |
+| Kanal | Playlists... | Ctrl+P | main.fxml#playlistsItem |
+| Kanal | Playlistservice... | Ctrl+D | main.fxml "Playlistservice..." |
+| Templates | Templates... | Ctrl+T | main.fxml#templatesItem |
+| Templates | Template-Papierkorb... | — | main.fxml#templateBinItem |
+| Templates | Pfade... | Ctrl+O | main.fxml#pathsItem |
 | Templates | Zu überwachende Pfade anzeigen (new entry, the tab) | F7 | main.fxml "Zu überwachende Pfade" |
-| Uploads | Videos hinzufügen… (new entry) | Ctrl+N | run-control.fxml#addVideosButton |
-| Uploads | Warteschlange starten / Warteschlange stoppen (new entries) | Ctrl+U, toggles | run-control.fxml#startQueueButton, #stopQueueButton |
+| Uploads | Videos hinzufügen... (new entry) | Ctrl+N | run-control.fxml#addVideosButton |
+| Uploads | Warteschlange starten / Warteschlange stoppen (one new entry, its text follows the state) | Ctrl+U, toggles | run-control.fxml#startQueueButton, #stopQueueButton |
 | Uploads | Nach dem aktuellen Upload beenden (new entry) | Ctrl+F | run-control.fxml#finishItem |
 | Uploads | Alles starten / Alles stoppen (new entry) | — | run-control.fxml#allButton |
-| Uploads | AutoUploader starten / AutoUploader stoppen (new entries) | Ctrl+G | run-control.fxml#startAutoUploaderButton, #stopAutoUploaderButton |
-| Uploads | AutoUploader mit Startzeiten… (new entry, today "Erweitert...") | — | run-control.fxml#advancedButton |
+| Uploads | AutoUploader starten / AutoUploader stoppen (one new entry, its text follows the state) | Ctrl+G | run-control.fxml#startAutoUploaderButton, #stopAutoUploaderButton |
+| Uploads | AutoUploader mit Startzeiten... (new entry; the button stays "Erweitert...") | — | run-control.fxml#advancedButton |
 | Uploads | Am Ende ▸ Nichts tun / Programm schließen / Herunterfahren / Befehl ausführen / Skript ausführen (new entry, radio items) | — | run-control.fxml#endActionBox |
-| Uploads | Programmenden abwarten (new entry, check item), Programme… (new entry) | — | run-control.fxml#waitForProgramsBox, #programsButton |
-| Uploads | Herunterfahren abbrechen (new entry, while the countdown runs) | Esc | run-control.fxml#cancelShutdownButton |
-| Uploads | Warteschlange leeren… (new entry, asks as today) | Ctrl+L | run-control.fxml#clearQueueButton |
+| Uploads | Programmenden abwarten (new entry, check item), Programme wählen... (new entry) | — | run-control.fxml#waitForProgramsBox, #programsButton |
+| Uploads | Herunterfahren abbrechen (new entry, enabled while the countdown runs) | Esc | run-control.fxml#cancelShutdownButton |
+| Uploads | Warteschlange leeren... (new entry, asks as today) | Ctrl+L | run-control.fxml#clearQueueButton |
 | Uploads | Warteschlange anzeigen (new entry, the tab) | F6 | main.fxml "Warteschlange" |
 | Uploads | Videos, die nicht hochgeladen werden sollen, anzeigen (new entry, the tab) | F8 | main.fxml "Videos, die nicht hochgeladen werden sollen" |
-| Hilfe | Neue Funktionen | — | main.fxml "Neue Funktionen" |
-| Hilfe | Logverzeichnis öffnen | — | main.fxml "Logverzeichnis öffnen" |
+| Hilfe / Support | Neue Funktionen | — | main.fxml "Neue Funktionen" |
+| Hilfe / Support | Logverzeichnis öffnen | — | main.fxml "Logverzeichnis öffnen" |
 
-The run controls stay as buttons too (KB2 also moves "Am Ende" into a group of its own).
+The run controls stay as buttons too; "Am Ende" is a group of its own beside them (KB2).
 
 ## 3 Main window: the tabs
 | Command | Today | Shortcut | Console |

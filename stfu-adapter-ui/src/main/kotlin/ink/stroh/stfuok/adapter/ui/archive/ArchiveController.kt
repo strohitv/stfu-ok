@@ -10,6 +10,8 @@ import javafx.scene.control.Label
 import javafx.scene.control.SelectionMode
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import java.util.ResourceBundle
 
 /**
@@ -50,6 +52,13 @@ class ArchiveController(
         deleteButton.disableProperty().bind(nothingSelected)
         moveBackButton.setOnAction { model.moveBack(selected()) }
         deleteButton.setOnAction { model.delete(selected()) }
+        // KB2 P8: Del deletes the selected videos, as the button does (no question, as today).
+        table.addEventHandler(KeyEvent.KEY_PRESSED) { event ->
+            if (event.code == KeyCode.DELETE && !event.isShortcutDown && !event.isShiftDown && !event.isAltDown) {
+                if (table.selectionModel.selectedItems.isNotEmpty()) model.delete(selected())
+                event.consume()
+            }
+        }
         previousButton.disableProperty().bind(model.hasPrevious.not())
         nextButton.disableProperty().bind(model.hasNext.not())
         previousButton.setOnAction { model.previous() }

@@ -11,7 +11,9 @@ import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
 import javafx.scene.control.MenuItem
+import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.SplitMenuButton
+import javafx.scene.control.ToggleGroup
 import javafx.scene.layout.HBox
 import javafx.stage.Window
 import javafx.util.StringConverter
@@ -77,19 +79,16 @@ class RunControlController(
         shutdownRow.managedProperty().bind(shutdownRow.visibleProperty())
         shutdownText.textProperty().bind(model.shutdownText)
         startAutoUploaderButton.setOnAction { model.startAutoUploader() }
-        advancedButton.setOnAction { startTimes(window()) { model.startAutoUploader(it) } }
+        advancedButton.setOnAction { startWithTimes() }
         stopAutoUploaderButton.setOnAction { model.stopAutoUploader() }
         startQueueButton.setOnAction { model.startQueue() }
         stopQueueButton.setOnAction { model.stopQueue() }
         finishItem.setOnAction { model.finishThenStop() }
         allButton.setOnAction { model.all() }
         addVideosButton.disableProperty().bind(model.signedIn.not())
-        addVideosButton.setOnAction { addVideos(window()) }
+        addVideosButton.setOnAction { openAddVideos() }
         clearQueueButton.disableProperty().bind(model.signedIn.not())
-        clearQueueButton.setOnAction {
-            val ask = confirm ?: ::ask
-            if (ask(resources.getString("run.queue.clear.title"), resources.getString("run.queue.clear.question"))) model.clearQueue()
-        }
+        clearQueueButton.setOnAction { askToClearQueue() }
         waitForProgramsBox.selectedProperty().bindBidirectional(model.waitForPrograms)
         programsButton.disableProperty().bind(model.waitForPrograms.not())
         waitForProgramsBox.setOnAction { if (waitForProgramsBox.isSelected) choosePrograms() }
@@ -98,6 +97,61 @@ class RunControlController(
         model.onError = showError ?: ::warn
         allButton.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
         model.start()
+    }
+
+    /** KB2 P2, P4: the main window's Uploads entries call what the buttons call; a start/stop pair is one entry. */
+    fun attach(menu: UploadsMenu) {
+        menu.addVideos.disableProperty().bind(addVideosButton.disableProperty())
+        menu.addVideos.setOnAction { openAddVideos() }
+        menu.clearQueue.disableProperty().bind(clearQueueButton.disableProperty())
+        menu.clearQueue.setOnAction { askToClearQueue() }
+        menu.queue.textProperty().bind(toggleText(model.canStopQueue, "run.queue.stop", "run.queue.start"))
+        menu.queue.disableProperty().bind(model.canStartQueue.or(model.canStopQueue).not())
+        menu.queue.setOnAction { if (model.canStopQueue.get()) model.stopQueue() else model.startQueue() }
+        menu.finish.disableProperty().bind(finishItem.disableProperty())
+        menu.finish.setOnAction { model.finishThenStop() }
+        menu.autoUploader.textProperty().bind(toggleText(model.canStopAutoUploader, "run.autoUploader.stop", "run.autoUploader.start"))
+        menu.autoUploader.disableProperty().bind(model.canStartAutoUploader.or(model.canStopAutoUploader).not())
+        menu.autoUploader.setOnAction { if (model.canStopAutoUploader.get()) model.stopAutoUploader() else model.startAutoUploader() }
+        menu.startTimes.disableProperty().bind(advancedButton.disableProperty())
+        menu.startTimes.setOnAction { startWithTimes() }
+        menu.all.textProperty().bind(model.allText)
+        menu.all.disableProperty().bind(allButton.disableProperty())
+        menu.all.setOnAction { model.all() }
+        menu.waitForPrograms.selectedProperty().bindBidirectional(model.waitForPrograms)
+        menu.waitForPrograms.disableProperty().bind(waitForProgramsBox.disableProperty())
+        menu.waitForPrograms.setOnAction { if (menu.waitForPrograms.isSelected) choosePrograms() }
+        menu.programs.disableProperty().bind(programsButton.disableProperty())
+        menu.programs.setOnAction { choosePrograms() }
+        menu.cancelShutdown.disableProperty().bind(model.shutdownPending.not())
+        menu.cancelShutdown.setOnAction { model.cancelShutdown() }
+        val ends = ToggleGroup()
+        menu.endAction.items.setAll(
+            model.endActions.map { action ->
+                RadioMenuItem(model.endActionName(action)).apply {
+                    toggleGroup = ends
+                    userData = action
+                    setOnAction { model.endAction.set(action) }
+                }
+            },
+        )
+        val choose = { action: EndAction? -> ends.toggles.forEach { it.isSelected = it.userData == action } }
+        choose(model.endAction.get())
+        model.endAction.addListener { _, _, action -> choose(action) }
+    }
+
+    private fun toggleText(stops: javafx.beans.value.ObservableBooleanValue, stop: String, start: String) =
+        javafx.beans.binding.Bindings.`when`(stops).then(resources.getString(stop)).otherwise(resources.getString(start))
+
+    /** "Erweitert..." / "AutoUploader mit Startzeiten...": the start-times dialog, then the start with its choices. */
+    private fun startWithTimes() = startTimes(window()) { model.startAutoUploader(it) }
+
+    private fun openAddVideos() = addVideos(window())
+
+    /** "x" / "Warteschlange leeren...": asks first (DEC Q216, W2). */
+    private fun askToClearQueue() {
+        val ask = confirm ?: ::ask
+        if (ask(resources.getString("run.queue.clear.title"), resources.getString("run.queue.clear.question"))) model.clearQueue()
     }
 
     /** By default a warning dialog with "Ja" and "Nein" (old W1). */

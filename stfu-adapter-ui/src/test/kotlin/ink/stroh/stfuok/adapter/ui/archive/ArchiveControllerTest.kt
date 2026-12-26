@@ -82,6 +82,22 @@ class ArchiveControllerTest {
         assertEquals(listOf("moveBack 1", "moveBack 2", "delete 3"), archive.calls.filterNot { it.startsWith("list") })
     }
 
+    /** KB2 test 23, P8: Del in the table deletes the selected videos, as the button does; with none selected nothing. */
+    @Test
+    fun deleteRemovesTheSelectedRows() {
+        connect()
+        (1L..3L).forEach { archive.put(it) }
+
+        FxThread.run {
+            val table = views.load("archive").table()
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(table, javafx.scene.input.KeyCode.DELETE)
+            table.selectionModel.selectIndices(0, 2)
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(table, javafx.scene.input.KeyCode.DELETE)
+        }
+
+        assertEquals(listOf("delete 1", "delete 3"), archive.calls.filterNot { it.startsWith("list") })
+    }
+
     /** Old W1: "Video hinzufügen" asks for files ("Videos zum ignorieren hinzufügen", all files); cancelling adds nothing. */
     @Test
     fun addAsksForFilesAndAddsThem() {

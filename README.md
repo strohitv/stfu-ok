@@ -2885,14 +2885,31 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   - [ ] macOS: tray icon in the menu bar, notice in the Notification Center,
         LaunchAgent starts it after login.
 
-## Keyboard control (step KB1, concept only)
+## Keyboard control (steps KB1, KB2)
 
 [docs/analysis/12-shortcuts.md](docs/analysis/12-shortcuts.md) lists every
 command of every window with its shortcut: Ctrl+letter (Cmd on the macOS
 desktop), the same in the JavaFX windows and in the later console view, plus
-Enter, Esc, Del, F2, F5, F6-F8, F10 and the arrows, and the regrouped menu of
-the main window (Datei, Kanal, Templates, Uploads, Hilfe). KB2 and KB3 build
-it; nothing is wired yet.
+Enter, Esc, Del, F2, F5, F6-F8, F10 and the arrows.
+
+KB2 made the main window work by keyboard:
+- The menu is regrouped into Datei, Kanal, Templates, Uploads and
+  Hilfe / Support; every command of the run controls has an entry, a
+  start/stop pair is one entry whose text follows the state (Strg+U the
+  queue, Strg+G the AutoUploader). The menu writes the keys in the UI's
+  language ("Strg+E", "Entf"), on macOS with JavaFX's symbols
+  (`keys/MenuKeys`); Einstellungen is Cmd+, on macOS.
+- F10 opens "Datei" on every system; F6, F7, F8 and Strg+PageDown/PageUp
+  switch the tabs, also from the queue list and the archive table.
+- The focused queue entry: Enter opens "Aktionen", F2 edits, Del removes,
+  Strg+Up/Down moves it. Del in the archive deletes the selected videos.
+- Esc leaves the speed limit field first (`keys/EscapeLeavesTextFields`),
+  then cancels a waiting shutdown.
+- The run controls show "Am Ende" as a group of its own.
+
+The menu entries reach the run controls through the included controllers
+(main.fxml -> queue.fxml -> run-control.fxml, `RunControlController.attach`),
+so a button and its entry do the same. KB3 does the other windows.
 
 ## Run modes
 
