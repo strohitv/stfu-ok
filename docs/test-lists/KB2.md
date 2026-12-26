@@ -82,6 +82,6 @@
 - [ ] 22 macOS: Cmd+Up / Cmd+Down move the entry (Shortcut+Up/Down).
 - [ ] 23 Del in the archive table deletes the selected videos; with none selected it does nothing.
 - [ ] 24 The run controls show the groups of P11 in this order, "Am Ende" with its title, box, check box and "...".
-- [ ] 25 The English menu (UiLanguage "en") has a text for every entry (no missing key).
+- [x] 25 The English menu (UiLanguage "en") has a text for every entry (no missing key).
 - [ ] 26 Done: full build green (mvn -o clean install), architecture tests green, README and 12-shortcuts.md
         updated, PLAN KB2 ticked, CI green on all jobs.

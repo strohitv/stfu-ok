@@ -145,6 +145,16 @@ class MainControllerTest {
         )
     }
 
+    /** KB2 P12: every text of the main view has an English text of its own (a missing one would show the German base). */
+    @Test
+    fun everyTextOfTheMainViewHasAnEnglishText() {
+        val keys = Regex("text=\"%([^\"]+)\"").findAll(MainControllerTest::class.java.getResource("/ui/main.fxml")!!.readText()).map { it.groupValues[1] }.toSet()
+        val english = java.util.Properties().apply { MainControllerTest::class.java.getResourceAsStream("/i18n/messages_en.properties")!!.reader(Charsets.UTF_8).use(::load) }
+
+        assertEquals(emptySet(), keys - english.stringPropertyNames(), "keys without an English text")
+        assertEquals(true, keys.size > 30, "the menu's keys were found")
+    }
+
     /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */
     @Test
     fun theStatusBarShowsTheChannelAsALinkAndTheMailLogin() {
