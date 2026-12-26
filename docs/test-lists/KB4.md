@@ -25,8 +25,8 @@
   stfu-free, in the architecture rule of the shared modules) and both programs use it; a refactoring, the control
   program's tests move along unchanged in what they check.
 - P7 The setting "Kein Tray-Symbol sichtbar" in stfu-ok's Einstellungen, group "Sprache" renamed "Oberfläche"
-  ("Sprache" and the new check box), stored with the UI settings (UiSettings, a new column with a Flyway migration for
-  SQLite and PostgreSQL); off by default; it takes effect at once (the icon goes or comes).
+  ("Sprache" and the new check box), stored with the UI settings (UiSettings; done as the new key "ui.noVisibleTray" of their
+  key/value table, so no column and no migration were needed); off by default; it takes effect at once (the icon goes or comes).
 
 ## Tests
 - [x] 1 The templates window opens maximized (TemplatesDialogsTest).
@@ -50,7 +50,7 @@
         the wiring (DesktopConfiguration hands the app's AwtAppTray to SystemDesktopNotifications); the AWT icon itself is
         checked by hand like the existing tray (README), as AWT trays cannot run in the headless tests.
 - [x] 13 UiSettings keeps "Kein Tray-Symbol sichtbar": core service test, repository contract tests for SQLite and
-        PostgreSQL (Flyway migrations of both vendors), the settings dialog's check box saves and loads it.
+        PostgreSQL (a new key, no migration), the settings dialog's check box saves and loads it.
 - [x] 14 Without a display or a tray nothing breaks: no icon, closing asks.
 - [ ] 15 Done: full build green (mvn -o clean install), architecture tests green, README updated (tray, closing,
         maximized windows, the setting), PLAN KB4 ticked, CI green on all jobs.
