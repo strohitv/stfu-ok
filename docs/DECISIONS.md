@@ -1606,6 +1606,12 @@
 - The KB2 test list is accepted (docs/test-lists/KB2.md), with one change: the
   menu "Hilfe / Support" keeps its name.
 
+## Answers after KB2 (owner 2026-12-26)
+- Q340 (a) and (b): in KB3 every button with a shortcut shows it in its
+  tooltip, "Hilfe / Support > Tastenkürzel" opens an overview of the shortcut
+  table grouped by window, and the templates window and the playlist service
+  window get a small menu bar of their own; other windows get no menu bar.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
