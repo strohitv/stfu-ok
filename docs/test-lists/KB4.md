@@ -35,9 +35,9 @@
 - [x] 3 The queue entry's "Aktionen" button sits as Q346 decides (UploadItemTest, measured after layout).
 - [x] 4 stfu-desktop-tray holds the moved tray and close classes with their tests; the control program uses them and
        its tests stay green; the architecture rule of the shared modules covers `tray`.
-- [ ] 5 stfu-ok's tray menu (a fake tray): the entries of Q345 in order, their texts and enabling following the run
+- [x] 5 stfu-ok's tray menu (a fake tray): the entries of Q345 in order, their texts and enabling following the run
        state and the channel (as the Uploads menu).
-- [ ] 6 Each tray entry calls what its menu entry calls (start/stop through the run controls, "Fenster anzeigen" shows
+- [x] 6 Each tray entry calls what its menu entry calls (start/stop through the run controls, "Fenster anzeigen" shows
        the window, "Beenden" asks while uploads run like "Datei > Beenden").
 - [ ] 7 A click on the icon shows the main window.
 - [ ] 8 The icon is installed at the start only when the tray is supported and the setting is off; switching the
