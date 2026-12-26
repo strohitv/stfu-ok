@@ -17,7 +17,8 @@ class CloseBehaviour(
     private val tell: (String) -> Unit,
     private val ask: (String) -> Choice,
 ) {
-    enum class Choice { BACKGROUND, QUIT }
+    /** STAY: the question was cancelled (Esc), the window stays open. */
+    enum class Choice { BACKGROUND, QUIT, STAY }
 
     fun closeRequested(): Choice {
         if (!trayVisible()) return ask(question())

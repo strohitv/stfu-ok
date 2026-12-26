@@ -39,16 +39,16 @@
        state and the channel (as the Uploads menu).
 - [x] 6 Each tray entry calls what its menu entry calls (start/stop through the run controls, "Fenster anzeigen" shows
        the window, "Beenden" asks while uploads run like "Datei > Beenden").
-- [ ] 7 A click on the icon shows the main window.
-- [ ] 8 The icon is installed at the start only when the tray is supported and the setting is off; switching the
+- [x] 7 A click on the icon shows the main window.
+- [x] 8 The icon is installed at the start only when the tray is supported and the setting is off; switching the
        setting removes or adds it at once.
-- [ ] 9 With a visible tray, closing the window hides it, the app goes on, the hint shows only the first time.
-- [ ] 10 Without a visible tray, closing asks; "Im Hintergrund weiterlaufen" (default) hides the window, "Beenden" quits
+- [x] 9 With a visible tray, closing the window hides it, the app goes on, the hint shows only the first time.
+- [x] 10 Without a visible tray, closing asks; "Im Hintergrund weiterlaufen" (default) hides the window, "Beenden" quits
         like "Datei > Beenden", Esc keeps the window open.
-- [ ] 11 "Datei > Beenden" and the tray's "Beenden" never ask the background question (only the uploads question).
+- [x] 11 "Datei > Beenden" and the tray's "Beenden" never ask the background question (only the uploads question).
 - [ ] 12 On Windows and macOS the notifications use the app's tray icon (no second icon): the notifier gets it.
 - [ ] 13 UiSettings keeps "Kein Tray-Symbol sichtbar": core service test, repository contract tests for SQLite and
         PostgreSQL (Flyway migrations of both vendors), the settings dialog's check box saves and loads it.
-- [ ] 14 Without a display or a tray nothing breaks: no icon, closing asks.
+- [x] 14 Without a display or a tray nothing breaks: no icon, closing asks.
 - [ ] 15 Done: full build green (mvn -o clean install), architecture tests green, README updated (tray, closing,
         maximized windows, the setting), PLAN KB4 ticked, CI green on all jobs.

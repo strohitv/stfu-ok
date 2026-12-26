@@ -30,6 +30,7 @@ class ControlShell(
     fun closeRequested() = when (close.closeRequested()) {
         CloseBehaviour.Choice.BACKGROUND -> host.hide()
         CloseBehaviour.Choice.QUIT -> quitProgram()
+        CloseBehaviour.Choice.STAY -> Unit
     }
 
     fun quitProgram() {
