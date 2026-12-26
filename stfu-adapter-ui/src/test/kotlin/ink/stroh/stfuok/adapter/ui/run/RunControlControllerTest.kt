@@ -93,6 +93,28 @@ class RunControlControllerTest {
         )
     }
 
+    /** KB2 test 11, P2: one entry (Strg+U, Strg+G) starts what is stopped and stops what runs; Strg+F finishes. */
+    @Test
+    fun theStartStopEntriesToggle() {
+        connect()
+
+        FxThread.run {
+            val (_, controller) = views.loadWithController<RunControlController>("run-control")
+            val menu = uploadsMenu().also(controller::attach)
+            menu.queue.fire()
+            menu.autoUploader.fire()
+            running(ink.stroh.stfuok.core.domain.RunState.AUTO_UPLOADER)
+            menu.finish.fire()
+            menu.queue.fire()
+            menu.autoUploader.fire()
+        }
+
+        assertEquals(
+            listOf("startQueue NOTHING []", "startAutoUploader NOTHING [] queue=false ignored=[] options=[]", "finishThenStop", "stopQueue", "stopAutoUploader"),
+            runs.calls,
+        )
+    }
+
     /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
     @Test
     fun whenNothingRunsTheStartsAreEnabled() {
