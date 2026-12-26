@@ -80,4 +80,33 @@ class WindowKeysTest {
             tips,
         )
     }
+
+    /** Test 4, DEC Q261 a: Esc first leaves a text field; the next Esc is the cancel button; elsewhere Esc cancels at once. */
+    @Test
+    fun escFirstLeavesEveryKindOfTextField() {
+        val steps = FxThread.run {
+            val root = window()
+            val stage = javafx.stage.Stage().apply { scene = root.scene; show() }
+            try {
+                listOf("field", "password", "area", "combo", "spinner", "check").map { id ->
+                    fired.clear()
+                    val node = root.lookup("#$id")
+                    node.requestFocus()
+                    val focused = stage.scene.focusOwner === node
+                    Keys.press(node, KeyCode.ESCAPE)
+                    val first = (stage.scene.focusOwner !== node) to fired.toList()
+                    Keys.press(stage.scene.focusOwner ?: root, KeyCode.ESCAPE)
+                    "$id focused=$focused left=${first.first} first=${first.second} then=$fired"
+                }
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(
+            listOf("field", "password", "area", "combo", "spinner").map { "$it focused=true left=true first=[] then=[cancel]" } +
+                "check focused=true left=false first=[cancel] then=[cancel, cancel]",
+            steps,
+        )
+    }
 }

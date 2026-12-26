@@ -14,6 +14,7 @@ import java.util.ResourceBundle
 /**
  * The keys of a window (KB3 P2, P3): a button's shortcut is written in its FXML as `<properties shortcut="Shortcut+S"/>`
  * and fires the button while it is enabled and shown (a button on a tab that is not shown does not fire, DEC Q337 a).
+ * Also installs the Esc rule of the text fields (DEC Q261 a).
  */
 object WindowKeys {
     const val SHORTCUT = "shortcut"
@@ -24,6 +25,7 @@ object WindowKeys {
         }
         val names = MenuKeys(texts, os)
         all(scene.root).forEach { button -> showKeys(button, names) }
+        EscapeLeavesTextFields.install(scene)
     }
 
     /** DEC Q340 a: the tooltip names the keys ("Neu lesen (Strg+R, F5)", "Strg+S"), Enter and Esc of the default and cancel button too. */
