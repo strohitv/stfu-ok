@@ -141,6 +141,8 @@ Flags:
 | `stfu-ok-playlistservice-control` | "STFU-OK Playlistservice", the control program: the window without stfu-ok, the service on this computer or another one, tray, notices of failed tasks, start with the login (PS7c) |
 | `stfu-desktop-instance` | one running instance per folder for both desktop programs: lock, "show" channel, hand-over to the window (PS7c R1) |
 | `stfu-desktop-notifications` | desktop notifications for both programs: AWT tray (Windows, macOS), D-Bus (Linux), the choice between them (PS7c R2) |
+| `stfu-desktop-tray` | the tray icon with its menu and what closing a window does, for both programs; its icon also carries the notifications on Windows and macOS (KB4) |
+| `stfu-ui-keys` | the keyboard control of the JavaFX windows: keys written in the views, their names, menu entries that press buttons, yes/no questions (KB3) |
 | `stfu-os-folders` | the user's application data directory for every program (PS7c R3) |
 | `stfu-ok-playlistservice-client` | playlist service: the API types shared by service and clients, the client port and its HTTPS client on java.net.http (PS6) |
 | `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
@@ -1268,9 +1270,10 @@ How a notification reaches the desktop on each system (DEC E1):
   unshared connection; `Notify` with app name "stfu-ok", no icon, no
   actions, urgency normal, 10 s; the body is escaped (`&`, `<`, `>`) only
   when the server announces "body-markup".
-- Tray (`TrayDesktopNotifications`, `AwtTray`, DEC E3): the icon is added at
-  the first notification and stays until exit; tooltip "stfu-ok", no menu,
-  no click action; a 16x16 red square with a white "S" drawn in code until
+- Tray (`TrayDesktopNotifications`, DEC E3): since KB4 the notifications use
+  the app's tray icon (`AwtAppTray` of stfu-desktop-tray, with its menu); with
+  "Kein Tray-Symbol sichtbar" on they add a bare icon at the first
+  notification. A 16x16 red square with a white "S" drawn in code until
   packaging brings the app icon. Messages use the type INFO.
 - Threads (DEC E5): `show` returns at once. D-Bus calls run on one daemon
   thread ("desktop-notifications"), tray calls on the AWT event thread.
@@ -2930,6 +2933,28 @@ program) holds the helpers:
 - "Hilfe / Support > Tastenkürzel" (F1) shows every window's keys, read from
   `stfu-adapter-ui/src/main/resources/ui/shortcuts.txt`; `ShortcutOverviewTest`
   checks that this list and the views agree.
+
+## Tray icon, closing the main window, window sizes (step KB4)
+
+- The main window and the templates window open maximized (the main window
+  where the window system can; un-maximized it has the size limited to the
+  screen, DEC R1).
+- stfu-ok shows one tray icon from the start (DEC X8, Q345 a): "Fenster
+  anzeigen", "Alles starten / stoppen", "Warteschlange starten / stoppen",
+  "AutoUploader starten / stoppen" (texts follow the run state) and "Beenden"
+  (asks while uploads run, like "Datei > Beenden"); a click shows the window.
+  `MainShell` (stfu-adapter-ui) runs it, on the shared `AppTray` and
+  `CloseBehaviour` of stfu-desktop-tray, which the control program uses too.
+- Closing the main window: with a visible tray icon it hides and the app goes
+  on (a hint the first time); without one it asks "Im Hintergrund
+  weiterlaufen" / "Beenden" / "Abbrechen" (DEC Q271 a). "Without one" is
+  `SystemTray.isSupported()` false (GNOME without an extension) or the
+  setting "Kein Tray-Symbol sichtbar" (Einstellungen > Oberfläche) for
+  desktops that report a tray but show no icon (for example KDE Plasma 6.6,
+  see "Desktop notifications"). The setting is stored with the UI settings
+  (key `ui.noVisibleTray`) and takes effect at once.
+- Checked by hand only (AWT trays cannot run in the headless tests): the icon,
+  its menu and the notifications on it.
 
 ## Run modes
 
