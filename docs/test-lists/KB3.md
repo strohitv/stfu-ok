@@ -1,8 +1,8 @@
 # KB3 Keyboard control of every other window: test list (DEC Q261 a, Q340, Q341 a, table 12-shortcuts.md)
 
-One step (owner 2026-12-26). Part A (shared keys, the small dialogs, the questions): owner accepted. Parts B (dialogs
-with lists), C (templates window with its menu bar), D (playlist service windows and control program), E (the
-overview "Tastenkürzel") are added below and shown for the owner's OK before their code.
+One step (owner 2026-12-26). All parts accepted by the owner: A (shared keys, the small dialogs, the questions), B
+(dialogs with lists), C (templates window with its menu bar), D (playlist service windows and control program), E
+(the overview "Tastenkürzel"); Q341 a, Q342 b, Q343 a, Q344 a.
 
 ## Part A
 
@@ -66,7 +66,7 @@ Windows (each test loads the window with its controller, installs WindowKeys and
 Done:
 - [x] 18 (moved to the end of the list: test 46)
 
-## Part B: dialogs with lists (owner: open)
+## Part B: dialogs with lists (owner: accepted)
 
 ### Proposals
 - PB1 A dialog with one list gets the list keys on its buttons, in the FXML: "+" Strg+N, "↑" / "↓" Strg+Up /
@@ -93,13 +93,15 @@ Done:
 - [ ] 25 Programmenden abwarten: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen".
 - [ ] 26 The Dialogs classes of 21-25 install WindowKeys (checked in their Dialogs tests).
 
-## Part C: templates window (owner: open)
+## Part C: templates window (owner: accepted)
 
 ### Proposals
 - PC1 The window has four lists with the same keys (templates, slots, planned videos, JARs). A button's key then
   acts only while the focus is in its list: `<properties shortcut="Shortcut+N" shortcutFor="slotTable"/>` (the
   fx:id of the list). Without a focused list of its own, the key does nothing.
-- PC2 The menu bar: see Q342.
+- PC2 The menu bar (Q342 b): "Template" (Neues Template, Duplizieren Strg+D, Nach oben, Nach unten, Löschen, Alle
+  löschen, ---, Speichern Strg+S, Verwerfen, ---, Schließen Esc), "Bearbeiten" (the slot, planned-videos and JAR list
+  commands), "Ansicht" (the seven tabs). List entries show no key in the menu.
 - PC3 Esc closes the window as its close button does today (with today's question about unsaved changes).
 - PC4 The script editors count as text fields: Esc closes the completion first, then leaves the editor, then closes
   the window; Enter adds a line; Strg+Space stays the completion.
@@ -123,13 +125,14 @@ Done:
 - [ ] 35 The menu bar of Q342: its menus and entries in order, each entry's key, and each entry calls what its button
         calls.
 
-## Part D: playlist service windows and control program (owner: open)
+## Part D: playlist service windows and control program (owner: accepted)
 
 ### Proposals
 - PD1 These windows are in stfu-ok-playlistservice-window and -control, which do not depend on stfu-adapter-ui. The key
   helpers (MenuKeys, WindowKeys, EscapeLeavesTextFields, Questions) move to a new small module `stfu-ui-keys`
   (JavaFX only, with its own key names bundle), used by all three. A refactoring: same tests, moved.
-- PD2 The menu bar of the playlist service window: see Q343.
+- PD2 The menu bar (Q343 a): "Verbindung" (Erneut verbinden Strg+G, Einstellungen öffnen Strg+E), "Kanäle", "Aufgaben";
+  entries whose key acts on a tab show no key; an entry opens its tab first.
 - PD3 Its questions (Verknüpfung lösen, Aufgabe löschen, Alle löschen, Neuen Zugangsschlüssel erstellen) answer "Nein"
   on Enter and Esc (Q341 a).
 
@@ -150,10 +153,11 @@ Done:
 - [ ] 41 The menu bar of Q343: menus and entries in order, their keys, each calls what its button calls; it shows in
         stfu-ok and in the control program.
 
-## Part E: the overview "Tastenkürzel" (owner: open)
+## Part E: the overview "Tastenkürzel" (owner: accepted)
 
 ### Proposals
-- PE1 Where the overview gets its list and how it opens: see Q344.
+- PE1 (Q344 a) A list in the resources (window, command, keys), compared with the views by a test; opened by "Hilfe /
+  Support > Tastenkürzel" and F1.
 - PE2 A window "Tastenkürzel": one tab per window (Hauptfenster first), each a table "Befehl | Taste", the keys
   written as in the menu (Q339 a), in the UI's language; Esc and "Schließen" close it.
 
