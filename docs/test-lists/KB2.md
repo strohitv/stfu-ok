@@ -71,7 +71,7 @@
         Programme wählen... is enabled only while it is ticked.
 - [x] 16 Herunterfahren abbrechen is enabled only while the countdown runs; Esc then cancels the shutdown; Esc without
         a countdown does nothing.
-- [ ] 17 Esc in the speed limit field moves the focus out of it and does not cancel a running countdown; the next Esc
+- [x] 17 Esc in the speed limit field moves the focus out of it and does not cancel a running countdown; the next Esc
         cancels it.
 - [ ] 18 F6, F7, F8 and their entries select Warteschlange, Zu überwachende Pfade and the archive tab.
 - [ ] 19 Strg+PageDown / Strg+PageUp show the next / previous tab while the focus is in the queue list, and in the

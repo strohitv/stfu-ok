@@ -263,6 +263,32 @@ class MainControllerTest {
         assertEquals(listOf("cancelEndAction"), runs.calls)
     }
 
+    /** KB2 test 17, DEC Q261 a: Esc in a text field (the speed limit) first leaves the field; the next Esc cancels the shutdown. */
+    @Test
+    fun escFirstLeavesATextField() {
+        val steps = FxThread.run {
+            val root = views.load("main")
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                shutdownWaits()
+                // An editable Spinner keeps the focus itself and hands the keys to its text field.
+                val field = root.lookup("#number") as javafx.scene.control.Spinner<*>
+                field.requestFocus()
+                val focused = stage.scene.focusOwner === field
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(field, javafx.scene.input.KeyCode.ESCAPE)
+                val left = stage.scene.focusOwner !== field
+                val callsAfterFirst = runs.calls.toList()
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.focusOwner ?: root, javafx.scene.input.KeyCode.ESCAPE)
+                listOf(focused, left, callsAfterFirst)
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf(true, true, emptyList<String>()), steps)
+        assertEquals(listOf("cancelEndAction"), runs.calls)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {

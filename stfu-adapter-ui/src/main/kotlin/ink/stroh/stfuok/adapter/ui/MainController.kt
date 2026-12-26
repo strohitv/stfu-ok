@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui
 
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.adapter.ui.keys.EscapeLeavesTextFields
 import ink.stroh.stfuok.adapter.ui.keys.MenuKeys
 import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
@@ -110,7 +111,9 @@ class MainController(
         // A language switch builds a new main view (DEC X5); the old one stops following the events.
         menuBar.sceneProperty().addListener { _, old, scene ->
             old?.removeEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            old?.let(EscapeLeavesTextFields::uninstall)
             scene?.addEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            scene?.let(EscapeLeavesTextFields::install)
             if (scene == null) account.stop()
         }
         started()
