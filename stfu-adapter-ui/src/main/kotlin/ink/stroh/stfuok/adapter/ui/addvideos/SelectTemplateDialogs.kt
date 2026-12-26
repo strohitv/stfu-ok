@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.addvideos
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.stage.Modality
 import javafx.stage.Stage
@@ -21,6 +22,7 @@ class SelectTemplateDialogs(
             owner?.let(::initOwner)
             initModality(Modality.WINDOW_MODAL)
         }
+        WindowKeys.install(stage.scene, messages.bundle)
         controller.show(names, apply = { stage.hide(); chosen(it) }, cancel = stage::hide)
         stage.show()
     }

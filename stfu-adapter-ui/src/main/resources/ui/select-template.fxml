@@ -16,7 +16,9 @@
     <Label fx:id="explanation" text="%selectTemplate.explanation" wrapText="true"/>
     <ComboBox fx:id="templates" maxWidth="Infinity"/>
     <HBox spacing="8.0" alignment="CENTER_RIGHT">
-        <Button fx:id="applyButton" text="%selectTemplate.apply" defaultButton="true"/>
+        <Button fx:id="applyButton" text="%selectTemplate.apply" defaultButton="true">
+            <properties shortcut="Shortcut+S"/>
+        </Button>
         <Button fx:id="cancelButton" text="%selectTemplate.cancel" cancelButton="true"/>
     </HBox>
 </VBox>
