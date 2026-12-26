@@ -1,8 +1,8 @@
-# KB2 Main window menu and shortcuts: test list (owner: open; DEC Q260 c, Q261 a, Q262 a, Q333-Q338, table 12-shortcuts.md)
+# KB2 Main window menu and shortcuts: test list (owner: accepted with "Hilfe / Support" kept, Q339 a; DEC Q260 c, Q261 a, Q262 a, Q333-Q338, table 12-shortcuts.md)
 
 ## Proposals
-- P1 The final menu (Q338 a, table section 2). Texts keep the "..." of today's entries. "Verwalten" goes away and
-  "Hilfe / Support" becomes "Hilfe" (the owner's word in Q338). Separators as shown by "---".
+- P1 The final menu (Q338 a, table section 2). Texts keep the "..." of today's entries. "Verwalten" goes away;
+  "Hilfe / Support" stays (owner 2026-12-26). Separators as shown by "---".
   - Datei: Einstellungen... (Strg+E; macOS Cmd+,), Mailversand ▸ (Anmelden mit Google, Abmelden), ---, Beenden (Strg+Q)
   - Kanal: Youtube-Account ▸ (Anmelden mit Google, Verbindung lösen), Kanal öffnen, ---, Playlists... (Strg+P),
     Playlistservice... (Strg+D)
@@ -14,7 +14,7 @@
     Programm schließen, Herunterfahren, Befehl ausführen, Skript ausführen), Programmenden abwarten, Programme
     wählen..., Herunterfahren abbrechen (Esc), ---, Warteschlange anzeigen (F6), Videos, die nicht hochgeladen werden
     sollen, anzeigen (F8)
-  - Hilfe: Neue Funktionen, Logverzeichnis öffnen
+  - Hilfe / Support: Neue Funktionen, Logverzeichnis öffnen
 - P2 A start/stop pair is ONE entry whose text follows the state, as the buttons show one at a time (Q257): Strg+U
   starts a queue that can start and stops one that can stop; Strg+G the same for the AutoUploader; "Alles" shows
   the button's text. (One key cannot sit on two entries in JavaFX.)
@@ -27,7 +27,8 @@
 - P5 The shortcuts are the menu entries' accelerators, so JavaFX shows them in the menu (Q262 a). "Strg" in the
   table is JavaFX's Shortcut key (Cmd on macOS, Q333 a). On macOS Einstellungen is Cmd+, ; the operating system
   comes from os.name, given to the controller (tests set it).
-- P6 How a shortcut is written in the menu: see Q339.
+- P6 How a shortcut is written in the menu (Q339 a): German key names from the ResourceBundle on Windows and Linux
+  ("Strg+E", "Entf", "Bild ab"; English names in the English UI), the symbols on macOS as JavaFX shows them.
 - P7 Queue list (Q336 a): Enter on the focused entry opens its "Aktionen" menu; F2 Details bearbeiten, Del Aus der
   Liste entfernen (no question, as the menu entry today), Strg+Up / Strg+Down Nach oben / Nach unten schieben
   (Cmd+Up/Down on macOS). A key does nothing when the entry does not offer the action right now.
@@ -52,7 +53,8 @@
        the others have none.
 - [ ] 5 Pressing each shortcut in the main window fires its entry once (a key event on the scene).
 - [ ] 6 macOS (os.name "Mac OS X"): Einstellungen on Shortcut+Comma; on Windows and Linux on Shortcut+E.
-- [ ] 7 The menu shows the shortcut as Q339 says (for example the text of Einstellungen's shortcut on Linux).
+- [ ] 7 The menu shows "Strg+E" for Einstellungen on Linux and Windows in German, "Ctrl+E" in English, and Del as
+       "Entf" / "Del" (Q339 a); on macOS JavaFX's symbols.
 - [ ] 8 A shortcut of a disabled entry does nothing (Strg+T without a channel opens no window).
 - [ ] 9 F10 opens the "Datei" menu (the CI runs it on Linux, Windows and macOS).
 - [ ] 10 Uploads: the queue entry says "Warteschlange starten" while stopped and "Warteschlange stoppen" while

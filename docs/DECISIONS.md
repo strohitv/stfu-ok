@@ -1599,6 +1599,13 @@
   commands have no shortcut and their menu entries show none, and that
   Ctrl+J, Ctrl+B and Ctrl+W are left out.
 
+## Answers before KB2 (owner 2026-12-26)
+- Q339 (a): the menu writes shortcuts with the key names of the ResourceBundle on
+  Windows and Linux ("Strg+E", "Entf", "Bild ab" in German), the symbols on
+  macOS as JavaFX shows them.
+- The KB2 test list is accepted (docs/test-lists/KB2.md), with one change: the
+  menu "Hilfe / Support" keeps its name.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows

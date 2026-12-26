@@ -2490,10 +2490,10 @@ PS2-PS9 refer to the draft split in Q301.
   Kanal, Hilfe; (b) no "Datei": Beenden ends the first menu "Uploads", Einstellungen gets a menu of its own.
   Recommendation: (a). Answered (a) with the order Datei, Kanal, Templates, Uploads, Hilfe (owner 2026-12-26).
 
-## Open questions from KB2 (DEC Q262 a, Q333 a)
-- [ ] Q339 (KB2) How the menu writes a shortcut. JavaFX writes the keys in English on Windows and Linux ("Ctrl+E",
+## Open questions from KB2 (answered by the owner 2026-12-26)
+- [x] Q339 (KB2) How the menu writes a shortcut. JavaFX writes the keys in English on Windows and Linux ("Ctrl+E",
   "Delete", "Page Down"), also in a German menu; on macOS it uses the symbols (⌘E). Options: (a) the German key names
   from the ResourceBundle on Windows and Linux ("Strg+E", "Entf", "Bild ab"; English in the English UI), the symbols
   on macOS as JavaFX does; (b) JavaFX's English names everywhere, as many Java programs show them. Recommendation:
   (a): a German keyboard says "Strg", and the texts must come from the ResourceBundles; it costs one small class
-  that describes a key for the menu.
+  that describes a key for the menu. Answered (a), owner 2026-12-26.
