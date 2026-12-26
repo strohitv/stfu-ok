@@ -61,9 +61,9 @@
         running, enabled like the buttons; the same for the AutoUploader entry; "Alles" shows the button's text.
 - [x] 11 Strg+U starts a stopped queue and stops a running one; Strg+G starts and stops the AutoUploader; Strg+F
         finishes after the current upload only while that is possible.
-- [ ] 12 Videos hinzufügen... opens the add-videos dialog; Warteschlange leeren... asks the button's question and
+- [x] 12 Videos hinzufügen... opens the add-videos dialog; Warteschlange leeren... asks the button's question and
         "Nein" keeps the queue, "Ja" clears it.
-- [ ] 13 AutoUploader mit Startzeiten... opens the start-times dialog and starts with the chosen times, as
+- [x] 13 AutoUploader mit Startzeiten... opens the start-times dialog and starts with the chosen times, as
         "Erweitert..." did; disabled while the AutoUploader runs.
 - [ ] 14 Am Ende ▸ shows the five end actions as radio entries; the chosen one follows the box, and choosing an entry
         changes the box.

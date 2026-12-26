@@ -115,6 +115,44 @@ class RunControlControllerTest {
         )
     }
 
+    /** KB2 test 12, P4: "Videos hinzufügen..." opens the dialog; "Warteschlange leeren..." asks the button's question first. */
+    @Test
+    fun theAddAndClearEntriesDoWhatTheirButtonsDo() {
+        connect()
+
+        FxThread.run {
+            val (_, controller) = views.loadWithController<RunControlController>("run-control")
+            val menu = uploadsMenu().also(controller::attach)
+            menu.addVideos.fire()
+            menu.clearQueue.fire()
+            confirmAnswer = true
+            menu.clearQueue.fire()
+        }
+
+        assertEquals(
+            listOf("addVideos") + List(2) {
+                "confirm Warteschlange wirklich leeren? | Hiermit wird die Warteschlange vollständig geleert, alle laufenden Uploads " +
+                    "werden abgebrochen.\n\nMöchtest du das wirklich tun?"
+            },
+            opened,
+        )
+        assertEquals(listOf("clear UC1"), queue.calls.filter { it.startsWith("clear") })
+    }
+
+    /** KB2 test 13: "AutoUploader mit Startzeiten..." does what "Erweitert..." does. */
+    @Test
+    fun theStartTimesEntryStartsWithTheChosenTimes() {
+        connect()
+
+        FxThread.run {
+            val (_, controller) = views.loadWithController<RunControlController>("run-control")
+            uploadsMenu().also(controller::attach).startTimes.fire()
+        }
+
+        assertEquals(listOf("startTimes"), opened)
+        assertEquals(listOf("startAutoUploader NOTHING [] queue=false ignored=[] options=[]"), runs.calls)
+    }
+
     /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
     @Test
     fun whenNothingRunsTheStartsAreEnabled() {
