@@ -49,7 +49,7 @@
 - [x] 12 On Windows and macOS the notifications use the app's tray icon (no second icon): the notifier gets it. Done in
         the wiring (DesktopConfiguration hands the app's AwtAppTray to SystemDesktopNotifications); the AWT icon itself is
         checked by hand like the existing tray (README), as AWT trays cannot run in the headless tests.
-- [ ] 13 UiSettings keeps "Kein Tray-Symbol sichtbar": core service test, repository contract tests for SQLite and
+- [x] 13 UiSettings keeps "Kein Tray-Symbol sichtbar": core service test, repository contract tests for SQLite and
         PostgreSQL (Flyway migrations of both vendors), the settings dialog's check box saves and loads it.
 - [x] 14 Without a display or a tray nothing breaks: no icon, closing asks.
 - [ ] 15 Done: full build green (mvn -o clean install), architecture tests green, README updated (tray, closing,

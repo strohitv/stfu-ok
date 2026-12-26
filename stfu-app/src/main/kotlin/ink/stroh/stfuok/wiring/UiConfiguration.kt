@@ -409,11 +409,13 @@ class UiConfiguration {
         playlistService: PlaylistServiceConnectionPort,
         @Qualifier("coreExecutor") core: ExecutorService,
         playlistServiceWindows: ObjectProvider<PlaylistServiceWindows>,
+        shell: ObjectProvider<MainShell>,
     ): SettingsDialogs = SettingsDialogs(
         views,
         messages,
         { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor()) },
         connectionChanged = { playlistServiceWindows.getObject().connectionChanged() },
+        trayChanged = { noTray -> shell.getObject().let { main -> javax.swing.SwingUtilities.invokeLater { main.trayChanged(noTray) } } },
     )
 
     /** The settings dialog's controller; the dialog hands it its model. */
@@ -570,10 +572,17 @@ class UiConfiguration {
         @Value("\${stfu.ui.enabled:true}") enabled: Boolean,
         window: ObjectProvider<MainWindow>,
         shell: ObjectProvider<MainShell>,
+        settings: SettingsPort,
         exit: ApplicationExit,
     ): DesktopUiStart = DesktopUiStart(
         runMode == RunMode.DESKTOP && enabled,
-        { window.getObject().open() },
+        {
+            window.getObject().open()
+            // KB4 P3: the tray icon from the start, unless "Kein Tray-Symbol sichtbar" is on.
+            val noTray = (settings.settings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value?.noVisibleTray == true
+            val main = shell.getObject()
+            javax.swing.SwingUtilities.invokeLater { main.start(noTray) }
+        },
         exit::exit,
         Thread.ofPlatform().name("stfu-exit").factory(),
     )
