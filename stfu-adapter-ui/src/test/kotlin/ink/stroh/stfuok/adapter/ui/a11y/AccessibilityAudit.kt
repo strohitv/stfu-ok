@@ -52,8 +52,10 @@ object AccessibilityAudit {
             }
         }
         // 2.5.8 lets a smaller target pass with enough space around it: Modena's buttons are 23 high with their gaps,
-        // so a button counts as small when it is narrower than 24 or lower than 22.
-        if (node is ButtonBase && node.isVisible && (node.width in 0.1..23.9 || node.height in 0.1..21.9)) {
+        // so a button counts as small when it is narrower than 24 or lower than 22. A check box's, a radio button's and a
+        // link's text belongs to its target, which is then one text line high by design.
+        val textTarget = node is javafx.scene.control.CheckBox || node is javafx.scene.control.RadioButton || node is javafx.scene.control.Hyperlink
+        if (node is ButtonBase && !textTarget && node.isVisible && (node.width in 0.1..23.9 || node.height in 0.1..21.9)) {
             add(Finding(Kind.SMALL_TARGET, name(node), "%.0f x %.0f".format(node.width, node.height)))
         }
     }
