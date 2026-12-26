@@ -1,14 +1,12 @@
 # Progress
-Last session: 2026-12-26: KB1, KB2, KB3 done (tags step-KB1, step-KB2, step-KB3). 2563 tests green (mvn -o clean
-install); KB3's last CI run green on all 4 jobs (two macOS-only test fixes and one Windows timing flake fixed before).
-KB3 (one step, owner): new module stfu-ui-keys (WindowKeys, MenuKeys, MenuEntries, EscapeLeavesTextFields, Questions;
-test-jar with Keys/KeyProbe). Keys in the FXML (shortcut, shortcutFor, shortcutMac), tooltips name them, Esc leaves
-text fields, list keys not in text fields, "Nein" default in questions that are hard to undo (Q341 a), menu bars in
-the templates (Q342 b) and playlist service windows (Q343 a), overview "Tastenkürzel" with F1 from ui/shortcuts.txt,
-checked against the views (Q344 a). Changed from the KB1 table: Strg+G in the playlist service window is "Erneut
-versuchen" while the task table has the focus, else "Erneut verbinden" (that button is always shown).
-Fix in passing: AccessKeyAndVersionTest no longer depends on a 300 ms timeout (Windows CI flake).
+Last session: 2026-12-26: phase KB done (tags step-KB1 .. step-KB4). KB4: main window and templates window maximized,
+queue entry centered, one tray icon for stfu-ok (menu Q345 a, MainShell on the shared module stfu-desktop-tray that
+the control program uses too), closing asks without a visible tray, setting "Kein Tray-Symbol sichtbar" (key
+ui.noVisibleTray, no migration). Full build: 2579 tests, one bug found and fixed (tray shell only for the desktop UI).
+KB4 CI: Windows and both Ubuntu jobs green; macOS got no runner twice, merged without it on the owner's word.
+Checked by hand only, not yet done: the AWT tray icon, its menu and the notifications on it (needs a real desktop).
+KB3: stfu-ui-keys (window keys, tooltips, menu bars, overview F1, Q341-Q344).
 Not changed: watch() still lists the tree before registering (owner to decide whether that is worth a fix).
-Next: KB4 (window details), Gate: test list.
+Next: AC1 (accessibility requirements, Gate: stop), prepared with questions.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
