@@ -5,9 +5,11 @@ import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBase
+import javafx.scene.control.TabPane
 import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyEvent
 import javafx.scene.input.KeyCombination
 import java.util.ResourceBundle
 
@@ -20,12 +22,28 @@ object WindowKeys {
     const val SHORTCUT = "shortcut"
 
     fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name")) {
+        // The skins put the tabs' content into the scene graph.
+        scene.root.applyCss()
         buttons(scene.root).forEach { button ->
             keys(button).forEach { key -> scene.accelerators[key] = Runnable { if (!button.isDisabled && shown(button)) button.fire() } }
         }
         val names = MenuKeys(texts, os)
         all(scene.root).forEach { button -> showKeys(button, names) }
         EscapeLeavesTextFields.install(scene)
+        scene.addEventFilter(KeyEvent.KEY_PRESSED) { event -> switchTabs(scene, event) }
+    }
+
+    /**
+     * DEC Q337 a: Strg+PageDown / Strg+PageUp show the next / previous tab of the tab pane that has the focus or, if none
+     * has it, of the window's first one, also where a field or list would take the keys.
+     */
+    private fun switchTabs(scene: Scene, event: KeyEvent) {
+        if (!event.isShortcutDown || event.isShiftDown || event.isAltDown) return
+        if (event.code != KeyCode.PAGE_DOWN && event.code != KeyCode.PAGE_UP) return
+        val focused = generateSequence(scene.focusOwner) { it.parent }.filterIsInstance<TabPane>().firstOrNull()
+        val tabs = focused ?: (scene.root.lookup(".tab-pane") as? TabPane) ?: return
+        if (event.code == KeyCode.PAGE_DOWN) tabs.selectionModel.selectNext() else tabs.selectionModel.selectPrevious()
+        event.consume()
     }
 
     /** DEC Q340 a: the tooltip names the keys ("Neu lesen (Strg+R, F5)", "Strg+S"), Enter and Esc of the default and cancel button too. */

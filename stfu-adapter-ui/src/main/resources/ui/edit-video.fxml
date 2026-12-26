@@ -19,7 +19,9 @@
     <bottom>
         <HBox spacing="8.0" alignment="CENTER_RIGHT">
             <padding><Insets top="8.0"/></padding>
-            <Button fx:id="applyButton" text="%editVideo.apply" defaultButton="true"/>
+            <Button fx:id="applyButton" text="%editVideo.apply" defaultButton="true">
+                <properties shortcut="Shortcut+S"/>
+            </Button>
             <Button fx:id="cancelButton" text="%editVideo.cancel" cancelButton="true"/>
         </HBox>
     </bottom>

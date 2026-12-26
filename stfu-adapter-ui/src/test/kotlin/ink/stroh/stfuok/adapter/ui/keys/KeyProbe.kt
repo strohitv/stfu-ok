@@ -19,16 +19,21 @@ object KeyProbe {
 
     /**
      * Presses each key in [scene] and returns, per key, the buttons it fired (fx:id, else the text), "-" for none. The
-     * buttons only record: their own actions do not run, so the window stays as it is.
+     * buttons only record: their own actions do not run, so the window stays as it is. Can be called again on the same
+     * scene, for checks between the keys.
      */
     fun fired(scene: Scene, vararg presses: Press): List<String> {
-        val fired = mutableListOf<String>()
-        buttons(scene.root).forEach { button ->
-            button.addEventFilter(ActionEvent.ACTION) { event ->
-                fired += button.id ?: (button as? Labeled)?.text ?: "?"
-                event.consume()
+        @Suppress("UNCHECKED_CAST")
+        val fired = scene.properties.getOrPut(RECORDED) {
+            mutableListOf<String>().also { fired ->
+                buttons(scene.root).forEach { button ->
+                    button.addEventFilter(ActionEvent.ACTION) { event ->
+                        fired += button.id ?: (button as? Labeled)?.text ?: "?"
+                        event.consume()
+                    }
+                }
             }
-        }
+        } as MutableList<String>
         return presses.map { press ->
             fired.clear()
             val target: Node = press.on?.let { id -> scene.lookup("#$id").also { it.requestFocus() } } ?: scene.focusOwner ?: scene.root
@@ -36,6 +41,8 @@ object KeyProbe {
             fired.joinToString("+").ifEmpty { "-" }
         }
     }
+
+    private const val RECORDED = "keyProbe.fired"
 
     private fun buttons(node: Node): List<ButtonBase> =
         (if (node is ButtonBase) listOf(node) else emptyList()) + ((node as? Parent)?.childrenUnmodifiable?.flatMap(::buttons) ?: emptyList())

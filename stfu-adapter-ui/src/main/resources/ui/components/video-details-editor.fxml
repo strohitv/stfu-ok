@@ -36,7 +36,9 @@
                             <Label text="%videoDetails.thumbnail" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
                             <HBox spacing="8.0" GridPane.rowIndex="6" GridPane.columnIndex="1">
                                 <TextField fx:id="thumbnail" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="chooseThumbnail" text="%videoDetails.thumbnail.choose"/>
+                                <Button fx:id="chooseThumbnail" text="%videoDetails.thumbnail.choose">
+                                    <properties shortcut="Shortcut+O"/>
+                                </Button>
                             </HBox>
                             <Label text="%videoDetails.privacy" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
                             <ComboBox fx:id="privacy" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
