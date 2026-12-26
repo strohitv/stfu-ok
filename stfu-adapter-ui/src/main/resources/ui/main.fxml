@@ -33,7 +33,7 @@
                     <MenuItem fx:id="channelSignInItem" text="%menu.signIn" onAction="#signInChannel"/>
                     <MenuItem fx:id="channelSignOutItem" text="%menu.manage.youtube.signOut" onAction="#signOutChannel"/>
                 </Menu>
-                <MenuItem fx:id="openChannelItem" text="%menu.channel.open"/>
+                <MenuItem fx:id="openChannelItem" text="%menu.channel.open" onAction="#openChannel"/>
                 <SeparatorMenuItem/>
                 <MenuItem fx:id="playlistsItem" text="%menu.manage.playlists" onAction="#openPlaylists"/>
                 <MenuItem text="%menu.manage.playlistService" onAction="#openPlaylistService"/>
@@ -80,7 +80,7 @@
         <TabPane tabClosingPolicy="UNAVAILABLE">
             <Tab text="%queue.tab">
                 <content>
-                    <fx:include source="queue.fxml"/>
+                    <fx:include fx:id="queue" source="queue.fxml"/>
                 </content>
             </Tab>
             <Tab text="%paths.tab">

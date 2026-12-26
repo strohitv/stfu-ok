@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui
 
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
+import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.application.Platform
 import javafx.fxml.FXML
@@ -59,6 +60,16 @@ class MainController(
     @FXML lateinit var mailSignOutItem: MenuItem
     @FXML lateinit var channelLink: Hyperlink
     @FXML lateinit var mailStatus: Label
+    @FXML lateinit var queueController: ink.stroh.stfuok.adapter.ui.queue.QueueController
+    @FXML lateinit var addVideosItem: MenuItem
+    @FXML lateinit var clearQueueItem: MenuItem
+    @FXML lateinit var queueItem: MenuItem
+    @FXML lateinit var finishItem: MenuItem
+    @FXML lateinit var autoUploaderItem: MenuItem
+    @FXML lateinit var startTimesItem: MenuItem
+    @FXML lateinit var allItem: MenuItem
+    @FXML lateinit var programsItem: MenuItem
+    @FXML lateinit var cancelShutdownItem: MenuItem
 
     @FXML
     fun initialize() {
@@ -74,6 +85,9 @@ class MainController(
         channelLink.disableProperty().bind(account.channelLink.isEmpty)
         mailStatus.textProperty().bind(account.mailText)
         account.onInfo = showInfo
+        queueController.runControlController.attach(
+            UploadsMenu(addVideosItem, clearQueueItem, queueItem, finishItem, autoUploaderItem, startTimesItem, allItem, programsItem, cancelShutdownItem),
+        )
         account.start()
         // A language switch builds a new main view (DEC X5); the old one stops following the events.
         menuBar.sceneProperty().addListener { _, _, scene -> if (scene == null) account.stop() }

@@ -7,7 +7,7 @@
      under it (DEC Q152, S1). -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.queue.QueueController" spacing="8.0">
-    <fx:include source="run-control.fxml"/>
+    <fx:include fx:id="runControl" source="run-control.fxml"/>
     <ListView fx:id="list" VBox.vgrow="ALWAYS"/>
     <fx:include source="speed-limit.fxml"/>
 </VBox>

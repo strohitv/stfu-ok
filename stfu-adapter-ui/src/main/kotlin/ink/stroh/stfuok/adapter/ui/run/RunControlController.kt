@@ -77,19 +77,16 @@ class RunControlController(
         shutdownRow.managedProperty().bind(shutdownRow.visibleProperty())
         shutdownText.textProperty().bind(model.shutdownText)
         startAutoUploaderButton.setOnAction { model.startAutoUploader() }
-        advancedButton.setOnAction { startTimes(window()) { model.startAutoUploader(it) } }
+        advancedButton.setOnAction { startWithTimes() }
         stopAutoUploaderButton.setOnAction { model.stopAutoUploader() }
         startQueueButton.setOnAction { model.startQueue() }
         stopQueueButton.setOnAction { model.stopQueue() }
         finishItem.setOnAction { model.finishThenStop() }
         allButton.setOnAction { model.all() }
         addVideosButton.disableProperty().bind(model.signedIn.not())
-        addVideosButton.setOnAction { addVideos(window()) }
+        addVideosButton.setOnAction { openAddVideos() }
         clearQueueButton.disableProperty().bind(model.signedIn.not())
-        clearQueueButton.setOnAction {
-            val ask = confirm ?: ::ask
-            if (ask(resources.getString("run.queue.clear.title"), resources.getString("run.queue.clear.question"))) model.clearQueue()
-        }
+        clearQueueButton.setOnAction { askToClearQueue() }
         waitForProgramsBox.selectedProperty().bindBidirectional(model.waitForPrograms)
         programsButton.disableProperty().bind(model.waitForPrograms.not())
         waitForProgramsBox.setOnAction { if (waitForProgramsBox.isSelected) choosePrograms() }
@@ -98,6 +95,30 @@ class RunControlController(
         model.onError = showError ?: ::warn
         allButton.sceneProperty().addListener { _, _, scene -> if (scene == null) model.stop() }
         model.start()
+    }
+
+    /** KB2 P2, P4: the main window's Uploads entries call what the buttons call; a start/stop pair is one entry. */
+    fun attach(menu: UploadsMenu) {
+        menu.addVideos.setOnAction { openAddVideos() }
+        menu.clearQueue.setOnAction { askToClearQueue() }
+        menu.queue.setOnAction { if (model.canStopQueue.get()) model.stopQueue() else model.startQueue() }
+        menu.finish.setOnAction { model.finishThenStop() }
+        menu.autoUploader.setOnAction { if (model.canStopAutoUploader.get()) model.stopAutoUploader() else model.startAutoUploader() }
+        menu.startTimes.setOnAction { startWithTimes() }
+        menu.all.setOnAction { model.all() }
+        menu.programs.setOnAction { choosePrograms() }
+        menu.cancelShutdown.setOnAction { model.cancelShutdown() }
+    }
+
+    /** "Erweitert..." / "AutoUploader mit Startzeiten...": the start-times dialog, then the start with its choices. */
+    private fun startWithTimes() = startTimes(window()) { model.startAutoUploader(it) }
+
+    private fun openAddVideos() = addVideos(window())
+
+    /** "x" / "Warteschlange leeren...": asks first (DEC Q216, W2). */
+    private fun askToClearQueue() {
+        val ask = confirm ?: ::ask
+        if (ask(resources.getString("run.queue.clear.title"), resources.getString("run.queue.clear.question"))) model.clearQueue()
     }
 
     /** By default a warning dialog with "Ja" and "Nein" (old W1). */

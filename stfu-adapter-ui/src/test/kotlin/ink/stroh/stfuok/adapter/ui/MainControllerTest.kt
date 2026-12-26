@@ -50,7 +50,13 @@ class MainControllerTest {
     private val views = FxmlViews(messages) { type ->
         when (type) {
             SpeedLimitController::class.java -> SpeedLimitController(SpeedLimitModel(FakeBandwidthLimitPort(), messages, now, now)) {}
-            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.fakeRunControlController(messages, now)
+            ink.stroh.stfuok.adapter.ui.run.RunControlController::class.java -> ink.stroh.stfuok.adapter.ui.run.RunControlController(
+                ink.stroh.stfuok.adapter.ui.run.RunControlModel(accounts, runs, FakeQueuePort(), FakeEventPort(), messages, java.time.ZoneOffset.UTC, now, now),
+                startTimes = { _, _ -> actions += "startTimes" },
+                processes = { _, _, _ -> actions += "processes" },
+                addVideos = { actions += "addVideos" },
+                confirm = { title, _ -> actions += "confirm $title"; false },
+            )
             PathsController::class.java -> fakePathsController(messages, now)
             ArchiveController::class.java -> fakeArchiveController(messages, now)
             QueueController::class.java -> QueueController(
@@ -110,24 +116,33 @@ class MainControllerTest {
         )
     }
 
-    /** DEC Q146, O4, P6: each entry calls its action; signing out informs; "Beenden" closes the app. */
+    /** DEC Q146, O4, P6, KB2 P4: each entry calls its action, the Uploads entries those of their buttons; signing out informs; "Beenden" closes the app. */
     @Test
     fun theMenuEntriesCallTheirActions() {
         accounts.overview = accounts.overview.copy(mailLogin = "me@example.org")
         FxThread.run {
             val bar = views.load("main").lookup(".menu-bar") as MenuBar
             fun all(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) all(it.items) else listOf(it) }
-            all(bar.menus.flatMap { it.items }).forEach { it.fire() }
+            // The radio and check entries are choices, not commands (KB2 tests 14, 15).
+            all(bar.menus.flatMap { it.items }).filter { it !is javafx.scene.control.RadioMenuItem && it !is javafx.scene.control.CheckMenuItem }.forEach { it.fire() }
         }
 
         assertEquals(
             listOf(
-                "settings", "sign in MAIL", "info Mailversand abgemeldet", "exit", "sign in CHANNEL", "info Verbindung getrennt!", "playlists", "playlistService",
-                "templates", "templateBin", "paths", "releaseNotes", "logs",
+                "settings", "sign in MAIL", "info Mailversand abgemeldet", "exit", "sign in CHANNEL", "info Verbindung getrennt!",
+                "browse https://www.youtube.com/channel/UC1", "playlists", "playlistService", "templates", "templateBin", "paths",
+                "addVideos", "confirm Warteschlange wirklich leeren?", "startTimes", "processes", "releaseNotes", "logs",
             ),
             actions,
         )
         assertEquals(listOf("signOutMail", "signOut UC1"), accounts.calls.filter { it.startsWith("signOut") })
+        assertEquals(
+            listOf(
+                "startQueue NOTHING []", "finishThenStop", "startAutoUploader NOTHING [] queue=false ignored=[] options=[]",
+                "startAutoUploader NOTHING [] queue=true ignored=[] options=[]", "cancelEndAction",
+            ),
+            runs.calls,
+        )
     }
 
     /** DEC Q148: "Youtube:" with the channel as a link that opens the channel, and the mail login. */

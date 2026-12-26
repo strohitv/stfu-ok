@@ -26,6 +26,10 @@ class QueueController(
     @FXML
     lateinit var list: ListView<UploadItemViewModel>
 
+    /** The run controls above the list (fx:include "runControl"); the main window's menu uses them (KB2 P4). */
+    @FXML
+    lateinit var runControlController: ink.stroh.stfuok.adapter.ui.run.RunControlController
+
     @FXML
     fun initialize() {
         list.items = model.items
