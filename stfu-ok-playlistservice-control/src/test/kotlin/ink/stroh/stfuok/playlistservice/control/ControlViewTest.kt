@@ -145,7 +145,9 @@ class ControlViewTest {
             try {
                 view.open()
                 ink.stroh.stfuok.keys.KeyProbe.run {
-                    fired(stage.scene, shortcut(javafx.scene.input.KeyCode.U), shortcut(javafx.scene.input.KeyCode.E), shortcut(javafx.scene.input.KeyCode.D))
+                    // Einstellungen is Cmd+, on macOS (shortcutMac), Strg+E elsewhere.
+                    val settings = if (System.getProperty("os.name").startsWith("Mac")) javafx.scene.input.KeyCode.COMMA else javafx.scene.input.KeyCode.E
+                    fired(stage.scene, shortcut(javafx.scene.input.KeyCode.U), shortcut(settings), shortcut(javafx.scene.input.KeyCode.D))
                 } + "${view.service.isShowing}"
             } finally {
                 stage.hide()
