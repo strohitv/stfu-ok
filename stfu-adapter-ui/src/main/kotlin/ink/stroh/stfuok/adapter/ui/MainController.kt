@@ -16,9 +16,11 @@ import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
+import javafx.event.EventHandler
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
+import javafx.scene.input.KeyEvent
 import javafx.stage.Window
 
 /**
@@ -104,8 +106,20 @@ class MainController(
         )
         account.start()
         // A language switch builds a new main view (DEC X5); the old one stops following the events.
-        menuBar.sceneProperty().addListener { _, _, scene -> if (scene == null) account.stop() }
+        menuBar.sceneProperty().addListener { _, old, scene ->
+            old?.removeEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            scene?.addEventFilter(KeyEvent.KEY_PRESSED, openFirstMenu)
+            if (scene == null) account.stop()
+        }
         started()
+    }
+
+    /** DEC Q262 a: F10 opens the first menu on every system (JavaFX itself only marks it, and not on macOS). */
+    private val openFirstMenu = EventHandler<KeyEvent> { event ->
+        if (event.code == KeyCode.F10 && !event.isShiftDown && !event.isControlDown && !event.isAltDown && !event.isMetaDown) {
+            menuBar.menus.firstOrNull()?.show()
+            event.consume()
+        }
     }
 
     private fun entries(items: List<MenuItem>): List<MenuItem> = items.flatMap { if (it is Menu) entries(it.items) else listOf(it) }

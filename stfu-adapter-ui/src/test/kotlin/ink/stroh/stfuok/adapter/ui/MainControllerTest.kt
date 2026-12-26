@@ -218,6 +218,23 @@ class MainControllerTest {
         assertEquals(emptyList(), actions)
     }
 
+    /** KB2 test 9, DEC Q262 a: F10 opens the first menu, on every system (the CI runs this on Linux, Windows and macOS). */
+    @Test
+    fun f10OpensTheFileMenu() {
+        val shown = FxThread.run {
+            val root = views.load("main")
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.F10)
+                (root.lookup(".menu-bar") as MenuBar).menus.map { it.text to it.isShowing }.filter { it.second }
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf("Datei" to true), shown)
+    }
+
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */
     @Test
     fun eachShortcutFiresItsEntryOnce() {
