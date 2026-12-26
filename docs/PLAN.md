@@ -582,6 +582,8 @@ So that the app is a verified Google OAuth client without the "unverified app" w
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
 
+## Phase G: Packaging and wrap-up
+
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
 - [ ] **G2 Linux build** Depends: G1 | Read: spec/13-packaging.md, spec/08-taskbar.md
