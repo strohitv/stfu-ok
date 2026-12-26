@@ -109,7 +109,7 @@ Done:
   the script editor it adds a line; Strg+S saves from everywhere.
 
 ### Tests
-- [ ] 27 WindowKeysTest: with `shortcutFor`, Strg+N fires only the button of the list that has the focus, and
+- [x] 27 WindowKeysTest: with `shortcutFor`, Strg+N fires only the button of the list that has the focus, and
         nothing when none of them has it.
 - [ ] 28 Templates list (focused): Strg+N "+", Strg+Up / Strg+Down "↑" / "↓", Del "-", Strg+L "x"; Strg+D "⁂"
         (Duplizieren) also elsewhere.

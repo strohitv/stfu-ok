@@ -18,10 +18,12 @@ import java.util.ResourceBundle
 /**
  * The keys of a window (KB3 P2, P3): a button's shortcut is written in its FXML as `<properties shortcut="Shortcut+S"/>`
  * and fires the button while it is enabled and shown (a button on a tab that is not shown does not fire, DEC Q337 a).
- * Also installs the Esc rule of the text fields (DEC Q261 a).
+ * With `shortcutFor="<fx:id of a list>"` the key acts only while that list has the focus (several lists with the same
+ * keys in one window). Also installs the Esc rule of the text fields (DEC Q261 a).
  */
 object WindowKeys {
     const val SHORTCUT = "shortcut"
+    const val SHORTCUT_FOR = "shortcutFor"
 
     /** [close], for a window without a cancel button, is called on Esc (KB3 PB3). */
     fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
@@ -31,7 +33,9 @@ object WindowKeys {
         val shortcuts = buttons(scene.root).flatMap { button -> keys(button).map { key -> key to button } }
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
             val typing = EscapeLeavesTextFields.isTextField(scene.focusOwner)
-            val button = shortcuts.firstOrNull { (key, button) -> key.match(event) && !button.isDisabled && shown(button) && !(typing && changesList(key)) }?.second
+            val button = shortcuts.firstOrNull { (key, button) ->
+                key.match(event) && !button.isDisabled && shown(button) && !(typing && changesList(key)) && forFocus(scene, button)
+            }?.second
             if (button != null) {
                 button.fire()
                 event.consume()
@@ -91,6 +95,12 @@ object WindowKeys {
         val button = all(scene.root).filterIsInstance<Button>().firstOrNull { wanted(it) && !it.isDisabled && shown(it) } ?: return
         button.fire()
         event.consume()
+    }
+
+    /** KB3 PC1: a button with `shortcutFor` (the fx:id of its list) acts only while the focus is in that list. */
+    private fun forFocus(scene: Scene, button: ButtonBase): Boolean {
+        val list = button.properties[SHORTCUT_FOR] as? String ?: return true
+        return generateSequence(scene.focusOwner) { it.parent }.any { it.id == list }
     }
 
     /** KB3 PB2: the keys that change a list (Del, F2, Strg+L, Strg+Up, Strg+Down) do nothing while a text field has the focus. */

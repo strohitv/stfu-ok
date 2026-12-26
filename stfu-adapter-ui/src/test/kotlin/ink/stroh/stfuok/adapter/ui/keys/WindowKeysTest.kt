@@ -184,4 +184,21 @@ class WindowKeysTest {
         assertEquals(listOf("cancel"), fired)
         assertEquals(listOf("closed"), closed)
     }
+
+    /** Test 27, part C PC1: with `shortcutFor`, a key fires the button of the list that has the focus, and none without such a focus. */
+    @Test
+    fun aKeyForAListFiresOnlyWhileThatListHasTheFocus() {
+        val fired = FxThread.run {
+            val root = FxmlViews(messages, "/test-ui/") { error("no controller") }.load("scoped-keys")
+            val stage = javafx.stage.Stage().apply { scene = Scene(root); show() }
+            try {
+                WindowKeys.install(stage.scene, messages.bundle, "Linux")
+                KeyProbe.run { fired(stage.scene, shortcut(KeyCode.N, on = "first"), shortcut(KeyCode.N, on = "second"), shortcut(KeyCode.N, on = "field")) }
+            } finally {
+                stage.hide()
+            }
+        }
+
+        assertEquals(listOf("addFirst", "addSecond", "-"), fired)
+    }
 }
