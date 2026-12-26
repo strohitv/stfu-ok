@@ -119,7 +119,7 @@ class SettingsDialogsTest {
             dialogs.open(null)
             // "Verbindung testen" is enabled only with the playlist service switched on.
             (stages.single().scene.lookup("#playlistServiceOn") as javafx.scene.control.CheckBox).isSelected = true
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(
                     stages.single().scene, shortcut(javafx.scene.input.KeyCode.O), shortcut(javafx.scene.input.KeyCode.T),
                     key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE),

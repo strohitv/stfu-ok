@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
 import javafx.event.EventHandler
 import javafx.scene.Node
@@ -11,7 +11,6 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.stage.PopupWindow
 import javafx.stage.Window
-import org.fxmisc.richtext.GenericStyledArea
 
 /**
  * DEC Q261 a: Esc in a text field only leaves the field (the focus goes to the window); the next Esc does what Esc
@@ -29,12 +28,15 @@ object EscapeLeavesTextFields {
     }
 
     /** A field the user types into: also an editable Spinner or ComboBox, which hand the keys to their own field. */
-    fun isTextField(node: Node?): Boolean = node is TextInputControl || node is GenericStyledArea<*, *, *> ||
+    fun isTextField(node: Node?): Boolean = node is TextInputControl || node?.styleClass?.contains(STYLED_TEXT_AREA) == true ||
         (node is Spinner<*> && node.isEditable) || (node is ComboBoxBase<*> && node.isEditable)
 
     /** A popup of the window that keeps the focus in the field, like the script completion, closes on Esc first (KB3 PC4). */
     private fun popupOpen(scene: Scene): Boolean =
         Window.getWindows().any { it is PopupWindow && it !is Tooltip && it.isShowing && it.ownerWindow === scene.window }
+
+    /** The style class of RichTextFX's text areas (the script editors), so this module needs no RichTextFX. */
+    private const val STYLED_TEXT_AREA = "styled-text-area"
 
     fun install(scene: Scene) = scene.addEventFilter(KeyEvent.KEY_PRESSED, leave)
 

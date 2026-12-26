@@ -70,7 +70,7 @@ class StartTimesDialogsTest {
     fun theKeysOfTheDialog() {
         val fired = FxThread.run {
             dialogs.open(null) {}
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(stages.single().scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE))
             }.also { stages.single().hide() }
         }

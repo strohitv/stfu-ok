@@ -61,7 +61,7 @@ class ReleaseNotesDialogsTest {
         val shown = FxThread.run {
             dialogs.onDemand(null)
             val stage = stages.single()
-            val keys = ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            val keys = ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(stage.scene, key(javafx.scene.input.KeyCode.ENTER), key(javafx.scene.input.KeyCode.ESCAPE))
             }
             stage.hide()

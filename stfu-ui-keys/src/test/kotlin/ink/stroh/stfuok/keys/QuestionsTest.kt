@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.fx
+package ink.stroh.stfuok.keys
 
 import javafx.scene.control.Alert
 import javafx.scene.control.Button

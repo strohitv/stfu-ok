@@ -2,7 +2,7 @@ package ink.stroh.stfuok.adapter.ui.playlists
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
-import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -36,7 +36,7 @@ class PlaylistsDialogs(
             owner?.let(::initOwner)
             initModality(Modality.WINDOW_MODAL)
         }
-        WindowKeys.install(stage.scene, messages.bundle, close = stage::hide)
+        WindowKeys.install(stage.scene, messages.locale, close = stage::hide)
         model.onOpen = stage::show
         model.onError = showError
         model.open()

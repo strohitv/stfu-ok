@@ -1,16 +1,21 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.scene.input.KeyEvent
+import java.util.Locale
 import java.util.ResourceBundle
 
 /**
- * How a menu writes a shortcut (DEC Q339 a): on Windows and Linux with the key names of the ResourceBundle ("Strg+E",
+ * How a menu writes a shortcut (DEC Q339 a): on Windows and Linux with the key names of the UI's language ("Strg+E",
  * "Entf" in German), on macOS with JavaFX's symbols. The key itself does not change.
  */
-class MenuKeys(private val texts: ResourceBundle, os: String) {
+class MenuKeys(locale: Locale, os: String) {
+    /** This module's key names; the German base unless the language has its own file (no fallback to the JVM's language). */
+    private val texts: ResourceBundle =
+        ResourceBundle.getBundle("i18n/keys", locale, ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES))
+
     private val mac = os.startsWith("Mac")
 
     /** The menu's keys have at most the Shortcut modifier; any other key keeps JavaFX's text. */

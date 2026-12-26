@@ -63,7 +63,7 @@ class TemplateBinDialogsTest {
         val fired = FxThread.run {
             dialogs.open(null)
             controllers.single().table.selectionModel.select(0)
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(
                     stages.single().scene, key(javafx.scene.input.KeyCode.ENTER, on = "table"), key(javafx.scene.input.KeyCode.DELETE),
                     shortcut(javafx.scene.input.KeyCode.L), key(javafx.scene.input.KeyCode.ESCAPE),

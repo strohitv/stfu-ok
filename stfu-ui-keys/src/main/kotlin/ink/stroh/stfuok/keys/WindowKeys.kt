@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -13,7 +13,7 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.KeyCombination
-import java.util.ResourceBundle
+import java.util.Locale
 
 /**
  * The keys of a window (KB3 P2, P3): a button's shortcut is written in its FXML as `<properties shortcut="Shortcut+S"/>`
@@ -26,7 +26,7 @@ object WindowKeys {
     const val SHORTCUT_FOR = "shortcutFor"
 
     /** [close], for a window without a cancel button, is called on Esc (KB3 PB3). */
-    fun install(scene: Scene, texts: ResourceBundle, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
+    fun install(scene: Scene, locale: Locale, os: String = System.getProperty("os.name"), close: (() -> Unit)? = null) {
         // A filter, not accelerators: a focused list would take Strg+Up/Down and F2 before an accelerator sees them. The
         // buttons are looked up at each key, as tabs come and go (the templates window's "Kotlin-Scripting").
         scene.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
@@ -42,7 +42,7 @@ object WindowKeys {
                 fromList(scene, event)
             }
         }
-        val names = MenuKeys(texts, os)
+        val names = MenuKeys(locale, os)
         nameKeys(scene, names)
         EscapeLeavesTextFields.install(scene)
         // A handler, not a filter: a text field's Esc (leaving it) and an open popup come first.

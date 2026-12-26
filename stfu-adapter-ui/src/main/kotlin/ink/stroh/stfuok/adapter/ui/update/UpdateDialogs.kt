@@ -2,7 +2,7 @@ package ink.stroh.stfuok.adapter.ui.update
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
-import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
+import ink.stroh.stfuok.keys.WindowKeys
 import ink.stroh.stfuok.core.port.inbound.InstallTiming
 import javafx.scene.Scene
 import javafx.scene.control.Alert
@@ -52,7 +52,7 @@ class UpdateDialogs(
             owner?.let(::initOwner)
         }
         controller.show(model, NotesView(browser), later = stage::hide)
-        WindowKeys.install(stage.scene, messages.bundle)
+        WindowKeys.install(stage.scene, messages.locale)
         shown = stage to owner
         stage.setOnHidden { if (shown?.first === stage) shown = null }
         stage.show()

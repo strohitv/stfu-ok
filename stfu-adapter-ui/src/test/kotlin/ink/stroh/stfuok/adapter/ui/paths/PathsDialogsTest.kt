@@ -73,7 +73,7 @@ class PathsDialogsTest {
             (scene.lookup("#list") as javafx.scene.control.ListView<String>).selectionModel.select(1)
             val field = scene.lookup("#directory") as javafx.scene.control.TextField
             field.text = "/videos"
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 val list = fired(
                     scene, shortcut(javafx.scene.input.KeyCode.N, on = "list"), shortcut(javafx.scene.input.KeyCode.UP), shortcut(javafx.scene.input.KeyCode.DOWN),
                     key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L), shortcut(javafx.scene.input.KeyCode.O),

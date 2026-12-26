@@ -1,6 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.run
 
-import ink.stroh.stfuok.adapter.ui.fx.Questions
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.starttimes.StartChoices
 import ink.stroh.stfuok.core.domain.EndAction
 import javafx.fxml.FXML

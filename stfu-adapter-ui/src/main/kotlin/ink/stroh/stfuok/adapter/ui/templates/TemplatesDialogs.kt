@@ -2,8 +2,8 @@ package ink.stroh.stfuok.adapter.ui.templates
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
-import ink.stroh.stfuok.adapter.ui.keys.MenuEntries
-import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
+import ink.stroh.stfuok.keys.MenuEntries
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.control.MenuBar
 import javafx.scene.Scene
 import javafx.scene.control.Alert
@@ -68,8 +68,8 @@ class TemplatesDialogs(
         }
         // KB3 PC3: Esc closes the window as its close button does, with the same question about unsaved changes.
         val close = { Event.fireEvent(stage, WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST)) }
-        WindowKeys.install(stage.scene, messages.bundle, close = close)
-        MenuEntries.wire(root.lookup(".menu-bar") as MenuBar, root, messages.bundle, close = close)
+        WindowKeys.install(stage.scene, messages.locale, close = close)
+        MenuEntries.wire(root.lookup(".menu-bar") as MenuBar, root, messages.locale, close = close)
         model.onOpen = stage::show
         model.onError = showError
         model.open()

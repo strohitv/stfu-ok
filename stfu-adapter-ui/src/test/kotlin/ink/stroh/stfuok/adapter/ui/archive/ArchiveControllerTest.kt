@@ -90,9 +90,9 @@ class ArchiveControllerTest {
 
         FxThread.run {
             val table = views.load("archive").table()
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(table, javafx.scene.input.KeyCode.DELETE)
+            ink.stroh.stfuok.keys.Keys.press(table, javafx.scene.input.KeyCode.DELETE)
             table.selectionModel.selectIndices(0, 2)
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(table, javafx.scene.input.KeyCode.DELETE)
+            ink.stroh.stfuok.keys.Keys.press(table, javafx.scene.input.KeyCode.DELETE)
         }
 
         assertEquals(listOf("delete 1", "delete 3"), archive.calls.filterNot { it.startsWith("list") })

@@ -227,10 +227,10 @@ class PlaylistServiceWindowsTest {
         val shown = FxThread.run {
             windows.open(null)
             val stage = stages.single()
-            val keys = ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            val keys = ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(stage.scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.E))
             }
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            ink.stroh.stfuok.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
             keys + "${stage.isShowing}"
         }
 

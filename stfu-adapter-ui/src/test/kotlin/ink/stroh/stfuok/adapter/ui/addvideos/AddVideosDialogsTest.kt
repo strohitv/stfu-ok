@@ -90,7 +90,7 @@ class AddVideosDialogsTest {
             controller.addButton.fire()
             controller.addButton.fire()
             controller.list.selectionModel.select(1)
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(
                     stages.single().scene, shortcut(javafx.scene.input.KeyCode.N), shortcut(javafx.scene.input.KeyCode.UP),
                     shortcut(javafx.scene.input.KeyCode.DOWN), key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L),

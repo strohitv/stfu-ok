@@ -1,10 +1,10 @@
 package ink.stroh.stfuok.adapter.ui
 
-import ink.stroh.stfuok.adapter.ui.fx.Questions
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
-import ink.stroh.stfuok.adapter.ui.keys.EscapeLeavesTextFields
-import ink.stroh.stfuok.adapter.ui.keys.MenuKeys
+import ink.stroh.stfuok.keys.EscapeLeavesTextFields
+import ink.stroh.stfuok.keys.MenuKeys
 import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
 import javafx.application.Platform
@@ -102,7 +102,7 @@ class MainController(
         mailStatus.textProperty().bind(account.mailText)
         // DEC Q333 a: Einstellungen on Cmd+, as usual on macOS; Strg+E (main.fxml) elsewhere.
         if (os.startsWith("Mac")) settingsItem.accelerator = KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN)
-        val keys = MenuKeys(resources, os)
+        val keys = MenuKeys(resources.locale ?: java.util.Locale.ROOT, os)
         entries(menuBar.menus).forEach { item -> item.accelerator?.let { item.accelerator = keys.named(it) } }
         account.onInfo = showInfo
         queueController.runControlController.attach(

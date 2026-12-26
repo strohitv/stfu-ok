@@ -1,9 +1,9 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
-import ink.stroh.stfuok.adapter.ui.fx.Questions
+import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
-import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -46,7 +46,7 @@ class SettingsDialogs(
             owner?.let(::initOwner)
             initModality(Modality.WINDOW_MODAL)
         }
-        WindowKeys.install(stage.scene, messages.bundle)
+        WindowKeys.install(stage.scene, messages.locale)
         model.onOpen = stage::show
         model.onClose = stage::hide
         model.onError = showError

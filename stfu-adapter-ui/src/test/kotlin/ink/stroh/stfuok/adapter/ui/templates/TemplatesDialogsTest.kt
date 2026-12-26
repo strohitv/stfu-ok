@@ -77,7 +77,7 @@ class TemplatesDialogsTest {
     fun theKeysOfTheTemplatesList() {
         val fired = FxThread.run {
             val scene = openWithThree()
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(
                     scene, shortcut(javafx.scene.input.KeyCode.N, on = "list"), shortcut(javafx.scene.input.KeyCode.UP), shortcut(javafx.scene.input.KeyCode.DOWN),
                     key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L), shortcut(javafx.scene.input.KeyCode.D),
@@ -101,7 +101,7 @@ class TemplatesDialogsTest {
             repeat(2) { add.fire() }
             @Suppress("UNCHECKED_CAST")
             (scene.lookup("#slotTable") as javafx.scene.control.TableView<Any>).selectionModel.select(0)
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(
                     scene, shortcut(javafx.scene.input.KeyCode.N, on = "slotTable"), shortcut(javafx.scene.input.KeyCode.UP), shortcut(javafx.scene.input.KeyCode.DOWN),
                     key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L), shortcut(javafx.scene.input.KeyCode.N, on = "list"),
@@ -120,7 +120,7 @@ class TemplatesDialogsTest {
             val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
             model.expertMode.set(true)
             fun show(text: String) = tabs.selectionModel.select(tabs.tabs.single { it.text == text })
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 show("Sonstiges")
                 val other = fired(scene, shortcut(javafx.scene.input.KeyCode.O))
                 show("Videos planen")
@@ -146,7 +146,7 @@ class TemplatesDialogsTest {
             val scene = openWithThree()
             model.expertMode.set(true)
             val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 val general = fired(
                     scene, shortcut(javafx.scene.input.KeyCode.S, on = "name"), key(javafx.scene.input.KeyCode.ENTER, on = "name"),
                     shortcut(javafx.scene.input.KeyCode.S, on = "description"), key(javafx.scene.input.KeyCode.ENTER, on = "description"),
@@ -170,13 +170,13 @@ class TemplatesDialogsTest {
             val scene = openWithThree()
             model.expertMode.set(true)
             val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN, on = "name")) }
+            ink.stroh.stfuok.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN, on = "name")) }
             val main = tabs.selectionModel.selectedItem.text
             tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
             val inner = tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane
             inner.selectionModel.select(inner.tabs.single { it.text == "Upload-Vorbereitungsskript" })
             scene.root.applyCss()
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP, on = "preparationScript")) }
+            ink.stroh.stfuok.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP, on = "preparationScript")) }
             listOf(main, inner.selectionModel.selectedItem.text, tabs.selectionModel.selectedItem.text).also { stages.single().hide() }
         }
 
@@ -202,10 +202,10 @@ class TemplatesDialogsTest {
             editor.requestFocus()
             fun popupShown() = javafx.stage.Window.getWindows().any { it is javafx.stage.Popup && it.isShowing }
             fun state() = "popup=${popupShown()} inEditor=${scene.focusOwner === editor} open=${stages.single().isShowing}"
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(editor, javafx.scene.input.KeyCode.SPACE, control = true)
+            ink.stroh.stfuok.keys.Keys.press(editor, javafx.scene.input.KeyCode.SPACE, control = true)
             val opened = state()
             val afterEsc = (1..3).map {
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(scene.focusOwner ?: scene.root, javafx.scene.input.KeyCode.ESCAPE)
+                ink.stroh.stfuok.keys.Keys.press(scene.focusOwner ?: scene.root, javafx.scene.input.KeyCode.ESCAPE)
                 state()
             }
             listOf(opened) + afterEsc
@@ -228,10 +228,10 @@ class TemplatesDialogsTest {
             val stage = stages.single()
             model.select(0)
             model.title.set("anders")
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            ink.stroh.stfuok.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
             val kept = stage.isShowing
             answer = true
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            ink.stroh.stfuok.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
             listOf(kept, stage.isShowing)
         }
 

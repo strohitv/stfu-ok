@@ -62,10 +62,10 @@ class PlaylistsDialogsTest {
         val shown = FxThread.run {
             dialogs.open(null)
             val stage = stages.single()
-            val keys = ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            val keys = ink.stroh.stfuok.keys.KeyProbe.run {
                 fired(stage.scene, shortcut(javafx.scene.input.KeyCode.R), key(javafx.scene.input.KeyCode.F5))
             }
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
+            ink.stroh.stfuok.keys.Keys.press(stage.scene.root, javafx.scene.input.KeyCode.ESCAPE)
             keys + "${stage.isShowing}"
         }
 

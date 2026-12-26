@@ -1,9 +1,5 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
-import ink.stroh.stfuok.adapter.ui.fx.FxThread
-import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
-import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
-import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -14,17 +10,19 @@ import kotlin.test.assertEquals
 
 /** KB3 part A: the keys of a window, written in its FXML (P2, P3). */
 class WindowKeysTest {
-    private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+    private val german = java.util.Locale.of("de")
+
+    /** Loads a test window of src/test/resources/test-ui (its texts are written in it). */
+    private fun load(view: String): Parent = javafx.fxml.FXMLLoader(WindowKeysTest::class.java.getResource("/test-ui/$view.fxml")).load()
     private val fired = mutableListOf<String>()
 
     /** The test window in a scene with its skins and WindowKeys; every button records when it fires. */
     private fun window(language: String = "de", os: String = "Linux"): Parent {
-        val texts = UiMessages.load(UiLanguage(language), UiMessages.BASE_NAME)
-        val root = FxmlViews(texts, "/test-ui/") { error("no controller") }.load("window-keys")
+        val root = load("window-keys")
         val scene = Scene(root)
         root.applyCss()
         root.lookupAll(".button").filterIsInstance<Button>().forEach { button -> button.setOnAction { fired += button.id } }
-        WindowKeys.install(scene, texts.bundle, os)
+        WindowKeys.install(scene, java.util.Locale.of(language), os)
         return root
     }
 
@@ -170,13 +168,12 @@ class WindowKeysTest {
         val closed = mutableListOf<String>()
         FxThread.run {
             listOf(true, false).forEach { withCancel ->
-                val texts = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
-                val root = FxmlViews(texts, "/test-ui/") { error("no controller") }.load("window-keys")
+                val root = load("window-keys")
                 val scene = Scene(root)
                 root.applyCss()
                 root.button("cancel").isCancelButton = withCancel
                 root.button("cancel").setOnAction { fired += "cancel" }
-                WindowKeys.install(scene, texts.bundle, "Linux", close = { closed += "closed" })
+                WindowKeys.install(scene, german, "Linux", close = { closed += "closed" })
                 Keys.press(root, KeyCode.ESCAPE)
             }
         }
@@ -189,10 +186,10 @@ class WindowKeysTest {
     @Test
     fun aKeyForAListFiresOnlyWhileThatListHasTheFocus() {
         val fired = FxThread.run {
-            val root = FxmlViews(messages, "/test-ui/") { error("no controller") }.load("scoped-keys")
+            val root = load("scoped-keys")
             val stage = javafx.stage.Stage().apply { scene = Scene(root); show() }
             try {
-                WindowKeys.install(stage.scene, messages.bundle, "Linux")
+                WindowKeys.install(stage.scene, german, "Linux")
                 KeyProbe.run { fired(stage.scene, shortcut(KeyCode.N, on = "first"), shortcut(KeyCode.N, on = "second"), shortcut(KeyCode.N, on = "field")) }
             } finally {
                 stage.hide()

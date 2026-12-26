@@ -213,7 +213,7 @@ class MainControllerTest {
             val root = views.load("main")
             javafx.scene.Scene(root)
             root.applyCss()
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.T, shortcut = true)
+            ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.T, shortcut = true)
         }
 
         assertEquals(emptyList(), actions)
@@ -226,7 +226,7 @@ class MainControllerTest {
             val root = views.load("main")
             val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
             try {
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.F10)
+                ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.F10)
                 (root.lookup(".menu-bar") as MenuBar).menus.map { it.text to it.isShowing }.filter { it.second }
             } finally {
                 stage.hide()
@@ -252,10 +252,10 @@ class MainControllerTest {
             root.applyCss()
             val entry = (root.lookup(".menu-bar") as MenuBar).leaves().single { it.text == "Herunterfahren abbrechen" }
             val before = !entry.isDisable
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
+            ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
             shutdownWaits()
             val waiting = !entry.isDisable
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
+            ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.ESCAPE)
             before to waiting
         }
 
@@ -275,10 +275,10 @@ class MainControllerTest {
                 val field = root.lookup("#number") as javafx.scene.control.Spinner<*>
                 field.requestFocus()
                 val focused = stage.scene.focusOwner === field
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(field, javafx.scene.input.KeyCode.ESCAPE)
+                ink.stroh.stfuok.keys.Keys.press(field, javafx.scene.input.KeyCode.ESCAPE)
                 val left = stage.scene.focusOwner !== field
                 val callsAfterFirst = runs.calls.toList()
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(stage.scene.focusOwner ?: root, javafx.scene.input.KeyCode.ESCAPE)
+                ink.stroh.stfuok.keys.Keys.press(stage.scene.focusOwner ?: root, javafx.scene.input.KeyCode.ESCAPE)
                 listOf(focused, left, callsAfterFirst)
             } finally {
                 stage.hide()
@@ -298,7 +298,7 @@ class MainControllerTest {
             root.applyCss()
             val tabs = root.lookup(".tab-pane") as javafx.scene.control.TabPane
             listOf(javafx.scene.input.KeyCode.F8, javafx.scene.input.KeyCode.F7, javafx.scene.input.KeyCode.F6).map { key ->
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key)
+                ink.stroh.stfuok.keys.Keys.press(root, key)
                 tabs.selectionModel.selectedItem.text
             }
         }
@@ -317,13 +317,13 @@ class MainControllerTest {
                 val queue = tabs.tabs[0].content.lookup(".list-view")
                 queue.requestFocus()
                 val fromQueue = stage.scene.focusOwner === queue
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(queue, javafx.scene.input.KeyCode.PAGE_DOWN, shortcut = true)
+                ink.stroh.stfuok.keys.Keys.press(queue, javafx.scene.input.KeyCode.PAGE_DOWN, shortcut = true)
                 val next = tabs.selectionModel.selectedItem.text
                 tabs.selectionModel.select(2)
                 val archive = root.lookup(".table-view")
                 archive.requestFocus()
                 val fromArchive = stage.scene.focusOwner === archive
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(archive, javafx.scene.input.KeyCode.PAGE_UP, shortcut = true)
+                ink.stroh.stfuok.keys.Keys.press(archive, javafx.scene.input.KeyCode.PAGE_UP, shortcut = true)
                 listOf(fromQueue, next, fromArchive, tabs.selectionModel.selectedItem.text)
             } finally {
                 stage.hide()
@@ -346,7 +346,7 @@ class MainControllerTest {
             val enabled = items.filterNot { it.isDisable }.map { it.text }
             items.filterNot { it.isDisable }.forEach { item ->
                 val key = javafx.scene.input.KeyCombination.valueOf(item.accelerator.name) as javafx.scene.input.KeyCodeCombination
-                ink.stroh.stfuok.adapter.ui.keys.Keys.press(root, key.code, shortcut = key.shortcut == javafx.scene.input.KeyCombination.ModifierValue.DOWN)
+                ink.stroh.stfuok.keys.Keys.press(root, key.code, shortcut = key.shortcut == javafx.scene.input.KeyCombination.ModifierValue.DOWN)
             }
             fired to enabled
         }

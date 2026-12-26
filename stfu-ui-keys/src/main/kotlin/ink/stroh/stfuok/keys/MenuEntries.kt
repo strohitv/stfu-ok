@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -8,7 +8,7 @@ import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
-import java.util.ResourceBundle
+import java.util.Locale
 
 /**
  * The menu bar of a window whose commands are its buttons (KB3, DEC Q340 b), written in the FXML: an entry with
@@ -17,8 +17,8 @@ import java.util.ResourceBundle
  * `shows="<fx:id of a tab>"` shows that tab; `closes="true"` closes the window. The keys are written as in the main menu.
  */
 object MenuEntries {
-    fun wire(bar: MenuBar, root: Parent, texts: ResourceBundle, os: String = System.getProperty("os.name"), close: () -> Unit = {}) {
-        val keys = MenuKeys(texts, os)
+    fun wire(bar: MenuBar, root: Parent, locale: Locale, os: String = System.getProperty("os.name"), close: () -> Unit = {}) {
+        val keys = MenuKeys(locale, os)
         entries(bar.menus).forEach { item ->
             item.accelerator?.let { item.accelerator = keys.named(it) }
             // Looked up when used: a tab can be missing for now (the templates window's "Kotlin-Scripting").

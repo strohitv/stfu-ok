@@ -3,7 +3,7 @@ package ink.stroh.stfuok.adapter.ui.addvideos
 import ink.stroh.stfuok.adapter.ui.archive.VideoFiles
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
-import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -47,7 +47,7 @@ class AddVideosDialogs(
             chooseTemplate = { chosen -> chooseTemplate(stage, model.templateNames, chosen) },
             cancel = { model.cancel(); stage.hide() },
         )
-        WindowKeys.install(stage.scene, messages.bundle)
+        WindowKeys.install(stage.scene, messages.locale)
         model.open()
         stage.show()
     }

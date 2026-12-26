@@ -89,7 +89,7 @@ class UpdateDialogsTest {
         val fired = FxThread.run {
             dialogsWith(events, installable = true).start(null)
             val scene = stages.last().scene
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 val offered = fired(
                     scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.G), shortcut(javafx.scene.input.KeyCode.O),
                     key(javafx.scene.input.KeyCode.ESCAPE),

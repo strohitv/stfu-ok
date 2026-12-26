@@ -1,7 +1,5 @@
-package ink.stroh.stfuok.adapter.ui.keys
+package ink.stroh.stfuok.keys
 
-import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
-import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
@@ -10,7 +8,7 @@ import kotlin.test.assertEquals
 
 /** KB2 test 7, DEC Q339 a: how a menu writes a shortcut. */
 class MenuKeysTest {
-    private fun keys(language: String, os: String) = MenuKeys(UiMessages.load(UiLanguage(language), UiMessages.BASE_NAME).bundle, os)
+    private fun keys(language: String, os: String) = MenuKeys(java.util.Locale.of(language), os)
     private val strgE = KeyCodeCombination(KeyCode.E, KeyCombination.SHORTCUT_DOWN)
     private val keys = listOf(strgE, KeyCodeCombination(KeyCode.DELETE), KeyCodeCombination(KeyCode.ESCAPE), KeyCodeCombination(KeyCode.F7), KeyCodeCombination(KeyCode.PAGE_DOWN, KeyCombination.SHORTCUT_DOWN))
 

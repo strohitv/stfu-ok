@@ -63,7 +63,7 @@ class EditVideoDialogsTest {
             dialogs.open(null, 1)
             val scene = stages.single().scene
             val tabs = controllers.single().editor.tabs
-            ink.stroh.stfuok.adapter.ui.keys.KeyProbe.run {
+            ink.stroh.stfuok.keys.KeyProbe.run {
                 val keys = fired(scene, shortcut(javafx.scene.input.KeyCode.O), shortcut(javafx.scene.input.KeyCode.PAGE_DOWN))
                 val next = tabs.selectionModel.selectedItem.text
                 val back = fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP))

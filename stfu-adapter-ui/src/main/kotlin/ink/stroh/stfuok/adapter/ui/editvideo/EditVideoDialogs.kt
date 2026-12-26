@@ -2,7 +2,7 @@ package ink.stroh.stfuok.adapter.ui.editvideo
 
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
-import ink.stroh.stfuok.adapter.ui.keys.WindowKeys
+import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
@@ -36,7 +36,7 @@ class EditVideoDialogs(
             initModality(Modality.WINDOW_MODAL)
         }
         controller.show(model, cancel = stage::hide)
-        WindowKeys.install(stage.scene, messages.bundle)
+        WindowKeys.install(stage.scene, messages.locale)
         model.onOpen = stage::show
         model.onClose = stage::hide
         model.onError = showError

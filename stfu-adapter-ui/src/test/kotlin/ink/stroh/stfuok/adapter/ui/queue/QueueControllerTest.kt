@@ -103,7 +103,7 @@ class QueueControllerTest {
     @Test
     fun enterOpensTheActionsOfTheFocusedEntry() {
         val showing = withFocusedEntry(0) { list ->
-            ink.stroh.stfuok.adapter.ui.keys.Keys.press(list, javafx.scene.input.KeyCode.ENTER)
+            ink.stroh.stfuok.keys.Keys.press(list, javafx.scene.input.KeyCode.ENTER)
             list.lookupAll(".upload-item").map { (it as UploadItem).actions.isShowing }
         }
 
@@ -116,7 +116,7 @@ class QueueControllerTest {
         queue.put(QueueEntryView(QueueEntryId(2), 3, AccountId("a"), null, "/v/2.mp4", JobState.NOT_STARTED, false, VideoDetails(title = "B")))
 
         withFocusedEntry(0) { list ->
-            val press = { code: javafx.scene.input.KeyCode, shortcut: Boolean -> ink.stroh.stfuok.adapter.ui.keys.Keys.press(list, code, shortcut = shortcut) }
+            val press = { code: javafx.scene.input.KeyCode, shortcut: Boolean -> ink.stroh.stfuok.keys.Keys.press(list, code, shortcut = shortcut) }
             press(javafx.scene.input.KeyCode.UP, true)
             press(javafx.scene.input.KeyCode.F2, false)
             press(javafx.scene.input.KeyCode.DOWN, true)
