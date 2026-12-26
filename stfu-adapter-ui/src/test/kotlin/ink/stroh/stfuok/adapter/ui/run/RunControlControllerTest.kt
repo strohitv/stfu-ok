@@ -59,6 +59,40 @@ class RunControlControllerTest {
 
     private fun Parent.text(id: String) = (node(id) as? Label)?.text ?: (node(id) as ButtonBase).text
 
+    /** The entries as main.fxml has them; the fixed texts come from there. */
+    private fun uploadsMenu() = UploadsMenu(
+        javafx.scene.control.MenuItem("Videos hinzufügen..."), javafx.scene.control.MenuItem("Warteschlange leeren..."), javafx.scene.control.MenuItem(),
+        javafx.scene.control.MenuItem("Nach dem aktuellen Upload beenden"), javafx.scene.control.MenuItem(),
+        javafx.scene.control.MenuItem("AutoUploader mit Startzeiten..."), javafx.scene.control.MenuItem(),
+        javafx.scene.control.MenuItem("Programme wählen..."), javafx.scene.control.MenuItem("Herunterfahren abbrechen"),
+    )
+
+    /** KB2 test 10, P2, P3: a start/stop entry says what it does now and is enabled like its buttons; "Alles" like its button. */
+    @Test
+    fun theMenuEntriesFollowTheRunState() {
+        connect()
+
+        val shown = FxThread.run {
+            val (_, controller) = views.loadWithController<RunControlController>("run-control")
+            val menu = uploadsMenu().also(controller::attach)
+            fun entries() = listOf(menu.queue, menu.finish, menu.autoUploader, menu.startTimes, menu.all).joinToString { "${it.text}=${!it.isDisable}" }
+            val stopped = entries()
+            running(ink.stroh.stfuok.core.domain.RunState.QUEUE_ONLY)
+            val queue = entries()
+            running(ink.stroh.stfuok.core.domain.RunState.AUTO_UPLOADER)
+            listOf(stopped, queue, entries())
+        }
+
+        assertEquals(
+            listOf(
+                "Warteschlange starten=true, Nach dem aktuellen Upload beenden=false, AutoUploader starten=true, AutoUploader mit Startzeiten...=true, Alles starten=true",
+                "Warteschlange stoppen=true, Nach dem aktuellen Upload beenden=true, AutoUploader starten=true, AutoUploader mit Startzeiten...=true, Alles starten=true",
+                "Warteschlange stoppen=true, Nach dem aktuellen Upload beenden=true, AutoUploader stoppen=true, AutoUploader mit Startzeiten...=false, Alles stoppen=true",
+            ),
+            shown,
+        )
+    }
+
     /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */
     @Test
     fun whenNothingRunsTheStartsAreEnabled() {

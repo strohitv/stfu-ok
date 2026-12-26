@@ -57,7 +57,7 @@
        "Entf" / "Del" (Q339 a); on macOS JavaFX's symbols.
 - [x] 8 A shortcut of a disabled entry does nothing (Strg+T without a channel opens no window).
 - [x] 9 F10 opens the "Datei" menu (the CI runs it on Linux, Windows and macOS).
-- [ ] 10 Uploads: the queue entry says "Warteschlange starten" while stopped and "Warteschlange stoppen" while
+- [x] 10 Uploads: the queue entry says "Warteschlange starten" while stopped and "Warteschlange stoppen" while
         running, enabled like the buttons; the same for the AutoUploader entry; "Alles" shows the button's text.
 - [ ] 11 Strg+U starts a stopped queue and stops a running one; Strg+G starts and stops the AutoUploader; Strg+F
         finishes after the current upload only while that is possible.

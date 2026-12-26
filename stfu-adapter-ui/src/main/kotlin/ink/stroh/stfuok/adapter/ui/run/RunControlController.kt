@@ -103,14 +103,25 @@ class RunControlController(
         menu.addVideos.setOnAction { openAddVideos() }
         menu.clearQueue.disableProperty().bind(clearQueueButton.disableProperty())
         menu.clearQueue.setOnAction { askToClearQueue() }
+        menu.queue.textProperty().bind(toggleText(model.canStopQueue, "run.queue.stop", "run.queue.start"))
+        menu.queue.disableProperty().bind(model.canStartQueue.or(model.canStopQueue).not())
         menu.queue.setOnAction { if (model.canStopQueue.get()) model.stopQueue() else model.startQueue() }
+        menu.finish.disableProperty().bind(finishItem.disableProperty())
         menu.finish.setOnAction { model.finishThenStop() }
+        menu.autoUploader.textProperty().bind(toggleText(model.canStopAutoUploader, "run.autoUploader.stop", "run.autoUploader.start"))
+        menu.autoUploader.disableProperty().bind(model.canStartAutoUploader.or(model.canStopAutoUploader).not())
         menu.autoUploader.setOnAction { if (model.canStopAutoUploader.get()) model.stopAutoUploader() else model.startAutoUploader() }
+        menu.startTimes.disableProperty().bind(advancedButton.disableProperty())
         menu.startTimes.setOnAction { startWithTimes() }
+        menu.all.textProperty().bind(model.allText)
+        menu.all.disableProperty().bind(allButton.disableProperty())
         menu.all.setOnAction { model.all() }
         menu.programs.setOnAction { choosePrograms() }
         menu.cancelShutdown.setOnAction { model.cancelShutdown() }
     }
+
+    private fun toggleText(stops: javafx.beans.value.ObservableBooleanValue, stop: String, start: String) =
+        javafx.beans.binding.Bindings.`when`(stops).then(resources.getString(stop)).otherwise(resources.getString(start))
 
     /** "Erweitert..." / "AutoUploader mit Startzeiten...": the start-times dialog, then the start with its choices. */
     private fun startWithTimes() = startTimes(window()) { model.startAutoUploader(it) }
