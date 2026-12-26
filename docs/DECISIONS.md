@@ -1560,6 +1560,12 @@
   service, the question, start/stop through the manager) and PS9b (system service, switching, removing); the owner
   asked for PS8, PS9a, PS9b and PS10 in a row.
 
+## Answers before KB1 (owner 2026-12-26)
+- Q261 (a): single-letter keys act only when no text field has the focus;
+  Esc leaves a text field.
+- Still open: Q260 (rewritten after the owner's idea of a console view with
+  cursor, mouse and Ctrl shortcuts), Q262, Q264.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
