@@ -65,6 +65,7 @@
                 <MenuItem fx:id="archiveTabItem" text="%menu.uploads.archiveTab" accelerator="F8" onAction="#showArchiveTab"/>
             </Menu>
             <Menu text="%menu.help">
+                <MenuItem text="%menu.help.shortcuts" accelerator="F1" onAction="#openShortcuts"/>
                 <MenuItem text="%menu.help.releaseNotes" onAction="#openReleaseNotes"/>
                 <MenuItem text="%menu.help.logs" onAction="#openLogs"/>
             </Menu>

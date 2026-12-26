@@ -42,6 +42,8 @@ class MainController(
     /** PS7b P7: the playlist service window (DEC Q272, Q289); it needs no channel. */
     private val playlistService: (Window?) -> Unit = {},
     private val releaseNotes: (Window?) -> Unit = {},
+    /** KB3 part E: the overview "Tastenkürzel". */
+    private val shortcuts: (Window?) -> Unit = {},
     /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
     private val started: () -> Unit = {},
     /** Asks before "Beenden" while uploads run (DEC Q226); null ends at once. */
@@ -167,6 +169,8 @@ class MainController(
 
     /** "Hilfe" > "Neue Funktionen" (old W12, DEC W3). */
     @FXML fun openReleaseNotes() = releaseNotes(menuBar.scene?.window)
+
+    @FXML fun openShortcuts() = shortcuts(menuBar.scene?.window)
 
     /** "Verwalten" > "Pfade..." (DEC Q161), only with a connected channel. */
     @FXML fun openPaths() = paths(menuBar.scene?.window)

@@ -25,6 +25,7 @@ Shortcut+G = run.autoUploader.start
 Esc = run.shutdown.cancel
 F6 = menu.uploads.queueTab
 F8 = menu.uploads.archiveTab
+F1 = menu.help.shortcuts
 code: F10 = shortcuts.menu
 code: Enter = queue.item.actions
 code: F2 = queue.action.EDIT_DETAILS

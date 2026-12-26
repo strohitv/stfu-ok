@@ -1,7 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.shortcuts
 
 import ink.stroh.stfuok.keys.MenuKeys
-import ink.stroh.stfuok.playlistservice.window.WindowTexts
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.fxml.FXML
 import javafx.scene.control.Button
@@ -25,10 +24,10 @@ class ShortcutsController {
     @FXML lateinit var tabs: TabPane
     @FXML lateinit var closeButton: Button
 
-    fun show(locale: Locale, os: String, close: () -> Unit) {
+    /** [serviceText] reads a text of the playlist service window's bundle (its windows are marked "@ps"). */
+    fun show(locale: Locale, os: String, serviceText: (String) -> String, close: () -> Unit) {
         val names = MenuKeys(locale, os)
-        val service = WindowTexts(locale)
-        fun text(key: String, playlistService: Boolean) = if (playlistService) service.text(key) else resources.getString(key)
+        fun text(key: String, playlistService: Boolean) = if (playlistService) serviceText(key) else resources.getString(key)
         tabs.tabs.setAll(
             ShortcutOverview.load().map { window ->
                 val rows = window.entries.map { entry ->

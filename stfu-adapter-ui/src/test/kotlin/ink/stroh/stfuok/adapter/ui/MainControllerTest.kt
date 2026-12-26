@@ -77,6 +77,7 @@ class MainControllerTest {
                 playlists = { actions += "playlists" },
                 playlistService = { actions += "playlistService" },
                 releaseNotes = { actions += "releaseNotes" },
+                shortcuts = { actions += "shortcuts" },
                 started = { starts += "started" },
                 quitting = QuitModel(runs, now, now),
                 logs = { failed -> actions += "logs"; if (logsFail) failed() },
@@ -113,7 +114,7 @@ class MainControllerTest {
                     "Programmenden abwarten", "Programme wählen...", "Herunterfahren abbrechen", "---",
                     "Warteschlange anzeigen", "Videos, die nicht hochgeladen werden sollen, anzeigen",
                 ),
-                "Hilfe / Support" to listOf("Neue Funktionen", "Logverzeichnis öffnen"),
+                "Hilfe / Support" to listOf("Tastenkürzel", "Neue Funktionen", "Logverzeichnis öffnen"),
             ),
             menus.map { (menu, entries) -> menu to if (menu == "Uploads") entries.map { it.removeSuffix(" (aus)") } else entries },
         )
@@ -134,7 +135,7 @@ class MainControllerTest {
             listOf(
                 "settings", "sign in MAIL", "info Mailversand abgemeldet", "exit", "sign in CHANNEL", "info Verbindung getrennt!",
                 "browse https://www.youtube.com/channel/UC1", "playlists", "playlistService", "templates", "templateBin", "paths",
-                "addVideos", "confirm Warteschlange wirklich leeren?", "startTimes", "processes", "releaseNotes", "logs",
+                "addVideos", "confirm Warteschlange wirklich leeren?", "startTimes", "processes", "shortcuts", "releaseNotes", "logs",
             ),
             actions,
         )
@@ -176,7 +177,7 @@ class MainControllerTest {
                 "Templates..." to "Shortcut+T", "Pfade..." to "Shortcut+O", "Zu überwachende Pfade anzeigen" to "F7",
                 "Videos hinzufügen..." to "Shortcut+N", "Warteschlange leeren..." to "Shortcut+L", "Warteschlange starten" to "Shortcut+U",
                 "Nach dem aktuellen Upload beenden" to "Shortcut+F", "AutoUploader starten" to "Shortcut+G", "Herunterfahren abbrechen" to "Esc",
-                "Warteschlange anzeigen" to "F6", "Videos, die nicht hochgeladen werden sollen, anzeigen" to "F8",
+                "Warteschlange anzeigen" to "F6", "Videos, die nicht hochgeladen werden sollen, anzeigen" to "F8", "Tastenkürzel" to "F1",
             ),
             keys,
         )
@@ -331,6 +332,19 @@ class MainControllerTest {
         }
 
         assertEquals(listOf(true, "Zu überwachende Pfade", true, "Zu überwachende Pfade"), shown)
+    }
+
+    /** KB3 test 42, DEC Q340 a, Q344 a: "Hilfe / Support > Tastenkürzel" and F1 open the overview. */
+    @Test
+    fun f1OpensTheShortcutOverview() {
+        FxThread.run {
+            val root = views.load("main")
+            javafx.scene.Scene(root)
+            root.applyCss()
+            ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.F1)
+        }
+
+        assertEquals(listOf("shortcuts"), actions)
     }
 
     /** KB2 test 5: in the main window each shortcut fires its entry once, while the entry is enabled (JavaFX's accelerators). */

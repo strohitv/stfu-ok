@@ -162,7 +162,7 @@ Done:
   written as in the menu (Q339 a), in the UI's language; Esc and "Schließen" close it.
 
 ### Tests
-- [ ] 42 "Hilfe / Support > Tastenkürzel" (and the key of Q344) opens the overview.
+- [x] 42 "Hilfe / Support > Tastenkürzel" (and the key of Q344) opens the overview.
 - [x] 43 The overview shows every window of the table with its commands and keys; in English with "Ctrl".
 - [x] 44 The overview's list and the views agree: every key written in a view is in the list for that window, and
         every key of the list exists in its view (no drift).

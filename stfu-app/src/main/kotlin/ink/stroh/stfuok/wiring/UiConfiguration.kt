@@ -170,6 +170,7 @@ class UiConfiguration {
         templateBinDialogs: TemplateBinDialogs,
         browser: Browser,
         releaseNotesDialogs: ReleaseNotesDialogs,
+        shortcutsDialogs: ink.stroh.stfuok.adapter.ui.shortcuts.ShortcutsDialogs,
         startSteps: ink.stroh.stfuok.adapter.ui.StartSteps,
         runs: RunControlPort,
         environment: org.springframework.core.env.Environment,
@@ -186,10 +187,20 @@ class UiConfiguration {
         playlists = playlistsDialogs::open,
         playlistService = playlistServiceWindows::open,
         releaseNotes = releaseNotesDialogs::onDemand,
+        shortcuts = shortcutsDialogs::open,
         started = startSteps::run,
         quitting = QuitModel(runs, core, FxExecutor()),
         logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )
+
+    /** KB3 part E, DEC Q344 a: the overview "Tastenkürzel" (Hilfe / Support, F1). */
+    @Bean
+    fun shortcutsDialogs(views: FxmlViews, messages: UiMessages): ink.stroh.stfuok.adapter.ui.shortcuts.ShortcutsDialogs =
+        ink.stroh.stfuok.adapter.ui.shortcuts.ShortcutsDialogs(views, messages)
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    fun shortcutsController(): ink.stroh.stfuok.adapter.ui.shortcuts.ShortcutsController = ink.stroh.stfuok.adapter.ui.shortcuts.ShortcutsController()
 
     /** Owner request, DEC Q175, Q237, Q238: one model per template recycle bin dialog. */
     @Bean
