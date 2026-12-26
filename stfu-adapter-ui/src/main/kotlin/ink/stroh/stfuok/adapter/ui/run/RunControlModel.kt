@@ -162,6 +162,12 @@ class RunControlModel(
     /** "Warteschlange stoppen" (DEC U3). */
     fun stopQueue() = send { runs.stopQueue(caller) }
 
+    /** One entry for "Warteschlange starten" and "stoppen" (KB2 P2, the tray KB4): stops what runs, else starts. */
+    fun toggleQueue() = if (canStopQueue.get()) stopQueue() else startQueue()
+
+    /** The same for the AutoUploader. */
+    fun toggleAutoUploader() = if (canStopAutoUploader.get()) stopAutoUploader() else startAutoUploader()
+
     /** "Nach dem aktuellen Upload beenden" (DEC Q47e, Q210). */
     fun finishThenStop() = send { runs.finishThenStop(caller) }
 

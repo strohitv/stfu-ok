@@ -15,12 +15,8 @@ class AppTrayMenu(private val messages: UiMessages, private val model: RunContro
         return listOf(
             TrayEntry(messages.text("tray.open"), true, open),
             TrayEntry(model.allText.get(), model.canAll.get()) { model.all() },
-            TrayEntry(messages.text(if (queueRuns) "run.queue.stop" else "run.queue.start"), queueRuns || model.canStartQueue.get()) {
-                if (model.canStopQueue.get()) model.stopQueue() else model.startQueue()
-            },
-            TrayEntry(messages.text(if (watching) "run.autoUploader.stop" else "run.autoUploader.start"), watching || model.canStartAutoUploader.get()) {
-                if (model.canStopAutoUploader.get()) model.stopAutoUploader() else model.startAutoUploader()
-            },
+            TrayEntry(messages.text(if (queueRuns) "run.queue.stop" else "run.queue.start"), queueRuns || model.canStartQueue.get()) { model.toggleQueue() },
+            TrayEntry(messages.text(if (watching) "run.autoUploader.stop" else "run.autoUploader.start"), watching || model.canStartAutoUploader.get()) { model.toggleAutoUploader() },
             TrayEntry(messages.text("menu.file.quit"), true, quit),
         )
     }
