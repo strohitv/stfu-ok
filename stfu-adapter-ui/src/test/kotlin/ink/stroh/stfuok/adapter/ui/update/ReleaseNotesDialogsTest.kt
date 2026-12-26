@@ -68,6 +68,9 @@ class ReleaseNotesDialogsTest {
             keys + "${controllers.single().closeButton.tooltip?.text}"
         }
 
-        assertEquals(listOf("closeButton", "closeButton", "Enter, Esc"), shown)
+        // The dialog writes the keys for the system it runs on: German names, JavaFX's symbols on macOS (DEC Q339 a).
+        val mac = System.getProperty("os.name").startsWith("Mac")
+        fun javaFx(key: String) = javafx.scene.input.KeyCombination.valueOf(key).displayText
+        assertEquals(listOf("closeButton", "closeButton", if (mac) "${javaFx("Enter")}, ${javaFx("Esc")}" else "Enter, Esc"), shown)
     }
 }
