@@ -145,7 +145,7 @@ Done:
         versuchen", Strg+L "Alle löschen"; Einstellungen: Strg+S "Speichern"; "Neuen Zugangsschlüssel erstellen" has no
         key. A tab's keys work only while it is shown.
 - [x] 38 Its four questions answer "Nein" on Enter and Esc.
-- [ ] 39 Aufgabe dialog: Enter and Strg+S "Speichern", Esc "Abbrechen". Its sign-in: Strg+O "Im Browser öffnen", Enter
+- [x] 39 Aufgabe dialog: Enter and Strg+S "Speichern", Esc "Abbrechen". Its sign-in: Strg+O "Im Browser öffnen", Enter
         (default button) and Strg+S "Übernehmen", Esc "Abbrechen".
 - [ ] 40 Control program: Strg+U starts a stopped service and stops a running one, Strg+D opens the "Dienst" menu,
         Strg+E "Einstellungen ..." (Cmd+, on macOS); its settings: Strg+T "Verbindung testen", Enter and Strg+S

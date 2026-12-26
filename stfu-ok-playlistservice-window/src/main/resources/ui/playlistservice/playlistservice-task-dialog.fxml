@@ -32,7 +32,9 @@
     </GridPane>
     <Label fx:id="error" wrapText="true"/>
     <HBox spacing="10.0" alignment="CENTER_RIGHT">
-        <Button fx:id="save" text="%taskDialog.save" defaultButton="true" onAction="#save"/>
+        <Button fx:id="save" text="%taskDialog.save" defaultButton="true" onAction="#save">
+            <properties shortcut="Shortcut+S"/>
+        </Button>
         <Button fx:id="cancel" text="%taskDialog.cancel" cancelButton="true" onAction="#cancel"/>
     </HBox>
 </fx:root>

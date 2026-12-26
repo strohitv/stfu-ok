@@ -197,4 +197,36 @@ class PlaylistServiceWindowTest {
 
         assertEquals(listOf("Ja default=false esc=false", "Nein default=true esc=true", "Frage"), buttons)
     }
+
+    /** The stage of the dialog whose content is a [T], as the window's default showDialog opens it. */
+    private inline fun <reified T> dialogStage(): javafx.stage.Stage =
+        javafx.stage.Window.getWindows().filterIsInstance<javafx.stage.Stage>().last { it.isShowing && it.scene?.root is T }
+
+    /** KB3 test 39: the task dialog (Enter and Strg+S "Speichern", Esc "Abbrechen") and the sign-in (Strg+O, Enter and Strg+S "Übernehmen", Esc). */
+    @Test
+    fun theKeysOfTheTaskDialogAndTheSignIn() {
+        val fired = FxThread.run {
+            val window = PlaylistServiceWindow(context())
+            window.open()
+            ink.stroh.stfuok.keys.KeyProbe.run {
+                window.newTask()
+                val task = dialogStage<TaskDialogPane>()
+                (task.scene.root as TaskDialogPane).save.isDisable = false
+                val inTask = fired(task.scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE))
+                task.hide()
+                val session = SignInSession("https://accounts.example.org/o", false, ink.stroh.stfuok.oauth.LoopbackReceiver("state"), "verifier")
+                window.showDialog("Anmelden", SignInPane(session, WindowTexts(Locale.GERMAN), { true }))
+                val signIn = dialogStage<SignInPane>()
+                val inSignIn = fired(
+                    signIn.scene, shortcut(javafx.scene.input.KeyCode.O), key(javafx.scene.input.KeyCode.ENTER, on = "pasted"), shortcut(javafx.scene.input.KeyCode.S),
+                    key(javafx.scene.input.KeyCode.ESCAPE), key(javafx.scene.input.KeyCode.ESCAPE),
+                )
+                signIn.hide()
+                inTask + inSignIn
+            }
+        }
+
+        // In the sign-in the first Esc leaves the pasted field (DEC Q261 a).
+        assertEquals(listOf("save", "save", "cancel", "openBrowser", "accept", "accept", "-", "cancel"), fired)
+    }
 }

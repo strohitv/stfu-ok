@@ -89,6 +89,7 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
             scene?.window?.let(::initOwner)
             this@PlaylistServiceWindow.scene?.window?.let(::initOwner)
             scene = Scene(content)
+            WindowKeys.install(scene, locale)
             show()
         }
         stage::close
