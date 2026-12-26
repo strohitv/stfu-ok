@@ -559,7 +559,7 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 ## Phase AC: Accessibility (owner request 2026-12-26, DEC X10)
 
-- [ ] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
+- [!] **AC1 Accessibility requirements** Depends: KB3, KB4 | Read: DEC X10 | Gate: stop
   - [ ] placeholder: refined by the owner and Opus after phase KB and before YT (DEC X10, moved 2026-12-26),
         so that version 1 is accessible when it is released; the steps of this phase are planned here then;
         UI changes of later phases (for example YT3) follow its rules
