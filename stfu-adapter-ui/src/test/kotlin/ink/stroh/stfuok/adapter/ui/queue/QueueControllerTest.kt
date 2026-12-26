@@ -81,4 +81,32 @@ class QueueControllerTest {
 
         assertEquals(listOf(1L), edited)
     }
+
+    /** Shows the queue view in a window and gives its list the focus on the entry at [index]. */
+    private fun <T> withFocusedEntry(index: Int, block: (ListView<UploadItemViewModel>) -> T): T = FxThread.run {
+        val root = views.load("queue")
+        val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root, 900.0, 600.0); show() }
+        try {
+            @Suppress("UNCHECKED_CAST")
+            val list = root.lookup("#list") as ListView<UploadItemViewModel>
+            root.applyCss()
+            root.layout()
+            list.requestFocus()
+            list.focusModel.focus(index)
+            block(list)
+        } finally {
+            stage.hide()
+        }
+    }
+
+    /** KB2 test 20, DEC Q336 a: Enter on the focused entry opens its "Aktionen" menu. */
+    @Test
+    fun enterOpensTheActionsOfTheFocusedEntry() {
+        val showing = withFocusedEntry(0) { list ->
+            ink.stroh.stfuok.adapter.ui.keys.Keys.press(list, javafx.scene.input.KeyCode.ENTER)
+            list.lookupAll(".upload-item").map { (it as UploadItem).actions.isShowing }
+        }
+
+        assertEquals(listOf(true), showing)
+    }
 }
