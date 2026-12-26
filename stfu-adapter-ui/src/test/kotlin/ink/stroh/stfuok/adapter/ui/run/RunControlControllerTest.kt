@@ -65,7 +65,7 @@ class RunControlControllerTest {
         javafx.scene.control.MenuItem("Nach dem aktuellen Upload beenden"), javafx.scene.control.MenuItem(),
         javafx.scene.control.MenuItem("AutoUploader mit Startzeiten..."), javafx.scene.control.MenuItem(),
         javafx.scene.control.MenuItem("Programme wählen..."), javafx.scene.control.MenuItem("Herunterfahren abbrechen"),
-        javafx.scene.control.Menu("Am Ende"),
+        javafx.scene.control.Menu("Am Ende"), javafx.scene.control.CheckMenuItem("Programmenden abwarten"),
     )
 
     /** KB2 test 10, P2, P3: a start/stop entry says what it does now and is enabled like its buttons; "Alles" like its button. */
@@ -176,6 +176,31 @@ class RunControlControllerTest {
             ),
             shown,
         )
+    }
+
+    /** KB2 test 15: "Programmenden abwarten" follows its check box, ticking it opens "Prozesse wählen"; "Programme wählen..." needs it. */
+    @Test
+    fun theWaitForProgramsEntryFollowsTheCheckBox() {
+        connect()
+
+        val states = FxThread.run {
+            val (root, controller) = views.loadWithController<RunControlController>("run-control")
+            val menu = uploadsMenu().also(controller::attach)
+            val box = root.node("waitForProgramsBox") as CheckBox
+            fun state() = listOf(menu.waitForPrograms.isSelected, menu.waitForPrograms.isDisable, menu.programs.isDisable)
+            val before = state()
+            root.endActionBox().value = EndAction.SHUT_DOWN
+            val withEnd = state()
+            // A click ticks a check entry, then fires it (JavaFX's menu does both).
+            menu.waitForPrograms.isSelected = true
+            menu.waitForPrograms.fire()
+            val ticked = state() + box.isSelected
+            menu.programs.fire()
+            listOf(before, withEnd, ticked)
+        }
+
+        assertEquals(listOf(listOf(false, true, true), listOf(false, false, true), listOf(true, false, false, true)), states)
+        assertEquals(listOf("processes []", "processes [7]"), opened)
     }
 
     /** DEC U4, U5: the state texts, the button texts and which are enabled when nothing runs. */

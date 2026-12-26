@@ -67,7 +67,7 @@
         "Erweitert..." did; disabled while the AutoUploader runs.
 - [x] 14 Am Ende ▸ shows the five end actions as radio entries; the chosen one follows the box, and choosing an entry
         changes the box.
-- [ ] 15 Programmenden abwarten follows the check box (ticked, disabled); ticking it opens "Prozesse wählen";
+- [x] 15 Programmenden abwarten follows the check box (ticked, disabled); ticking it opens "Prozesse wählen";
         Programme wählen... is enabled only while it is ticked.
 - [ ] 16 Herunterfahren abbrechen is enabled only while the countdown runs; Esc then cancels the shutdown; Esc without
         a countdown does nothing.

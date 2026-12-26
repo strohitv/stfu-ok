@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.run
 
+import javafx.scene.control.CheckMenuItem
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 
@@ -18,4 +19,5 @@ class UploadsMenu(
     val cancelShutdown: MenuItem,
     /** "Am Ende": its radio entries are made from the end actions. */
     val endAction: Menu,
+    val waitForPrograms: CheckMenuItem,
 )

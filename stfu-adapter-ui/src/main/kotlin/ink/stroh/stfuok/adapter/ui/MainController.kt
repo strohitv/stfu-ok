@@ -82,6 +82,7 @@ class MainController(
     @FXML lateinit var programsItem: MenuItem
     @FXML lateinit var cancelShutdownItem: MenuItem
     @FXML lateinit var endActionMenu: Menu
+    @FXML lateinit var waitForProgramsItem: javafx.scene.control.CheckMenuItem
 
     @FXML
     fun initialize() {
@@ -103,7 +104,7 @@ class MainController(
         entries(menuBar.menus).forEach { item -> item.accelerator?.let { item.accelerator = keys.named(it) } }
         account.onInfo = showInfo
         queueController.runControlController.attach(
-            UploadsMenu(addVideosItem, clearQueueItem, queueItem, finishItem, autoUploaderItem, startTimesItem, allItem, programsItem, cancelShutdownItem, endActionMenu),
+            UploadsMenu(addVideosItem, clearQueueItem, queueItem, finishItem, autoUploaderItem, startTimesItem, allItem, programsItem, cancelShutdownItem, endActionMenu, waitForProgramsItem),
         )
         account.start()
         // A language switch builds a new main view (DEC X5); the old one stops following the events.
