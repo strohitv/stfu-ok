@@ -25,19 +25,19 @@
     <HBox spacing="8.0">
         <ListView fx:id="list" prefHeight="180.0" HBox.hgrow="ALWAYS"/>
         <VBox spacing="4.0" styleClass="tool-column">
-            <Button fx:id="addButton" text="%paths.dialog.add.symbol" onAction="#addDirectory">
+            <Button fx:id="addButton" accessibleText="%a11y.addPath" text="%paths.dialog.add.symbol" onAction="#addDirectory">
                 <properties shortcut="Shortcut+N"/>
                 <tooltip><Tooltip text="%paths.dialog.add"/></tooltip>
             </Button>
-            <Button fx:id="upButton" text="%paths.dialog.up.symbol" onAction="#moveUp">
+            <Button fx:id="upButton" accessibleText="%a11y.moveUp" text="%paths.dialog.up.symbol" onAction="#moveUp">
                 <properties shortcut="Shortcut+Up"/>
                 <tooltip><Tooltip text="%paths.dialog.up"/></tooltip>
             </Button>
-            <Button fx:id="downButton" text="%paths.dialog.down.symbol" onAction="#moveDown">
+            <Button fx:id="downButton" accessibleText="%a11y.moveDown" text="%paths.dialog.down.symbol" onAction="#moveDown">
                 <properties shortcut="Shortcut+Down"/>
                 <tooltip><Tooltip text="%paths.dialog.down"/></tooltip>
             </Button>
-            <Button fx:id="removeButton" text="%paths.dialog.remove.symbol" onAction="#remove">
+            <Button fx:id="removeButton" accessibleText="%a11y.removePath" text="%paths.dialog.remove.symbol" onAction="#remove">
                 <properties shortcut="Delete"/>
                 <tooltip><Tooltip text="%paths.dialog.remove"/></tooltip>
             </Button>
@@ -49,27 +49,35 @@
     </HBox>
     <TitledPane text="%paths.dialog.edit" collapsible="false">
         <GridPane fx:id="editBox" hgap="8.0" vgap="6.0">
-            <Label text="%paths.dialog.directory" GridPane.rowIndex="0"/>
+            <Label text="%paths.dialog.directory" GridPane.rowIndex="0">
+                <properties labelFor="directory"/>
+            </Label>
             <HBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS">
                 <TextField fx:id="directory" HBox.hgrow="ALWAYS"/>
                 <Button text="%paths.dialog.chooseDirectory" onAction="#chooseDirectory">
                     <properties shortcut="Shortcut+O"/>
                 </Button>
             </HBox>
-            <Label text="%paths.dialog.filter" GridPane.rowIndex="1"/>
+            <Label text="%paths.dialog.filter" GridPane.rowIndex="1">
+                <properties labelFor="filter"/>
+            </Label>
             <TextField fx:id="filter" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-            <Label text="%paths.dialog.template" GridPane.rowIndex="2"/>
+            <Label text="%paths.dialog.template" GridPane.rowIndex="2">
+                <properties labelFor="template"/>
+            </Label>
             <ComboBox fx:id="template" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
             <HBox spacing="12.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
                 <CheckBox fx:id="inactive" text="%paths.dialog.inactive"/>
                 <CheckBox fx:id="recursive" text="%paths.dialog.recursive"/>
                 <CheckBox fx:id="hidden" text="%paths.dialog.hidden"/>
             </HBox>
-            <Label text="%paths.dialog.order" GridPane.rowIndex="4"/>
+            <Label text="%paths.dialog.order" GridPane.rowIndex="4">
+                <properties labelFor="order"/>
+            </Label>
             <ComboBox fx:id="order" maxWidth="Infinity" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
             <CheckBox fx:id="move" text="%paths.dialog.move" GridPane.rowIndex="5"/>
             <HBox spacing="4.0" GridPane.rowIndex="5" GridPane.columnIndex="1">
-                <TextField fx:id="moveTarget" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="moveTarget" accessibleText="%a11y.moveTarget" HBox.hgrow="ALWAYS"/>
                 <Button fx:id="chooseTargetButton" text="%paths.dialog.chooseTarget" onAction="#chooseTarget"/>
             </HBox>
             <HBox spacing="8.0" GridPane.rowIndex="6" GridPane.columnIndex="1">

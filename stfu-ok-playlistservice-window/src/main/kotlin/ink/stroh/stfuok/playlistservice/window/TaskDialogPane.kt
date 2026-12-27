@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.window
 
+import ink.stroh.stfuok.keys.AccessibleViews
 import ink.stroh.stfuok.playlistservice.api.ChannelJson
 import ink.stroh.stfuok.playlistservice.api.PlaylistJson
 import javafx.fxml.FXML
@@ -36,6 +37,8 @@ class TaskDialogPane(private val model: TaskDialogModel, texts: WindowTexts, var
             setController(this@TaskDialogPane)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         channel.items.setAll(model.channels)
         channel.converter = converter({ it.title }) { null }
         channel.valueProperty().bindBidirectional(model.channel)

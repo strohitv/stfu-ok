@@ -1,5 +1,8 @@
 package ink.stroh.stfuok.adapter.ui.components
 
+import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import java.util.ResourceBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.fxml.FXML
@@ -15,7 +18,10 @@ import java.time.LocalTime
  * A local date and time (DEC Q184): a date picker plus hour and minute spinners, an fx:root component from
  * date-time-field.fxml. [valueProperty] follows every part.
  */
-class DateTimeField : HBox() {
+class DateTimeField(bundle: ResourceBundle) : HBox() {
+    /** For FXML and Scene Builder: the app's bundle (its parts' spoken names, AC3). */
+    constructor() : this(UiBundle.current)
+
     @FXML lateinit var date: DatePicker
     @FXML lateinit var hour: Spinner<Int>
     @FXML lateinit var minute: Spinner<Int>
@@ -28,11 +34,13 @@ class DateTimeField : HBox() {
     private var syncing = false
 
     init {
-        FXMLLoader(DateTimeField::class.java.getResource("/ui/components/date-time-field.fxml")).apply {
+        FXMLLoader(DateTimeField::class.java.getResource("/ui/components/date-time-field.fxml"), bundle).apply {
             setRoot(this@DateTimeField)
             setController(this@DateTimeField)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         hour.valueFactory = IntegerSpinnerValueFactory(0, 23, 0)
         minute.valueFactory = IntegerSpinnerValueFactory(0, 59, 0)
         valueProperty.addListener { _, _, new -> syncing { show(new) } }

@@ -23,7 +23,7 @@
     </HBox>
     <HBox spacing="8.0" alignment="CENTER_LEFT">
         <CheckBox fx:id="useStartSlot" text="%startTimes.ownSlot"/>
-        <ComboBox fx:id="startSlot" prefWidth="220.0"/>
+        <ComboBox fx:id="startSlot" accessibleText="%a11y.startSlot" prefWidth="220.0"/>
     </HBox>
     <Label fx:id="explanation" text="%startTimes.explanation" wrapText="true"/>
 </fx:root>

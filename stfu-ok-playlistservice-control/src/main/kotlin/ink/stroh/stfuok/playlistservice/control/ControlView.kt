@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.keys.AccessibleViews
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceClient
 import ink.stroh.stfuok.playlistservice.client.PlaylistServiceConnection
 import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
@@ -85,6 +86,8 @@ class ControlView(private val context: Context) : BorderPane() {
             setController(this@ControlView)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         state.textProperty().bind(context.model.state)
         listOf(start, stop, logs).forEach { it.disableProperty().bind(context.model.localActions.not()) }
         showSetupActions()

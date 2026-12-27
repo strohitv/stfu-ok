@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.components
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.beans.property.IntegerProperty
 import javafx.collections.ObservableList
 import javafx.fxml.FXML
@@ -61,6 +62,8 @@ class VideoDetailsEditor(
             setController(this@VideoDetailsEditor)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         notificationsTab.content = notifications
         playlistsTab.content = playlist
     }

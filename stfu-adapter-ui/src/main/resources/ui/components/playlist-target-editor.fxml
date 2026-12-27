@@ -12,7 +12,7 @@
 <fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="4.0">
     <HBox spacing="8.0" alignment="CENTER_LEFT">
         <CheckBox fx:id="add" text="%playlistTarget.add"/>
-        <ComboBox fx:id="playlist" prefWidth="320.0"/>
+        <ComboBox fx:id="playlist" accessibleText="%a11y.playlist" prefWidth="320.0"/>
     </HBox>
     <fx:define>
         <ToggleGroup fx:id="route"/>

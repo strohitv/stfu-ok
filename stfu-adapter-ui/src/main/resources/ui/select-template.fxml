@@ -14,7 +14,7 @@
         <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
     </padding>
     <Label fx:id="explanation" text="%selectTemplate.explanation" wrapText="true"/>
-    <ComboBox fx:id="templates" maxWidth="Infinity"/>
+    <ComboBox fx:id="templates" accessibleText="%a11y.template" maxWidth="Infinity"/>
     <HBox spacing="8.0" alignment="CENTER_RIGHT">
         <Button fx:id="applyButton" text="%selectTemplate.apply" defaultButton="true">
             <properties shortcut="Shortcut+S"/>

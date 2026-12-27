@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.starttimes
 
 import ink.stroh.stfuok.adapter.ui.components.DateTimeField
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.scene.Node
@@ -34,6 +35,8 @@ class StartTimeSettings(bundle: ResourceBundle) : VBox() {
             setController(this@StartTimeSettings)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
     }
 
     fun show(row: StartTimesRow) {

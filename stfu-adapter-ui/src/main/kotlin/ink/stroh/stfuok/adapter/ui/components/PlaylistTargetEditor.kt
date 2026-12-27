@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.components
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.CheckBox
@@ -31,6 +32,8 @@ class PlaylistTargetEditor(bundle: ResourceBundle) : VBox() {
             setController(this@PlaylistTargetEditor)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
     }
 
     fun bind(model: PlaylistTargetModel) {

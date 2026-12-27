@@ -24,15 +24,23 @@
     </padding>
     <TitledPane text="%settings.group.watching" collapsible="false">
         <GridPane hgap="8.0" vgap="8.0">
-            <Label text="%settings.pollingInterval" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <Label text="%settings.pollingInterval" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                <properties labelFor="pollingSeconds"/>
+            </Label>
             <Spinner fx:id="pollingSeconds" editable="true" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
             <CheckBox fx:id="safetyRescanOn" text="%settings.safetyRescan" GridPane.rowIndex="1" GridPane.columnIndex="0"
                       GridPane.columnSpan="2"/>
-            <Label text="%settings.safetyRescanInterval" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <Label text="%settings.safetyRescanInterval" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                <properties labelFor="safetyRescanMinutes"/>
+            </Label>
             <Spinner fx:id="safetyRescanMinutes" editable="true" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
-            <Label text="%settings.stabilityPeriod" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+            <Label text="%settings.stabilityPeriod" GridPane.rowIndex="3" GridPane.columnIndex="0">
+                <properties labelFor="stabilitySeconds"/>
+            </Label>
             <Spinner fx:id="stabilitySeconds" editable="true" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
-            <Label text="%settings.ignoredFiles" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+            <Label text="%settings.ignoredFiles" GridPane.rowIndex="4" GridPane.columnIndex="0">
+                <properties labelFor="ignoredFiles"/>
+            </Label>
             <TextField fx:id="ignoredFiles" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
         </GridPane>
     </TitledPane>
@@ -43,14 +51,18 @@
     </TitledPane>
     <TitledPane text="%settings.group.endActions" collapsible="false">
         <GridPane hgap="8.0" vgap="8.0">
-            <Label text="%settings.commandLine" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <Label text="%settings.commandLine" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                <properties labelFor="commandLine"/>
+            </Label>
             <TextField fx:id="commandLine" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
             <CheckBox fx:id="closeAppWhenCommandStarts" text="%settings.closeAppWhenCommandStarts" GridPane.rowIndex="1"
                       GridPane.columnIndex="0" GridPane.columnSpan="2"/>
-            <Label text="%settings.scriptPath" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <Label text="%settings.scriptPath" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                <properties labelFor="scriptPath"/>
+            </Label>
             <HBox spacing="8.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
                 <TextField fx:id="scriptPath" HBox.hgrow="ALWAYS"/>
-                <Button fx:id="chooseScriptButton" text="%settings.chooseScript" onAction="#chooseScript">
+                <Button fx:id="chooseScriptButton" accessibleText="%a11y.chooseScript" text="%settings.chooseScript" onAction="#chooseScript">
                     <tooltip><Tooltip text="%settings.chooseScript.tooltip"/></tooltip>
                     <properties shortcut="Shortcut+O"/>
                 </Button>
@@ -69,9 +81,13 @@
         <GridPane hgap="8.0" vgap="8.0">
             <CheckBox fx:id="playlistServiceOn" text="%settings.playlistService.enabled" GridPane.rowIndex="0" GridPane.columnIndex="0"
                       GridPane.columnSpan="2"/>
-            <Label text="%settings.playlistService.address" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <Label text="%settings.playlistService.address" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                <properties labelFor="playlistServiceAddress"/>
+            </Label>
             <TextField fx:id="playlistServiceAddress" GridPane.rowIndex="1" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
-            <Label text="%settings.playlistService.accessKey" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <Label text="%settings.playlistService.accessKey" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                <properties labelFor="playlistServiceKey"/>
+            </Label>
             <PasswordField fx:id="playlistServiceKey" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
             <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2">
                 <Label fx:id="playlistServiceCertificate"/>
@@ -88,7 +104,7 @@
     <!-- KB4 P7: the language and "Kein Tray-Symbol sichtbar" (DEC Q271 a). -->
     <TitledPane text="%settings.group.ui" collapsible="false">
         <VBox spacing="6.0">
-            <ComboBox fx:id="language"/>
+            <ComboBox fx:id="language" accessibleText="%a11y.language"/>
             <CheckBox fx:id="noVisibleTray" text="%settings.noVisibleTray"/>
         </VBox>
     </TitledPane>

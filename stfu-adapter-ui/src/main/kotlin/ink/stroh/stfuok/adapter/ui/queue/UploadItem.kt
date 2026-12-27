@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.beans.value.ChangeListener
 import javafx.collections.SetChangeListener
 import javafx.fxml.FXML
@@ -62,6 +63,8 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
             setRoot(this@UploadItem)
             setController(this@UploadItem)
         }.load<Any>()
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         menu.forEach { (action, entry) -> entry.setOnAction { model?.let { onAction(it, action) } } }
         // The check state is bound to the view model; a click asks for the opposite, the core's change then shows it.
         skipItem.setOnAction { model?.let { onSkip(it, !it.skipped.get()) } }
