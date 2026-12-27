@@ -9,7 +9,9 @@
 <!-- The sign-in from the desktop (PS7a P4, DEC Q279); the Kotlin class ink.stroh.stfuok.playlistservice.window.SignInPane. -->
 <fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="10.0" prefWidth="560.0">
     <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
-    <Label text="%signIn.explanation" wrapText="true"/>
+    <Label text="%signIn.explanation" wrapText="true">
+        <properties labelFor="address"/>
+    </Label>
     <HBox spacing="10.0">
         <TextField fx:id="address" editable="false" HBox.hgrow="ALWAYS"/>
         <Button fx:id="openBrowser" text="%signIn.openBrowser" onAction="#openBrowser">
@@ -17,7 +19,9 @@
         </Button>
     </HBox>
     <Label fx:id="browserHint" wrapText="true"/>
-    <Label text="%signIn.paste"/>
+    <Label text="%signIn.paste">
+        <properties labelFor="pasted"/>
+    </Label>
     <HBox spacing="10.0">
         <TextField fx:id="pasted" HBox.hgrow="ALWAYS"/>
         <Button fx:id="accept" text="%signIn.accept" defaultButton="true" onAction="#accept">
