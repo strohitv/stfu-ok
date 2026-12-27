@@ -48,7 +48,7 @@
 - [x] 9 The control program: StageWindowHost shows (also when minimized), brings to front and hides its Stage; its
        close dialogs in JavaFX ("Im Hintergrund" default, "Beenden", Esc gives background);
        ControlShellTest and ControlWindowTest stay.
-- [ ] 10 The control program's start (ControlUiStart, off in tests): its window size, the view in it, the hidden start
+- [x] 10 The control program's start (ControlUiStart, off in tests): its window size, the view in it, the hidden start
         are checked by hand (README checklist, as today).
 - [x] 11 The architecture rule of P7 fails on a fixture that uses Swing and passes on the production code.
 - [ ] 12 Done: full build green, architecture tests green, README updated (host, threads, scaling), CLAUDE.md UI
