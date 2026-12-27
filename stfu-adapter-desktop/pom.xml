@@ -10,6 +10,10 @@
     <artifactId>stfu-adapter-desktop</artifactId>
     <name>stfu-adapter-desktop</name>
     <description>Desktop adapter: notifications with the AWT tray icon (Windows, macOS) and D-Bus (Linux) (ADD 7, DEC E1, E2).</description>
+    <properties>
+        <!-- The Windows taskbar interface through the FFM API (AC2b P1); see README "JDK 25 warnings and native access". -->
+        <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>

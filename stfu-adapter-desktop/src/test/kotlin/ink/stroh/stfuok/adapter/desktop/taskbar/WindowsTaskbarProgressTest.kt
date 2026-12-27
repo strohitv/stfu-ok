@@ -1,14 +1,14 @@
 package ink.stroh.stfuok.adapter.desktop.taskbar
 
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
+import ink.stroh.stfuok.testkit.RecordingLogger
 import ink.stroh.stfuok.testkit.TaskbarProgressContract
-import java.awt.Taskbar
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Windows (DEC G2): window-level progress of java.awt.Taskbar on the event thread, through a fake taskbar and a
- * window that is a name, so no AWT is needed. Windows itself turns a hidden or indeterminate bar into a normal one
+ * Windows (DEC G2, AC2b): the progress of a window's taskbar button on one thread, through a fake taskbar and a
+ * window that is a name, so no native call is needed. Windows itself turns a hidden or indeterminate bar into a normal one
  * when it gets a value, so a value goes out only while the bar shows normal, paused or error.
  */
 class WindowsTaskbarProgressTest : TaskbarProgressContract() {
@@ -22,15 +22,21 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
             calls += "$window value $percent"
         }
 
-        override fun setState(window: String, state: Taskbar.State) {
+        override fun setState(window: String, state: WindowsProgressState) {
             failure?.let { throw it }
             calls += "$window state $state"
+        }
+
+        override fun close() {
+            calls += "closed"
         }
     }
 
     private val taskbar = FakeWindowTaskbar()
     private val dispatched = mutableListOf<Runnable>()
-    private val windows = WindowsTaskbarProgress(taskbar) { dispatched += it }
+    private val log = RecordingLogger()
+    private val asked = mutableListOf<String>()
+    private val windows = WindowsTaskbarProgress(taskbar, { title -> asked += title; "host".takeIf { title == "STFU-OK" } }, { dispatched += it }, log)
 
     override val port get() = windows.also { it.attach("host") }
 
@@ -57,7 +63,7 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
     }
 
     @Test
-    fun eachStateHasItsAwtState() {
+    fun eachStateHasItsWindowsState() {
         windows.attach("host")
 
         TaskbarState.entries.forEach(windows::setState)
@@ -107,6 +113,44 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
         windows.attach("host")
 
         assertEquals(listOf(emptyList(), listOf("host state PAUSED", "host value 40")), listOf(before, shown()))
+    }
+
+    /** AC2b P2: the shown window is found once by its title, so a later title change does not matter. */
+    @Test
+    fun attachingByTitleAsksTheFinderOnceAndShowsOnTheWindowFound() {
+        windows.setState(TaskbarState.NORMAL)
+
+        windows.attachWindowTitled("STFU-OK")
+
+        assertEquals(listOf(listOf("STFU-OK"), listOf("host state NORMAL")), listOf(asked.toList(), shown()))
+    }
+
+    @Test
+    fun withoutAWindowOfThatTitleNothingIsShownItIsLoggedOnceAndTheLastValueWaits() {
+        windows.setState(TaskbarState.PAUSED)
+        windows.setProgress(0.4)
+        windows.attachWindowTitled("Elsewhere")
+        windows.attachWindowTitled("Elsewhere")
+        val before = shown()
+
+        windows.attachWindowTitled("STFU-OK")
+
+        assertEquals(listOf(emptyList(), listOf("host state PAUSED", "host value 40")), listOf(before, shown()))
+        assertEquals(listOf("WARNING Taskbar progress failed (window): java.lang.IllegalStateException: no shown window titled \"Elsewhere\""), log.entries)
+    }
+
+    /** AC2b P3: the taskbar object and COM end on the thread that started them. */
+    @Test
+    fun closeEndsTheTaskbarOnTheDispatcherAlsoAfterAFailure() {
+        windows.attach("host")
+        taskbar.failure = IllegalStateException("SetProgressState failed")
+        windows.setState(TaskbarState.NORMAL)
+        runDispatched()
+
+        windows.close()
+        val before = taskbar.calls.toList()
+
+        assertEquals(listOf(emptyList(), listOf("closed")), listOf(before, shown()))
     }
 
     @Test

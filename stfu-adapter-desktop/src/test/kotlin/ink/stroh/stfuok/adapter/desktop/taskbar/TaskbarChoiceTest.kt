@@ -50,19 +50,10 @@ class TaskbarChoiceTest {
         assertEquals(TaskbarChoice.None("headless JVM"), choose("Linux", headless = true, supports = noAwt, bus = noBus))
     }
 
+    /** AC2b P5: the Windows taskbar interface is called natively, so AWT is not asked. */
     @Test
-    fun windowsUsesTheWindowProgressWhenSupported() {
-        val asked = mutableListOf<Taskbar.Feature>()
-
-        val choice = choose("Windows 11", supports = { asked += it; true }, bus = noBus)
-
-        assertEquals(TaskbarChoice.Window, choice)
-        assertEquals(listOf(Taskbar.Feature.PROGRESS_VALUE_WINDOW, Taskbar.Feature.PROGRESS_STATE_WINDOW), asked)
-    }
-
-    @Test
-    fun windowsWithoutWindowProgressShowsNothing() {
-        assertEquals(TaskbarChoice.None("the taskbar has no window progress"), choose("Windows 11", supports = { false }))
+    fun windowsUsesTheWindowProgressWithoutAskingAwtOrTheBus() {
+        assertEquals(TaskbarChoice.Window, choose("Windows 11", supports = noAwt, bus = noBus))
     }
 
     @Test
@@ -95,7 +86,7 @@ class TaskbarChoiceTest {
 
     @Test
     fun anAwtErrorWhileAskingShowsNothing() {
-        val choice = choose("Windows 11", supports = { throw UnsupportedOperationException("no taskbar") })
+        val choice = choose("Mac OS X", supports = { throw UnsupportedOperationException("no taskbar") })
 
         assertEquals(TaskbarChoice.None("the taskbar cannot be asked: no taskbar"), choice)
     }

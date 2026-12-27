@@ -590,7 +590,7 @@ class UiConfiguration {
     /** The main window; closing it is decided by the shell (KB4 P4); the shown window carries the taskbar progress on Windows (DEC G2). */
     @Bean(destroyMethod = "close")
     fun mainWindow(messages: UiMessages, views: FxmlViews, taskbar: SystemTaskbarProgress, shell: ObjectProvider<MainShell>): MainWindow =
-        MainWindow(messages, views, SwingHostFrame(onShown = taskbar::attach)) { shell.getObject().closeRequested() }.also { window ->
+        MainWindow(messages, views, SwingHostFrame(onShown = { taskbar.attach((it as java.awt.Frame).title) })) { shell.getObject().closeRequested() }.also { window ->
             // DEC Q229, Q230, X2: a new start and the macOS Dock bring the hidden window back.
             ShowRequests.PROCESS.bind(window::bringBack)
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_EVENT_REOPENED)) {
