@@ -1656,6 +1656,16 @@
 - Q352 (a): a high contrast style that follows the system's high contrast
   setting where JavaFX reports it.
 
+## Answers after AC2 (owner 2026-12-27)
+- Q353 (a), then (b): the owner's Narrator check (Windows 11, 2026-12-27):
+  the settings window (a JavaFX Stage) is read as expected; in the main
+  window (JFXPanel in a Swing JFrame) moving the focus with Tab is not
+  announced, only clicked buttons are read. So the main window and the
+  control program become JavaFX Stages like every other window. The Windows
+  taskbar progress (DEC G2) is kept: it moves to the Stage's taskbar button
+  (steps AC2b, AC2c). This replaces the fixed decision "Swing host window
+  with JavaFX content (JFXPanel)" in CLAUDE.md.
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows
