@@ -102,6 +102,10 @@ Each line: the WCAG criterion, what it means for stfu-ok and the control program
 High contrast (Q352 a): a high contrast style of the app's own colours, used while the system's high contrast setting
 is on (where JavaFX reports it; AC4 checks Windows and macOS).
 
+Light and dark mode (DEC X11, owner 2026-12-27): AC4 puts every colour into a palette; AC4b adds a dark palette and
+the setting "Darstellung" ("Wie das System", "Hell", "Dunkel") in both programs. Every palette passes the contrast
+rules above; the system's high contrast setting always wins.
+
 ## 5 Limits
 - Linux has no screen reader bridge in JavaFX (Q348 a): a known limit, written in the README and the user guide; the
   later console view (CLI phase) serves screen reader users there.

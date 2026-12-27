@@ -1435,6 +1435,15 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X11 (owner request 2026-12-27) A light and a dark mode for both
+  programs (stfu-ok and the control program), added with the high contrast
+  style of AC4. A setting "Darstellung" in Einstellungen > Oberfläche (the
+  control program: its settings): "Wie das System" (default), "Hell",
+  "Dunkel"; "Wie das System" follows the system's light or dark choice
+  live (JavaFX 27 Platform.getPreferences().colorScheme). The system's
+  high contrast setting always wins. AC4 puts every colour of the app into
+  a palette; step AC4b adds the dark palette and the setting. Every palette
+  passes the same contrast checks (WCAG 1.4.3, 1.4.11).
 - X10 (owner request 2026-12-26) New phase AC (accessibility), a
   placeholder: it is refined once the other work on version 1 is done and
   before G, so that version 1 is accessible when it is released. Order now:
