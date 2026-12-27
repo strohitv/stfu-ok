@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-27: AC2b, AC2c, AC3 done (tags step-AC2b, step-AC2c, step-AC3). Q353 b, Q354 a, Q355 a.
-AC3: every control of both programs has a spoken name, every field a label, every tooltip is also help
-(AccessibleViews.prepare and AccessibleHelp in stfu-ui-keys, called for every loaded view and component; labels name
-their field with <properties labelFor="id"/>); symbol buttons named from a11y.* keys; queue entries read as
-"<title>, <state>", folders as their path; counts and errors under a field are its help; 5 error texts now say how
-to fix them; SensoryWordsTest. Audit (now in stfu-ui-keys' test-jar) left: 16 LOW_CONTRAST, 3 SMALL_TARGET (AC4).
-Limits (JavaFX 27): no window language for screen readers, no announcements (docs/analysis/16-accessibility.md s.5).
-Not checked by hand yet (owner, Windows 11): Narrator on both windows (names now), the taskbar bar, tray and
-closing; test JARs as in AC2c (stfu-app/target/stfu-ok-windows-test.jar, control ...-control-windows-test.jar).
-Next: AC4 (seeing: contrast, 200 %, focus, target size, high contrast, colours in palettes; test list gate), then
-AC4b (dark mode and the setting "Darstellung", DEC X11).
+Last session: 2026-12-27/28: AC2b, AC2c, AC3, AC4 done (tags step-AC2b .. step-AC4). Q353 b, Q354 a, Q355 a, X11.
+AC4: every colour named in the palettes of stfu-ui-keys (ui/palette/light.css, high-contrast.css), put on every window
+by Palettes.install, following Windows' high contrast live (Palettes.forSystem); ColourLiteralsTest. Borders, boxes,
+focus ring 3:1; buttons 24 wide; Reflow puts every window's content in a ScrollPane (no cut text at 200 %, checked at
+640 x 512 in the system font and DejaVu Sans) and keeps the focus in view (FocusInView); tooltips stay, Esc closes.
+X11 changed: "Darstellung" also offers "Hoher Kontrast" on every system (AC4b). High contrast follows the system
+only on Windows (macOS, Linux do not report it).
+Not checked by hand yet (owner, Windows 11): Narrator on both windows, the taskbar bar, tray and closing, Windows'
+high contrast; test JARs as in AC2c (rebuild after a clean build: swap the Windows JavaFX JARs into the app JARs).
+Next: AC4b (dark palette and the setting "Darstellung" with "Hoher Kontrast"; test list gate).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
