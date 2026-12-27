@@ -40,7 +40,7 @@
        settings: no NO_NAME and no NO_LABEL finding (new audit runs in their modules).
 - [ ] 4 The parts with data (P1): a queue entry in each state, a watched folder entry, each component, a table with
        a row: no NO_NAME and no NO_LABEL finding.
-- [ ] 5 The symbol buttons' names (P3): each named as listed in the test, in German and in English.
+- [x] 5 The symbol buttons' names (P3): each named as listed in the test, in German and in English.
 - [ ] 6 A thumbnail's name has the video's title; a decorative image is skipped by the audit and has no name.
 - [ ] 7 A tooltip becomes the control's accessibleHelp, also when the tooltip is set or changed later (P5).
 - [ ] 8 The sensory-word scan over all bundles passes (P6): no hit outside its allow list.
