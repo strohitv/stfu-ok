@@ -34,7 +34,7 @@
        that is logged once; the last value and state still wait for a later attach (fake finder and taskbar).
 - [x] 3 TaskbarChoice: Windows in the desktop run mode, not headless, gives Window without asking AWT; the other
        systems and the no-op cases do not change.
-- [ ] 4 SystemTaskbarProgress with the Window choice on a system where the native setup fails (Linux, macOS in the
+- [x] 4 SystemTaskbarProgress with the Window choice on a system where the native setup fails (Linux, macOS in the
        tests) never throws, and logs the failure once (TaskbarProgressContract).
 - [ ] 5 Windows only: the finder finds the test's own visible window by its title; a title no window has gives none;
        a hidden window with that title is not found.
@@ -42,7 +42,7 @@
 - [ ] 7 Windows only: an invalid window handle is an error answer, which becomes a guarded failure (never throws).
 - [ ] 8 Windows only: TaskbarProgressContract for the native adapter on the test window.
 - [ ] 9 At the end the taskbar object is released and COM ended on its thread, also after a failure.
-- [ ] 10 Wiring: the Swing host's shown window is attached by its title (UiConfiguration); HeadlessStartupIT still
+- [x] 10 Wiring: the Swing host's shown window is attached by its title (UiConfiguration); HeadlessStartupIT still
        chooses None.
 - [ ] 11 Done: full build green, architecture tests green, README updated (taskbar adapters, native access, the
        checklist), PLAN AC2b ticked, CI green on all jobs including the new Windows step; a Windows test JAR for the

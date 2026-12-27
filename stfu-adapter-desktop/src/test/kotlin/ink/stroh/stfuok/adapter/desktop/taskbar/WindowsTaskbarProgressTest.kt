@@ -7,8 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Windows (DEC G2): window-level progress of java.awt.Taskbar on the event thread, through a fake taskbar and a
- * window that is a name, so no AWT is needed. Windows itself turns a hidden or indeterminate bar into a normal one
+ * Windows (DEC G2, AC2b): the progress of a window's taskbar button on one thread, through a fake taskbar and a
+ * window that is a name, so no native call is needed. Windows itself turns a hidden or indeterminate bar into a normal one
  * when it gets a value, so a value goes out only while the bar shows normal, paused or error.
  */
 class WindowsTaskbarProgressTest : TaskbarProgressContract() {
