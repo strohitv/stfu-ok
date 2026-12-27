@@ -110,6 +110,10 @@ in legacy-csharp/ as a read-only reference.
   behavior), stop and ask.
 - Exception: a branch that changes only Markdown files is NOT run in CI
   and NOT waited for. Push it and merge it right away (owner 2026-12-21).
+- Exception: when the macOS job gets no runner (cancelled, no step ran),
+  every other job of the run is green and the branch changes nothing
+  macOS-specific, the run counts as green, without a rerun (owner
+  2026-12-27).
 - Only when every job of the branch's latest run is green: merge into
   main WITHOUT squashing, then tag it step-<id> (steps only). Do not push
   main or tags. Never add remotes, never rewrite pushed or merged history
