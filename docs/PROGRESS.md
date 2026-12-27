@@ -8,6 +8,7 @@ to fix them; SensoryWordsTest. Audit (now in stfu-ui-keys' test-jar) left: 16 LO
 Limits (JavaFX 27): no window language for screen readers, no announcements (docs/analysis/16-accessibility.md s.5).
 Not checked by hand yet (owner, Windows 11): Narrator on both windows (names now), the taskbar bar, tray and
 closing; test JARs as in AC2c (stfu-app/target/stfu-ok-windows-test.jar, control ...-control-windows-test.jar).
-Next: AC4 (seeing: contrast, 200 %, focus, target size, high contrast; test list gate).
+Next: AC4 (seeing: contrast, 200 %, focus, target size, high contrast, colours in palettes; test list gate), then
+AC4b (dark mode and the setting "Darstellung", DEC X11).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
