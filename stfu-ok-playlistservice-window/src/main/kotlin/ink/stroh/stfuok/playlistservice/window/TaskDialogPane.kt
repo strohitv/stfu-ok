@@ -54,6 +54,8 @@ class TaskDialogPane(private val model: TaskDialogModel, texts: WindowTexts, var
             model.playlistText.set(text)
         }
         playlistError.textProperty().bind(model.playlistError)
+        // AC3 P7: the error under the playlist is its help.
+        ink.stroh.stfuok.keys.AccessibleHelp.showNote(playlist, playlistError.textProperty())
         hour.valueFactory = IntegerSpinnerValueFactory(0, 23, 0)
         minute.valueFactory = IntegerSpinnerValueFactory(0, 59, 0)
         model.time.get()?.let {

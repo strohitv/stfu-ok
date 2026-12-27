@@ -45,4 +45,20 @@ class WindowAccessibilityTest {
 
         assertEquals(emptyList(), gaps)
     }
+
+    /** AC3 test 9, P7: the error under the task's playlist is the field's help while it shows. */
+    @Test
+    fun thePlaylistErrorIsThePlaylistFieldsHelp() {
+        val help = FxThread.run {
+            val connection = ConnectionModel(fake, "pi.local", texts, direct, direct)
+            val model = TaskDialogModel(fake, texts, direct, direct, connection, zone, emptyList(), null)
+            val pane = TaskDialogPane(model, texts)
+            model.playlistError.set("Die Playlist gibt es nicht mehr.")
+            val shown = pane.playlist.accessibleHelp
+            model.playlistError.set("")
+            listOf(shown, pane.playlist.accessibleHelp)
+        }
+
+        assertEquals(listOf<String?>("Die Playlist gibt es nicht mehr.", null), help)
+    }
 }

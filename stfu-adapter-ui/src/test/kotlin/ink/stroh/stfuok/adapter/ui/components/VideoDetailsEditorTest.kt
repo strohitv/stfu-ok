@@ -73,4 +73,18 @@ class VideoDetailsEditorTest {
             asked,
         )
     }
+
+    /** AC3 test 9, P7: the count and the error under a field are its help, so a screen reader on the field hears them. */
+    @Test
+    fun theCountsUnderTheFieldsAreTheirHelp() {
+        val help = FxThread.run {
+            val editor = VideoDetailsEditor(messages.bundle).also { it.bind(model) }
+            fill(newUpload = true)
+            editor.tags.text = "kurz," + "x".repeat(120)
+            listOf(editor.title, editor.description, editor.tags).map { it.accessibleHelp } to
+                listOf(editor.titleCount, editor.descriptionCount, editor.tagsCount).map { it.text }
+        }
+
+        assertEquals(help.second, help.first)
+    }
 }
