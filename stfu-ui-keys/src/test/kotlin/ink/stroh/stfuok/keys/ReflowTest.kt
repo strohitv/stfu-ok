@@ -63,4 +63,26 @@ class ReflowTest {
 
         assertEquals(emptyList(), cut)
     }
+
+    /** AC4 test 9: in a window of the program a focused control that is out of sight is scrolled into view. */
+    @Test
+    fun aWindowKeepsItsFocusedControlInView() {
+        val shown = FxThread.run {
+            val windows = FXCollections.observableArrayList<Window>()
+            Reflow.install(windows)
+            val fields = (1..30).map { javafx.scene.control.TextField("Feld $it") }
+            val stage = Stage().apply { scene = Scene(javafx.scene.layout.VBox(*fields.toTypedArray()), 300.0, 150.0) }
+            windows += stage
+            stage.show()
+            stage.scene.root.applyCss()
+            stage.scene.root.layout()
+            fields.last().requestFocus()
+            stage.scene.root.layout()
+            val pane = stage.scene.root as ScrollPane
+            val bounds = fields.last().localToScene(fields.last().layoutBounds)
+            (bounds.maxY <= pane.localToScene(pane.layoutBounds).maxY + 0.5).also { stage.hide() }
+        }
+
+        assertEquals(true, shown)
+    }
 }
