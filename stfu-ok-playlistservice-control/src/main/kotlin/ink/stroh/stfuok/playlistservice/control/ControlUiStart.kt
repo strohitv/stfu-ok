@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.tray.AwtAppTray
+import ink.stroh.stfuok.keys.FxStart
 import ink.stroh.stfuok.tray.CloseBehaviour
 
 import ink.stroh.stfuok.instance.ShowRequests
@@ -14,8 +15,6 @@ import ink.stroh.stfuok.notifications.TrayNotifier
 import ink.stroh.stfuok.playlistservice.setup.ConnectedSetupQuestion
 import ink.stroh.stfuok.playlistservice.window.ErrorTexts
 import ink.stroh.stfuok.playlistservice.window.Ticker
-import javafx.application.Platform
-import javafx.embed.swing.JFXPanel
 import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonBar
@@ -33,19 +32,15 @@ import java.awt.Desktop
 import java.awt.EventQueue
 import java.awt.GraphicsEnvironment
 import java.awt.SystemTray
-import java.awt.event.WindowAdapter
-import java.awt.event.WindowEvent
 import java.net.URI
 import java.nio.file.Path
 import java.time.Clock
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import javax.swing.JFrame
-import javax.swing.JOptionPane
 import kotlin.system.exitProcess
 
 /**
- * The desktop start (DEC Q302, X8, PS7c): the window (Swing frame with JavaFX content), the tray icon and its menu,
+ * The desktop start (DEC Q302, X8, PS7c): the window (a JavaFX Stage, AC2c P5), the tray icon and its menu,
  * the failed-task notices, the settings dialog. Off in tests (stfu.control.ui.enabled=false); checked by hand (README).
  */
 @Component
@@ -71,39 +66,39 @@ class ControlUiStart(
 
     override fun run(args: ApplicationArguments) {
         val hidden = Autostart.startsHidden(args.sourceArgs)
-        EventQueue.invokeLater { startOnEventThread(hidden) }
+        FxStart().run { startOnFxThread(hidden) }
     }
 
-    private fun startOnEventThread(hidden: Boolean) {
-        val frame = JFrame(texts.text("window.title")).apply {
-            defaultCloseOperation = JFrame.DO_NOTHING_ON_CLOSE
-            setSize(1000, 700)
-            setLocationRelativeTo(null)
+    private fun startOnFxThread(hidden: Boolean) {
+        val stage = Stage().apply {
+            title = texts.text("window.title")
+            width = 1000.0
+            height = 700.0
+            centerOnScreen()
         }
-        val panel = JFXPanel()
-        frame.contentPane.add(panel)
-        Platform.setImplicitExit(false)
-        val host = SwingWindowHost(frame)
+        val host = StageWindowHost(stage)
+        val dialogs = ControlCloseDialogs(texts)
         val tray = AwtAppTray()
         lateinit var shell: ControlShell
         val menu = TrayMenu(TrayMenu.Actions({ shell.open() }, model::start, model::stop, model::openLogs, { shell.quitProgram() }))
-        val close = CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { SystemTray.isSupported() && !settings.load().noTray }, ::tellOnEventThread, ::askOnEventThread)
+        val close = CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { SystemTray.isSupported() && !settings.load().noTray }, dialogs::tell, dialogs::ask)
         shell = ControlShell(host, tray, menu, texts, { model.localActions.get() }, close) {
             context.close()
             exitProcess(0)
         }
-        frame.addWindowListener(object : WindowAdapter() {
-            override fun windowClosing(event: WindowEvent) = shell.closeRequested()
-        })
+        stage.setOnCloseRequest { event ->
+            event.consume()
+            shell.closeRequested()
+        }
         model.localActions.addListener { _, _, _ -> tray.refreshMenu() }
-        Platform.runLater { showView(panel) }
+        showView(stage)
         ControlWindow(host, ShowRequests.PROCESS)
         shell.start(hidden)
         FailureNotices(texts, errors, folder, clock, { targets().connection() }, clients, enabled = { !settings.load().noticesOff }, show = notifier(tray))
             .start(ticker)
     }
 
-    private fun showView(panel: JFXPanel) {
+    private fun showView(stage: Stage) {
         val view = ControlView(
             ControlView.Context(texts, model, targets, clients, worker, FxExecutor, Executors.newVirtualThreadPerTaskExecutor(), clock.zone, ::browse, ticker, setupQuestion()),
         )
@@ -113,7 +108,7 @@ class ControlUiStart(
         model.ask = ::askOnFx
         view.keyNotStored = { key, text -> keyWarning(text, key) }
         view.onSettings = { openSettings(view) }
-        panel.scene = Scene(view)
+        stage.scene = Scene(view)
         view.open()
     }
 
@@ -162,14 +157,6 @@ class ControlUiStart(
         headerText = null
         dialogPane.content = VBox(8.0, javafx.scene.control.Label(text).apply { isWrapText = true }, TextField(key).apply { isEditable = false })
     }.show()
-
-    private fun tellOnEventThread(text: String) = JOptionPane.showMessageDialog(null, text, texts.text("window.title"), JOptionPane.INFORMATION_MESSAGE)
-
-    private fun askOnEventThread(question: String): CloseBehaviour.Choice {
-        val options = arrayOf(texts.text("close.background"), texts.text("close.quit"))
-        val chosen = JOptionPane.showOptionDialog(null, question, texts.text("window.title"), JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0])
-        return if (chosen == 1) CloseBehaviour.Choice.QUIT else CloseBehaviour.Choice.BACKGROUND
-    }
 
     /** DEC E1: D-Bus on Linux, the tray icon on Windows and macOS, else nothing. */
     private fun notifier(tray: AwtAppTray): (String, String) -> Unit {

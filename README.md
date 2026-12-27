@@ -65,7 +65,7 @@ re-checks for newer releases then.
 
 | Library | Version | Result on JDK 25 |
 |---|---|---|
-| JavaFX (controls, fxml, swing) | 27.0.1.1, pinned in the root `pom.xml` (DEC Q132, newest stable on 2026-12-13; needs JDK 25) | FXML loaded, JFXPanel inside a Swing JFrame works; F1: unit tests on its headless platform, SwingHostIT green with a real window on this Linux machine |
+| JavaFX (controls, fxml, swing) | 27.0.1.1, pinned in the root `pom.xml` (DEC Q132, newest stable on 2026-12-13; needs JDK 25) | FXML loaded; every window is a JavaFX Stage (AC2c, DEC Q353 b; until then the main window was a JFXPanel in a Swing JFrame); unit tests on its headless platform, StageHostIT green with a real window on this Linux machine; javafx-swing only for a test |
 | RichTextFX | 0.11.7 | CodeArea created on the FX thread |
 | Kotlin scripting (`kotlin-scripting-jvm`, `kotlin-scripting-compiler-embeddable`, `kotlin-compiler-embeddable`) | 2.5.0, the project's Kotlin version | E1: K2 REPL sessions, first compile about 1.2-1.6 s, then 50-150 ms |
 | sqlite-jdbc | 3.54.1.0 | WAL and foreign keys enabled on a file database |
@@ -158,7 +158,7 @@ Flags:
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
 | `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
 | `stfu-adapter-desktop` | desktop adapter: desktop notifications from the tray icon (Windows, macOS) and through D-Bus (Linux) (E8) |
-| `stfu-adapter-ui` | desktop UI (inbound adapter): Swing host window with JavaFX content, FXML views, controllers, the UI bundle (F1) |
+| `stfu-adapter-ui` | desktop UI (inbound adapter): the main window as a JavaFX Stage, FXML views, controllers, the UI bundle (F1, AC2c) |
 | `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
@@ -207,6 +207,7 @@ violating and compliant fixtures in `architecture/fixture`.
 | core free of frameworks | `core..` uses only itself, `java..`, `kotlin..` (no `kotlin.script..`), `org.jetbrains.annotations..`; no AWT, JDBC or JDK directory watching |
 | controllers | classes named `*Controller` (outside core) never use `core.application`, outbound ports or their implementations, persistence classes, or domain classes that no inbound port exposes |
 | no UI types in ports and core | no JavaFX, Swing, AWT or RichTextFX types in `core..` |
+| no Swing | no class uses `javax.swing..` or `javafx.embed.swing..`: every window is a JavaFX Stage, which screen readers reach (AC2c, DEC Q353 b) |
 | no console in ports and core | no `System.in/out/err`, `java.io.Console`, Kotlin console functions or terminal libraries in `core..` |
 | Google types | `com.google.api.services..`, `com.google.api.client..` and `com.google.auth..` only in packages named `youtube` |
 | no static account holder | no static field that can change and whose name, owner or type mentions "account" |
@@ -1715,16 +1716,25 @@ action, queue a short video, start):
 The UI is one inbound adapter (spec/04, DEC Q132-Q138). It depends on the
 core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
 
-- Host: `SwingHostFrame` is a JFrame with one JFXPanel, built on the Swing
-  thread; its JavaFX content is created on the JavaFX Application Thread.
-  `MainWindow` takes its title from the bundle and shows the view `main`.
-  The window is a seam (`HostFrame`), so its logic is unit tested without
-  a display. The shown window goes to the taskbar progress (DEC G2).
+- Host (AC2c, DEC Q353 b): `StageHostFrame` is a JavaFX Stage, so screen
+  readers reach the main window (a JFXPanel in a Swing JFrame hid it from
+  them). It starts JavaFX itself (`FxStart` in stfu-ui-keys: startup, or
+  runLater when JavaFX runs) with implicit exit off, so hiding the window
+  keeps the app running. It starts maximized; not maximized it has
+  `initialBounds` (1024 x 720, limited to the usable screen area,
+  centered). `MainWindow` takes its title from the bundle and shows the
+  view `main`. The window is a seam (`HostFrame`), so its logic is unit
+  tested without a display. The shown window's title goes to the taskbar
+  progress once (`attach(title)`, AC2b). `MainShell` (tray, closing) works
+  on the JavaFX thread; the close hint and question are JavaFX dialogs
+  (`CloseDialogs`, on `Questions.choice` of stfu-ui-keys). The architecture
+  rule `noSwing` keeps `javax.swing` and `javafx.embed.swing` out of every
+  production class; AWT stays for the tray and the macOS Dock.
 - Start and close: in run mode `DESKTOP` the main window opens when the
   context is ready (`DesktopUiStart`), unless `stfu.ui.enabled` is false
   (the ITs of `stfu-app` set it false). Closing the window closes the app
-  through `ApplicationExit`, on its own thread, never on the Swing thread
-  (closing waits for the context, and adapters still use the Swing thread
+  through `ApplicationExit`, on its own thread, never on the JavaFX thread
+  (closing waits for the context, and adapters still use the JavaFX thread
   then). Window size and position are not stored yet.
 - Views: every window or view is `src/main/resources/ui/<name>.fxml` with
   a Kotlin controller named in `fx:controller` (Scene Builder compatible).
@@ -1790,9 +1800,9 @@ core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
 
 The unit tests of `stfu-adapter-ui` run JavaFX on its headless platform
 (`glass.platform=headless`, set for Surefire), so they need no display.
-`SwingHostIT` opens the real window and needs a display: on Linux CI it
+`StageHostIT` opens the real window and needs a display: on Linux CI it
 runs under `xvfb-run`, Windows and macOS runners have a desktop. Seen on
-this Linux machine (KDE Plasma, Wayland): SwingHostIT green.
+this Linux machine (KDE Plasma, Wayland): StageHostIT green (AC2c).
 
 ### Upload queue view (step F2)
 
@@ -2888,8 +2898,9 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   packaging (PS10, G).
 - Tests: models and views on headless JavaFX with `FakePlaylistServiceClient`,
   manual tickers and fake stores; `ControlProgramIT` starts the Spring
-  context without the desktop. The Swing frame, the AWT tray and the
-  notices are checked by hand:
+  context without the desktop. The window (a JavaFX Stage, 1000 x 700,
+  centered, AC2c P5; `StageWindowHost`, close dialogs `ControlCloseDialogs`),
+  the AWT tray and the notices are checked by hand:
   - [ ] Linux (KDE, GNOME): window opens; second start brings it back; tray
         icon and menu (GNOME without AppIndicator: no icon, closing asks);
         a failed task gives a D-Bus notice; autostart file works after login.
@@ -3014,17 +3025,13 @@ whose usable area is smaller, the window opens at that size (DEC R1).
 On X11 (XWayland too) Java guesses the frame border of its first window
 before the window manager reports it; depending on timing the window then
 keeps the guessed content size and comes out a few pixels smaller (790 x
-598 instead of 800 x 600 under KWin). `InitialSizeTest` checks the
-requested size exactly, `SwingHostIT` only that the window fits (DEC R2).
+598 instead of 800 x 600 under KWin). `InitialBoundsTest` checks the
+requested bounds exactly, `StageHostIT` only that the window fits (DEC R2).
 
-Display scale on Linux: Swing knows only whole scales there (1.0 at
-125 %), while JavaFX reads fractional ones from `Xft.dpi` (1.25). In the
-Swing host that made `JFXPanel` copy 1.25-scaled rows into a 1.0 image
-(`BufferOverflowException`, content not drawn). `FxScale` therefore sets
-`glass.gtk.uiScale` to Swing's scale before JavaFX starts, unless it is
-given on the command line; the app draws at 100 % on a 125 % desktop,
-like other Swing programs there. `-Dsun.java2d.uiScale=1.25` does not help:
-Swing ignores fractional scales on Linux (checked with JDK 25.0.5.1).
+Display scale on Linux: until AC2c the Swing host needed `FxScale`, because
+Swing knows only whole scales there and `JFXPanel` failed with JavaFX's
+fractional one. A JavaFX Stage scales by itself, fractional scales from
+`Xft.dpi` included, so `FxScale` is gone with the Swing host (AC2c P6).
 
 ### Production scheduler and path rules (step F1b)
 

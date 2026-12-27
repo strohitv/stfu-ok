@@ -54,9 +54,8 @@ in legacy-csharp/ as a read-only reference.
 - Hexagonal architecture. The core depends on no framework (no Spring, UI,
   JDBC, YouTube library, file watching, credential or console libraries).
   Ports use plain types only.
-- UI: JavaFX windows (Stages) only (DEC Q353 b, owner 2026-12-27; until
-  step AC2c the main window and the control program are still a Swing
-  JFrame with a JFXPanel). All views in FXML,
+- UI: JavaFX windows (Stages) only, no Swing (DEC Q353 b, owner
+  2026-12-27). All views in FXML,
   controllers created through Spring. Reusable parts are fx:root custom
   components, not Control + Skin. Text only from ResourceBundles (German
   now, other languages later).

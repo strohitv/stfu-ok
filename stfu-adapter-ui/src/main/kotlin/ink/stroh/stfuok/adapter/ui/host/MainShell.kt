@@ -25,7 +25,7 @@ class MainShell(
     tell: (String) -> Unit,
     ask: (String) -> CloseBehaviour.Choice,
 ) {
-    /** The icon is there; only touched on one thread (the Swing event thread in the app). */
+    /** The icon is there; only touched on one thread (the JavaFX thread in the app, AC2c P4). */
     private var installed = false
     private val close = CloseBehaviour(folder, hint, question, { installed }, tell, ask)
 

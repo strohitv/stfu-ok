@@ -161,6 +161,14 @@ class ArchitectureRulesTest {
         assertNotReported(rule, "playlistservice.app.CompliantServiceController", "ui.CompliantController")
     }
 
+    /** AC2c P7, DEC Q353 b: every window is a JavaFX Stage, so screen readers reach it. */
+    @Test
+    fun swingRuleReportsAWindowBuiltWithSwing() {
+        val rule = ArchitectureRules.noSwing(root)
+        assertReported(rule, "ui.SwingMainWindow")
+        assertNotReported(rule, "ui.StageMainWindow")
+    }
+
     @Test
     fun scriptingRuleReportsTheKotlinCompilerOutsideTheScriptAdapter() {
         val rule = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root)

@@ -11,7 +11,6 @@ import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
 import ink.stroh.stfuok.adapter.ui.host.MainShell
 import java.awt.GraphicsEnvironment
 import java.awt.SystemTray
-import javax.swing.JOptionPane
 import ink.stroh.stfuok.instance.ShowRequests
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
@@ -77,7 +76,7 @@ import ink.stroh.stfuok.core.port.inbound.BandwidthLimitPort
 import ink.stroh.stfuok.adapter.ui.fx.FxExecutor
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.host.MainWindow
-import ink.stroh.stfuok.adapter.ui.host.SwingHostFrame
+import ink.stroh.stfuok.adapter.ui.host.StageHostFrame
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
@@ -415,7 +414,7 @@ class UiConfiguration {
         messages,
         { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor()) },
         connectionChanged = { playlistServiceWindows.getObject().connectionChanged() },
-        trayChanged = { noTray -> shell.getObject().let { main -> javax.swing.SwingUtilities.invokeLater { main.trayChanged(noTray) } } },
+        trayChanged = { noTray -> shell.getObject().let { main -> Platform.runLater { main.trayChanged(noTray) } } },
     )
 
     /** The settings dialog's controller; the dialog hands it its model. */
@@ -581,7 +580,7 @@ class UiConfiguration {
             // KB4 P3: the tray icon from the start, unless "Kein Tray-Symbol sichtbar" is on.
             val noTray = (settings.settings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value?.noVisibleTray == true
             val main = shell.getObject()
-            javax.swing.SwingUtilities.invokeLater { main.start(noTray) }
+            Platform.runLater { main.start(noTray) }
         },
         exit::exit,
         Thread.ofPlatform().name("stfu-exit").factory(),
@@ -590,7 +589,7 @@ class UiConfiguration {
     /** The main window; closing it is decided by the shell (KB4 P4); the shown window carries the taskbar progress on Windows (DEC G2). */
     @Bean(destroyMethod = "close")
     fun mainWindow(messages: UiMessages, views: FxmlViews, taskbar: SystemTaskbarProgress, shell: ObjectProvider<MainShell>): MainWindow =
-        MainWindow(messages, views, SwingHostFrame(onShown = { taskbar.attach((it as java.awt.Frame).title) })) { shell.getObject().closeRequested() }.also { window ->
+        MainWindow(messages, views, StageHostFrame(onShown = taskbar::attach)) { shell.getObject().closeRequested() }.also { window ->
             // DEC Q229, Q230, X2: a new start and the macOS Dock bring the hidden window back.
             ShowRequests.PROCESS.bind(window::bringBack)
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_EVENT_REOPENED)) {
@@ -600,7 +599,8 @@ class UiConfiguration {
 
     /**
      * KB4 P3, P4 (DEC X8, Q271 a, Q345 a): the tray icon with its menu and what closing the main window does. The menu's
-     * entries run on the JavaFX thread; the hint and the question show on the Swing thread that reports the close. Lazy: only
+     * entries run on the JavaFX thread; the shell works there too, where the Stage reports the close and the hint and the
+     * question show as JavaFX dialogs (AC2c P4). Lazy: only
      * the desktop UI creates it (its run model follows the events on the JavaFX thread, which a headless context lacks).
      */
     @Bean(destroyMethod = "close")
@@ -632,20 +632,14 @@ class UiConfiguration {
         }
         val menu = ink.stroh.stfuok.adapter.ui.host.AppTrayMenu(messages, model, open = window::bringBack, quit = quit)
         val entries = { menu.entries().map { entry -> ink.stroh.stfuok.tray.TrayEntry(entry.label, entry.enabled) { Platform.runLater(entry.action) } } }
+        val dialogs = ink.stroh.stfuok.adapter.ui.host.CloseDialogs(messages)
         val shell = MainShell(
             appTray, entries, { messages.text("main.title") }, { !GraphicsEnvironment.isHeadless() && SystemTray.isSupported() },
             show = window::bringBack, hide = window::hide, quit = quit,
             folder = database.sqliteFile.toAbsolutePath().parent, hint = { messages.text("main.background.text") },
             question = { messages.text("main.close.question") },
-            tell = { text -> JOptionPane.showMessageDialog(null, text, messages.text("main.background.title"), JOptionPane.INFORMATION_MESSAGE) },
-        ) { question ->
-            val options = arrayOf(messages.text("main.close.background"), messages.text("menu.file.quit"), messages.text("main.close.cancel"))
-            when (JOptionPane.showOptionDialog(null, question, messages.text("main.title"), JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0])) {
-                0 -> ink.stroh.stfuok.tray.CloseBehaviour.Choice.BACKGROUND
-                1 -> ink.stroh.stfuok.tray.CloseBehaviour.Choice.QUIT
-                else -> ink.stroh.stfuok.tray.CloseBehaviour.Choice.STAY
-            }
-        }
+            tell = dialogs::tell, ask = dialogs::ask,
+        )
         // The menu follows the run state (texts and enabling).
         listOf(model.allText, model.canStopQueue, model.canStopAutoUploader, model.canAll, model.canStartQueue, model.canStartAutoUploader)
             .forEach { it.addListener { _, _, _ -> appTray.refreshMenu() } }

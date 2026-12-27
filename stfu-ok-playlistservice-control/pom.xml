@@ -37,6 +37,11 @@
             <artifactId>stfu-desktop-notifications</artifactId>
         </dependency>
         <dependency>
+            <!-- FxStart and the close questions (AC2c P4, P5). -->
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ui-keys</artifactId>
+        </dependency>
+        <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-desktop-tray</artifactId>
         </dependency>
@@ -61,10 +66,6 @@
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-swing</artifactId>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>

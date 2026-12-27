@@ -26,4 +26,29 @@ object Questions {
         (alert.dialogPane.lookupButton(noType) as Button).isDefaultButton = true
         return Question(alert, yesType, noType)
     }
+
+    /** A question with several answers in a fixed order (AC2c P4). */
+    class Choice<T>(val alert: Alert, val options: List<Pair<ButtonType, T>>, private val escape: T) {
+        /** Shows the question and waits; closed without a button (Esc) it is the Esc answer. */
+        fun ask(): T = answerFor(alert.showAndWait().orElse(null))
+
+        internal fun answerFor(button: ButtonType?): T = options.firstOrNull { it.first == button }?.second ?: escape
+    }
+
+    /**
+     * The [options] as buttons in their order on every system, [default] on Enter and [escape] on Esc (its button is
+     * the cancel button).
+     */
+    fun <T> choice(type: Alert.AlertType, title: String, text: String, options: List<Pair<String, T>>, default: T, escape: T): Choice<T> {
+        val types = options.map { (label, value) ->
+            ButtonType(label, if (value == escape) ButtonBar.ButtonData.CANCEL_CLOSE else ButtonBar.ButtonData.OTHER) to value
+        }
+        val alert = Alert(type, text, *types.map { it.first }.toTypedArray()).apply {
+            this.title = title
+            headerText = null
+        }
+        (alert.dialogPane.lookup(".button-bar") as ButtonBar).buttonOrder = ButtonBar.BUTTON_ORDER_NONE
+        types.forEach { (buttonType, value) -> (alert.dialogPane.lookupButton(buttonType) as Button).isDefaultButton = value == default }
+        return Choice(alert, types, escape)
+    }
 }
