@@ -32,7 +32,7 @@
        checks the same behaviour.
 - [ ] 2 `attach(title)` asks a window finder once with that title; when no window is found nothing is shown and
        that is logged once; the last value and state still wait for a later attach (fake finder and taskbar).
-- [ ] 3 TaskbarChoice: Windows in the desktop run mode, not headless, gives Window without asking AWT; the other
+- [x] 3 TaskbarChoice: Windows in the desktop run mode, not headless, gives Window without asking AWT; the other
        systems and the no-op cases do not change.
 - [ ] 4 SystemTaskbarProgress with the Window choice on a system where the native setup fails (Linux, macOS in the
        tests) never throws, and logs the failure once (TaskbarProgressContract).

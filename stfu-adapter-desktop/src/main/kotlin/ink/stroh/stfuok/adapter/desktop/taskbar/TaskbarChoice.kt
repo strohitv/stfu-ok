@@ -19,8 +19,8 @@ sealed interface TaskbarChoice<out S> {
     companion object {
         /**
          * Decides once at startup. Outside the desktop run mode and in a headless JVM nothing is shown, and neither
-         * AWT ([supports]) nor the bus ([openBus]) is touched. Windows needs the window progress, macOS the dock
-         * progress; every other system (Linux) uses the launcher signal when there is a session bus (java.awt.Taskbar
+         * AWT ([supports]) nor the bus ([openBus]) is touched. Windows always uses the window progress, through its
+         * taskbar interface without AWT (AC2b P5), macOS needs the dock progress; every other system (Linux) uses the launcher signal when there is a session bus (java.awt.Taskbar
          * works there only under Unity with libunity, DEC G4). Logs the choice to [log].
          */
         fun <S> choose(
@@ -36,9 +36,7 @@ sealed interface TaskbarChoice<out S> {
                 when {
                     !desktopMode -> None("not the desktop run mode")
                     headless -> None("headless JVM")
-                    os.startsWith("windows") ->
-                        if (supports(Taskbar.Feature.PROGRESS_VALUE_WINDOW) && supports(Taskbar.Feature.PROGRESS_STATE_WINDOW)) Window
-                        else None("the taskbar has no window progress")
+                    os.startsWith("windows") -> Window
                     os.startsWith("mac") -> if (supports(Taskbar.Feature.PROGRESS_VALUE)) Dock else None("the dock has no progress")
                     else -> openBus().fold({ Launcher(it) }, { None("no session bus: ${it.message}") })
                 }
