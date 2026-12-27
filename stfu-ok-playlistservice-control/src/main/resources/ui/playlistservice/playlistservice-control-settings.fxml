@@ -24,16 +24,24 @@
         <VBox spacing="8.0">
             <RadioButton fx:id="local" text="%settings.local" toggleGroup="$serviceChoice"/>
             <GridPane hgap="8.0" vgap="8.0">
-                <Label text="%settings.serviceFolder" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label text="%settings.serviceFolder" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                    <properties labelFor="serviceFolder"/>
+                </Label>
                 <TextField fx:id="serviceFolder" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
-                <Label text="%settings.serviceJar" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label text="%settings.serviceJar" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                    <properties labelFor="serviceJar"/>
+                </Label>
                 <TextField fx:id="serviceJar" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
             </GridPane>
             <RadioButton fx:id="other" text="%settings.other" toggleGroup="$serviceChoice"/>
             <GridPane hgap="8.0" vgap="8.0">
-                <Label text="%settings.address" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label text="%settings.address" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                    <properties labelFor="address"/>
+                </Label>
                 <TextField fx:id="address" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
-                <Label text="%settings.accessKey" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label text="%settings.accessKey" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                    <properties labelFor="accessKey"/>
+                </Label>
                 <PasswordField fx:id="accessKey" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
                 <HBox spacing="8.0" alignment="CENTER_LEFT" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="2">
                     <Label fx:id="certificate"/>
@@ -57,7 +65,7 @@
     </TitledPane>
     <TitledPane text="%settings.group.language" collapsible="false">
         <VBox>
-            <ComboBox fx:id="language"/>
+            <ComboBox fx:id="language" accessibleText="%settings.group.language"/>
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">

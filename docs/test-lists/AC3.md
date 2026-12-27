@@ -36,7 +36,7 @@
 - [x] 1 Refactoring: AccessibilityAudit and its tests move to stfu-ui-keys' test-jar; stfu-ok's report test uses it
        there and finds the same 124 findings.
 - [x] 2 stfu-ok: every view of ui/*.fxml (German, 1024 x 720) has no NO_NAME and no NO_LABEL finding.
-- [ ] 3 The playlist service window, its sign-in pane and task dialog, the control program's window and its
+- [x] 3 The playlist service window, its sign-in pane and task dialog, the control program's window and its
        settings: no NO_NAME and no NO_LABEL finding (new audit runs in their modules).
 - [ ] 4 The parts with data (P1): a queue entry in each state, a watched folder entry, each component, a table with
        a row: no NO_NAME and no NO_LABEL finding.

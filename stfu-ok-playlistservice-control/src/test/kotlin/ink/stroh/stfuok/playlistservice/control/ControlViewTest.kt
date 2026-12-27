@@ -160,4 +160,18 @@ class ControlViewTest {
 
         assertEquals(listOf(listOf("start", "settings", "-", "true"), listOf("stop", "settings", "-", "true")), listOf(stopped, running))
     }
+
+    /** AC3 test 3: the control program's window, with the local service's window in it. */
+    @Test
+    fun theWindowHasNoGapsForScreenReaders() {
+        Files.writeString(folder.resolve("access-key"), service.accessKey)
+
+        val gaps = FxThread.run {
+            val view = view()
+            view.open()
+            accessibilityGaps(view)
+        }
+
+        assertEquals(emptyList(), gaps)
+    }
 }

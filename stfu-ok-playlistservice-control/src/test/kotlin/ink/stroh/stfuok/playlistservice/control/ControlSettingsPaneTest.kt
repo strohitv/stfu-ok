@@ -73,4 +73,10 @@ class ControlSettingsPaneTest {
 
         assertEquals(listOf("test", "Speichern", "Speichern", "Abbrechen"), fired)
     }
+
+    /** AC3 test 3: the settings. */
+    @Test
+    fun theSettingsHaveNoGapsForScreenReaders() {
+        assertEquals(emptyList(), FxThread.run { accessibilityGaps(pane()) })
+    }
 }
