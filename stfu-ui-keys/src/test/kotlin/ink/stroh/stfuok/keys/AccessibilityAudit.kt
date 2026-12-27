@@ -23,9 +23,10 @@ import kotlin.math.pow
  * `labelFor`), text under 4.5:1 against its background (1.4.3, text in a plain colour on a plain colour), a button
  * narrower than 24 or lower than 22 pixels (2.5.8, see below). Tooltips do not count as names: screen readers do not always read them.
  * AC3: a tooltip that is not the control's `accessibleHelp` (P5); an image with the property decorative="true" needs no name (P3).
+ * AC4: a field's border, a box or a focus ring under 3:1 (1.4.11), a text cut with "..." (1.4.4, 1.4.10).
  */
 object AccessibilityAudit {
-    enum class Kind { NO_NAME, NO_LABEL, NO_HELP, LOW_CONTRAST, SMALL_TARGET }
+    enum class Kind { NO_NAME, NO_LABEL, NO_HELP, LOW_CONTRAST, LOW_UI_CONTRAST, CUT_TEXT, SMALL_TARGET }
 
     data class Finding(val kind: Kind, val node: String, val detail: String = "")
 
@@ -55,6 +56,17 @@ object AccessibilityAudit {
                 if (ratio < 4.5) add(Finding(Kind.LOW_CONTRAST, name(node), "%.1f:1".format(ratio)))
             }
         }
+        // AC4 P2 (1.4.11): a field's border, a check box's or radio button's box and the focus ring at least 3:1.
+        uiParts(node).forEach { (what, paint) ->
+            val behind = background(node.parent ?: node)
+            val ratio = behind?.let { back -> colours(paint).minOfOrNull { contrast(it, back) } }
+            if (ratio != null && ratio < 3.0) add(Finding(Kind.LOW_UI_CONTRAST, name(node), "%s %.1f:1".format(what, ratio)))
+        }
+        // AC4 P4 (1.4.4, 1.4.10): a shown text that does not fit and is cut with "..." (a hidden row has no room and shows nothing).
+        if (node is Labeled && !node.text.isNullOrBlank() && generateSequence(node as Node?) { it.parent }.all { it.isVisible }) {
+            val shown = (node.lookup(".text") as? javafx.scene.text.Text)?.text
+            if (shown != null && shown != node.text && shown.endsWith(node.ellipsisString)) add(Finding(Kind.CUT_TEXT, name(node), "\"$shown\""))
+        }
         // 2.5.8 lets a smaller target pass with enough space around it: Modena's buttons are 23 high with their gaps,
         // so a button counts as small when it is narrower than 24 or lower than 22. A check box's, a radio button's and a
         // link's text belongs to its target, which is then one text line high by design.
@@ -62,6 +74,32 @@ object AccessibilityAudit {
         if (node is ButtonBase && !textTarget && node.isVisible && (node.width in 0.1..23.9 || node.height in 0.1..21.9)) {
             add(Finding(Kind.SMALL_TARGET, name(node), "%.0f x %.0f".format(node.width, node.height)))
         }
+    }
+
+    /**
+     * The parts of [node] that show a control's edge, as Modena paints them: a text field's border (its first fill) or,
+     * focused, its focus ring; a combo box's outer border; a check box's and a radio button's box. Empty for others.
+     */
+    private fun uiParts(node: Node): List<Pair<String, javafx.scene.paint.Paint>> {
+        val focused = node.isFocused
+        fun fill(region: Region?, index: Int) = region?.background?.fills?.getOrNull(index)?.fill
+        val parts = when (node) {
+            is TextInputControl -> if (insideAField(node)) emptyList() else listOf((if (focused) "focus" else "border") to fill(node, 0))
+            is ComboBoxBase<*> -> listOf((if (focused) "focus" else "border") to fill(node, if (focused) 0 else 1))
+            is javafx.scene.control.CheckBox -> listOf((if (focused) "focus" else "box") to fill(node.lookup(".box") as? Region, if (focused) 0 else 1))
+            is javafx.scene.control.RadioButton -> listOf((if (focused) "focus" else "box") to fill(node.lookup(".radio") as? Region, if (focused) 0 else 1))
+            is ButtonBase -> if (focused) listOf("focus" to fill(node, 0)) else emptyList()
+            else -> emptyList()
+        }
+        return parts.mapNotNull { (what, paint) -> paint?.let { what to it } }
+    }
+
+    /** The colours a [paint] shows: a plain colour, or the stops of a gradient. */
+    private fun colours(paint: javafx.scene.paint.Paint): List<Color> = when (paint) {
+        is Color -> listOf(paint).filter { it.opacity > 0.0 }
+        is javafx.scene.paint.LinearGradient -> paint.stops.map { it.color }
+        is javafx.scene.paint.RadialGradient -> paint.stops.map { it.color }
+        else -> emptyList()
     }
 
     /** The parts of a Spinner or ComboBox (its own text field) are named by it. */

@@ -6,10 +6,13 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <!-- A test view for the accessibility audit (AC2): one of each finding, and the same controls done right. -->
-<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" style="-fx-background-color: white;">
+<!-- AC4: the borders and the focus ring of the controls done right (as the light palette sets them). -->
+<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+      style="-fx-background-color: white; -fx-text-box-border: #767676; -fx-outer-border: #767676; -fx-focus-color: #0b6aa2;">
     <Button fx:id="symbol" text="+" minWidth="32"/>
     <Button fx:id="namedSymbol" text="+" minWidth="32" accessibleText="Hinzufügen"/>
     <Button fx:id="save" text="Speichern"/>
@@ -33,5 +36,16 @@
     <Label fx:id="dark" text="dunkler Text" style="-fx-text-fill: #222222;"/>
     <!-- A check box's label belongs to its target: one text line high is not small. -->
     <CheckBox fx:id="check" text="Prüfen"/>
+    <!-- AC4 P2: a field's border, a check box's box and a focus ring under 3:1. -->
+    <TextField fx:id="paleBorder" accessibleText="blass" style="-fx-text-box-border: #dddddd;"/>
+    <CheckBox fx:id="paleBox" text="blass" style="-fx-outer-border: #dddddd;"/>
+    <TextField fx:id="paleFocus" accessibleText="Fokus" style="-fx-focus-color: #9ad0f0;"/>
+    <!-- AC4 P4: a text that does not fit is cut ("..."); the same text that fits is not. -->
+    <Label fx:id="cramped" text="Ein langer Text, der nicht passt" maxWidth="60"/>
+    <Label fx:id="roomy" text="Passt"/>
+    <!-- A row that is hidden (and takes no room) shows nothing, so nothing in it is cut. -->
+    <HBox visible="false" managed="false">
+        <Label fx:id="hiddenCramped" text="Ein langer Text in einer versteckten Zeile" maxWidth="60"/>
+    </HBox>
     <Button fx:id="tiny" text="Klein" minWidth="16" prefWidth="16" maxWidth="16" minHeight="16" prefHeight="16" maxHeight="16"/>
 </VBox>

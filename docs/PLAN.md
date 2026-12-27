@@ -579,16 +579,17 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **AC3 Spoken names and announcements** Depends: AC2c | Read: docs/analysis/16-accessibility.md | Gate: test list
   - [x] WCAG 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.1-3.3.3, 4.1.2, 4.1.3 in every window of stfu-ok and the control
         program; a test over every view keeps every control named
-- [ ] **AC4 Seeing** Depends: AC2 | Read: docs/analysis/16-accessibility.md, DEC Q351, Q352 | Gate: test list
-  - [ ] WCAG 1.4.1, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.13, 2.4.7, 2.4.11, 2.5.8: contrast, 200 % system scaling, focus,
+- [x] **AC4 Seeing** Depends: AC2 | Read: docs/analysis/16-accessibility.md, DEC Q351, Q352 | Gate: test list
+  - [x] WCAG 1.4.1, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.13, 2.4.7, 2.4.11, 2.5.8: contrast, 200 % system scaling, focus,
         target size; tests compute contrast and sizes
-  - [ ] a high contrast style that follows the system's high contrast setting (DEC Q352 a)
-  - [ ] every colour of both programs in one palette (stylesheets, the queue states, the script editor's highlighting),
+  - [x] a high contrast style that follows the system's high contrast setting (DEC Q352 a)
+  - [x] every colour of both programs in one palette (stylesheets, the queue states, the script editor's highlighting),
         so that AC4b only adds a second one (DEC X11); the contrast tests check every palette
 - [ ] **AC4b Light and dark mode** Depends: AC4 | Read: docs/analysis/16-accessibility.md, DEC X11 | Gate: test list
   - [ ] a dark palette for both programs, the script editor's highlighting included, passing the contrast tests of AC4
-  - [ ] the setting "Darstellung" ("Wie das System", "Hell", "Dunkel") in both programs, stored with the UI settings;
-        "Wie das System" follows the system's light or dark choice live; high contrast always wins
+  - [ ] the setting "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs, stored with
+        the UI settings; "Wie das System" follows the system's light or dark choice live; the system's high contrast
+        (Windows) always wins; "Hoher Kontrast" on every system (DEC X11 changed)
 - [ ] **AC5 Screen reader check by hand** Depends: AC3, AC4, AC4b | Read: docs/analysis/16-accessibility.md, DEC Q350 | Gate: stop
   - [ ] a checklist per window for NVDA or Narrator (Windows) and VoiceOver (macOS), with focus order and "on focus /
         on input" (WCAG 2.4.3, 3.2.1, 3.2.2); the owner runs it; the findings fixed with tests

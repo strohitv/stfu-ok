@@ -68,6 +68,25 @@ colours badly (DEC X10). UI changes of later phases follow the rules of this doc
   a field are its help (above).
 - Language (WCAG 3.1.1) and announcements (WCAG 4.1.3): known limits of JavaFX 27, DEC Q354 a, Q355 a (section 5).
 
+## 2c Done in AC4 (2026-12-27)
+- Palettes (P1): every colour of both programs is named in the shared palettes of stfu-ui-keys (ui/palette/light.css,
+  high-contrast.css), put on every window's scene (Palettes.install, also dialogs and alerts); ColourLiteralsTest keeps
+  colour values out of every other stylesheet and view.
+- Contrast (1.4.3, 1.4.11): the light palette sets Modena's field and box borders (#858585) and the focus ring (#0b6aa2,
+  5.3:1) and darker line numbers (6.2:1); the audit checks text (4.5:1), field borders, boxes and the focused control's
+  ring (3:1) over every view of both programs, and the queue entry's texts on every state colour.
+- Size (2.5.8): every button at least 24 pixels wide (stfu.css); no button under 24 x 22.
+- 200 % (1.4.4, 1.4.10, Q351 a): every window's content is in a ScrollPane (Reflow): it fills the window while there is
+  room and scrolls instead of cutting when there is not; every view at 640 x 512 (a 1280 x 1024 screen at 200 %)
+  shows its texts in full. The scrolling can go both ways in the wide tool windows (templates, the playlist service
+  window), which WCAG 1.4.10 allows for content that needs a two-dimensional layout.
+- Focus (2.4.7, 2.4.11): the ring reaches 3:1; a focused control out of sight is scrolled into view (FocusInView).
+- Tooltips (1.4.13): they stay while pointed at, wait 1.5 s before hiding, and Esc closes them first.
+- Colour alone (1.4.1): every coloured queue state also has its own status text.
+- High contrast (Q352 a): on Windows the app follows the system's high contrast live (JavaFX's own high contrast sheet
+  for Modena, the app's high contrast palette for its own colours, without fills). macOS and Linux do not report it to
+  JavaFX; there, and on Windows too, AC4b's "Darstellung" offers "Hoher Kontrast" (DEC X11).
+
 ## 3 The target (Q347 a)
 WCAG 2.2 level AA, applied to desktop software the way EN 301 549 chapter 11 does, is the checklist. There is no formal
 conformance report. Where a criterion speaks of "web pages", it means "windows" here.
@@ -118,6 +137,8 @@ rules above; the system's high contrast setting always wins.
   announcement (macOS), so a change the user did not focus is not spoken. The status texts (queue entry, run controls)
   are named and can be read where they are; the upload events (video found, upload started, finished, failed) come
   as desktop notifications where the template turns them on.
+- High contrast follows the system only on Windows (AC4): macOS and Linux do not report it to JavaFX 27; the choice
+  "Hoher Kontrast" (AC4b) serves them.
 - Opus cannot run a screen reader (Q350 a): AC5's checklist is run by the owner, on Windows (NVDA or Narrator) and
   macOS (VoiceOver); the findings get tests and fixes.
 

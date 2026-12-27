@@ -2993,7 +2993,13 @@ a tooltip the control's help; `AccessibleHelp.showNote` makes a count or an erro
 buttons have names from `a11y.*` keys. Tests over every view of both programs fail on a control without a name, a
 field without a label or a tooltip that is not help; `SensoryWordsTest` keeps place and colour words out of the
 texts. Known limits of JavaFX 27: no window language for screen readers (DEC Q354 a) and no announcements of
-status changes (DEC Q355 a; the upload events come as desktop notifications where turned on).
+status changes (DEC Q355 a; the upload events come as desktop notifications where turned on). AC4 (section 2c):
+every colour is named in the palettes of stfu-ui-keys (`ui/palette/light.css`, `high-contrast.css`), which
+`Palettes.install` puts on every window of a program, following Windows' high contrast live (`Palettes.forSystem`);
+`ColourLiteralsTest` keeps colour values out of the other stylesheets and views. The light palette gives borders,
+boxes and the focus ring 3:1; buttons are at least 24 pixels wide. `Reflow.install` puts every window's content into
+a ScrollPane (no cut text at 200 %) and keeps the focused control in view (`FocusInView`); tooltips stay while pointed
+at and close with Esc. The audit checks contrast, borders, focus, sizes and cut texts in every view of both programs.
 
 ## Run modes
 

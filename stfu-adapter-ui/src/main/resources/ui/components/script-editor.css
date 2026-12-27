@@ -1,21 +1,28 @@
-/* The Kotlin highlighting of the script editor (DEC QL16, Q172): style classes from KotlinHighlighting. */
+/* The Kotlin highlighting of the script editor (DEC QL16, Q172): style classes from KotlinHighlighting, colours named
+   in the palettes (AC4 P1). */
 .script-area {
     -fx-font-family: monospace;
 }
 
 .script-area .keyword {
-    -fx-fill: #7f0055;
+    -fx-fill: -stfu-code-keyword;
     -fx-font-weight: bold;
 }
 
 .script-area .string {
-    -fx-fill: #2a00ff;
+    -fx-fill: -stfu-code-string;
 }
 
 .script-area .comment {
-    -fx-fill: #3f7f5f;
+    -fx-fill: -stfu-code-comment;
 }
 
 .script-area .number {
-    -fx-fill: #b05a00;
+    -fx-fill: -stfu-code-number;
+}
+
+/* The line numbers (RichTextFX's LineNumberFactory sets #666 on #ddd in code, 4.2:1; AC4 P2). */
+.script-area .lineno {
+    -fx-text-fill: -stfu-line-number;
+    -fx-background-color: -stfu-line-number-background;
 }

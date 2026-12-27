@@ -43,10 +43,21 @@ object AccessibleHelp {
         control.tooltipProperty().addListener { _, old: Tooltip?, new: Tooltip? ->
             old?.textProperty()?.removeListener(text)
             new?.textProperty()?.addListener(text)
+            new?.let(::lasting)
             update(control)
         }
         control.tooltip?.textProperty()?.addListener(text)
+        control.tooltip?.let(::lasting)
         update(control)
+    }
+
+    /**
+     * AC4 P6 (WCAG 1.4.13): a tooltip stays while its control is pointed at (JavaFX hides it after 5 s) and waits 1.5 s
+     * before it hides, so the pointer can move onto it; Esc closes it (JavaFX's popups do that themselves).
+     */
+    private fun lasting(tooltip: Tooltip) {
+        tooltip.showDuration = javafx.util.Duration.INDEFINITE
+        tooltip.hideDelay = javafx.util.Duration.millis(1500.0)
     }
 
     private fun update(control: Control) {

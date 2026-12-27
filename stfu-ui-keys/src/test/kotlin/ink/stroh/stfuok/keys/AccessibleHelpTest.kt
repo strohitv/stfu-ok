@@ -73,4 +73,18 @@ class AccessibleHelpTest {
 
         assertEquals(listOf("Tags", "Ein Tag ist zu lang.", "Tags"), help)
     }
+
+    /** AC4 test 10, P6 (WCAG 1.4.13): a tooltip stays while pointed at (no 5 s limit) and waits before it hides. */
+    @Test
+    fun aTooltipStaysAndWaitsBeforeItHides() {
+        val timing = FxThread.run {
+            val early = Button("+").apply { tooltip = Tooltip("Hinzufügen") }
+            val late = Button("-")
+            AccessibleHelp.fromTooltips(VBox(early, late))
+            late.tooltip = Tooltip("Entfernen")
+            listOf(early.tooltip, late.tooltip).map { listOf(it.showDuration, it.hideDelay) }
+        }
+
+        assertEquals(List(2) { listOf(javafx.util.Duration.INDEFINITE, javafx.util.Duration.millis(1500.0)) }, timing)
+    }
 }

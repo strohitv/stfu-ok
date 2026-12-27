@@ -10,7 +10,7 @@
 <!-- One block of the start-times dialog (old C5, DEC Q185-Q188); the Kotlin class
      ink.stroh.stfuok.adapter.ui.starttimes.StartTimeSettings. -->
 <fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-         spacing="4.0" style="-fx-border-color: lightgray; -fx-border-radius: 4;">
+         spacing="4.0" style="-fx-border-color: -stfu-group-border; -fx-border-radius: 4;">
     <padding>
         <Insets top="6.0" right="8.0" bottom="6.0" left="8.0"/>
     </padding>

@@ -1,30 +1,31 @@
-/* State colors of the upload items (DEC M4); the style class comes from UploadItemViewModel.styleClass. */
+/* State colors of the upload items (DEC M4), named in the palettes (AC4 P1); the style class comes from
+   UploadItemViewModel.styleClass. */
 .upload-item-title {
     -fx-font-weight: bold;
 }
 
 .upload-item-thumbnail {
-    -fx-background-color: #e8e8e8;
+    -fx-background-color: -stfu-thumbnail-background;
 }
 
 .upload-state-running {
-    -fx-background-color: #dcebfa;
+    -fx-background-color: -stfu-state-running;
 }
 
 .upload-state-successful {
-    -fx-background-color: #dcf5dc;
+    -fx-background-color: -stfu-state-successful;
 }
 
 .upload-state-error {
-    -fx-background-color: #fadcdc;
+    -fx-background-color: -stfu-state-error;
 }
 
 .upload-state-paused,
 .upload-state-broke,
 .upload-state-quota-reached {
-    -fx-background-color: #fff5cc;
+    -fx-background-color: -stfu-state-waiting;
 }
 
 .upload-state-canceled {
-    -fx-background-color: #e6e6e6;
+    -fx-background-color: -stfu-state-canceled;
 }

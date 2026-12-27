@@ -1444,6 +1444,10 @@
   high contrast setting always wins. AC4 puts every colour of the app into
   a palette; step AC4b adds the dark palette and the setting. Every palette
   passes the same contrast checks (WCAG 1.4.3, 1.4.11).
+  Changed (owner 2026-12-27, with the AC4 test list): "Darstellung" has a
+  fourth choice "Hoher Kontrast" on every system, Windows included (black
+  on white, the app's own palette); on Windows the system's high contrast
+  is also followed by itself.
 - X10 (owner request 2026-12-26) New phase AC (accessibility), a
   placeholder: it is refined once the other work on version 1 is done and
   before G, so that version 1 is accessible when it is released. Order now:
@@ -1685,6 +1689,10 @@
   started by the programs (FxStart) with implicit exit off, the shells on
   the JavaFX thread, the close hint and question as JavaFX dialogs, no Swing
   in production code (architecture rule noSwing).
+
+## Answers before AC4 (owner 2026-12-27)
+- The AC4 test list is accepted as recommended (docs/test-lists/AC4.md),
+  with P3 changed: high contrast can always be chosen (X11).
 
 ## Answers before AC3 (owner 2026-12-27)
 - Q354 (a): a JavaFX window cannot tell a screen reader its language

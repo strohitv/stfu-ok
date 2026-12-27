@@ -70,6 +70,10 @@ class ControlUiStart(
     }
 
     private fun startOnFxThread(hidden: Boolean) {
+        // AC4 P1, P3: the palette the system asks for (high contrast on Windows) on every window of the program.
+        ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forSystem())
+        // AC4 P4: at 200 % the window's content scrolls instead of being cut.
+        ink.stroh.stfuok.keys.Reflow.install()
         val stage = Stage().apply {
             title = texts.text("window.title")
             width = 1000.0

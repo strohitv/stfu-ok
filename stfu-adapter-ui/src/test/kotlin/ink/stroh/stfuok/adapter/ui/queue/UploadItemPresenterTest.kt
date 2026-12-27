@@ -167,4 +167,14 @@ class UploadItemPresenterTest {
         assertEquals(true to true, skipped.skipped.get() to skipped.skipEnabled.get())
         assertEquals(false to false, done.skipped.get() to done.skipEnabled.get())
     }
+
+    /** AC4 test 12, P8 (WCAG 1.4.1): a state that has a colour also says itself in its own text. */
+    @Test
+    fun everyColouredStateAlsoSaysItsStateInText() {
+        val coloured = listOf(JobState.RUNNING, JobState.SUCCESSFUL, JobState.ERROR, JobState.PAUSED, JobState.BROKE, JobState.QUOTA_REACHED, JobState.CANCELED)
+
+        val texts = coloured.map { presenter.newItem(entry(it)).status.get() }
+
+        assertEquals(coloured.size, texts.filter { it.isNotBlank() }.toSet().size, texts.toString())
+    }
 }

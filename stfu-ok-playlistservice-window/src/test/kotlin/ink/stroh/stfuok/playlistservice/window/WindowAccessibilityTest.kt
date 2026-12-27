@@ -23,13 +23,15 @@ class WindowAccessibilityTest {
         browser = { true }, ticker = ManualTicker(), onAccessKeyRenewed = {}, openSettings = {},
     )
 
-    /** On the JavaFX thread: the gaps a screen reader would meet in [root], laid out at 1024 x 720. */
+    /** On the JavaFX thread: the gaps a screen reader or a weak eye would meet in [root]. */
     private fun gaps(name: String, root: Parent): List<String> {
-        Scene(root, 1024.0, 720.0)
-        root.applyCss()
-        root.layout()
-        return AccessibilityAudit.audit(root)
-            .filter { it.kind in setOf(AccessibilityAudit.Kind.NO_NAME, AccessibilityAudit.Kind.NO_LABEL, AccessibilityAudit.Kind.NO_HELP) }
+        // AC4 tests 4, 8: in the light palette also no weak contrast and no small button, and at 200 % on a
+        // 1280 x 1024 screen (640 x 512, the content scrolling as in the app) no cut text.
+        val window = ink.stroh.stfuok.keys.Reflow.wrap(root)
+        Scene(window, 640.0, 512.0).stylesheets += ink.stroh.stfuok.keys.Palettes.LIGHT
+        window.applyCss()
+        window.layout()
+        return AccessibilityAudit.audit(window)
             .map { "$name: ${it.kind} ${it.node} ${it.detail}" }
     }
 

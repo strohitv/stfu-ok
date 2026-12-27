@@ -235,4 +235,24 @@ class WindowKeysTest {
 
         assertEquals(listOf(listOf("start", "stop", "settings", "-", "-", "true"), listOf("start", "stop", "-", "settings", "-", "true")), steps)
     }
+
+    /** AC4 test 10, P6 (WCAG 1.4.13): Esc first closes a shown tooltip and does nothing else; then it does what it did. */
+    @Test
+    fun escFirstClosesAShownTooltip() {
+        val seen = FxThread.run {
+            val root = load("window-keys")
+            val stage = javafx.stage.Stage().apply { scene = Scene(root); show() }
+            root.button("cancel").isCancelButton = true
+            root.button("cancel").setOnAction { fired += "cancel" }
+            WindowKeys.install(stage.scene, german, "Linux")
+            val tip = javafx.scene.control.Tooltip("Hilfe").also { it.show(stage) }
+            Keys.press(root, KeyCode.ESCAPE)
+            val afterFirst = listOf(tip.isShowing, fired.toList())
+            Keys.press(root, KeyCode.ESCAPE)
+            stage.hide()
+            afterFirst + listOf(fired.toList())
+        }
+
+        assertEquals(listOf(false, emptyList<String>(), listOf("cancel")), seen)
+    }
 }
