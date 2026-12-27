@@ -43,7 +43,7 @@
 - [x] 5 The symbol buttons' names (P3): each named as listed in the test, in German and in English.
 - [ ] 6 A thumbnail's name has the video's title; a decorative image is skipped by the audit and has no name.
 - [ ] 7 A tooltip becomes the control's accessibleHelp, also when the tooltip is set or changed later (P5).
-- [ ] 8 The sensory-word scan over all bundles passes (P6): no hit outside its allow list.
+- [x] 8 The sensory-word scan over all bundles passes (P6): no hit outside its allow list.
 - [ ] 9 Error texts (P7): the reviewed texts are reworded where needed (tests where they are shown); a field's error
        is its accessibleHelp while it shows and is gone when fixed.
 - [ ] 10 The queue entry's, the watched folder entry's and the date/time field's names (P8), also after a change of
