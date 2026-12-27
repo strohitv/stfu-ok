@@ -50,6 +50,6 @@
        ControlShellTest and ControlWindowTest stay.
 - [ ] 10 The control program's start (ControlUiStart, off in tests): its window size, the view in it, the hidden start
         are checked by hand (README checklist, as today).
-- [ ] 11 The architecture rule of P7 fails on a fixture that uses Swing and passes on the production code.
+- [x] 11 The architecture rule of P7 fails on a fixture that uses Swing and passes on the production code.
 - [ ] 12 Done: full build green, architecture tests green, README updated (host, threads, scaling), CLAUDE.md UI
         line, PLAN AC2c ticked, CI green (macOS rule of 2026-12-27); a Windows test JAR for the owner's check (P9).

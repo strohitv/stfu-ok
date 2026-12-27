@@ -74,6 +74,9 @@ class ArchitectureTest {
     fun scriptingOnlyInTheScriptAdapter() = ArchitectureRules.scriptingOnlyInTheScriptAdapter(root).check(production)
 
     @Test
+    fun noSwing() = ArchitectureRules.noSwing(root).check(production)
+
+    @Test
     fun keyringLibrariesOnlyInTheCredentialAdapter() =
         ArchitectureRules.keyringLibrariesOnlyInTheCredentialAdapter(root).check(production)
 

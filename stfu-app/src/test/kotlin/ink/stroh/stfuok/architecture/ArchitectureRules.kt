@@ -259,6 +259,14 @@ object ArchitectureRules {
         noClasses().that().resideInAnyPackage(*SERVICE_PACKAGES.map { "$root.playlistservice.$it.." }.toTypedArray())
             .should().dependOnClassesThat().resideInAnyPackage("javafx..", "java.awt..", "javax.swing..")
 
+    /**
+     * AC2c P7, DEC Q353 b: every window is a JavaFX Stage, because screen readers do not reach JavaFX content in a Swing
+     * window; no class uses Swing or JavaFX's Swing embedding. AWT stays for the tray and the macOS Dock.
+     */
+    fun noSwing(root: String): ArchRule =
+        noClasses().that().resideInAPackage("$root..")
+            .should().dependOnClassesThat().resideInAnyPackage("javax.swing..", "javafx.embed.swing..")
+
     /** The Kotlin compiler and scripting libraries appear only in the script adapter (spec/04 Scripting, DEC Q83). */
     fun scriptingOnlyInTheScriptAdapter(root: String): ArchRule =
         noClasses().that().resideInAPackage("$root..")
