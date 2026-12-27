@@ -107,7 +107,8 @@
                             <TableColumn fx:id="playlistColumn" text="%tasks.column.playlist" prefWidth="160.0"/>
                             <TableColumn fx:id="timeColumn" text="%tasks.column.time" prefWidth="120.0"/>
                             <TableColumn fx:id="stateColumn" text="%tasks.column.state" prefWidth="100.0"/>
-                            <TableColumn fx:id="attemptsColumn" text="%tasks.column.attempts" prefWidth="70.0"/>
+                            <!-- AC4 P4: wide enough for its title also in the fonts of the CI runners ("Versu..." at 70). -->
+                            <TableColumn fx:id="attemptsColumn" text="%tasks.column.attempts" prefWidth="90.0"/>
                             <TableColumn fx:id="errorColumn" text="%tasks.column.lastError" prefWidth="260.0"/>
                         </columns>
                     </TableView>

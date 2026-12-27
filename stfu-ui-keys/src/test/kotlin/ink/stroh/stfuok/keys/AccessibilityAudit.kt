@@ -62,8 +62,8 @@ object AccessibilityAudit {
             val ratio = behind?.let { back -> colours(paint).minOfOrNull { contrast(it, back) } }
             if (ratio != null && ratio < 3.0) add(Finding(Kind.LOW_UI_CONTRAST, name(node), "%s %.1f:1".format(what, ratio)))
         }
-        // AC4 P4 (1.4.4, 1.4.10): a text that does not fit and is cut with "...".
-        if (node is Labeled && !node.text.isNullOrBlank()) {
+        // AC4 P4 (1.4.4, 1.4.10): a shown text that does not fit and is cut with "..." (a hidden row has no room and shows nothing).
+        if (node is Labeled && !node.text.isNullOrBlank() && generateSequence(node as Node?) { it.parent }.all { it.isVisible }) {
             val shown = (node.lookup(".text") as? javafx.scene.text.Text)?.text
             if (shown != null && shown != node.text && shown.endsWith(node.ellipsisString)) add(Finding(Kind.CUT_TEXT, name(node), "\"$shown\""))
         }

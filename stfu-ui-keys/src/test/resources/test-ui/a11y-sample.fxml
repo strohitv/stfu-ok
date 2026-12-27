@@ -6,6 +6,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <!-- A test view for the accessibility audit (AC2): one of each finding, and the same controls done right. -->
@@ -42,5 +43,9 @@
     <!-- AC4 P4: a text that does not fit is cut ("..."); the same text that fits is not. -->
     <Label fx:id="cramped" text="Ein langer Text, der nicht passt" maxWidth="60"/>
     <Label fx:id="roomy" text="Passt"/>
+    <!-- A row that is hidden (and takes no room) shows nothing, so nothing in it is cut. -->
+    <HBox visible="false" managed="false">
+        <Label fx:id="hiddenCramped" text="Ein langer Text in einer versteckten Zeile" maxWidth="60"/>
+    </HBox>
     <Button fx:id="tiny" text="Klein" minWidth="16" prefWidth="16" maxWidth="16" minHeight="16" prefHeight="16" maxHeight="16"/>
 </VBox>
