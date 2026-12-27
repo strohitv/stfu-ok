@@ -1677,6 +1677,16 @@
   the JavaFX thread, the close hint and question as JavaFX dialogs, no Swing
   in production code (architecture rule noSwing).
 
+## Answers before AC3 (owner 2026-12-27)
+- Q354 (a): a JavaFX window cannot tell a screen reader its language
+  (JavaFX 27 answers no UI Automation culture, macOS has no attribute): a
+  known limit; the app follows the system language by default.
+- Q355 (a): JavaFX cannot announce a status (no live region or
+  notification event on Windows, no announcement on macOS): a known limit;
+  the status texts are named and can be read where they are, the upload
+  events come as desktop notifications where the template turns them on.
+- The AC3 test list is accepted as proposed (docs/test-lists/AC3.md).
+
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
   dialog, not a desktop notification: the notification port only knows

@@ -1,4 +1,4 @@
-# AC3 Spoken names and announcements: test list (owner: pending; DEC X10, Q347 a; open: Q354, Q355)
+# AC3 Spoken names and announcements: test list (owner: accepted; DEC X10, Q347 a, Q354 a, Q355 a)
 
 ## Proposals
 - P1 Scope: every window of stfu-ok (the 21 views of ui/*.fxml), the playlist service window with its sign-in and
