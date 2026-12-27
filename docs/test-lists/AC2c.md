@@ -45,7 +45,7 @@
 - [x] 7 MainShell on the JavaFX thread: its tests stay; the wiring hands start and tray changes to the JavaFX thread.
 - [x] 8 stfu-ok's close dialogs in JavaFX: the hint's title and text; the question's text, its three buttons in
        order, "Im Hintergrund weiterlaufen" as default, Esc gives "stay" (headless dialog tests).
-- [ ] 9 The control program: StageWindowHost shows (also when minimized), brings to front and hides its Stage; its
+- [x] 9 The control program: StageWindowHost shows (also when minimized), brings to front and hides its Stage; its
        close dialogs in JavaFX ("Im Hintergrund" default, "Beenden", Esc gives background);
        ControlShellTest and ControlWindowTest stay.
 - [ ] 10 The control program's start (ControlUiStart, off in tests): its window size, the view in it, the hidden start
