@@ -47,7 +47,7 @@
 - [x] 1 The palette is on every window's scene of a program, also one opened later (an alert); it is put on once.
 - [x] 2 The app's own colours come from the palette (upload-item.css, script-editor.css, the start time border use
        named colours only); a test finds no colour literal outside the palette files.
-- [ ] 3 The audit finds a field border and a focus ring under 3:1 (LOW_UI_CONTRAST) and a cut text (CUT_TEXT), on a
+- [x] 3 The audit finds a field border and a focus ring under 3:1 (LOW_UI_CONTRAST) and a cut text (CUT_TEXT), on a
        sample view; and nothing on the same controls done right.
 - [ ] 4 Every view of stfu-ok, the playlist service window and the control program, in the light palette: no
        LOW_CONTRAST, no LOW_UI_CONTRAST, no SMALL_TARGET finding.
