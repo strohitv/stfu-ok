@@ -25,13 +25,16 @@ class AwtWindowTaskbar(private val taskbar: Taskbar) : WindowTaskbar<Window> {
  * Windows taskbar progress (spec/08, DEC G2): the progress of the host window's taskbar button, set on [dispatch] (the
  * AWT event thread), where all state of this adapter lives. Windows turns a hidden or indeterminate bar into a
  * normal one when it gets a value, so a value is sent only while the bar is normal, paused or error, and again when
- * it becomes one of them. Until F1 [attach]es the host window, the last value and state are kept.
+ * it becomes one of them. Until F1 [attach]es the host window, the last value and state are kept. A window can also
+ * be attached by its title ([attachWindowTitled]), which [finder] turns into the shown window of that title.
  */
 class WindowsTaskbarProgress<W : Any>(
     private val taskbar: WindowTaskbar<W>,
+    private val finder: (String) -> W?,
     private val dispatch: (Runnable) -> Unit = EventQueue::invokeLater,
+    log: System.Logger = System.getLogger(WindowsTaskbarProgress::class.java.name),
 ) : TaskbarProgressPort {
-    private val failures = TaskbarFailures(System.getLogger(WindowsTaskbarProgress::class.java.name))
+    private val failures = TaskbarFailures(log)
     private var window: W? = null
     /** Null until the core set something, so attaching shows nothing new. */
     private var state: WindowsProgressState? = null
@@ -42,6 +45,14 @@ class WindowsTaskbarProgress<W : Any>(
         this.window = window
         showState()
         showValue()
+    }
+
+    /**
+     * The window shown with [title], found once now (AC2b P2), so a later title change does not matter. Without such a
+     * window nothing is shown, which is logged once (DEC G6); the last value and state wait for a later attach.
+     */
+    fun attachWindowTitled(title: String) = failures.guard("window") {
+        attach(finder(title) ?: throw IllegalStateException("no shown window titled \"$title\""))
     }
 
     override fun setProgress(value: Double) = later {

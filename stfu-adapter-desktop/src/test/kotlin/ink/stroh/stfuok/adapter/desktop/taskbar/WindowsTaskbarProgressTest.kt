@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.desktop.taskbar
 
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
+import ink.stroh.stfuok.testkit.RecordingLogger
 import ink.stroh.stfuok.testkit.TaskbarProgressContract
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +30,9 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
 
     private val taskbar = FakeWindowTaskbar()
     private val dispatched = mutableListOf<Runnable>()
-    private val windows = WindowsTaskbarProgress(taskbar) { dispatched += it }
+    private val log = RecordingLogger()
+    private val asked = mutableListOf<String>()
+    private val windows = WindowsTaskbarProgress(taskbar, { title -> asked += title; "host".takeIf { title == "STFU-OK" } }, { dispatched += it }, log)
 
     override val port get() = windows.also { it.attach("host") }
 
@@ -106,6 +109,30 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
         windows.attach("host")
 
         assertEquals(listOf(emptyList(), listOf("host state PAUSED", "host value 40")), listOf(before, shown()))
+    }
+
+    /** AC2b P2: the shown window is found once by its title, so a later title change does not matter. */
+    @Test
+    fun attachingByTitleAsksTheFinderOnceAndShowsOnTheWindowFound() {
+        windows.setState(TaskbarState.NORMAL)
+
+        windows.attachWindowTitled("STFU-OK")
+
+        assertEquals(listOf(listOf("STFU-OK"), listOf("host state NORMAL")), listOf(asked.toList(), shown()))
+    }
+
+    @Test
+    fun withoutAWindowOfThatTitleNothingIsShownItIsLoggedOnceAndTheLastValueWaits() {
+        windows.setState(TaskbarState.PAUSED)
+        windows.setProgress(0.4)
+        windows.attachWindowTitled("Elsewhere")
+        windows.attachWindowTitled("Elsewhere")
+        val before = shown()
+
+        windows.attachWindowTitled("STFU-OK")
+
+        assertEquals(listOf(emptyList(), listOf("host state PAUSED", "host value 40")), listOf(before, shown()))
+        assertEquals(listOf("WARNING Taskbar progress failed (window): java.lang.IllegalStateException: no shown window titled \"Elsewhere\""), log.entries)
     }
 
     @Test

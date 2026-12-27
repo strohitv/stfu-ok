@@ -30,7 +30,7 @@
 - [x] 1 Refactoring: WindowsTaskbarProgress no longer uses java.awt.Taskbar.State but its own state type with the
        Windows flags (off 0, indeterminate 1, normal 2, error 4, paused 8); the existing WindowsTaskbarProgressTest
        checks the same behaviour.
-- [ ] 2 `attach(title)` asks a window finder once with that title; when no window is found nothing is shown and
+- [x] 2 `attach(title)` asks a window finder once with that title; when no window is found nothing is shown and
        that is logged once; the last value and state still wait for a later attach (fake finder and taskbar).
 - [x] 3 TaskbarChoice: Windows in the desktop run mode, not headless, gives Window without asking AWT; the other
        systems and the no-op cases do not change.

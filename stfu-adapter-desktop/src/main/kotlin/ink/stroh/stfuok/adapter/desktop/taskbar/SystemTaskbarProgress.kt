@@ -17,7 +17,7 @@ class SystemTaskbarProgress(
     private val executor: ExecutorService,
 ) : TaskbarProgressPort, AutoCloseable {
     private val session = (choice as? TaskbarChoice.Launcher)?.session
-    private val window = if (choice == TaskbarChoice.Window) WindowsTaskbarProgress(AwtWindowTaskbar(Taskbar.getTaskbar())) else null
+    private val window = if (choice == TaskbarChoice.Window) WindowsTaskbarProgress(AwtWindowTaskbar(Taskbar.getTaskbar()), { null }) else null
 
     private val adapter: TaskbarProgressPort = when (choice) {
         TaskbarChoice.Window -> window!!
