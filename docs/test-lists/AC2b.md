@@ -47,6 +47,8 @@
 - [x] 9 At the end the taskbar object is released and COM ended on its thread, also after a failure.
 - [x] 10 Wiring: the Swing host's shown window is attached by its title (UiConfiguration); HeadlessStartupIT still
        chooses None.
-- [ ] 11 Done: full build green, architecture tests green, README updated (taskbar adapters, native access, the
+- [x] 11 Done: full build green, architecture tests green, README updated (taskbar adapters, native access, the
        checklist), PLAN AC2b ticked, CI green on all jobs including the new Windows step; a Windows test JAR for the
-       owner's check (P7).
+       owner's check (P7). Full build: 2596 tests, 0 failures (8 Windows-only skipped on Linux). CI run 52152753199
+       green on Windows (with the new step) and both Ubuntu jobs; the macOS job got no runner twice (no step ran),
+       merged without it on the owner's word (2026-12-27). The owner's check of the visible bar is still open.

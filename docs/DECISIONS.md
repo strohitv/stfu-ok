@@ -1665,6 +1665,12 @@
   taskbar progress (DEC G2) is kept: it moves to the Stage's taskbar button
   (steps AC2b, AC2c). This replaces the fixed decision "Swing host window
   with JavaFX content (JFXPanel)" in CLAUDE.md.
+- AC2b test list accepted as proposed (docs/test-lists/AC2b.md): the
+  Windows taskbar interface through the FFM API, the window found by its
+  title, the calls on the taskbar-progress thread (replaces "AWT event
+  thread" in G2), the Swing host already on the new path, Windows-only
+  integration tests in the Windows CI job. AC2b is merged although its macOS
+  job got no runner twice (owner 2026-12-27).
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information
