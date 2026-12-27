@@ -55,4 +55,22 @@ class AccessibleHelpTest {
 
         assertEquals(listOf("Ein Tag ist länger als 100 Zeichen.", "Tags, durch Kommas getrennt"), help)
     }
+
+    /** AC3 test 9, P7: a note shown next to a field (an error, a count) is the field's help while it is not blank. */
+    @Test
+    fun aNoteNextToAFieldIsItsHelpWhileItShows() {
+        val help = FxThread.run {
+            val note = javafx.beans.property.SimpleStringProperty("")
+            val field = TextField().apply { tooltip = Tooltip("Tags") }
+            AccessibleHelp.fromTooltips(VBox(field))
+            AccessibleHelp.showNote(field, note)
+            val before = field.accessibleHelp
+            note.set("Ein Tag ist zu lang.")
+            val shown = field.accessibleHelp
+            note.set("")
+            listOf(before, shown, field.accessibleHelp)
+        }
+
+        assertEquals(listOf("Tags", "Ein Tag ist zu lang.", "Tags"), help)
+    }
 }

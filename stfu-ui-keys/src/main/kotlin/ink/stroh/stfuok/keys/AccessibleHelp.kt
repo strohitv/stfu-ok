@@ -30,6 +30,13 @@ object AccessibleHelp {
         update(control)
     }
 
+    /** [note], shown next to [control] (an error, a count), is its help while it is not blank (AC3 P7). */
+    fun showNote(control: Control, note: javafx.beans.value.ObservableValue<String?>) {
+        val show = { showError(control, note.value?.takeIf { it.isNotBlank() }) }
+        note.addListener { _, _, _ -> show() }
+        show()
+    }
+
     private fun follow(control: Control) {
         if (control.properties.putIfAbsent(FOLLOWED, true) != null) return
         val text = ChangeListener<String?> { _, _, _ -> update(control) }
