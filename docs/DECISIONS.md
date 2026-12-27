@@ -1671,6 +1671,11 @@
   thread" in G2), the Swing host already on the new path, Windows-only
   integration tests in the Windows CI job. AC2b is merged although its macOS
   job got no runner twice (owner 2026-12-27).
+- AC2c test list accepted as proposed (docs/test-lists/AC2c.md): both
+  windows are JavaFX Stages (StageHostFrame, StageWindowHost), JavaFX
+  started by the programs (FxStart) with implicit exit off, the shells on
+  the JavaFX thread, the close hint and question as JavaFX dialogs, no Swing
+  in production code (architecture rule noSwing).
 
 ## Decisions by Opus during F12-F15 (owner delegated, Y1)
 - Z1 (F12) The one-time hint after closing the window is an information

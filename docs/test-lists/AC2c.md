@@ -51,5 +51,11 @@
 - [x] 10 The control program's start (ControlUiStart, off in tests): its window size, the view in it, the hidden start
         are checked by hand (README checklist, as today).
 - [x] 11 The architecture rule of P7 fails on a fixture that uses Swing and passes on the production code.
-- [ ] 12 Done: full build green, architecture tests green, README updated (host, threads, scaling), CLAUDE.md UI
+- [x] 12 Done: full build green, architecture tests green, README updated (host, threads, scaling), CLAUDE.md UI
         line, PLAN AC2c ticked, CI green (macOS rule of 2026-12-27); a Windows test JAR for the owner's check (P9).
+        Full build: 2612 tests, 0 failures (8 Windows-only skipped). CI run 52163591036 green on Windows and both
+        Ubuntu jobs; macOS got no runner (no step ran), accepted by the rule of 2026-12-27 (nothing macOS-specific; the
+        macOS job of run 52162094683 was green, only StageHostIT's checks changed since). Deviations in StageHostIT:
+        JavaFX reports a Stage maximized also under Xvfb without a window manager (CI run 52162094683), so its own
+        state is checked; on X11 the title bar may be added to the requested height (KWin, 1 of 5 runs), allowed
+        there, the exact request is checked headless. The owner's check (P9) is still open.
