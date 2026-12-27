@@ -3,7 +3,7 @@
 # adapter's integration tests run against the real OS store on every OS (DEC Q93): on Linux an unlocked
 # gnome-keyring in a private D-Bus session, on Windows the Credential Manager, on macOS the login keychain.
 # The file system and directory monitoring integration tests use real temporary directories on every OS (spec/07).
-# The desktop UI's unit tests run JavaFX headless; its window test (SwingHostIT) needs a display: Xvfb on Linux,
+# The desktop UI's unit tests run JavaFX headless; its window test (StageHostIT) needs a display: Xvfb on Linux,
 # the runner's desktop on Windows and macOS (DEC Q138).
 # Uses the Maven installed on the runner image (no Maven wrapper).
 # Pushes and pull requests that change only Markdown files start no run (owner 2026-12-21, CLAUDE.md).
@@ -58,7 +58,7 @@ jobs:
       - name: process watcher, end command and shutdown probe integration tests (real processes, nothing shuts down)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-system -am "-Dit.test=Process*IT,LogindSystemBusIT,EndCommandRunnerIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
-      - name: desktop ui integration tests (real Swing window with JavaFX content)
+      - name: desktop ui integration tests (real JavaFX windows)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-ui -am
       - name: taskbar integration tests (Windows taskbar interface on real native windows)
