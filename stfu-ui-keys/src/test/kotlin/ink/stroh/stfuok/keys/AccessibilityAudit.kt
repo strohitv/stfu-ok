@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.a11y
+package ink.stroh.stfuok.keys
 
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -22,9 +22,10 @@ import kotlin.math.pow
  * has no letter, an image, both without `accessibleText`), a field without a label (1.3.1: no Label points to it with
  * `labelFor`), text under 4.5:1 against its background (1.4.3, text in a plain colour on a plain colour), a button
  * narrower than 24 or lower than 22 pixels (2.5.8, see below). Tooltips do not count as names: screen readers do not always read them.
+ * AC3: a tooltip that is not the control's `accessibleHelp` (P5); an image with the property decorative="true" needs no name (P3).
  */
 object AccessibilityAudit {
-    enum class Kind { NO_NAME, NO_LABEL, LOW_CONTRAST, SMALL_TARGET }
+    enum class Kind { NO_NAME, NO_LABEL, NO_HELP, LOW_CONTRAST, SMALL_TARGET }
 
     data class Finding(val kind: Kind, val node: String, val detail: String = "")
 
@@ -40,9 +41,12 @@ object AccessibilityAudit {
     private fun findings(node: Node, labelled: Set<Node>): List<Finding> = buildList {
         val named = !node.accessibleText.isNullOrBlank()
         if (node is ButtonBase && !named && node.text.orEmpty().none { it.isLetter() }) add(Finding(Kind.NO_NAME, name(node), "text \"${node.text.orEmpty()}\""))
-        if (node is ImageView && !named) add(Finding(Kind.NO_NAME, name(node), "image"))
+        if (node is ImageView && !named && node.properties["decorative"] != "true") add(Finding(Kind.NO_NAME, name(node), "image"))
         val field = node is TextInputControl || node is ComboBoxBase<*> || node is Spinner<*>
         if (field && !named && node !in labelled && !insideAField(node)) add(Finding(Kind.NO_LABEL, name(node)))
+        // AC3 P5: the explanation a mouse user sees in the tooltip is the control's help for a screen reader.
+        val tip = (node as? javafx.scene.control.Control)?.tooltip?.text
+        if (!tip.isNullOrBlank() && node.accessibleHelp != tip) add(Finding(Kind.NO_HELP, name(node), "tooltip \"$tip\""))
         if (node is Labeled && node !is ButtonBase && !node.text.isNullOrBlank()) {
             val text = node.textFill as? Color
             val background = background(node)

@@ -31,7 +31,7 @@
             <Label text="%run.queue.title" styleClass="group-title"/>
             <Label fx:id="queueText"/>
             <HBox spacing="8.0">
-                <Button fx:id="addVideosButton" minWidth="-Infinity" text="%run.queue.add">
+                <Button fx:id="addVideosButton" accessibleText="%a11y.addVideos" minWidth="-Infinity" text="%run.queue.add">
                     <tooltip><Tooltip text="%run.queue.add.tooltip"/></tooltip>
                 </Button>
                 <Button fx:id="clearQueueButton" minWidth="-Infinity" text="%run.queue.clear">
@@ -52,11 +52,13 @@
         <Separator orientation="VERTICAL"/>
         <!-- KB2 P11 (owner review): the end action as a group of its own beside the start/stop groups. -->
         <VBox spacing="4.0">
-            <Label text="%run.endAction.title" styleClass="group-title"/>
+            <Label text="%run.endAction.title" styleClass="group-title">
+                <properties labelFor="endActionBox"/>
+            </Label>
             <ComboBox fx:id="endActionBox"/>
             <HBox spacing="8.0" alignment="CENTER_LEFT">
                 <CheckBox fx:id="waitForProgramsBox" text="%run.waitForPrograms"/>
-                <Button fx:id="programsButton" minWidth="-Infinity" text="%run.programs"/>
+                <Button fx:id="programsButton" accessibleText="%a11y.programs" minWidth="-Infinity" text="%run.programs"/>
             </HBox>
         </VBox>
     </HBox>

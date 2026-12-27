@@ -20,12 +20,16 @@ class UploadItemCell(
 
     override fun updateItem(item: UploadItemViewModel?, empty: Boolean) {
         super.updateItem(item, empty)
+        // AC3 P8: a screen reader reads the list's entry through its cell: the video's title and state.
+        accessibleTextProperty().unbind()
         if (empty || item == null) {
             component.bind(null)
             graphic = null
+            accessibleText = null
         } else {
             component.bind(item)
             graphic = component
+            accessibleTextProperty().bind(component.accessibleTextProperty())
             onShow(item)
         }
     }

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.window
 
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
@@ -153,6 +154,8 @@ class PlaylistServiceWindow(private val context: WindowContext) : BorderPane() {
             setController(this@PlaylistServiceWindow)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         MenuEntries.wire(menuBar, this, locale)
         connection = ConnectionModel(context.client, context.address, texts, worker, context.fx, context.openSettings)
         channelsModel = ChannelsModel(context.client, texts, worker, context.fx, connection, context.browser, context.waiter)

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.control
 
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.fxml.FXML
 import ink.stroh.stfuok.keys.WindowKeys
 import javafx.fxml.FXMLLoader
@@ -37,6 +38,8 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
             setController(this@ControlSettingsPane)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         // KB3 test 40: the keys written in the view, in the settings window.
         sceneProperty().addListener { _, _, scene -> scene?.let { WindowKeys.install(it, texts.locale) } }
         model.load()

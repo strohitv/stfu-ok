@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.fx
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.application.Platform
 import javafx.fxml.FXMLLoader
 import javafx.scene.Parent
@@ -24,10 +25,11 @@ class FxmlViews(
         return root to loader.getController()
     }
 
-    /** Every view gets the app's stylesheet and its distances (DEC Q256). */
+    /** Every view gets the app's stylesheet and its distances (DEC Q256), and is prepared for screen readers (AC3 P4, P5). */
     private fun styled(view: Parent): Parent = view.apply {
         stylesheets += STYLESHEET
         styleClass += "stfu-view"
+        AccessibleViews.prepare(this)
     }
 
     companion object {

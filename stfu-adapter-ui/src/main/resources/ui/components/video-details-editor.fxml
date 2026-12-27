@@ -24,23 +24,33 @@
                 <VBox spacing="8.0">
                     <TitledPane text="%videoDetails.group.main" collapsible="false">
                         <GridPane hgap="8.0" vgap="6.0">
-                            <Label text="%videoDetails.title" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.title" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                                <properties labelFor="title"/>
+                            </Label>
                             <TextField fx:id="title" GridPane.rowIndex="0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS"/>
                             <Label fx:id="titleCount" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-                            <Label text="%videoDetails.description" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.description" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                                <properties labelFor="description"/>
+                            </Label>
                             <TextArea fx:id="description" prefRowCount="5" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
                             <Label fx:id="descriptionCount" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
-                            <Label text="%videoDetails.tags" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.tags" GridPane.rowIndex="4" GridPane.columnIndex="0">
+                                <properties labelFor="tags"/>
+                            </Label>
                             <TextField fx:id="tags" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
                             <Label fx:id="tagsCount" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
-                            <Label text="%videoDetails.thumbnail" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.thumbnail" GridPane.rowIndex="6" GridPane.columnIndex="0">
+                                <properties labelFor="thumbnail"/>
+                            </Label>
                             <HBox spacing="8.0" GridPane.rowIndex="6" GridPane.columnIndex="1">
                                 <TextField fx:id="thumbnail" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="chooseThumbnail" text="%videoDetails.thumbnail.choose">
+                                <Button fx:id="chooseThumbnail" accessibleText="%a11y.chooseThumbnail" text="%videoDetails.thumbnail.choose">
                                     <properties shortcut="Shortcut+O"/>
                                 </Button>
                             </HBox>
-                            <Label text="%videoDetails.privacy" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.privacy" GridPane.rowIndex="7" GridPane.columnIndex="0">
+                                <properties labelFor="privacy"/>
+                            </Label>
                             <ComboBox fx:id="privacy" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
                             <CheckBox fx:id="publishAtOn" text="%videoDetails.publishAt" minWidth="-Infinity" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
                             <DateTimeField fx:id="publishAt" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
@@ -48,11 +58,17 @@
                     </TitledPane>
                     <TitledPane text="%videoDetails.group.other" collapsible="false">
                         <GridPane hgap="8.0" vgap="6.0">
-                            <Label text="%videoDetails.category" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.category" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                                <properties labelFor="category"/>
+                            </Label>
                             <ComboBox fx:id="category" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
-                            <Label text="%videoDetails.language" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.language" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                                <properties labelFor="language"/>
+                            </Label>
                             <ComboBox fx:id="language" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-                            <Label text="%videoDetails.license" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                            <Label text="%videoDetails.license" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                                <properties labelFor="license"/>
+                            </Label>
                             <ComboBox fx:id="license" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
                             <CheckBox fx:id="embeddable" text="%videoDetails.embeddable" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="2"/>
                             <CheckBox fx:id="publicStats" text="%videoDetails.publicStats" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2"/>

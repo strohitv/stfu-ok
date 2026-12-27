@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.playlistservice.window
 
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.Button
@@ -25,6 +26,8 @@ class SignInPane(private val session: SignInSession, texts: WindowTexts, private
             setController(this@SignInPane)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         address.text = session.address
         browserHint.text = if (session.browserFailed) hint else ""
         error.textProperty().bind(session.error)

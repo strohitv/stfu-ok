@@ -106,6 +106,9 @@ class TemplatesController {
     @FXML lateinit var functions: ScriptArea
 
     @FXML fun initialize() {
+        // AC3 P7: the count under a field is its help.
+        listOf(title to titleCount, description to descriptionCount, tags to tagsCount)
+            .forEach { (field, note) -> ink.stroh.stfuok.keys.AccessibleHelp.showNote(field, note.textProperty()) }
         playlistTarget = PlaylistTargetEditor(resources)
         notificationSettings = NotificationSettingsEditor(resources)
         playlistBox.children.setAll(playlistTarget)

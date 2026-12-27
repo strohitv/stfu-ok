@@ -18,13 +18,17 @@
     <TitledPane text="%signIn.group" collapsible="false">
         <VBox spacing="8.0">
             <Label text="%signIn.explanation" wrapText="true"/>
-            <Label text="%signIn.link"/>
+            <Label text="%signIn.link">
+                <properties labelFor="address"/>
+            </Label>
             <TextField fx:id="address" editable="false"/>
             <Button text="%signIn.openBrowser" onAction="#openBrowser">
                 <properties shortcut="Shortcut+O"/>
             </Button>
             <Label fx:id="browserHint" wrapText="true"/>
-            <Label text="%signIn.paste"/>
+            <Label text="%signIn.paste">
+                <properties labelFor="pasted"/>
+            </Label>
             <TextField fx:id="pasted"/>
             <Button text="%signIn.finish" defaultButton="true" onAction="#finish">
                 <properties shortcut="Shortcut+S"/>

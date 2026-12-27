@@ -273,4 +273,15 @@ class TemplatesControllerTest {
 
         assertEquals(listOf(listOf("nummer"), false, 5), shown)
     }
+
+    /** AC3 test 9, P7: the counts under the template's fields are their help. */
+    @Test
+    fun theCountsUnderTheFieldsAreTheirHelp() {
+        val help = withWindow { controller ->
+            listOf(controller.title, controller.description, controller.tags).map { it.accessibleHelp } to
+                listOf(controller.titleCount, controller.descriptionCount, controller.tagsCount).map { it.text }
+        }
+
+        assertEquals(help.second, help.first)
+    }
 }

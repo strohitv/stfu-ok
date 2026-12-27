@@ -168,4 +168,43 @@ class UploadItemTest {
 
         assertEquals(entry, centers, 1.0)
     }
+
+    /** AC3 test 10, 6, P8: a screen reader reads the entry as its video's title and state, the thumbnail with the title. */
+    @Test
+    fun theEntryIsNamedWithTitleAndStateAndTheThumbnailWithTheTitle() {
+        val names = FxThread.run {
+            val item = UploadItem(bundle)
+            val model = model(title = "Mein Video")
+            item.bind(model)
+            val first = listOf(item.accessibleText, item.thumbnail.accessibleText)
+            model.status.set("Fertig hochgeladen")
+            model.title.set("Anderes Video")
+            val changed = listOf(item.accessibleText, item.thumbnail.accessibleText)
+            item.bind(null)
+            first + changed + listOf(item.accessibleText, item.thumbnail.accessibleText)
+        }
+
+        assertEquals(
+            listOf(
+                "Mein Video, Lade Video hoch: 30 %", "Vorschaubild: Mein Video",
+                "Anderes Video, Fertig hochgeladen", "Vorschaubild: Anderes Video",
+                null, null,
+            ),
+            names,
+        )
+    }
+
+    /** AC3 test 4: an entry with data has no gap for a screen reader. */
+    @Test
+    fun anEntryWithDataHasNoGaps() {
+        val gaps = FxThread.run {
+            val item = UploadItem(bundle).also { it.bind(model()) }
+            javafx.scene.Scene(item, 800.0, 200.0)
+            item.applyCss()
+            item.layout()
+            ink.stroh.stfuok.keys.AccessibilityAudit.audit(item).filter { it.kind.name in setOf("NO_NAME", "NO_LABEL", "NO_HELP") }
+        }
+
+        assertEquals(emptyList(), gaps)
+    }
 }

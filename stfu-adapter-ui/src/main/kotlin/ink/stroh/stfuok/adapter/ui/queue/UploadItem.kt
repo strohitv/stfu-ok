@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.queue
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.beans.value.ChangeListener
 import javafx.collections.SetChangeListener
 import javafx.fxml.FXML
@@ -19,6 +20,9 @@ import java.util.ResourceBundle
  * only. It shows the [UploadItemViewModel] it is bound to; the list's cells reuse it for other entries.
  */
 class UploadItem(bundle: ResourceBundle) : HBox() {
+    /** The thumbnail's spoken name, {0} the video's title (AC3 P3). */
+    private val thumbnailName = bundle.getString("a11y.thumbnail")
+
     /** For FXML and Scene Builder: the app's bundle. */
     constructor() : this(UiBundle.current)
 
@@ -62,6 +66,8 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
             setRoot(this@UploadItem)
             setController(this@UploadItem)
         }.load<Any>()
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
         menu.forEach { (action, entry) -> entry.setOnAction { model?.let { onAction(it, action) } } }
         // The check state is bound to the view model; a click asks for the opposite, the core's change then shows it.
         skipItem.setOnAction { model?.let { onSkip(it, !it.skipped.get()) } }
@@ -77,6 +83,11 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         progress.progressProperty().bind(model.progress)
         thumbnail.imageProperty().bind(model.thumbnail)
         noThumbnail.visibleProperty().bind(model.thumbnail.isNull)
+        // AC3 P8, P3: read as the video's title and its state; the thumbnail with the title.
+        accessibleTextProperty().bind(javafx.beans.binding.Bindings.concat(model.title, ", ", model.status))
+        thumbnail.accessibleTextProperty().bind(
+            javafx.beans.binding.Bindings.createStringBinding({ java.text.MessageFormat.format(thumbnailName, model.title.get()) }, model.title),
+        )
         skipItem.selectedProperty().bind(model.skipped)
         skipItem.disableProperty().bind(model.skipEnabled.not())
         this.model = model
@@ -103,6 +114,10 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         progress.progress = 0.0
         thumbnail.imageProperty().unbind()
         thumbnail.image = null
+        accessibleTextProperty().unbind()
+        accessibleText = null
+        thumbnail.accessibleTextProperty().unbind()
+        thumbnail.accessibleText = null
         noThumbnail.visibleProperty().unbind()
         noThumbnail.isVisible = true
     }

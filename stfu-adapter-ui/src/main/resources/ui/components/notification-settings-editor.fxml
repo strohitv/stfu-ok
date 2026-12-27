@@ -11,7 +11,9 @@
     <Label fx:id="title" text="%notificationSettings.title" style="-fx-font-weight: bold;"/>
     <GridPane fx:id="grid" hgap="12.0" vgap="6.0"/>
     <HBox spacing="8.0" alignment="CENTER_LEFT">
-        <Label text="%notificationSettings.receiver"/>
+        <Label text="%notificationSettings.receiver">
+            <properties labelFor="receiver"/>
+        </Label>
         <TextField fx:id="receiver" prefWidth="320.0"/>
     </HBox>
     <Label fx:id="mailHint" wrapText="true"/>

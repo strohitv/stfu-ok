@@ -10,6 +10,6 @@
       fx:controller="ink.stroh.stfuok.adapter.ui.speedlimit.SpeedLimitController"
       alignment="CENTER_LEFT" spacing="8.0">
     <CheckBox fx:id="enabled" text="%queue.speedLimit"/>
-    <Spinner fx:id="number" editable="true" prefWidth="100.0"/>
-    <ComboBox fx:id="unit"/>
+    <Spinner fx:id="number" accessibleText="%a11y.speedLimit.value" editable="true" prefWidth="100.0"/>
+    <ComboBox fx:id="unit" accessibleText="%a11y.speedLimit.unit"/>
 </HBox>

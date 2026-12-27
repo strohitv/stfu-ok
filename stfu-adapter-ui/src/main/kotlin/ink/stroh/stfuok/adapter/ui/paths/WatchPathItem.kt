@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.paths
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiBundle
+import ink.stroh.stfuok.keys.AccessibleViews
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.scene.control.Label
@@ -28,6 +29,8 @@ class WatchPathItem(bundle: ResourceBundle) : VBox() {
             setController(this@WatchPathItem)
             load()
         }
+        // AC3 P4, P5: labels tied to their fields, tooltips read as help.
+        AccessibleViews.prepare(this)
     }
 
     fun show(row: WatchPathRow) {
@@ -46,5 +49,7 @@ class WatchPathCell(bundle: ResourceBundle) : ListCell<WatchPathRow>() {
     override fun updateItem(item: WatchPathRow?, empty: Boolean) {
         super.updateItem(item, empty)
         graphic = if (empty || item == null) null else component.also { it.show(item) }
+        // AC3 P8: a screen reader reads the list's entry through its cell: the watched folder's path.
+        accessibleText = if (empty || item == null) null else item.directory
     }
 }

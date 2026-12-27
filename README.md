@@ -2986,7 +2986,14 @@ the main window's JFXPanel hides its content from screen readers, confirmed with
 the control program to JavaFX Stages in AC2b and AC2c) and added an audit:
 `AccessibilityAudit` (test sources of stfu-adapter-ui) lists controls without a spoken name, fields without a label,
 text under 4.5:1 and too small buttons; `AccessibilityReportTest` runs it over every view and writes
-`target/accessibility-audit.md` (copied to docs/analysis/16b-accessibility-audit.md).
+`target/accessibility-audit.md` (copied to docs/analysis/16b-accessibility-audit.md). AC3 named and labelled
+every control (section 2b of the analysis): `AccessibleViews.prepare` (stfu-ui-keys), called for every loaded view
+and component, ties a label to its field (`<properties labelFor="id"/>`, also for a field defined later) and makes
+a tooltip the control's help; `AccessibleHelp.showNote` makes a count or an error under a field its help; symbol
+buttons have names from `a11y.*` keys. Tests over every view of both programs fail on a control without a name, a
+field without a label or a tooltip that is not help; `SensoryWordsTest` keeps place and colour words out of the
+texts. Known limits of JavaFX 27: no window language for screen readers (DEC Q354 a) and no announcements of
+status changes (DEC Q355 a; the upload events come as desktop notifications where turned on).
 
 ## Run modes
 
