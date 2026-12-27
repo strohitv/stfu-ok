@@ -48,13 +48,13 @@ class StageHostIT {
         assertEquals(listOf("stfu-ok test"), shown)
     }
 
-    /** KB4 P1: maximized where the system can; un-maximized it has the initial size, limited to the screen. */
+    /** KB4 P1: it opens maximized; un-maximized it has the initial size, limited to the screen. */
     @Test
     fun theStageOpensMaximizedAndRestoresToItsInitialSize() {
         val stage = show()
-        // Maximized wherever the window system can (CI's Xvfb has no window manager and cannot).
-        val canMaximize = java.awt.Toolkit.getDefaultToolkit().isFrameStateSupported(java.awt.Frame.MAXIMIZED_BOTH)
-        if (canMaximize) waitUntil { stage.isMaximized }
+        // JavaFX reports the Stage maximized also where the window system cannot (seen in CI run 52162094683 under
+        // Xvfb without a window manager), so its own state is checked: the request, as on Windows and macOS.
+        waitUntil { stage.isMaximized }
         val maximized = FxThread.run { stage.isMaximized }
 
         val usable = FxThread.run { Screen.getPrimary().visualBounds }
@@ -62,7 +62,7 @@ class StageHostIT {
         FxThread.run { stage.isMaximized = false }
         waitUntil { stage.width <= initial.width + 1 }
 
-        assertEquals(canMaximize, maximized, "opened maximized")
+        assertEquals(true, maximized, "opened maximized")
         // A window manager may keep a margin when it restores a zoomed window (macOS CI kept 20 pixels), so: about 40.
         val size = FxThread.run { listOf(stage.width, stage.height) }
         assertTrue(size[0] in initial.width - 40..initial.width + 1 && size[1] in initial.height - 40..initial.height + 1, "$size is not about $initial")
@@ -75,8 +75,10 @@ class StageHostIT {
         try {
             val stage = show(small)
 
+            // On X11 the window system may add its title bar to the requested height, depending on timing (DEC R2; seen
+            // under KWin: 800 x 628 once in five runs); the exact request is checked headless (StageHostFrameTest).
             val size = FxThread.run { listOf(stage.width, stage.height) }
-            assertTrue(size[0] <= 800.0 && size[1] <= 600.0, "$size does not fit inside 800 x 600")
+            assertTrue(size[0] <= 800.0 && size[1] <= 600.0 + TITLE_BAR, "$size does not fit inside 800 x 600 and a title bar")
         } finally {
             small.dispose()
             FxThread.run { }
@@ -90,5 +92,10 @@ class StageHostIT {
         frame.dispose()
 
         assertEquals(false, FxThread.run { stage.isShowing })
+    }
+
+    private companion object {
+        /** The most a title bar adds to a window's height (KWin: 28). */
+        const val TITLE_BAR = 40.0
     }
 }
