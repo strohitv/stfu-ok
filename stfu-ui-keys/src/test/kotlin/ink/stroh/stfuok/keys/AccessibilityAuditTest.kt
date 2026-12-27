@@ -1,6 +1,5 @@
-package ink.stroh.stfuok.adapter.ui.a11y
+package ink.stroh.stfuok.keys
 
-import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import javafx.fxml.FXMLLoader
 import javafx.scene.Parent
 import javafx.scene.Scene

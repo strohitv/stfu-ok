@@ -51,6 +51,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
+import ink.stroh.stfuok.keys.AccessibilityAudit
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import java.nio.file.Files
 

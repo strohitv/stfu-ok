@@ -1,4 +1,4 @@
-package ink.stroh.stfuok.adapter.ui.a11y
+package ink.stroh.stfuok.keys
 
 import javafx.scene.Node
 import javafx.scene.Parent

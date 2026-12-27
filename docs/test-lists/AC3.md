@@ -33,7 +33,7 @@
 - P11 By hand: whether Narrator and VoiceOver read the names as intended is AC5's checklist (DEC Q350 a).
 
 ## Tests
-- [ ] 1 Refactoring: AccessibilityAudit and its tests move to stfu-ui-keys' test-jar; stfu-ok's report test uses it
+- [x] 1 Refactoring: AccessibilityAudit and its tests move to stfu-ui-keys' test-jar; stfu-ok's report test uses it
        there and finds the same 124 findings.
 - [ ] 2 stfu-ok: every view of ui/*.fxml (German, 1024 x 720) has no NO_NAME and no NO_LABEL finding.
 - [ ] 3 The playlist service window, its sign-in pane and task dialog, the control program's window and its
