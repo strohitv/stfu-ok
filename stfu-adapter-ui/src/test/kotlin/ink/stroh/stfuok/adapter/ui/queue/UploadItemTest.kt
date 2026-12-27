@@ -212,14 +212,15 @@ class UploadItemTest {
     @Test
     fun theTextsHaveTheirContrastInEveryState() {
         val states = listOf("not-started", "running", "successful", "error", "paused", "broke", "quota-reached", "canceled", "interrupted")
+        val palettes = listOf(ink.stroh.stfuok.keys.Palettes.LIGHT, ink.stroh.stfuok.keys.Palettes.DARK, ink.stroh.stfuok.keys.Palettes.OWN_HIGH_CONTRAST)
         val weak = FxThread.run {
-            states.flatMap { state ->
+            palettes.flatMap { palette -> states.map { palette to it } }.flatMap { (palette, state) ->
                 val item = UploadItem(bundle).also { it.bind(model()) }
                 item.styleClass += "upload-state-$state"
-                javafx.scene.Scene(item, 800.0, 200.0).stylesheets += ink.stroh.stfuok.keys.Palettes.LIGHT
+                javafx.scene.Scene(item, 800.0, 200.0).stylesheets += palette
                 item.applyCss()
                 item.layout()
-                ink.stroh.stfuok.keys.AccessibilityAudit.audit(item).filter { it.kind.name == "LOW_CONTRAST" }.map { "$state: ${it.node} ${it.detail}" }
+                ink.stroh.stfuok.keys.AccessibilityAudit.audit(item).filter { it.kind.name == "LOW_CONTRAST" }.map { "${palette.substringAfterLast('/')} $state: ${it.node} ${it.detail}" }
             }
         }
 

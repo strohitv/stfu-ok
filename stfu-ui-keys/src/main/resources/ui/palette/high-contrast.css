@@ -7,6 +7,8 @@
     -stfu-state-error: transparent;
     -stfu-state-waiting: transparent;
     -stfu-state-canceled: transparent;
+    -stfu-code-text: -fx-text-background-color;
+    -stfu-code-background: transparent;
     -stfu-code-keyword: -fx-text-background-color;
     -stfu-code-string: -fx-text-background-color;
     -stfu-code-comment: -fx-text-background-color;

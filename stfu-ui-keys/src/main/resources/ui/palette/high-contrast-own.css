@@ -1,3 +1,34 @@
-/* The app's own high contrast palette, black on white (AC4b P4). */
+/* The app's own high contrast palette, black on white (AC4b P4, DEC X11): the choice "Hoher Kontrast" on every system.
+   Modena's base colours white, its text and every border black, the focus ring black; selected rows black with white
+   text; the app's own colours without fills. */
 .root {
+    -fx-base: #ffffff;
+    -fx-background: #ffffff;
+    -fx-control-inner-background: #ffffff;
+    -fx-control-inner-background-alt: #ffffff;
+    -fx-dark-text-color: #000000;
+    -fx-mid-text-color: #000000;
+    -fx-light-text-color: #ffffff;
+    -fx-accent: #000000;
+    -fx-selection-bar-non-focused: #000000;
+    -fx-text-box-border: #000000;
+    -fx-outer-border: #000000;
+    -fx-box-border: #000000;
+    -fx-focus-color: #000000;
+    -fx-faint-focus-color: #00000066;
+    -stfu-thumbnail-background: transparent;
+    -stfu-state-running: transparent;
+    -stfu-state-successful: transparent;
+    -stfu-state-error: transparent;
+    -stfu-state-waiting: transparent;
+    -stfu-state-canceled: transparent;
+    -stfu-code-text: #000000;
+    -stfu-code-background: #ffffff;
+    -stfu-code-keyword: #000000;
+    -stfu-code-string: #000000;
+    -stfu-code-comment: #000000;
+    -stfu-code-number: #000000;
+    -stfu-line-number: #000000;
+    -stfu-line-number-background: transparent;
+    -stfu-group-border: #000000;
 }

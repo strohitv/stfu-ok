@@ -113,4 +113,52 @@ class PalettesTest {
 
         assertEquals(listOf("light.css", "dark.css", "high-contrast.css", "light.css"), seen.map { it.substringAfterLast('/') })
     }
+
+    /** The rules of a palette file: name to value, comments left out. */
+    private fun rules(palette: String): Map<String, String> =
+        java.net.URI(palette).toURL().readText().replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+            .lines().map { it.trim() }.filter { it.contains(":") }
+            .associate { it.substringBefore(":").trim() to it.substringAfter(":").trim().removeSuffix(";") }
+
+    private val palettes = listOf(Palettes.LIGHT, Palettes.DARK, Palettes.HIGH_CONTRAST, Palettes.OWN_HIGH_CONTRAST)
+
+    /** AC4b test 8: every palette names the same colours of the app, so none is missing after a switch. */
+    @Test
+    fun everyPaletteNamesTheSameColours() {
+        val names = palettes.map { palette -> rules(palette).keys.filter { it.startsWith("-stfu-") }.toSortedSet() }
+
+        assertEquals(List(palettes.size) { names.first() }, names)
+    }
+
+    /** AC4b test 7, P4: the own high contrast is black on white, gives the app's own colours no fill and black text. */
+    @Test
+    fun theOwnHighContrastIsBlackOnWhiteWithoutFills() {
+        val rules = rules(Palettes.OWN_HIGH_CONTRAST)
+        val own = rules.filterKeys { it.startsWith("-stfu-") }
+
+        assertEquals(
+            mapOf("-fx-base" to "#ffffff", "-fx-background" to "#ffffff", "-fx-control-inner-background" to "#ffffff", "-fx-dark-text-color" to "#000000",
+                "-fx-text-box-border" to "#000000", "-fx-outer-border" to "#000000", "-fx-focus-color" to "#000000"),
+            rules.filterKeys { it in setOf("-fx-base", "-fx-background", "-fx-control-inner-background", "-fx-dark-text-color", "-fx-text-box-border", "-fx-outer-border", "-fx-focus-color") },
+        )
+        assertEquals(emptyMap(), own.filterKeys { it.endsWith("-background") && it != "-stfu-code-background" || it.startsWith("-stfu-state-") }.filterValues { it != "transparent" })
+        assertEquals(emptyMap(), own.filterKeys { it.startsWith("-stfu-code-") && it != "-stfu-code-background" || it == "-stfu-line-number" }.filterValues { it != "#000000" })
+    }
+
+    /** AC4b test 6, P3, P5: the script editor's text, highlighting and line numbers at least 4.5:1 in light, dark and the own high contrast. */
+    @Test
+    fun theScriptEditorsColoursHaveTheirContrastInEveryPalette() {
+        val weak = listOf(Palettes.LIGHT, Palettes.DARK, Palettes.OWN_HIGH_CONTRAST).flatMap { palette ->
+            val rules = rules(palette)
+            fun colour(name: String) = javafx.scene.paint.Color.web(rules.getValue(name).takeUnless { it == "transparent" } ?: rules.getValue("-stfu-code-background"))
+            val background = colour("-stfu-code-background")
+            val lineBackground = colour("-stfu-line-number-background")
+            val ratios = listOf("-stfu-code-text", "-stfu-code-keyword", "-stfu-code-string", "-stfu-code-comment", "-stfu-code-number")
+                .map { it to AccessibilityAudit.contrast(colour(it), background) } +
+                ("-stfu-line-number" to AccessibilityAudit.contrast(colour("-stfu-line-number"), lineBackground))
+            ratios.filter { it.second < 4.5 }.map { "${palette.substringAfterLast('/')} ${it.first} %.1f:1".format(it.second) }
+        }
+
+        assertEquals(emptyList(), weak)
+    }
 }

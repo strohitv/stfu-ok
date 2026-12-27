@@ -2,6 +2,16 @@
    in the palettes (AC4 P1). */
 .script-area {
     -fx-font-family: monospace;
+    -fx-background-color: -stfu-code-background;
+}
+
+/* The plain text and the caret in the palette's text colour (AC4b: black on white would vanish in the dark one). */
+.script-area .text {
+    -fx-fill: -stfu-code-text;
+}
+
+.script-area .caret {
+    -fx-stroke: -stfu-code-text;
 }
 
 .script-area .keyword {

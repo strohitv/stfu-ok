@@ -1,3 +1,32 @@
-/* The dark palette of both programs (AC4b P3). */
+/* The dark palette of both programs (AC4b P3, DEC X11): Modena turned dark through its base colours, from which it
+   derives its text and borders; edges and focus at least 3:1 (WCAG 1.4.11), texts at least 4.5:1 (1.4.3). */
 .root {
+    -fx-base: #3a3d40;
+    -fx-background: #2b2d30;
+    -fx-control-inner-background: #1f2124;
+    -fx-control-inner-background-alt: #26282b;
+    -fx-accent: #3d7ab8;
+    -fx-text-box-border: #8c8f94;
+    -fx-outer-border: #8c8f94;
+    -fx-box-border: #5a5d61;
+    -fx-focus-color: #6aa9ff;
+    -fx-faint-focus-color: #6aa9ff33;
+    /* The queue entry (upload-item.css): its states as dark tints; its text stays Modena's light text. */
+    -stfu-thumbnail-background: #3a3d40;
+    -stfu-state-running: #1f3a57;
+    -stfu-state-successful: #1e4023;
+    -stfu-state-error: #4d1f1f;
+    -stfu-state-waiting: #4a3f12;
+    -stfu-state-canceled: #3a3a3a;
+    /* The script editor (script-editor.css): its text and highlighting on the dark field, line numbers. */
+    -stfu-code-text: #e6e6e6;
+    -stfu-code-background: #1f2124;
+    -stfu-code-keyword: #cc7832;
+    -stfu-code-string: #98c379;
+    -stfu-code-comment: #8f949b;
+    -stfu-code-number: #6aa9e0;
+    -stfu-line-number: #a9adb3;
+    -stfu-line-number-background: #2b2d30;
+    /* A group's frame (start-time-settings.fxml): decoration only. */
+    -stfu-group-border: #5a5d61;
 }

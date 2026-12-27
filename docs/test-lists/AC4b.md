@@ -48,12 +48,12 @@
        system's scheme LIGHT, DARK or not reported.
 - [x] 5 Live: a new choice, the system switching to dark, Windows' high contrast going on and off each switch the
        palette of every open window (with Palettes.install).
-- [ ] 6 The dark palette: every view of stfu-ok, the playlist service window and the control program, the queue
+- [x] 6 The dark palette: every view of stfu-ok, the playlist service window and the control program, the queue
        entry in every state, the script editor's highlighting and line numbers: no LOW_CONTRAST and no
        LOW_UI_CONTRAST finding.
-- [ ] 7 The own high contrast palette: the same audits pass; its rules give the app's own colours no fill and set
+- [x] 7 The own high contrast palette: the same audits pass; its rules give the app's own colours no fill and set
        Modena's base colours black and white.
-- [ ] 8 Every palette names the same colours (no colour missing in one of them), and ColourLiteralsTest still passes.
-- [ ] 9 The new texts in German and English (I18nQualityTest).
+- [x] 8 Every palette names the same colours (no colour missing in one of them), and ColourLiteralsTest still passes.
+- [x] 9 The new texts in German and English (I18nQualityTest).
 - [ ] 10 Done: full build green, architecture tests green, README and docs/analysis/16-accessibility.md updated,
         PLAN AC4b ticked, CI green.
