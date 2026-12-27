@@ -36,11 +36,14 @@
        systems and the no-op cases do not change.
 - [x] 4 SystemTaskbarProgress with the Window choice on a system where the native setup fails (Linux, macOS in the
        tests) never throws, and logs the failure once (TaskbarProgressContract).
-- [ ] 5 Windows only: the finder finds the test's own visible window by its title; a title no window has gives none;
+- [x] 5 Windows only: the finder finds the test's own visible window by its title; a title no window has gives none;
        a hidden window with that title is not found.
-- [ ] 6 Windows only: value and every state on the test window: the taskbar interface answers success for each call.
-- [ ] 7 Windows only: an invalid window handle is an error answer, which becomes a guarded failure (never throws).
-- [ ] 8 Windows only: TaskbarProgressContract for the native adapter on the test window.
+- [x] 6 Windows only: value and every state on the test window: the taskbar interface answers success for each call.
+- [x] 7 Windows only: an invalid window handle is an error answer, which becomes a guarded failure (never throws).
+       Deviation, seen in CI run 52150761965: Windows answers success for a window that does not exist, so the IT
+       now checks that it is accepted without an error; that an error answer throws with the call's name and code is
+       checked by Win32CheckTest, and that a throwing call is guarded by the existing unit and contract tests.
+- [x] 8 Windows only: TaskbarProgressContract for the native adapter on the test window.
 - [x] 9 At the end the taskbar object is released and COM ended on its thread, also after a failure.
 - [x] 10 Wiring: the Swing host's shown window is attached by its title (UiConfiguration); HeadlessStartupIT still
        chooses None.

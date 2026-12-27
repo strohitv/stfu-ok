@@ -7,7 +7,6 @@ import java.lang.foreign.MemorySegment
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /** The Windows taskbar interface and the window finder on real windows (AC2b P1, P2, P6); Windows only. */
@@ -55,9 +54,11 @@ class WindowsTaskbarIT {
         WindowsProgressState.entries.forEach { taskbar.setState(window, it) }
     }
 
+    /** Seen in CI (run 52150761965): Windows answers success for a window that does not exist, so there is no error to guard. */
     @Test
-    fun anInvalidWindowIsAnErrorAnswer() {
-        assertFailsWith<IllegalStateException> { taskbar.setValue(0L, 40) }
+    fun anInvalidWindowIsAcceptedWithoutAnError() {
+        taskbar.setValue(0L, 40)
+        taskbar.setState(0L, WindowsProgressState.NORMAL)
     }
 
     @Test
