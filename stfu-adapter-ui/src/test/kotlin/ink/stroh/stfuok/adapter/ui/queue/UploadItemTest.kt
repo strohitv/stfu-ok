@@ -207,4 +207,22 @@ class UploadItemTest {
 
         assertEquals(emptyList(), gaps)
     }
+
+    /** AC4 test 5, P2: in every state of the light palette the entry's texts are at least 4.5:1 on the state's colour. */
+    @Test
+    fun theTextsHaveTheirContrastInEveryState() {
+        val states = listOf("not-started", "running", "successful", "error", "paused", "broke", "quota-reached", "canceled", "interrupted")
+        val weak = FxThread.run {
+            states.flatMap { state ->
+                val item = UploadItem(bundle).also { it.bind(model()) }
+                item.styleClass += "upload-state-$state"
+                javafx.scene.Scene(item, 800.0, 200.0).stylesheets += ink.stroh.stfuok.keys.Palettes.LIGHT
+                item.applyCss()
+                item.layout()
+                ink.stroh.stfuok.keys.AccessibilityAudit.audit(item).filter { it.kind.name == "LOW_CONTRAST" }.map { "$state: ${it.node} ${it.detail}" }
+            }
+        }
+
+        assertEquals(emptyList(), weak)
+    }
 }
