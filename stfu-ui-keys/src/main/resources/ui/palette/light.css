@@ -1,4 +1,20 @@
 /* The light palette of both programs (AC4 P1, P2): the app's own colours by name, and the Modena colours that would
    miss the contrast of WCAG 1.4.11 (field and box borders, the focus ring at least 3:1). */
 .root {
+    /* The queue entry (upload-item.css, DEC M4): its states; its text stays Modena's dark text. */
+    -stfu-thumbnail-background: #e8e8e8;
+    -stfu-state-running: #dcebfa;
+    -stfu-state-successful: #dcf5dc;
+    -stfu-state-error: #fadcdc;
+    -stfu-state-waiting: #fff5cc;
+    -stfu-state-canceled: #e6e6e6;
+    /* The script editor (script-editor.css): highlighting on white, line numbers. */
+    -stfu-code-keyword: #7f0055;
+    -stfu-code-string: #2a00ff;
+    -stfu-code-comment: #3f7f5f;
+    -stfu-code-number: #b05a00;
+    -stfu-line-number: #4d4d4d;
+    -stfu-line-number-background: #dddddd;
+    /* A group's frame (start-time-settings.fxml): decoration only. */
+    -stfu-group-border: #d3d3d3;
 }

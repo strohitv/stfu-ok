@@ -45,7 +45,7 @@
 
 ## Tests
 - [x] 1 The palette is on every window's scene of a program, also one opened later (an alert); it is put on once.
-- [ ] 2 The app's own colours come from the palette (upload-item.css, script-editor.css, the start time border use
+- [x] 2 The app's own colours come from the palette (upload-item.css, script-editor.css, the start time border use
        named colours only); a test finds no colour literal outside the palette files.
 - [ ] 3 The audit finds a field border and a focus ring under 3:1 (LOW_UI_CONTRAST) and a cut text (CUT_TEXT), on a
        sample view; and nothing on the same controls done right.

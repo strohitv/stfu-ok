@@ -1,4 +1,17 @@
 /* The high contrast palette (AC4 P3): JavaFX's own high contrast sheet colours Modena; this one only gives the app's
    own colours, without fills. */
 .root {
+    -stfu-thumbnail-background: transparent;
+    -stfu-state-running: transparent;
+    -stfu-state-successful: transparent;
+    -stfu-state-error: transparent;
+    -stfu-state-waiting: transparent;
+    -stfu-state-canceled: transparent;
+    -stfu-code-keyword: -fx-text-background-color;
+    -stfu-code-string: -fx-text-background-color;
+    -stfu-code-comment: -fx-text-background-color;
+    -stfu-code-number: -fx-text-background-color;
+    -stfu-line-number: -fx-text-background-color;
+    -stfu-line-number-background: transparent;
+    -stfu-group-border: -fx-text-background-color;
 }

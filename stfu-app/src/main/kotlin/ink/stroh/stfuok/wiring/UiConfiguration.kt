@@ -577,6 +577,8 @@ class UiConfiguration {
         runMode == RunMode.DESKTOP && enabled,
         {
             window.getObject().open()
+            // AC4 P1: the palette on every window of the app (JavaFX runs once the main window opened).
+            Platform.runLater { ink.stroh.stfuok.keys.Palettes.install(javafx.beans.property.SimpleStringProperty(ink.stroh.stfuok.keys.Palettes.LIGHT)) }
             // KB4 P3: the tray icon from the start, unless "Kein Tray-Symbol sichtbar" is on.
             val noTray = (settings.settings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value?.noVisibleTray == true
             val main = shell.getObject()
