@@ -61,6 +61,9 @@ jobs:
       - name: desktop ui integration tests (real Swing window with JavaFX content)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-ui -am
+      - name: taskbar integration tests (Windows taskbar interface on real native windows)
+        if: runner.os == 'Windows'
+        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-desktop -am "-Dit.test=Windows*IT" "-Dfailsafe.failIfNoSpecifiedTests=false"
 
   integration-tests:
     name: unit and integration tests (ubuntu-latest, PostgreSQL via Testcontainers)
