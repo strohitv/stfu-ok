@@ -2,7 +2,6 @@ package ink.stroh.stfuok.adapter.desktop.taskbar
 
 import ink.stroh.stfuok.core.port.outbound.TaskbarState
 import ink.stroh.stfuok.testkit.TaskbarProgressContract
-import java.awt.Taskbar
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,7 +21,7 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
             calls += "$window value $percent"
         }
 
-        override fun setState(window: String, state: Taskbar.State) {
+        override fun setState(window: String, state: WindowsProgressState) {
             failure?.let { throw it }
             calls += "$window state $state"
         }
@@ -57,7 +56,7 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
     }
 
     @Test
-    fun eachStateHasItsAwtState() {
+    fun eachStateHasItsWindowsState() {
         windows.attach("host")
 
         TaskbarState.entries.forEach(windows::setState)

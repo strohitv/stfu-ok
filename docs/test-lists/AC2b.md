@@ -27,7 +27,7 @@
   on Windows 11 with a test JAR (like the Narrator check), following the README checklist (DEC G8).
 
 ## Tests
-- [ ] 1 Refactoring: WindowsTaskbarProgress no longer uses java.awt.Taskbar.State but its own state type with the
+- [x] 1 Refactoring: WindowsTaskbarProgress no longer uses java.awt.Taskbar.State but its own state type with the
        Windows flags (off 0, indeterminate 1, normal 2, error 4, paused 8); the existing WindowsTaskbarProgressTest
        checks the same behaviour.
 - [ ] 2 `attach(title)` asks a window finder once with that title; when no window is found nothing is shown and

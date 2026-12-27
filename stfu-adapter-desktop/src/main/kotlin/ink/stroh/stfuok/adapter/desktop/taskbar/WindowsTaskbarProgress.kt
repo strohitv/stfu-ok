@@ -11,14 +11,14 @@ import kotlin.math.roundToInt
 interface WindowTaskbar<W> {
     fun setValue(window: W, percent: Int)
 
-    fun setState(window: W, state: Taskbar.State)
+    fun setState(window: W, state: WindowsProgressState)
 }
 
 /** java.awt.Taskbar's window progress; the JDK ignores a window that has no native peer yet. */
 class AwtWindowTaskbar(private val taskbar: Taskbar) : WindowTaskbar<Window> {
     override fun setValue(window: Window, percent: Int) = taskbar.setWindowProgressValue(window, percent)
 
-    override fun setState(window: Window, state: Taskbar.State) = taskbar.setWindowProgressState(window, state)
+    override fun setState(window: Window, state: WindowsProgressState) = taskbar.setWindowProgressState(window, Taskbar.State.valueOf(state.name))
 }
 
 /**
@@ -34,7 +34,7 @@ class WindowsTaskbarProgress<W : Any>(
     private val failures = TaskbarFailures(System.getLogger(WindowsTaskbarProgress::class.java.name))
     private var window: W? = null
     /** Null until the core set something, so attaching shows nothing new. */
-    private var state: Taskbar.State? = null
+    private var state: WindowsProgressState? = null
     private var percent: Int? = null
 
     /** The host window; what was set before is shown on it. */
@@ -51,18 +51,18 @@ class WindowsTaskbarProgress<W : Any>(
 
     override fun setState(state: TaskbarState) = later {
         this.state = when (state) {
-            TaskbarState.NONE -> Taskbar.State.OFF
-            TaskbarState.NORMAL -> Taskbar.State.NORMAL
-            TaskbarState.INDETERMINATE -> Taskbar.State.INDETERMINATE
-            TaskbarState.PAUSED -> Taskbar.State.PAUSED
-            TaskbarState.ERROR -> Taskbar.State.ERROR
+            TaskbarState.NONE -> WindowsProgressState.OFF
+            TaskbarState.NORMAL -> WindowsProgressState.NORMAL
+            TaskbarState.INDETERMINATE -> WindowsProgressState.INDETERMINATE
+            TaskbarState.PAUSED -> WindowsProgressState.PAUSED
+            TaskbarState.ERROR -> WindowsProgressState.ERROR
         }
         showState()
         showValue()
     }
 
     override fun clear() = later {
-        state = Taskbar.State.OFF
+        state = WindowsProgressState.OFF
         percent = null
         showState()
     }
@@ -84,6 +84,6 @@ class WindowsTaskbarProgress<W : Any>(
     }
 
     private companion object {
-        val WITH_VALUE = setOf(Taskbar.State.NORMAL, Taskbar.State.PAUSED, Taskbar.State.ERROR)
+        val WITH_VALUE = setOf(WindowsProgressState.NORMAL, WindowsProgressState.PAUSED, WindowsProgressState.ERROR)
     }
 }
