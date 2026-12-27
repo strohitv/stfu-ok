@@ -24,4 +24,16 @@ class ControlSettingsTest {
         val stored = java.util.Properties().apply { Files.newBufferedReader(folder.resolve("control.properties")).use(::load) }
         assertEquals(Path.of("/srv/playlists").toString() to "en", stored.getProperty("service.folder") to stored.getProperty("language"))
     }
+
+    /** AC4b test 3, P1 (DEC X11): "Darstellung" is kept in the file; an older file without it gives "Wie das System". */
+    @Test
+    fun theAppearanceIsKeptAndAnOldFileGivesTheSystems() {
+        val file = ControlSettingsFile(folder)
+        Files.writeString(folder.resolve("control.properties"), "language=de\n")
+        val old = file.load().appearance
+
+        file.save(ControlSettings(appearance = ink.stroh.stfuok.keys.Palettes.Choice.DARK))
+
+        assertEquals(listOf(ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM, ink.stroh.stfuok.keys.Palettes.Choice.DARK), listOf(old, file.load().appearance))
+    }
 }

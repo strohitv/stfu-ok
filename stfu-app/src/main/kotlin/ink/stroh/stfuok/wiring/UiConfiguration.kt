@@ -398,6 +398,11 @@ class UiConfiguration {
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     fun startTimesController(): StartTimesController = StartTimesController()
 
+    /** AC4b P1, P2 (DEC X11): the chosen "Darstellung", read at the start and set by the settings; the palette follows it. */
+    @Bean
+    fun appearanceChoice(): javafx.beans.property.ObjectProperty<ink.stroh.stfuok.keys.Palettes.Choice> =
+        javafx.beans.property.SimpleObjectProperty(ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM)
+
     /** DEC Q151, P6, P7: one model per settings dialog, calling the settings port on the core executor. */
     @Bean
     fun settingsDialogs(
@@ -409,12 +414,14 @@ class UiConfiguration {
         @Qualifier("coreExecutor") core: ExecutorService,
         playlistServiceWindows: ObjectProvider<PlaylistServiceWindows>,
         shell: ObjectProvider<MainShell>,
+        appearanceChoice: javafx.beans.property.ObjectProperty<ink.stroh.stfuok.keys.Palettes.Choice>,
     ): SettingsDialogs = SettingsDialogs(
         views,
         messages,
         { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor()) },
         connectionChanged = { playlistServiceWindows.getObject().connectionChanged() },
         trayChanged = { noTray -> shell.getObject().let { main -> Platform.runLater { main.trayChanged(noTray) } } },
+        appearanceChanged = { appearance -> appearanceChoice.set(ink.stroh.stfuok.keys.Palettes.Choice.valueOf(appearance.name)) },
     )
 
     /** The settings dialog's controller; the dialog hands it its model. */
@@ -573,14 +580,17 @@ class UiConfiguration {
         shell: ObjectProvider<MainShell>,
         settings: SettingsPort,
         exit: ApplicationExit,
+        appearanceChoice: javafx.beans.property.ObjectProperty<ink.stroh.stfuok.keys.Palettes.Choice>,
     ): DesktopUiStart = DesktopUiStart(
         runMode == RunMode.DESKTOP && enabled,
         {
             window.getObject().open()
-            // AC4 P1, P3: the palette the system asks for (high contrast on Windows) on every window of the app; JavaFX
-            // runs once the main window opened.
+            // AC4 P1, P3, AC4b P2: the palette for the stored "Darstellung" and the system (Windows' high contrast wins)
+            // on every window of the app; JavaFX runs once the main window opened.
+            val stored = (settings.settings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value?.appearance
             Platform.runLater {
-                ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forSystem())
+                stored?.let { appearanceChoice.set(ink.stroh.stfuok.keys.Palettes.Choice.valueOf(it.name)) }
+                ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forChoice(appearanceChoice))
                 // AC4 P4: at 200 % a window's content scrolls instead of being cut.
                 ink.stroh.stfuok.keys.Reflow.install()
             }

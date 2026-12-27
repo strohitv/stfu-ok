@@ -37,6 +37,8 @@ class SettingsDialogs(
     private val connectionChanged: () -> Unit = {},
     /** KB4 P7: told after a successful save, so the tray icon goes or comes at once. */
     private val trayChanged: (Boolean) -> Unit = {},
+    /** AC4b P1: told after a successful save, so every window switches its palette at once. */
+    private val appearanceChanged: (ink.stroh.stfuok.core.domain.Appearance) -> Unit = {},
 ) {
     fun open(owner: Window?) {
         val model = models()
@@ -55,6 +57,7 @@ class SettingsDialogs(
         model.playlistService.askTrust = askTrust
         model.onConnectionChanged = connectionChanged
         model.onTrayChanged = trayChanged
+        model.onAppearanceChanged = appearanceChanged
         model.open()
     }
 }

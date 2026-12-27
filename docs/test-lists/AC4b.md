@@ -41,7 +41,7 @@
        other UI settings; the UiSettingsRepository contract keeps it (SQLite and PostgreSQL, the new key).
 - [x] 2 stfu-ok's settings: "Darstellung" shows the four choices in order (German and English), loads the stored one,
        saves the chosen one and reports the change at once (as "Kein Tray-Symbol sichtbar" does).
-- [ ] 3 The control program: ControlSettingsFile reads and writes the appearance (an old file without the key gives
+- [x] 3 The control program: ControlSettingsFile reads and writes the appearance (an old file without the key gives
        "Wie das System"); its settings show "Oberfläche" with "Sprache" and "Darstellung"; a saved change is reported
        at once.
 - [x] 4 The palette rule (P2) for every combination of the four choices, Windows' high contrast on or off, and the

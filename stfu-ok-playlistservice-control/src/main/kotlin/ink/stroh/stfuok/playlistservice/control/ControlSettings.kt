@@ -24,6 +24,8 @@ data class ControlSettings(
     val noTray: Boolean = false,
     /** DEC Q318: no notices of failed tasks (on by default). */
     val noticesOff: Boolean = false,
+    /** AC4b P1 (DEC X11): "Darstellung". */
+    val appearance: ink.stroh.stfuok.keys.Palettes.Choice = ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM,
 )
 
 /** The settings in control.properties in the program's folder; written to a temporary file first, then moved. */
@@ -42,6 +44,8 @@ class ControlSettingsFile(private val folder: Path) {
             serviceJar = properties.text(SERVICE_JAR)?.let(Path::of),
             noTray = properties.text(NO_TRAY).toBoolean(),
             noticesOff = properties.text(NOTICES_OFF).toBoolean(),
+            appearance = properties.text(APPEARANCE)?.let { value -> ink.stroh.stfuok.keys.Palettes.Choice.entries.firstOrNull { it.name == value } }
+                ?: ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM,
         )
     }
 
@@ -55,6 +59,7 @@ class ControlSettingsFile(private val folder: Path) {
         settings.serviceJar?.let { properties.setProperty(SERVICE_JAR, it.toString()) }
         properties.setProperty(NO_TRAY, settings.noTray.toString())
         properties.setProperty(NOTICES_OFF, settings.noticesOff.toString())
+        properties.setProperty(APPEARANCE, settings.appearance.name)
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, FILE_NAME, ".tmp")
         Files.newBufferedWriter(temporary).use { properties.store(it, "STFU-OK Playlistservice") }
@@ -73,5 +78,6 @@ class ControlSettingsFile(private val folder: Path) {
         private const val SERVICE_JAR = "service.jar"
         private const val NO_TRAY = "noTrayIcon"
         private const val NOTICES_OFF = "noFailureNotices"
+        private const val APPEARANCE = "ui.appearance"
     }
 }

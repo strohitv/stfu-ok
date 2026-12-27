@@ -27,10 +27,10 @@ class ControlSettingsPaneTest {
     }
     private val closed = mutableListOf<String>()
 
-    private fun pane() = ControlSettingsPane(
-        texts,
-        ControlSettingsModel(ControlSettingsFile(folder), key, OtherServiceModel(texts, ErrorTexts(WindowTexts(Locale.GERMAN)), direct, direct) { FakePlaylistServiceClient() }),
-    ).apply { onClose = { closed += "close" } }
+    private fun model() =
+        ControlSettingsModel(ControlSettingsFile(folder), key, OtherServiceModel(texts, ErrorTexts(WindowTexts(Locale.GERMAN)), direct, direct) { FakePlaylistServiceClient() })
+
+    private fun pane(model: ControlSettingsModel = model()) = ControlSettingsPane(texts, model).apply { onClose = { closed += "close" } }
 
     @Test
     fun theChosenKindOfServiceEnablesItsFieldsAndSavingCloses() {
@@ -78,5 +78,24 @@ class ControlSettingsPaneTest {
     @Test
     fun theSettingsHaveNoGapsForScreenReaders() {
         assertEquals(emptyList(), FxThread.run { accessibilityGaps(pane()) })
+    }
+
+    /** AC4b test 3, P1 (DEC X11): group "Oberfläche" holds "Sprache" and "Darstellung"; a saved choice is told at once. */
+    @Test
+    fun theAppearanceIsChosenInGroupOberflaecheAndToldWhenSaved() {
+        val told = mutableListOf<ControlSettings>()
+        val seen = FxThread.run {
+            val model = model().apply { onSaved = { told += it } }
+            val pane = pane(model)
+            val group = pane.lookupAll(".titled-pane").map { it as javafx.scene.control.TitledPane }.single { it.text == "Oberfläche" }
+            val choices = pane.appearance.items.map { pane.appearance.converter.toString(it) }
+            pane.appearance.value = ink.stroh.stfuok.keys.Palettes.Choice.HIGH_CONTRAST
+            pane.save()
+            listOf(choices, listOf(pane.language, pane.appearance).all { it in group.content.lookupAll(".combo-box") })
+        }
+
+        assertEquals(listOf(listOf("Wie das System", "Hell", "Dunkel", "Hoher Kontrast"), true), seen)
+        assertEquals(listOf(ink.stroh.stfuok.keys.Palettes.Choice.HIGH_CONTRAST), told.map { it.appearance })
+        assertEquals(ink.stroh.stfuok.keys.Palettes.Choice.HIGH_CONTRAST, ControlSettingsFile(folder).load().appearance)
     }
 }
