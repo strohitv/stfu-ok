@@ -87,6 +87,17 @@ colours badly (DEC X10). UI changes of later phases follow the rules of this doc
   for Modena, the app's high contrast palette for its own colours, without fills). macOS and Linux do not report it to
   JavaFX; there, and on Windows too, AC4b's "Darstellung" offers "Hoher Kontrast" (DEC X11).
 
+## 2d Done in AC4b (2026-12-28)
+- "Darstellung" (DEC X11) in stfu-ok's Einstellungen > Oberfläche and in the control program's settings (group
+  "Oberfläche"): "Wie das System" (default), "Hell", "Dunkel", "Hoher Kontrast"; stored as "ui.appearance" (stfu-ok's
+  app_setting table, the control program's control.properties); a saved choice switches every open window at once.
+- One rule (Palettes.forChoice) picks the palette: Windows' high contrast always wins; else "Hoher Kontrast" is the
+  app's own black on white palette (high-contrast-own.css, on every system), "Dunkel" the dark one (dark.css), "Hell"
+  the light one, and "Wie das System" dark while JavaFX reports the system dark (Platform.getPreferences()), else
+  light; it follows the setting and the system live.
+- Every palette names the same colours; every view of both programs, the queue entry in every state and the script
+  editor pass the contrast checks in light, dark and the own high contrast palette.
+
 ## 3 The target (Q347 a)
 WCAG 2.2 level AA, applied to desktop software the way EN 301 549 chapter 11 does, is the checklist. There is no formal
 conformance report. Where a criterion speaks of "web pages", it means "windows" here.
@@ -137,6 +148,7 @@ rules above; the system's high contrast setting always wins.
   announcement (macOS), so a change the user did not focus is not spoken. The status texts (queue entry, run controls)
   are named and can be read where they are; the upload events (video found, upload started, finished, failed) come
   as desktop notifications where the template turns them on.
+- "Wie das System" is light where JavaFX reports no dark scheme (AC4b P6).
 - High contrast follows the system only on Windows (AC4): macOS and Linux do not report it to JavaFX 27; the choice
   "Hoher Kontrast" (AC4b) serves them.
 - Opus cannot run a screen reader (Q350 a): AC5's checklist is run by the owner, on Windows (NVDA or Narrator) and

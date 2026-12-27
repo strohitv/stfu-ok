@@ -3000,6 +3000,9 @@ every colour is named in the palettes of stfu-ui-keys (`ui/palette/light.css`, `
 boxes and the focus ring 3:1; buttons are at least 24 pixels wide. `Reflow.install` puts every window's content into
 a ScrollPane (no cut text at 200 %) and keeps the focused control in view (`FocusInView`); tooltips stay while pointed
 at and close with Esc. The audit checks contrast, borders, focus, sizes and cut texts in every view of both programs.
+AC4b (section 2d): "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs' settings,
+stored as `ui.appearance`; `Palettes.forChoice` picks the palette (Windows' high contrast wins) and follows the
+choice and the system's light or dark live; `dark.css` and `high-contrast-own.css` pass the same checks.
 
 ## Run modes
 
