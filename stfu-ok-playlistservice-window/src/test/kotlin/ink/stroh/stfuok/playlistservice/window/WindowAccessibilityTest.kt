@@ -25,11 +25,12 @@ class WindowAccessibilityTest {
 
     /** On the JavaFX thread: the gaps a screen reader would meet in [root], laid out at 1024 x 720. */
     private fun gaps(name: String, root: Parent): List<String> {
-        Scene(root, 1024.0, 720.0)
+        // AC4 test 4: in the light palette also no weak contrast and no small button.
+        Scene(root, 1024.0, 720.0).stylesheets += ink.stroh.stfuok.keys.Palettes.LIGHT
         root.applyCss()
         root.layout()
         return AccessibilityAudit.audit(root)
-            .filter { it.kind in setOf(AccessibilityAudit.Kind.NO_NAME, AccessibilityAudit.Kind.NO_LABEL, AccessibilityAudit.Kind.NO_HELP) }
+            .filter { it.kind != AccessibilityAudit.Kind.CUT_TEXT }
             .map { "$name: ${it.kind} ${it.node} ${it.detail}" }
     }
 

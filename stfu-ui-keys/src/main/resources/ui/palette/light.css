@@ -15,6 +15,13 @@
     -stfu-code-number: #b05a00;
     -stfu-line-number: #4d4d4d;
     -stfu-line-number-background: #dddddd;
+    /* Modena's edges, darker so they reach 3:1 on white and on the window (WCAG 1.4.11): the border of fields
+       (-fx-text-box-border), of combo boxes, check boxes, radio buttons and buttons (-fx-outer-border), and the
+       focus ring (-fx-focus-color, 5.3:1 on the window instead of 2.8:1). */
+    -fx-text-box-border: #858585;
+    -fx-outer-border: #858585;
+    -fx-focus-color: #0b6aa2;
+    -fx-faint-focus-color: #0b6aa222;
     /* A group's frame (start-time-settings.fxml): decoration only. */
     -stfu-group-border: #d3d3d3;
 }

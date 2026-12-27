@@ -38,3 +38,8 @@
 .tool-column > .button {
     -fx-max-width: Infinity;
 }
+
+/* Every button is at least 24 pixels wide (WCAG 2.5.8, AC4 P7): Modena makes a "-" button 22 wide. */
+.stfu-view .button {
+    -fx-min-width: 24;
+}

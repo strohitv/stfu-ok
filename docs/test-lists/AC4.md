@@ -49,7 +49,7 @@
        named colours only); a test finds no colour literal outside the palette files.
 - [x] 3 The audit finds a field border and a focus ring under 3:1 (LOW_UI_CONTRAST) and a cut text (CUT_TEXT), on a
        sample view; and nothing on the same controls done right.
-- [ ] 4 Every view of stfu-ok, the playlist service window and the control program, in the light palette: no
+- [x] 4 Every view of stfu-ok, the playlist service window and the control program, in the light palette: no
        LOW_CONTRAST, no LOW_UI_CONTRAST, no SMALL_TARGET finding.
 - [ ] 5 The queue entry in every state, in the light palette: its texts at least 4.5:1 on the state's background.
 - [ ] 6 High contrast: with the system's high contrast reported on (a fake of the preferences), the high contrast
@@ -60,7 +60,7 @@
 - [ ] 9 A control that gets the focus inside a ScrollPane is scrolled into view, also inside a tab.
 - [ ] 10 A tooltip: no hiding after 5 s, a hide delay, Esc closes the shown tooltip and is used up; with no tooltip
         shown, Esc does what it did (WindowKeysTest).
-- [ ] 11 Every button is at least 24 x 24 (no SMALL_TARGET, test 4).
+- [x] 11 Every button is at least 24 x 24 (no SMALL_TARGET, test 4).
 - [ ] 12 Each queue state has its own status text (P8).
 - [ ] 13 Done: full build green, architecture tests green, README and docs/analysis/16-accessibility.md updated
         (limits: high contrast only on Windows), PLAN AC4 ticked, CI green.

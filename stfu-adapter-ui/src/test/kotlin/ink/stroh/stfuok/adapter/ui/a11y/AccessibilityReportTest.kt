@@ -83,10 +83,11 @@ class AccessibilityReportTest {
     }
     private val names = Path.of("src/main/resources/ui").listDirectoryEntries("*.fxml").map { it.nameWithoutExtension }.sorted()
 
-    private fun audited(): Map<String, List<AccessibilityAudit.Finding>> = FxThread.run {
+    /** Every view in [palette] (AC4: the app's palettes are on every scene), laid out at [width] x [height]. */
+    private fun audited(palette: String = ink.stroh.stfuok.keys.Palettes.LIGHT, width: Double = 1024.0, height: Double = 720.0) = FxThread.run {
         names.associateWith { name ->
             val root = views.load(name)
-            javafx.scene.Scene(root, 1024.0, 720.0)
+            javafx.scene.Scene(root, width, height).stylesheets += palette
             root.applyCss()
             root.layout()
             AccessibilityAudit.audit(root)
@@ -101,6 +102,16 @@ class AccessibilityReportTest {
         }
 
         assertEquals(emptyList(), missing)
+    }
+
+    /** AC4 test 4, 11: in the light palette, text 4.5:1, borders and focus 3:1, every button at least 24 x 24. */
+    @Test
+    fun noViewHasWeakContrastOrASmallButton() {
+        val weak = audited().flatMap { (view, list) ->
+            list.filter { it.kind in AC4_KINDS }.map { "$view: ${it.kind} ${it.node} ${it.detail}" }
+        }
+
+        assertEquals(emptyList(), weak)
     }
 
     @Test
@@ -135,5 +146,6 @@ class AccessibilityReportTest {
 
     private companion object {
         val AC3_KINDS = setOf(AccessibilityAudit.Kind.NO_NAME, AccessibilityAudit.Kind.NO_LABEL, AccessibilityAudit.Kind.NO_HELP)
+        val AC4_KINDS = setOf(AccessibilityAudit.Kind.LOW_CONTRAST, AccessibilityAudit.Kind.LOW_UI_CONTRAST, AccessibilityAudit.Kind.SMALL_TARGET)
     }
 }
