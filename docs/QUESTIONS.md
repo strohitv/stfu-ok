@@ -2580,3 +2580,22 @@ PS2-PS9 refer to the draft split in Q301.
   Swing host and write the main window as a known limit for screen reader users (the app's central window).
   Recommendation: (a), then (b) if Narrator reads nothing: a main window a screen reader cannot read fails the goal of
   phase AC. Answered (a) then (b), keeping the Windows taskbar progress, owner 2026-12-27.
+
+## Open questions from AC3 (WCAG 3.1.1 and 4.1.3 in JavaFX 27)
+- [ ] Q354 (AC3) Language of the windows (WCAG 3.1.1). Checked in the JavaFX 27.0.1.1 classes: the Windows bridge
+  (WinAccessible) declares the UI Automation "Culture" property but never answers it, and the macOS bridge
+  (MacAccessible) has no language attribute; so a JavaFX window cannot tell a screen reader its language, and the
+  reader speaks with the voice of its own setting. Options: (a) a known limit, written with the others (README, user
+  guide in AC6): the app's language follows the system's by default, so both match unless the user switches the app
+  to another language; (b) report it to OpenJFX as a missing feature (the owner files it) and keep (a) until then.
+  Recommendation: (a); (b) if you want to push it upstream.
+- [ ] Q355 (AC3) Announcements of changes the user did not focus (WCAG 4.1.3: a queue entry's step, the run state, a
+  finished upload). Checked in the same classes: JavaFX raises no "live region" or "notification" event on Windows
+  (only focus, selection, menu and text events) and no announcement on macOS (no
+  NSAccessibilityAnnouncementRequestedNotification); so JavaFX cannot announce a status. Options: (a) a known limit,
+  with what JavaFX can do instead: the status texts can be read where they are (in the queue entry and the run
+  controls, each with a name), and the upload events (video found, upload started, finished, failed) already come as
+  desktop notifications where the template turns them on (ADD 7), which Narrator and VoiceOver read; (b) native announcements: on macOS through NSAccessibilityPostNotification via
+  the FFM API, on Windows only through JavaFX's internal accessibility objects (internal API, may break with any
+  JavaFX update); (c) move the focus to the changed status (not recommended: it breaks WCAG 3.2.1 and the user's
+  work). Recommendation: (a).
