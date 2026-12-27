@@ -8,6 +8,7 @@ X11 changed: "Darstellung" also offers "Hoher Kontrast" on every system (AC4b). 
 only on Windows (macOS, Linux do not report it).
 Not checked by hand yet (owner, Windows 11): Narrator on both windows, the taskbar bar, tray and closing, Windows'
 high contrast; test JARs as in AC2c (rebuild after a clean build: swap the Windows JavaFX JARs into the app JARs).
-Next: AC4b (dark palette and the setting "Darstellung" with "Hoher Kontrast"; test list gate).
+Next: AC4b (test list docs/test-lists/AC4b.md on branch step/ac4b-light-dark, waiting for the owner's OK), then
+AC6 (outline docs/test-lists/AC6.md, waiting too; AC6 now before AC5, owner 2026-12-28).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
