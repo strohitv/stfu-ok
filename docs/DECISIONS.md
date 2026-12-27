@@ -1690,6 +1690,12 @@
   the JavaFX thread, the close hint and question as JavaFX dialogs, no Swing
   in production code (architecture rule noSwing).
 
+## Order of AC5 and AC6 (owner 2026-12-28)
+- AC6 (the accessibility documents) comes before AC5 (the owner's check by
+  hand) and depends on AC4b only, assuming the check finds no issues; what
+  it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
+  together for review (test lists docs/test-lists/AC4b.md and AC6.md).
+
 ## Answers before AC4 (owner 2026-12-27)
 - The AC4 test list is accepted as recommended (docs/test-lists/AC4.md),
   with P3 changed: high contrast can always be chosen (X11).
