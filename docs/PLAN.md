@@ -576,8 +576,8 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         the Swing host does today stays: size, position and maximized state, tray and closing, one instance and
         "show", scaling, the taskbar progress of AC2b
   - [x] the Swing host and what only it needed are removed; README updated
-- [ ] **AC3 Spoken names and announcements** Depends: AC2c | Read: docs/analysis/16-accessibility.md | Gate: test list
-  - [ ] WCAG 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.1-3.3.3, 4.1.2, 4.1.3 in every window of stfu-ok and the control
+- [x] **AC3 Spoken names and announcements** Depends: AC2c | Read: docs/analysis/16-accessibility.md | Gate: test list
+  - [x] WCAG 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.1-3.3.3, 4.1.2, 4.1.3 in every window of stfu-ok and the control
         program; a test over every view keeps every control named
 - [ ] **AC4 Seeing** Depends: AC2 | Read: docs/analysis/16-accessibility.md, DEC Q351, Q352 | Gate: test list
   - [ ] WCAG 1.4.1, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.13, 2.4.7, 2.4.11, 2.5.8: contrast, 200 % system scaling, focus,

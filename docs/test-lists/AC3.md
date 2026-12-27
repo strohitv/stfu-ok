@@ -51,5 +51,8 @@
 - [x] 10 The queue entry's, the watched folder entry's and the date/time field's names (P8), also after a change of
         state or value.
 - [x] 11 Q354 and Q355 as decided (with (a): the limits in docs/analysis/16-accessibility.md section 5 and the README).
-- [ ] 12 The English bundles have every new key (I18nQualityTest).
-- [ ] 13 Done: full build green, architecture tests green, README updated, PLAN AC3 ticked, CI green.
+- [x] 12 The English bundles have every new key (I18nQualityTest).
+- [x] 13 Done: full build green, architecture tests green, README updated, PLAN AC3 ticked, CI green.
+        Full build: 2635 tests, 0 failures (8 Windows-only skipped). CI run 52171896927 green on Windows and both
+        Ubuntu jobs; macOS got no runner (no step ran), accepted by the rule of 2026-12-27 (nothing macOS-specific).
+        Whether Narrator and VoiceOver read the names as intended is AC5's check by hand (P11).
