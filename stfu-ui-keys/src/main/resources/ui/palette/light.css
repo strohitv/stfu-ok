@@ -1,0 +1,4 @@
+/* The light palette of both programs (AC4 P1, P2): the app's own colours by name, and the Modena colours that would
+   miss the contrast of WCAG 1.4.11 (field and box borders, the focus ring at least 3:1). */
+.root {
+}
