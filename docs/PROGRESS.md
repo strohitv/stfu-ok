@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-27: AC2b done (tag step-AC2b). Q353 answered (b): main window and control program become
-JavaFX Stages (AC2b, AC2c); CLAUDE.md UI rule changed; new CLAUDE.md rule: a macOS job without a runner counts as
-green when all other jobs are green and nothing is macOS-specific (owner 2026-12-27).
-AC2b: the Windows taskbar progress calls the Windows taskbar interface (ITaskbarList3) through FFM (Win32,
-NativeWindowsTaskbar) on the taskbar-progress thread; the window is found once by its title (NativeWindowFinder);
-no java.awt on that path; the Swing host is already attached by its title. Windows-only ITs (WindowsTaskbarIT,
-WindowsTaskbarContractIT) run in a new step of the Windows CI job. Windows answers success for an unknown window.
-Not checked by hand yet: the visible bar on a Windows taskbar (test JAR: stfu-app/target/stfu-ok-windows-test.jar,
-built by swapping the Windows JavaFX JARs into the app JAR; JavaFX in Maven picks the build OS); the AWT tray (KB4).
-Next: AC2c (main window and control program as JavaFX Stages, attach the Stage by its title); AC4 does not depend
-on it.
+Last session: 2026-12-27: AC2b and AC2c done (tags step-AC2b, step-AC2c). Q353 answered (b).
+AC2b: the Windows taskbar progress calls ITaskbarList3 through FFM on the taskbar-progress thread; the window is
+found once by its title. AC2c: both windows are JavaFX Stages (StageHostFrame, StageWindowHost), JavaFX started by
+the programs (FxStart, stfu-ui-keys) with implicit exit off; MainShell/ControlShell on the JavaFX thread; close hint
+and question as JavaFX dialogs (Questions.choice); Swing, FxScale, javafx-swing (main) removed; rule noSwing.
+CLAUDE.md: JavaFX windows only; a macOS job without a runner counts as green if nothing is macOS-specific.
+Not checked by hand yet (owner, Windows 11): Narrator on both windows, the taskbar bar, tray and closing. Test JARs:
+stfu-app/target/stfu-ok-windows-test.jar, stfu-ok-playlistservice-control/target/...-control-windows-test.jar
+(Windows JavaFX JARs swapped in; Maven's JavaFX picks the build OS). Also open: the AWT tray check (KB4); macOS and
+Linux window checks in AC5.
+Next: AC3 (spoken names and announcements; test list gate) or AC4.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
