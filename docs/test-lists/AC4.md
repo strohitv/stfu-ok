@@ -62,5 +62,10 @@
         shown, Esc does what it did (WindowKeysTest).
 - [x] 11 Every button is at least 24 x 24 (no SMALL_TARGET, test 4).
 - [x] 12 Each queue state has its own status text (P8).
-- [ ] 13 Done: full build green, architecture tests green, README and docs/analysis/16-accessibility.md updated
+- [x] 13 Done: full build green, architecture tests green, README and docs/analysis/16-accessibility.md updated
         (limits: high contrast only on Windows), PLAN AC4 ticked, CI green.
+        Full build: 2652 tests, 0 failures (8 Windows-only skipped). CI run 52185122938 green on Windows and both
+        Ubuntu jobs; macOS got no runner (no step ran), accepted by the rule of 2026-12-27 (nothing macOS-specific;
+        green on macOS in runs 52181685153 and 52182838213). CI's Ubuntu fonts cut texts that this machine's did not:
+        the 200 % test now also runs in DejaVu Sans, the main and update views lost their fixed widths, the tasks'
+        "Versuche" column got wider, and the audit judges only shown texts.
