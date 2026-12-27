@@ -47,8 +47,9 @@ object AccessibleHelp {
     }
 }
 
-/** Every node of a view, also inside tabs, groups and scroll panes that have no skin yet (AC3). */
-internal fun viewNodes(node: Node): Sequence<Node> = sequenceOf(node) + inside(node).flatMap(::viewNodes)
+/** Every node of a view, also inside tabs, groups and scroll panes that have no skin yet (AC3); not inside a node that [stop]s. */
+internal fun viewNodes(node: Node, stop: (Node) -> Boolean = { false }): Sequence<Node> =
+    if (stop(node)) sequenceOf(node) else sequenceOf(node) + inside(node).flatMap { viewNodes(it, stop) }
 
 private fun inside(node: Node): Sequence<Node> = when (node) {
     is TabPane -> node.tabs.asSequence().mapNotNull { it.content }

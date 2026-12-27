@@ -41,6 +41,20 @@ class AccessibleViewsTest {
         assertSame(tied.second, tied.first)
     }
 
+    /** A prepared component is a scope of its own: the view's label finds the view's field, not the component's. */
+    @Test
+    fun aViewsLabelFindsTheViewsFieldNotOneOfTheSameIdInsideAComponent() {
+        val tied = FxThread.run {
+            val component = VBox(TextField().apply { id = "title" }).also(AccessibleViews::prepare)
+            val label = Label("Titel:").apply { properties["labelFor"] = "title" }
+            val own = TextField().apply { id = "title" }
+            AccessibleViews.prepare(VBox(label, own, component))
+            label.labelFor to own
+        }
+
+        assertSame(tied.second, tied.first)
+    }
+
     @Test
     fun aLabelForAFieldThatIsNotThereFailsAtOnce() {
         val failure = FxThread.run {
