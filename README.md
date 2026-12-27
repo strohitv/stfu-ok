@@ -104,6 +104,7 @@ once with `--illegal-native-access=deny` to find every caller:
 | sqlite-jdbc | `System::load` of its native library | native access |
 | JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access; F1: the tests of `stfu-adapter-ui` run with `--enable-native-access=ALL-UNNAMED`; the app JAR does not carry the manifest attribute yet (packaging, G) |
 | JNA (java-keyring) | native calls | native access; E2: java-keyring loads it only on Windows and macOS, not checked on this Linux machine; to confirm in G5 (E10: directory-watcher is not used) |
+| Windows taskbar interface (FFM, `stfu-adapter-desktop`, Windows only, AC2b) | `SymbolLookup.libraryLookup`, downcalls | native access; the module's tests run with `--enable-native-access=ALL-UNNAMED` |
 | FSEvents binding (FFM, `stfu-adapter-filesystem`, macOS only) | `SymbolLookup.libraryLookup`, downcalls, one upcall | native access; E10: the module's tests run with `--enable-native-access=ALL-UNNAMED` (no warning); the app JAR does not carry the manifest attribute yet (packaging, G) |
 | dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
 | Kotlin compiler (scripting host) | `sun.misc.Unsafe::invokeCleaner` | warning only; `--sun-misc-unsafe-memory-access=allow` silences it; will break when a future JDK denies it, track the Kotlin release notes |
@@ -1422,12 +1423,21 @@ Manual checklist (start the app, queue a video with desktop events
   `Unity` and libunity loads, so not on KDE Plasma or GNOME.
 - `TaskbarChoice.choose` once at startup (DEC G5), logged: a run mode other
   than DESKTOP or a headless JVM gives no-op without touching AWT or the
-  bus; Windows needs `PROGRESS_VALUE_WINDOW` and `PROGRESS_STATE_WINDOW`,
-  macOS `PROGRESS_VALUE`, Linux a session bus; else no-op.
-  `SystemTaskbarProgress` is the bean; F1 calls `attach(window)` with the
-  Swing host window.
-- Windows (`WindowsTaskbarProgress`, DEC G2): on the AWT event thread;
-  NONE and clear give OFF, the other states map 1:1; a value is sent only
+  bus; Windows always takes the window progress without asking AWT (AC2b
+  P5), macOS needs `PROGRESS_VALUE`, Linux a session bus; else no-op.
+  `SystemTaskbarProgress` is the bean; the app calls `attach(title)` with
+  the title of the shown main window.
+- Windows (`WindowsTaskbarProgress`, DEC G2, step AC2b): no java.awt, so it
+  works for a Swing frame and a JavaFX Stage alike. `NativeWindowsTaskbar`
+  calls the Windows taskbar interface (ITaskbarList3: SetProgressValue,
+  SetProgressState) through the FFM API (`Win32`), on the bean's single
+  `taskbar-progress` thread, which starts COM there at the first call and
+  ends it at `close`. `NativeWindowFinder` finds the window once when it is
+  shown: the visible top-level window of this process with that title
+  (FindWindowExW, GetWindowThreadProcessId, IsWindowVisible); without one
+  nothing is shown, logged once. Tested on real native windows by
+  `WindowsTaskbarIT` and `WindowsTaskbarContractIT` (Windows only, a step
+  of the Windows CI job). NONE and clear give OFF, the other states map 1:1; a value is sent only
   while the bar is normal, paused or error (Windows turns a hidden or
   indeterminate bar normal when it gets a value), and again when it
   becomes one of them; before `attach` the last value and state are kept.
