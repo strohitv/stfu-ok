@@ -12,7 +12,7 @@
 <!-- "Update verfügbar" (old W13, DEC W3): the offered version, its notes (a web view made by the controller), the
      download state and the buttons that apply. -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="ink.stroh.stfuok.adapter.ui.update.UpdateController" spacing="8.0" prefWidth="640.0" prefHeight="480.0">
+      fx:controller="ink.stroh.stfuok.adapter.ui.update.UpdateController" spacing="8.0" prefHeight="480.0">
     <padding>
         <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
     </padding>

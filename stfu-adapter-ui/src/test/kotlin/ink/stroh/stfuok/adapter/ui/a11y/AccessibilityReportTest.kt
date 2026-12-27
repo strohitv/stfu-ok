@@ -84,10 +84,13 @@ class AccessibilityReportTest {
     private val names = Path.of("src/main/resources/ui").listDirectoryEntries("*.fxml").map { it.nameWithoutExtension }.sorted()
 
     /** Every view in [palette] (AC4: the app's palettes are on every scene), laid out at [width] x [height]. */
-    private fun audited(palette: String = ink.stroh.stfuok.keys.Palettes.LIGHT, width: Double = 1024.0, height: Double = 720.0) = FxThread.run {
+    private fun audited(
+        palette: String = ink.stroh.stfuok.keys.Palettes.LIGHT, width: Double = 1024.0, height: Double = 720.0, font: String? = null,
+    ) = FxThread.run {
         names.associateWith { name ->
             // AC4 P4: as in the app, the window's content scrolls (Reflow) instead of being cut.
             val root = ink.stroh.stfuok.keys.Reflow.wrap(views.load(name))
+            font?.let { root.style = "-fx-font-family: \"$it\";" }
             javafx.scene.Scene(root, width, height).stylesheets += palette
             root.applyCss()
             root.layout()
@@ -115,11 +118,16 @@ class AccessibilityReportTest {
         assertEquals(emptyList(), weak)
     }
 
-    /** AC4 test 8, P4 (WCAG 1.4.4, 1.4.10, Q351 a): at 200 % on a 1280 x 1024 screen (640 x 512) no text is cut. */
+    /**
+     * AC4 test 8, P4 (WCAG 1.4.4, 1.4.10, Q351 a): at 200 % on a 1280 x 1024 screen (640 x 512) no text is cut, in the
+     * system's font and in a wide one (DejaVu Sans, a common Linux default; where it is missing JavaFX takes its own).
+     */
     @Test
     fun atTwoHundredPercentNoTextIsCut() {
-        val cut = audited(width = 640.0, height = 512.0).flatMap { (view, list) ->
-            list.filter { it.kind == AccessibilityAudit.Kind.CUT_TEXT }.map { "$view: ${it.node} ${it.detail}" }
+        val cut = listOf(null, "DejaVu Sans").flatMap { font ->
+            audited(width = 640.0, height = 512.0, font = font).flatMap { (view, list) ->
+                list.filter { it.kind == AccessibilityAudit.Kind.CUT_TEXT }.map { "${font ?: "system font"}, $view: ${it.node} ${it.detail}" }
+            }
         }
 
         assertEquals(emptyList(), cut)
