@@ -4,6 +4,7 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.VBox?>
 
@@ -13,6 +14,17 @@
     <Button fx:id="namedSymbol" text="+" minWidth="32" accessibleText="Hinzufügen"/>
     <Button fx:id="save" text="Speichern"/>
     <ImageView fx:id="picture"/>
+    <!-- AC3 P3: an image that only decorates needs no name. -->
+    <ImageView fx:id="ornament">
+        <properties decorative="true"/>
+    </ImageView>
+    <!-- AC3 P5: a tooltip that is not the control's help, and one that is. -->
+    <Button fx:id="tipped" text="Speichern">
+        <tooltip><Tooltip text="Speichert das Template"/></tooltip>
+    </Button>
+    <Button fx:id="helped" text="Speichern" accessibleHelp="Speichert das Template">
+        <tooltip><Tooltip text="Speichert das Template"/></tooltip>
+    </Button>
     <TextField fx:id="title"/>
     <!-- labelFor needs the field defined before it. -->
     <Label text="Titel:" labelFor="$title"/>

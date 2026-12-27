@@ -6,7 +6,10 @@ import javafx.scene.Scene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** AC2: the audit finds a control without a spoken name, text under its contrast, a button under 24 x 24 pixels. */
+/**
+ * AC2, AC3: the audit finds a control without a spoken name, a tooltip that is not the control's help, text under its
+ * contrast, a button under 24 x 24 pixels; an image marked decorative needs no name.
+ */
 class AccessibilityAuditTest {
     /** On the JavaFX thread. */
     private fun sample(): Parent {
@@ -22,7 +25,7 @@ class AccessibilityAuditTest {
         val findings = FxThread.run { AccessibilityAudit.audit(sample()).map { "${it.kind} ${it.node}" } }
 
         assertEquals(
-            listOf("NO_NAME symbol", "NO_NAME picture", "NO_LABEL unlabelled", "LOW_CONTRAST pale", "SMALL_TARGET tiny"),
+            listOf("NO_NAME symbol", "NO_NAME picture", "NO_LABEL unlabelled", "NO_HELP tipped", "LOW_CONTRAST pale", "SMALL_TARGET tiny"),
             findings,
         )
     }
