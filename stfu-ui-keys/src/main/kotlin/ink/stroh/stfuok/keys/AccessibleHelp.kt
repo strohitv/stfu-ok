@@ -22,7 +22,7 @@ object AccessibleHelp {
     private const val ERROR = "stfu.a11y.error"
 
     /** Every control in [root], also inside tabs, groups and scroll panes not yet shown, follows its tooltip from now on. */
-    fun fromTooltips(root: Node) = nodes(root).filterIsInstance<Control>().forEach(::follow)
+    fun fromTooltips(root: Node) = viewNodes(root).filterIsInstance<Control>().forEach(::follow)
 
     /** [error] is [control]'s help until it is null again; then its tooltip is. */
     fun showError(control: Control, error: String?) {
@@ -45,18 +45,19 @@ object AccessibleHelp {
     private fun update(control: Control) {
         control.accessibleHelp = control.properties[ERROR] as String? ?: control.tooltip?.text
     }
+}
 
-    private fun nodes(node: Node): Sequence<Node> = sequenceOf(node) + inside(node).flatMap(::nodes)
+/** Every node of a view, also inside tabs, groups and scroll panes that have no skin yet (AC3). */
+internal fun viewNodes(node: Node): Sequence<Node> = sequenceOf(node) + inside(node).flatMap(::viewNodes)
 
-    private fun inside(node: Node): Sequence<Node> = when (node) {
-        is TabPane -> node.tabs.asSequence().mapNotNull { it.content }
-        is TitledPane -> listOfNotNull(node.graphic, node.content).asSequence()
-        is ScrollPane -> listOfNotNull(node.content).asSequence()
-        is SplitPane -> node.items.asSequence()
-        is Accordion -> node.panes.asSequence()
-        is ToolBar -> node.items.asSequence()
-        is ButtonBar -> node.buttons.asSequence()
-        is Parent -> node.childrenUnmodifiable.asSequence()
-        else -> emptySequence()
-    }
+private fun inside(node: Node): Sequence<Node> = when (node) {
+    is TabPane -> node.tabs.asSequence().mapNotNull { it.content }
+    is TitledPane -> listOfNotNull(node.graphic, node.content).asSequence()
+    is ScrollPane -> listOfNotNull(node.content).asSequence()
+    is SplitPane -> node.items.asSequence()
+    is Accordion -> node.panes.asSequence()
+    is ToolBar -> node.items.asSequence()
+    is ButtonBar -> node.buttons.asSequence()
+    is Parent -> node.childrenUnmodifiable.asSequence()
+    else -> emptySequence()
 }
