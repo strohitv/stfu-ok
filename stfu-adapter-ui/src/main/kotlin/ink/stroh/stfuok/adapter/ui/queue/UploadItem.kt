@@ -20,6 +20,9 @@ import java.util.ResourceBundle
  * only. It shows the [UploadItemViewModel] it is bound to; the list's cells reuse it for other entries.
  */
 class UploadItem(bundle: ResourceBundle) : HBox() {
+    /** The thumbnail's spoken name, {0} the video's title (AC3 P3). */
+    private val thumbnailName = bundle.getString("a11y.thumbnail")
+
     /** For FXML and Scene Builder: the app's bundle. */
     constructor() : this(UiBundle.current)
 
@@ -80,6 +83,11 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         progress.progressProperty().bind(model.progress)
         thumbnail.imageProperty().bind(model.thumbnail)
         noThumbnail.visibleProperty().bind(model.thumbnail.isNull)
+        // AC3 P8, P3: read as the video's title and its state; the thumbnail with the title.
+        accessibleTextProperty().bind(javafx.beans.binding.Bindings.concat(model.title, ", ", model.status))
+        thumbnail.accessibleTextProperty().bind(
+            javafx.beans.binding.Bindings.createStringBinding({ java.text.MessageFormat.format(thumbnailName, model.title.get()) }, model.title),
+        )
         skipItem.selectedProperty().bind(model.skipped)
         skipItem.disableProperty().bind(model.skipEnabled.not())
         this.model = model
@@ -106,6 +114,10 @@ class UploadItem(bundle: ResourceBundle) : HBox() {
         progress.progress = 0.0
         thumbnail.imageProperty().unbind()
         thumbnail.image = null
+        accessibleTextProperty().unbind()
+        accessibleText = null
+        thumbnail.accessibleTextProperty().unbind()
+        thumbnail.accessibleText = null
         noThumbnail.visibleProperty().unbind()
         noThumbnail.isVisible = true
     }

@@ -49,5 +49,7 @@ class WatchPathCell(bundle: ResourceBundle) : ListCell<WatchPathRow>() {
     override fun updateItem(item: WatchPathRow?, empty: Boolean) {
         super.updateItem(item, empty)
         graphic = if (empty || item == null) null else component.also { it.show(item) }
+        // AC3 P8: a screen reader reads the list's entry through its cell: the watched folder's path.
+        accessibleText = if (empty || item == null) null else item.directory
     }
 }
