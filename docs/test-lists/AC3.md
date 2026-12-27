@@ -44,12 +44,12 @@
        audit has nothing to find in, and JavaFX reads a table's column titles itself.
 - [x] 5 The symbol buttons' names (P3): each named as listed in the test, in German and in English.
 - [x] 6 A thumbnail's name has the video's title; a decorative image is skipped by the audit and has no name.
-- [ ] 7 A tooltip becomes the control's accessibleHelp, also when the tooltip is set or changed later (P5).
+- [x] 7 A tooltip becomes the control's accessibleHelp, also when the tooltip is set or changed later (P5).
 - [x] 8 The sensory-word scan over all bundles passes (P6): no hit outside its allow list.
-- [ ] 9 Error texts (P7): the reviewed texts are reworded where needed (tests where they are shown); a field's error
+- [x] 9 Error texts (P7): the reviewed texts are reworded where needed (tests where they are shown); a field's error
        is its accessibleHelp while it shows and is gone when fixed.
 - [x] 10 The queue entry's, the watched folder entry's and the date/time field's names (P8), also after a change of
         state or value.
-- [ ] 11 Q354 and Q355 as decided (with (a): the limits in docs/analysis/16-accessibility.md section 5 and the README).
+- [x] 11 Q354 and Q355 as decided (with (a): the limits in docs/analysis/16-accessibility.md section 5 and the README).
 - [ ] 12 The English bundles have every new key (I18nQualityTest).
 - [ ] 13 Done: full build green, architecture tests green, README updated, PLAN AC3 ticked, CI green.
