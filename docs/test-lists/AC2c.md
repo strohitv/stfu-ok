@@ -43,7 +43,7 @@
 - [x] 6 JavaFX start: show starts JavaFX when it does not run and uses it when it does; implicit exit is off, so
        hiding the only window does not end JavaFX.
 - [ ] 7 MainShell on the JavaFX thread: its tests stay; the wiring hands start and tray changes to the JavaFX thread.
-- [ ] 8 stfu-ok's close dialogs in JavaFX: the hint's title and text; the question's text, its three buttons in
+- [x] 8 stfu-ok's close dialogs in JavaFX: the hint's title and text; the question's text, its three buttons in
        order, "Im Hintergrund weiterlaufen" as default, Esc gives "stay" (headless dialog tests).
 - [ ] 9 The control program: StageWindowHost shows (also when minimized), brings to front and hides its Stage; its
        close dialogs in JavaFX ("Im Hintergrund" default, "Beenden", Esc gives background);
