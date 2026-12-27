@@ -26,6 +26,10 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
             failure?.let { throw it }
             calls += "$window state $state"
         }
+
+        override fun close() {
+            calls += "closed"
+        }
     }
 
     private val taskbar = FakeWindowTaskbar()
@@ -133,6 +137,20 @@ class WindowsTaskbarProgressTest : TaskbarProgressContract() {
 
         assertEquals(listOf(emptyList(), listOf("host state PAUSED", "host value 40")), listOf(before, shown()))
         assertEquals(listOf("WARNING Taskbar progress failed (window): java.lang.IllegalStateException: no shown window titled \"Elsewhere\""), log.entries)
+    }
+
+    /** AC2b P3: the taskbar object and COM end on the thread that started them. */
+    @Test
+    fun closeEndsTheTaskbarOnTheDispatcherAlsoAfterAFailure() {
+        windows.attach("host")
+        taskbar.failure = IllegalStateException("SetProgressState failed")
+        windows.setState(TaskbarState.NORMAL)
+        runDispatched()
+
+        windows.close()
+        val before = taskbar.calls.toList()
+
+        assertEquals(listOf(emptyList(), listOf("closed")), listOf(before, shown()))
     }
 
     @Test

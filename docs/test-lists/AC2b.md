@@ -41,7 +41,7 @@
 - [ ] 6 Windows only: value and every state on the test window: the taskbar interface answers success for each call.
 - [ ] 7 Windows only: an invalid window handle is an error answer, which becomes a guarded failure (never throws).
 - [ ] 8 Windows only: TaskbarProgressContract for the native adapter on the test window.
-- [ ] 9 At the end the taskbar object is released and COM ended on its thread, also after a failure.
+- [x] 9 At the end the taskbar object is released and COM ended on its thread, also after a failure.
 - [x] 10 Wiring: the Swing host's shown window is attached by its title (UiConfiguration); HeadlessStartupIT still
        chooses None.
 - [ ] 11 Done: full build green, architecture tests green, README updated (taskbar adapters, native access, the

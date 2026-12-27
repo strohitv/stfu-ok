@@ -25,7 +25,7 @@ class WindowsTaskbarProgress<W : Any>(
     private val finder: (String) -> W?,
     private val dispatch: (Runnable) -> Unit,
     log: System.Logger = System.getLogger(WindowsTaskbarProgress::class.java.name),
-) : TaskbarProgressPort {
+) : TaskbarProgressPort, AutoCloseable {
     private val failures = TaskbarFailures(log)
     /** Its own, so that other calls working do not log a window that is still missing again. */
     private val missingWindow = TaskbarFailures(log)
@@ -70,6 +70,11 @@ class WindowsTaskbarProgress<W : Any>(
         state = WindowsProgressState.OFF
         percent = null
         showState()
+    }
+
+    /** Ends the taskbar on [dispatch], where it was started (AC2b P3), also after a failure. */
+    override fun close() = later {
+        failures.guard("close") { taskbar.close() }
     }
 
     private fun showState() {

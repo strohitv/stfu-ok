@@ -18,8 +18,7 @@ class SystemTaskbarProgress(
     log: System.Logger = System.getLogger(SystemTaskbarProgress::class.java.name),
 ) : TaskbarProgressPort, AutoCloseable {
     private val session = (choice as? TaskbarChoice.Launcher)?.session
-    private val windowTaskbar = if (choice == TaskbarChoice.Window) NativeWindowsTaskbar() else null
-    private val window = windowTaskbar?.let { WindowsTaskbarProgress(it, NativeWindowFinder::find, executor::execute, log) }
+    private val window = if (choice == TaskbarChoice.Window) WindowsTaskbarProgress(NativeWindowsTaskbar(), NativeWindowFinder::find, executor::execute, log) else null
 
     private val adapter: TaskbarProgressPort = when (choice) {
         TaskbarChoice.Window -> window!!
@@ -40,7 +39,7 @@ class SystemTaskbarProgress(
     override fun clear() = adapter.clear()
 
     override fun close() {
-        windowTaskbar?.let { taskbar -> runCatching { executor.execute { runCatching { taskbar.close() } } } }
+        window?.close()
         executor.shutdown()
         try {
             executor.awaitTermination(END_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
