@@ -56,7 +56,7 @@
        palette is used, and the light one again when it goes off, live; without the key (macOS, Linux) the light one.
 - [x] 7 The high contrast palette sets none of Modena's colours and gives the queue states and the highlighting no
        fill colour (a check over its rules).
-- [ ] 8 Every view at 640 x 512: no CUT_TEXT finding; the views that do not fit are inside a ScrollPane.
+- [x] 8 Every view at 640 x 512: no CUT_TEXT finding; the views that do not fit are inside a ScrollPane.
 - [ ] 9 A control that gets the focus inside a ScrollPane is scrolled into view, also inside a tab.
 - [ ] 10 A tooltip: no hiding after 5 s, a hide delay, Esc closes the shown tooltip and is used up; with no tooltip
         shown, Esc does what it did (WindowKeysTest).

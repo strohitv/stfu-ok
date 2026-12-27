@@ -19,7 +19,7 @@
         </Button>
     </HBox>
     <Label fx:id="browserHint" wrapText="true"/>
-    <Label text="%signIn.paste">
+    <Label text="%signIn.paste" wrapText="true">
         <properties labelFor="pasted"/>
     </Label>
     <HBox spacing="10.0">

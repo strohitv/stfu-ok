@@ -75,28 +75,29 @@
             <Tab text="%window.tab.tasks">
                 <VBox spacing="10.0">
                     <padding><Insets top="10.0" right="10.0" bottom="10.0" left="10.0"/></padding>
+                    <!-- AC4 P4: the filters keep their width at large text; the text field gives way (minWidth -Infinity: the preferred one). -->
                     <HBox spacing="10.0" alignment="CENTER_LEFT">
-                        <Label text="%tasks.filter.channel">
+                        <Label text="%tasks.filter.channel" minWidth="-Infinity">
                             <properties labelFor="channelFilter"/>
                         </Label>
-                        <ComboBox fx:id="channelFilter"/>
-                        <Label text="%tasks.filter.state">
+                        <ComboBox fx:id="channelFilter" minWidth="-Infinity"/>
+                        <Label text="%tasks.filter.state" minWidth="-Infinity">
                             <properties labelFor="stateFilter"/>
                         </Label>
-                        <ComboBox fx:id="stateFilter"/>
-                        <Label text="%tasks.filter.text">
+                        <ComboBox fx:id="stateFilter" minWidth="-Infinity"/>
+                        <Label text="%tasks.filter.text" minWidth="-Infinity">
                             <properties labelFor="textFilter"/>
                         </Label>
                         <TextField fx:id="textFilter"/>
-                        <Label text="%tasks.filter.from">
+                        <Label text="%tasks.filter.from" minWidth="-Infinity">
                             <properties labelFor="fromFilter"/>
                         </Label>
-                        <DatePicker fx:id="fromFilter" prefWidth="130.0"/>
-                        <Label text="%tasks.filter.to">
+                        <DatePicker fx:id="fromFilter" prefWidth="130.0" minWidth="-Infinity"/>
+                        <Label text="%tasks.filter.to" minWidth="-Infinity">
                             <properties labelFor="toFilter"/>
                         </Label>
-                        <DatePicker fx:id="toFilter" prefWidth="130.0"/>
-                        <Button fx:id="refresh" text="%tasks.refresh" onAction="#refresh">
+                        <DatePicker fx:id="toFilter" prefWidth="130.0" minWidth="-Infinity"/>
+                        <Button fx:id="refresh" text="%tasks.refresh" onAction="#refresh" minWidth="-Infinity">
                             <properties shortcut="Shortcut+R, F5"/>
                         </Button>
                     </HBox>
