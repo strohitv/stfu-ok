@@ -29,8 +29,10 @@
             <artifactId>javafx-fxml</artifactId>
         </dependency>
         <dependency>
+            <!-- Only SnapshotSpikeTest (SwingFXUtils); no window uses Swing (AC2c P6). -->
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-swing</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
