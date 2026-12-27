@@ -1,14 +1,13 @@
 # Progress
-Last session: 2026-12-27: AC2b and AC2c done (tags step-AC2b, step-AC2c). Q353 answered (b).
-AC2b: the Windows taskbar progress calls ITaskbarList3 through FFM on the taskbar-progress thread; the window is
-found once by its title. AC2c: both windows are JavaFX Stages (StageHostFrame, StageWindowHost), JavaFX started by
-the programs (FxStart, stfu-ui-keys) with implicit exit off; MainShell/ControlShell on the JavaFX thread; close hint
-and question as JavaFX dialogs (Questions.choice); Swing, FxScale, javafx-swing (main) removed; rule noSwing.
-CLAUDE.md: JavaFX windows only; a macOS job without a runner counts as green if nothing is macOS-specific.
-Not checked by hand yet (owner, Windows 11): Narrator on both windows, the taskbar bar, tray and closing. Test JARs:
-stfu-app/target/stfu-ok-windows-test.jar, stfu-ok-playlistservice-control/target/...-control-windows-test.jar
-(Windows JavaFX JARs swapped in; Maven's JavaFX picks the build OS). Also open: the AWT tray check (KB4); macOS and
-Linux window checks in AC5.
-Next: AC3 (spoken names and announcements; test list gate) or AC4.
+Last session: 2026-12-27: AC2b, AC2c, AC3 done (tags step-AC2b, step-AC2c, step-AC3). Q353 b, Q354 a, Q355 a.
+AC3: every control of both programs has a spoken name, every field a label, every tooltip is also help
+(AccessibleViews.prepare and AccessibleHelp in stfu-ui-keys, called for every loaded view and component; labels name
+their field with <properties labelFor="id"/>); symbol buttons named from a11y.* keys; queue entries read as
+"<title>, <state>", folders as their path; counts and errors under a field are its help; 5 error texts now say how
+to fix them; SensoryWordsTest. Audit (now in stfu-ui-keys' test-jar) left: 16 LOW_CONTRAST, 3 SMALL_TARGET (AC4).
+Limits (JavaFX 27): no window language for screen readers, no announcements (docs/analysis/16-accessibility.md s.5).
+Not checked by hand yet (owner, Windows 11): Narrator on both windows (names now), the taskbar bar, tray and
+closing; test JARs as in AC2c (stfu-app/target/stfu-ok-windows-test.jar, control ...-control-windows-test.jar).
+Next: AC4 (seeing: contrast, 200 %, focus, target size, high contrast; test list gate).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
