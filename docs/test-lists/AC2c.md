@@ -32,12 +32,12 @@
   the taskbar bar of AC2b, the tray icon and closing; a Windows test JAR as before. macOS and Linux by hand in AC5.
 
 ## Tests
-- [ ] 1 StageHostFrame shows a Stage with the title and the content; closing it only reports, the Stage stays open
+- [x] 1 StageHostFrame shows a Stage with the title and the content; closing it only reports, the Stage stays open
        (headless JavaFX).
 - [x] 2 Un-maximized size: 1024 x 720 limited to the usable area (InitialSizeTest moves to JavaFX's bounds type),
        centered on that area.
-- [ ] 3 The Stage starts maximized (headless: its maximized state; real window: StageHostIT).
-- [ ] 4 hide hides it; bring back shows it again, un-minimized and in front; replace gives the same Stage a new title
+- [x] 3 The Stage starts maximized (headless: its maximized state; real window: StageHostIT).
+- [x] 4 hide hides it; bring back shows it again, un-minimized and in front; replace gives the same Stage a new title
        and content; dispose closes it.
 - [ ] 5 The shown Stage's title goes to onShown once; the wiring hands it to the taskbar (`attach(title)`).
 - [x] 6 JavaFX start: show starts JavaFX when it does not run and uses it when it does; implicit exit is off, so
