@@ -69,4 +69,48 @@ class PalettesTest {
         assertEquals(emptyMap(), fills.filterValues { it != "transparent" })
         assertEquals(emptyMap(), rules.filterKeys { it !in fills }.filterValues { it != "-fx-text-background-color" })
     }
+
+    /** AC4b test 4, P2 (DEC X11): the palette for every choice, Windows' high contrast and the system's light or dark. */
+    @Test
+    fun thePaletteForEveryChoiceAndSystemState() {
+        val chosen = mutableListOf<String>()
+        for (choice in Palettes.Choice.entries) for (windowsHighContrast in listOf(false, true)) for (scheme in listOf(javafx.application.ColorScheme.LIGHT, javafx.application.ColorScheme.DARK, null)) {
+            val preferences = FXCollections.observableHashMap<String, Any>().apply { if (windowsHighContrast) put("Windows.SPI.HighContrast", true) }
+            val palette = Palettes.forChoice(javafx.beans.property.SimpleObjectProperty(choice), preferences, javafx.beans.property.SimpleObjectProperty(scheme))
+            chosen += "$choice ${if (windowsHighContrast) "hc" else "-"} $scheme: ${palette.value.substringAfterLast('/')}"
+        }
+
+        assertEquals(
+            listOf(
+                "SYSTEM - LIGHT: light.css", "SYSTEM - DARK: dark.css", "SYSTEM - null: light.css",
+                "SYSTEM hc LIGHT: high-contrast.css", "SYSTEM hc DARK: high-contrast.css", "SYSTEM hc null: high-contrast.css",
+                "LIGHT - LIGHT: light.css", "LIGHT - DARK: light.css", "LIGHT - null: light.css",
+                "LIGHT hc LIGHT: high-contrast.css", "LIGHT hc DARK: high-contrast.css", "LIGHT hc null: high-contrast.css",
+                "DARK - LIGHT: dark.css", "DARK - DARK: dark.css", "DARK - null: dark.css",
+                "DARK hc LIGHT: high-contrast.css", "DARK hc DARK: high-contrast.css", "DARK hc null: high-contrast.css",
+                "HIGH_CONTRAST - LIGHT: high-contrast-own.css", "HIGH_CONTRAST - DARK: high-contrast-own.css", "HIGH_CONTRAST - null: high-contrast-own.css",
+                "HIGH_CONTRAST hc LIGHT: high-contrast.css", "HIGH_CONTRAST hc DARK: high-contrast.css", "HIGH_CONTRAST hc null: high-contrast.css",
+            ),
+            chosen,
+        )
+    }
+
+    /** AC4b test 5: a new choice, the system going dark, Windows' high contrast going on: the palette follows each. */
+    @Test
+    fun thePaletteFollowsTheChoiceAndTheSystemLive() {
+        val choice = javafx.beans.property.SimpleObjectProperty(Palettes.Choice.SYSTEM)
+        val scheme = javafx.beans.property.SimpleObjectProperty(javafx.application.ColorScheme.LIGHT)
+        val preferences = FXCollections.observableHashMap<String, Any>()
+        val palette = Palettes.forChoice(choice, preferences, scheme)
+        val seen = mutableListOf(palette.value)
+        scheme.set(javafx.application.ColorScheme.DARK)
+        seen += palette.value
+        preferences["Windows.SPI.HighContrast"] = true
+        seen += palette.value
+        preferences["Windows.SPI.HighContrast"] = false
+        choice.set(Palettes.Choice.LIGHT)
+        seen += palette.value
+
+        assertEquals(listOf("light.css", "dark.css", "high-contrast.css", "light.css"), seen.map { it.substringAfterLast('/') })
+    }
 }

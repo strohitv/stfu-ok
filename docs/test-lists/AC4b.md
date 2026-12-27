@@ -44,9 +44,9 @@
 - [ ] 3 The control program: ControlSettingsFile reads and writes the appearance (an old file without the key gives
        "Wie das System"); its settings show "Oberfläche" with "Sprache" and "Darstellung"; a saved change is reported
        at once.
-- [ ] 4 The palette rule (P2) for every combination of the four choices, Windows' high contrast on or off, and the
+- [x] 4 The palette rule (P2) for every combination of the four choices, Windows' high contrast on or off, and the
        system's scheme LIGHT, DARK or not reported.
-- [ ] 5 Live: a new choice, the system switching to dark, Windows' high contrast going on and off each switch the
+- [x] 5 Live: a new choice, the system switching to dark, Windows' high contrast going on and off each switch the
        palette of every open window (with Palettes.install).
 - [ ] 6 The dark palette: every view of stfu-ok, the playlist service window and the control program, the queue
        entry in every state, the script editor's highlighting and line numbers: no LOW_CONTRAST and no
