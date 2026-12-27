@@ -34,7 +34,7 @@
 ## Tests
 - [ ] 1 StageHostFrame shows a Stage with the title and the content; closing it only reports, the Stage stays open
        (headless JavaFX).
-- [ ] 2 Un-maximized size: 1024 x 720 limited to the usable area (InitialSizeTest moves to JavaFX's bounds type),
+- [x] 2 Un-maximized size: 1024 x 720 limited to the usable area (InitialSizeTest moves to JavaFX's bounds type),
        centered on that area.
 - [ ] 3 The Stage starts maximized (headless: its maximized state; real window: StageHostIT).
 - [ ] 4 hide hides it; bring back shows it again, un-minimized and in front; replace gives the same Stage a new title
