@@ -49,6 +49,25 @@ colours badly (DEC X10). UI changes of later phases follow the rules of this doc
   Not audited yet: the playlist service window and the control program (other modules), and the entries that only
   appear with data (queue entries, tables); AC3 and AC4 add them.
 
+## 2b Done in AC3 (2026-12-27)
+- Names, labels, help (WCAG 1.1.1, 1.3.1, 2.4.6, 4.1.2): every view of stfu-ok, of the playlist service window and of
+  the control program has no control without a spoken name, no field without a label and no tooltip that is not
+  also the control's help; tests over every view keep it so (AccessibilityReportTest, WindowAccessibilityTest, the
+  control program's view tests). Symbol buttons are named from the bundles (`a11y.*`), a label names its field with
+  `<properties labelFor="id"/>` (AccessibleViews), a tooltip is the control's help (AccessibleHelp), a count or an
+  error under a field is that field's help while it shows. Queue entries are read as "<title>, <state>", their
+  thumbnail as "Vorschaubild: <title>", a watched folder as its path.
+- Sensory words (WCAG 1.3.3): SensoryWordsTest scans every bundle; the only hits are a list's order ("nach oben
+  schieben") and English "left"/"right" meaning "remaining"/"correct".
+- Errors (WCAG 3.3.1-3.3.3): the 111 error texts of all bundles (keys with error, invalid, fail, missing, not found,
+  unreachable, refused) were read. Each names the field or thing and says what is wrong. Five did not say what to do
+  although it is clear, and now do: error.categoriesNotLoaded, error.languagesNotLoaded, error.updateDownloadFailed
+  ("Bitte später erneut versuchen."), error.signInFailed ("Bitte erneut anmelden."), queue.error.THUMBNAIL_REJECTED
+  (what YouTube accepts, as the mail says). error.invalidPage is never shown to users (a paging guard of the core).
+  Errors about the queue, the settings and the paths are shown in dialogs, which screen readers read; errors next to
+  a field are its help (above).
+- Language (WCAG 3.1.1) and announcements (WCAG 4.1.3): known limits of JavaFX 27, DEC Q354 a, Q355 a (section 5).
+
 ## 3 The target (Q347 a)
 WCAG 2.2 level AA, applied to desktop software the way EN 301 549 chapter 11 does, is the checklist. There is no formal
 conformance report. Where a criterion speaks of "web pages", it means "windows" here.
@@ -74,11 +93,11 @@ Each line: the WCAG criterion, what it means for stfu-ok and the control program
 | 2.4.6 Headings and labels | group titles and labels say what a field is | AC3 |
 | 2.4.7, 2.4.11 Focus visible, not obscured | the focus is always visible and never hidden behind another part | AC4 |
 | 2.5.8 Target size (minimum) | buttons at least 24 x 24 pixels (at 100 %) | AC4 |
-| 3.1.1 Language | the windows report their language (German or English) to the screen reader | AC3 |
+| 3.1.1 Language | the windows report their language (German or English) to the screen reader; JavaFX cannot, a known limit (Q354 a) | AC3 |
 | 3.2.1, 3.2.2 On focus, on input | moving the focus or choosing a value never starts something by itself (a combo box does not save, a tab does not upload) | AC5 |
 | 3.3.1-3.3.3 Errors | an error names the field and says what is wrong and how to fix it (most already do, DEC P2) | AC3 |
 | 4.1.2 Name, role, value | every control has name, role and value for the screen reader (JavaFX's own roles, `accessibleText` where its text is not enough) | AC3 |
-| 4.1.3 Status messages | changes the user did not focus are announced: the queue entry's progress at a step change, the run state, a finished upload | AC3 |
+| 4.1.3 Status messages | changes the user did not focus are announced: the queue entry's progress at a step change, the run state, a finished upload; JavaFX cannot announce, a known limit (Q355 a): the status texts are named and readable where they are, the upload events come as desktop notifications where turned on | AC3 |
 
 High contrast (Q352 a): a high contrast style of the app's own colours, used while the system's high contrast setting
 is on (where JavaFX reports it; AC4 checks Windows and macOS).
@@ -88,6 +107,13 @@ is on (where JavaFX reports it; AC4 checks Windows and macOS).
   later console view (CLI phase) serves screen reader users there.
 - The main window was a JFXPanel in a Swing window, which screen readers do not reach (AC2, the owner's Narrator
   check); it becomes a JavaFX Stage, like the control program's window (DEC Q353 b, AC2b, AC2c).
+- The language of a window (WCAG 3.1.1, Q354 a): JavaFX 27 does not tell a screen reader the window's language (no
+  UI Automation culture on Windows, no attribute on macOS); the reader speaks with its own voice setting. The app's
+  language follows the system's by default, so both match unless the user switches the app's language.
+- Announcements (WCAG 4.1.3, Q355 a): JavaFX 27 raises no live region or notification event (Windows) and no
+  announcement (macOS), so a change the user did not focus is not spoken. The status texts (queue entry, run controls)
+  are named and can be read where they are; the upload events (video found, upload started, finished, failed) come
+  as desktop notifications where the template turns them on.
 - Opus cannot run a screen reader (Q350 a): AC5's checklist is run by the owner, on Windows (NVDA or Narrator) and
   macOS (VoiceOver); the findings get tests and fixes.
 
