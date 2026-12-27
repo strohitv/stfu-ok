@@ -37,9 +37,9 @@
 - P7 By hand (AC5's checklist): each of the four choices in both programs, and the switch while windows are open.
 
 ## Tests
-- [ ] 1 Core: UiSettings' appearance is "Wie das System" by default; SettingsService saves and loads it with the
+- [x] 1 Core: UiSettings' appearance is "Wie das System" by default; SettingsService saves and loads it with the
        other UI settings; the UiSettingsRepository contract keeps it (SQLite and PostgreSQL, the new key).
-- [ ] 2 stfu-ok's settings: "Darstellung" shows the four choices in order (German and English), loads the stored one,
+- [x] 2 stfu-ok's settings: "Darstellung" shows the four choices in order (German and English), loads the stored one,
        saves the chosen one and reports the change at once (as "Kein Tray-Symbol sichtbar" does).
 - [ ] 3 The control program: ControlSettingsFile reads and writes the appearance (an old file without the key gives
        "Wie das System"); its settings show "Oberfläche" with "Sprache" and "Darstellung"; a saved change is reported

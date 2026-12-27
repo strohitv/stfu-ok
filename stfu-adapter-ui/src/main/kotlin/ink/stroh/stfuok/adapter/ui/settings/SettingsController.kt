@@ -36,6 +36,7 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     @FXML lateinit var includePreReleases: CheckBox
     @FXML lateinit var language: ComboBox<String>
     @FXML lateinit var noVisibleTray: javafx.scene.control.CheckBox
+    @FXML lateinit var appearance: ComboBox<ink.stroh.stfuok.core.domain.Appearance>
     @FXML lateinit var playlistServiceOn: CheckBox
     @FXML lateinit var playlistServiceAddress: TextField
     @FXML lateinit var playlistServiceKey: PasswordField
@@ -71,6 +72,13 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
         }
         language.valueProperty().bindBidirectional(model.language)
         noVisibleTray.selectedProperty().bindBidirectional(model.noVisibleTray)
+        appearance.items.setAll(ink.stroh.stfuok.core.domain.Appearance.entries)
+        appearance.converter = object : StringConverter<ink.stroh.stfuok.core.domain.Appearance>() {
+            override fun toString(choice: ink.stroh.stfuok.core.domain.Appearance?): String = choice?.let { resources.getString("settings.appearance.${it.name}") }.orEmpty()
+
+            override fun fromString(text: String?): ink.stroh.stfuok.core.domain.Appearance? = null
+        }
+        appearance.valueProperty().bindBidirectional(model.appearance)
         bindPlaylistService(model.playlistService)
     }
 
