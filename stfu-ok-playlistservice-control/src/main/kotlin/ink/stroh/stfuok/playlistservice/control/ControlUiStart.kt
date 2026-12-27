@@ -70,8 +70,8 @@ class ControlUiStart(
     }
 
     private fun startOnFxThread(hidden: Boolean) {
-        // AC4 P1: the palette on every window of the program.
-        ink.stroh.stfuok.keys.Palettes.install(javafx.beans.property.SimpleStringProperty(ink.stroh.stfuok.keys.Palettes.LIGHT))
+        // AC4 P1, P3: the palette the system asks for (high contrast on Windows) on every window of the program.
+        ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forSystem())
         val stage = Stage().apply {
             title = texts.text("window.title")
             width = 1000.0

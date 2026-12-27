@@ -18,7 +18,21 @@ object Palettes {
     /** The high contrast palette: the app's own colours without fills, Modena's left to JavaFX's high contrast sheet. */
     val HIGH_CONTRAST: String = sheet("high-contrast")
 
+    /** The key in which Windows reports its high contrast to JavaFX (macOS and Linux report none, AC4 facts). */
+    private const val WINDOWS_HIGH_CONTRAST = "Windows.SPI.HighContrast"
+
+    /**
+     * The palette the system asks for, following it live: high contrast while Windows reports its high contrast on
+     * (JavaFX then also switches Modena to its own high contrast sheet), else light (AC4 P3).
+     */
+    fun forSystem(preferences: javafx.collections.ObservableMap<String, Any> = javafx.application.Platform.getPreferences()): ObservableValue<String> =
+        javafx.beans.binding.Bindings.createStringBinding({ if (preferences[WINDOWS_HIGH_CONTRAST] == true) HIGH_CONTRAST else LIGHT }, preferences)
+
+    /** The palettes followed; a binding listens to its sources only weakly, so it is kept here for the program's life. */
+    private val followed = mutableListOf<ObservableValue<String>>()
+
     fun install(palette: ObservableValue<String>, windows: ObservableList<Window> = Window.getWindows()) {
+        followed += palette
         var current = palette.value
         fun put(scene: Scene?) {
             if (scene != null && current !in scene.stylesheets) scene.stylesheets += current

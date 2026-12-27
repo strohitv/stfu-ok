@@ -52,9 +52,9 @@
 - [x] 4 Every view of stfu-ok, the playlist service window and the control program, in the light palette: no
        LOW_CONTRAST, no LOW_UI_CONTRAST, no SMALL_TARGET finding.
 - [x] 5 The queue entry in every state, in the light palette: its texts at least 4.5:1 on the state's background.
-- [ ] 6 High contrast: with the system's high contrast reported on (a fake of the preferences), the high contrast
+- [x] 6 High contrast: with the system's high contrast reported on (a fake of the preferences), the high contrast
        palette is used, and the light one again when it goes off, live; without the key (macOS, Linux) the light one.
-- [ ] 7 The high contrast palette sets none of Modena's colours and gives the queue states and the highlighting no
+- [x] 7 The high contrast palette sets none of Modena's colours and gives the queue states and the highlighting no
        fill colour (a check over its rules).
 - [ ] 8 Every view at 640 x 512: no CUT_TEXT finding; the views that do not fit are inside a ScrollPane.
 - [ ] 9 A control that gets the focus inside a ScrollPane is scrolled into view, also inside a tab.

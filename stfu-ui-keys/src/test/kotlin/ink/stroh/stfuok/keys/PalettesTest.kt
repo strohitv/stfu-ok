@@ -43,4 +43,30 @@ class PalettesTest {
 
         assertEquals(listOf("view.css", "high-contrast.css"), sheets)
     }
+
+    /** AC4 test 6, P3: Windows reports its high contrast; the palette follows it live; without the key it is light. */
+    @Test
+    fun theHighContrastPaletteFollowsTheSystemsReportLive() {
+        val preferences = FXCollections.observableHashMap<String, Any>()
+        val palette = Palettes.forSystem(preferences)
+        val noKey = palette.value
+        preferences["Windows.SPI.HighContrast"] = true
+        val on = palette.value
+        preferences["Windows.SPI.HighContrast"] = false
+
+        assertEquals(listOf(Palettes.LIGHT, Palettes.HIGH_CONTRAST, Palettes.LIGHT), listOf(noKey, on, palette.value))
+    }
+
+    /** AC4 test 7, P3: the high contrast palette leaves Modena's colours to JavaFX's sheet and fills nothing. */
+    @Test
+    fun theHighContrastPaletteSetsOnlyTheAppsOwnColoursWithoutFills() {
+        val rules = java.net.URI(Palettes.HIGH_CONTRAST).toURL().readText().replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+            .lines().map { it.trim() }.filter { it.contains(":") }
+            .associate { it.substringBefore(":").trim() to it.substringAfter(":").trim().removeSuffix(";") }
+        val fills = rules.filterKeys { it.endsWith("-background") || it.startsWith("-stfu-state-") }
+
+        assertEquals(emptyMap(), rules.filterKeys { !it.startsWith("-stfu-") })
+        assertEquals(emptyMap(), fills.filterValues { it != "transparent" })
+        assertEquals(emptyMap(), rules.filterKeys { it !in fills }.filterValues { it != "-fx-text-background-color" })
+    }
 }
