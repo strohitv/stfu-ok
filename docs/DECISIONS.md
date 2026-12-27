@@ -1435,6 +1435,15 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X12 (owner request 2026-12-28) For later, only prepared, nothing built
+  yet: a compatibility mode for templates on Windows. The user gives the
+  location of the original C# stfu (the old app, installed on their own
+  machine); if its requirements are met, a template's scripts run as C#
+  through Roslyn, as in the old app, instead of the Kotlin scripting. A
+  placeholder phase CS in docs/PLAN.md; its requirements step (CS1) decides
+  the details with the owner, and its place in the order is decided when it
+  is refined. It touches the fixed decision "Scripts: Kotlin scripting host
+  API" in CLAUDE.md, which CS1 brings to the owner.
 - X11 (owner request 2026-12-27) A light and a dark mode for both
   programs (stfu-ok and the control program), added with the high contrast
   style of AC4. A setting "Darstellung" in Einstellungen > Oberfläche (the

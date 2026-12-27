@@ -619,6 +619,23 @@ So that the app is a verified Google OAuth client without the "unverified app" w
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
 
+## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; placeholder, not started)
+
+A template can run its scripts as C# through Roslyn, using the user's own installation of the original C# stfu, as
+the old app did, instead of the Kotlin scripting. Only prepared: the phase is refined, and placed in the order, when
+the owner starts it.
+
+- [ ] **CS1 Requirements** Depends: owner's go | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
+  - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
+        globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
+        .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
+        from the user's installation, talking over standard input and output, never in the JVM), the mapping of
+        stfu-ok's script functions and template data to the old API, what happens when the requirements are not
+        met (the template falls back to Kotlin, or stops with a clear error), security (the user's own
+        installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
+        decision "Scripts: Kotlin scripting host API" changes
+  - [ ] the open questions to the owner (docs/QUESTIONS.md), the steps after CS1 added to this phase
+
 ## Phase G: Packaging and wrap-up
 
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
