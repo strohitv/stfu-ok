@@ -39,10 +39,10 @@
 - [x] 3 The Stage starts maximized (headless: its maximized state; real window: StageHostIT).
 - [x] 4 hide hides it; bring back shows it again, un-minimized and in front; replace gives the same Stage a new title
        and content; dispose closes it.
-- [ ] 5 The shown Stage's title goes to onShown once; the wiring hands it to the taskbar (`attach(title)`).
+- [x] 5 The shown Stage's title goes to onShown once; the wiring hands it to the taskbar (`attach(title)`).
 - [x] 6 JavaFX start: show starts JavaFX when it does not run and uses it when it does; implicit exit is off, so
        hiding the only window does not end JavaFX.
-- [ ] 7 MainShell on the JavaFX thread: its tests stay; the wiring hands start and tray changes to the JavaFX thread.
+- [x] 7 MainShell on the JavaFX thread: its tests stay; the wiring hands start and tray changes to the JavaFX thread.
 - [x] 8 stfu-ok's close dialogs in JavaFX: the hint's title and text; the question's text, its three buttons in
        order, "Im Hintergrund weiterlaufen" as default, Esc gives "stay" (headless dialog tests).
 - [ ] 9 The control program: StageWindowHost shows (also when minimized), brings to front and hides its Stage; its
