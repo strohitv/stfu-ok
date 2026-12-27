@@ -567,7 +567,16 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         if the JFXPanel hides it, a question to the owner (Q349 a)
   - [x] an automated check that lists every control without a spoken name, every colour pair under its contrast and
         every button under 24 x 24 pixels
-- [ ] **AC3 Spoken names and announcements** Depends: AC2, DEC Q353 | Read: docs/analysis/16-accessibility.md | Gate: test list
+- [ ] **AC2b Taskbar progress on a JavaFX window** Depends: AC2 | Read: spec/08-taskbar.md, DEC G2, Q353 | Gate: test list
+  - [ ] the Windows taskbar progress (value and state) on the taskbar button of a JavaFX Stage, without java.awt and
+        without a new dependency (for example the Windows taskbar interface through the JDK's foreign function API);
+        the existing logic of WindowsTaskbarProgress and its tests stay; macOS and Linux do not change
+- [ ] **AC2c Main window and control program as JavaFX windows** Depends: AC2b | Read: docs/analysis/16-accessibility.md, DEC Q353 | Gate: test list
+  - [ ] the main window of stfu-ok and the window of the control program become JavaFX Stages (DEC Q353 b); everything
+        the Swing host does today stays: size, position and maximized state, tray and closing, one instance and
+        "show", scaling, the taskbar progress of AC2b
+  - [ ] the Swing host and what only it needed are removed; README updated
+- [ ] **AC3 Spoken names and announcements** Depends: AC2c | Read: docs/analysis/16-accessibility.md | Gate: test list
   - [ ] WCAG 1.1.1, 1.3.1, 1.3.3, 2.4.6, 3.1.1, 3.3.1-3.3.3, 4.1.2, 4.1.3 in every window of stfu-ok and the control
         program; a test over every view keeps every control named
 - [ ] **AC4 Seeing** Depends: AC2 | Read: docs/analysis/16-accessibility.md, DEC Q351, Q352 | Gate: test list

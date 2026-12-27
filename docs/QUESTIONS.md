@@ -2570,7 +2570,7 @@ PS2-PS9 refer to the draft split in Q301.
   rules of AC4. Recommendation: (a). Answered (a), owner 2026-12-26.
 
 ## Open questions from AC2 (docs/analysis/16-accessibility.md section 2a)
-- [ ] Q353 (AC2, from Q349 a) The main window, and the control program's window, are a JFXPanel in a Swing JFrame (a
+- [x] Q353 (AC2, from Q349 a) The main window, and the control program's window, are a JFXPanel in a Swing JFrame (a
   fixed decision). The facts (section 2a) say their JavaFX content most likely does not reach screen readers on any
   system; every other window (a JavaFX Stage) does on Windows and macOS. Options: (a) a two-minute check by the owner
   first: start stfu-ok on Windows with Narrator (Ctrl+Win+Enter) and Tab through the main window; does it read the
@@ -2579,4 +2579,4 @@ PS2-PS9 refer to the draft split in Q301.
   needs another way (to be found, perhaps a native call), and the fixed decision in CLAUDE.md changes; (c) keep the
   Swing host and write the main window as a known limit for screen reader users (the app's central window).
   Recommendation: (a), then (b) if Narrator reads nothing: a main window a screen reader cannot read fails the goal of
-  phase AC.
+  phase AC. Answered (a) then (b), keeping the Windows taskbar progress, owner 2026-12-27.

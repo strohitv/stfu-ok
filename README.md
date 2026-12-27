@@ -2961,7 +2961,8 @@ program) holds the helpers:
 [docs/analysis/16-accessibility.md](docs/analysis/16-accessibility.md) holds the requirements: WCAG 2.2 level AA as it
 applies to desktop software (DEC Q347 a), each criterion with what it means here and the step that does it (AC2-AC6),
 and the known limits (no screen reader bridge in JavaFX on Linux, DEC Q348 a). AC2 checked the facts (section 2a:
-the main window's JFXPanel most likely hides its content from screen readers, question Q353) and added an audit:
+the main window's JFXPanel hides its content from screen readers, confirmed with Narrator; DEC Q353 b moves it and
+the control program to JavaFX Stages in AC2b and AC2c) and added an audit:
 `AccessibilityAudit` (test sources of stfu-adapter-ui) lists controls without a spoken name, fields without a label,
 text under 4.5:1 and too small buttons; `AccessibilityReportTest` runs it over every view and writes
 `target/accessibility-audit.md` (copied to docs/analysis/16b-accessibility-audit.md).

@@ -40,6 +40,9 @@ colours badly (DEC X10). UI changes of later phases follow the rules of this doc
   - Not run with a screen reader (Opus cannot, DEC Q350 a). The control program is a JFXPanel in a JFrame as well.
   - Every other window of stfu-ok is a JavaFX Stage and reaches screen readers on Windows (UI Automation) and macOS.
   - Following Q349 a, the owner decides with these facts: Q353.
+  - The owner's Narrator check (Windows 11, 2026-12-27) confirmed it: the settings window (a Stage) is read; in the
+    main window Tab moves the focus without any announcement, only clicked buttons are read. DEC Q353 b: both windows
+    become JavaFX Stages, the Windows taskbar progress moves with them (AC2b, AC2c).
 - The automated audit (AccessibilityAudit, AccessibilityReportTest): 124 findings in the 21 views of stfu-ok, listed
   in docs/analysis/16b-accessibility-audit.md: 32 controls without a spoken name (the symbol buttons and images), 73
   fields without a label tied to them, 16 texts under 4.5:1 (the script editor's line numbers), 3 buttons too small.
@@ -83,8 +86,8 @@ is on (where JavaFX reports it; AC4 checks Windows and macOS).
 ## 5 Limits
 - Linux has no screen reader bridge in JavaFX (Q348 a): a known limit, written in the README and the user guide; the
   later console view (CLI phase) serves screen reader users there.
-- The main window is a JFXPanel in a Swing window. If AC2 finds that screen readers do not reach its JavaFX content,
-  the owner decides again with the facts (Q349 a).
+- The main window was a JFXPanel in a Swing window, which screen readers do not reach (AC2, the owner's Narrator
+  check); it becomes a JavaFX Stage, like the control program's window (DEC Q353 b, AC2b, AC2c).
 - Opus cannot run a screen reader (Q350 a): AC5's checklist is run by the owner, on Windows (NVDA or Narrator) and
   macOS (VoiceOver); the findings get tests and fixes.
 
