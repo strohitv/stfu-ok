@@ -1,4 +1,4 @@
-# AC4b Light and dark mode: test list (owner: pending; DEC X11 with its change of 2026-12-27, Q352 a)
+# AC4b Light and dark mode: test list (owner: accepted 2026-12-28; DEC X11 with its change of 2026-12-27, Q352 a)
 
 ## Facts checked for this list (2026-12-28)
 - stfu-ok keeps its UI settings in the core (UiSettings: language, noVisibleTray; stored as "ui.*" keys of the
