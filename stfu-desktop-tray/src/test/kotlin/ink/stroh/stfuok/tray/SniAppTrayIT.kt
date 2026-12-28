@@ -5,6 +5,7 @@ import org.freedesktop.dbus.bin.EmbeddedDBusDaemon
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.connections.transports.TransportBuilder
 import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.types.Variant
 import org.freedesktop.dbus.interfaces.DBus
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.condition.EnabledOnOs
@@ -186,6 +187,34 @@ class SniAppTrayIT {
         val menu = item(name).Get<Any?>(ITEM, "Menu")
 
         assertEquals(listOf("/MenuBar", "/MenuBar"), listOf((menu as DBusPath).path, (item(name).GetAll(ITEM).getValue("Menu").value as DBusPath).path))
+    }
+
+    /** The menu as the host sees it. */
+    private fun menu(name: String) = host.getRemoteObject(name, "/MenuBar", DBusMenuBus::class.java)
+
+    /** An item of a layout as id, its properties (values only) and its children, whatever form dbus-java gives them. */
+    private fun describe(item: Any?): List<Any?> {
+        val parts = when (item) {
+            is MenuLayout -> listOf(item.id, item.properties, item.children)
+            is Array<*> -> item.toList()
+            else -> error("not a layout item: $item")
+        }
+        @Suppress("UNCHECKED_CAST")
+        val properties = (parts[1] as Map<String, Variant<*>>).mapValues { it.value.value }.toSortedMap()
+        val children = (parts[2] as List<*>).map { describe((it as? Variant<*>)?.value ?: it) }
+        return listOf(parts[0], properties, children)
+    }
+
+    @Test
+    fun theLayoutHasOneItemPerEntryInOrder() {
+        val entries = listOf(TrayEntry("Fenster anzeigen", true) {}, TrayEntry("Alles_starten", false) {})
+        tray.install("stfu-ok", { entries }, {})
+        val name = watcher.nextRegistration()!!
+
+        val layout = describe(menu(name).GetLayout(0, -1, emptyList()).layout)
+
+        val item = { id: Int, label: String, enabled: Boolean -> listOf(id, sortedMapOf<String, Any?>("enabled" to enabled, "label" to label, "visible" to true), emptyList<Any?>()) }
+        assertEquals(listOf(0, sortedMapOf<String, Any?>("children-display" to "submenu"), listOf(item(1, "Fenster anzeigen", true), item(2, "Alles__starten", false))), layout)
     }
 
     private companion object {

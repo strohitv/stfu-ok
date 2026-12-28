@@ -6,6 +6,7 @@ import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.interfaces.DBus
 import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import java.awt.image.BufferedImage
 import java.util.concurrent.atomic.AtomicInteger
@@ -27,6 +28,7 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             val name = "$NAME_PREFIX-${ProcessHandle.current().pid()}-${numbers.incrementAndGet()}"
             opened.requestBusName(name)
             opened.exportObject(OBJECT_PATH, Item(tooltip, onOpen))
+            opened.exportObject(MENU_PATH, Menu(menu))
             // Plasma's panel restarts: a new watcher takes the name and knows no items yet.
             opened.addSigHandler(DBus.NameOwnerChanged::class.java) { changed ->
                 if (changed.name == StatusNotifierWatcherBus.BUS_NAME && changed.newOwner.isNotEmpty()) runCatching { register(opened, name) }
@@ -88,6 +90,46 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
         override fun GetAll(interfaceName: String): Map<String, Variant<*>> = properties()
 
         override fun getObjectPath() = OBJECT_PATH
+    }
+
+    /**
+     * The exported menu (BUG1b): built from the entries each time a host asks for it, so it shows the current state;
+     * the ids 1, 2, ... of the last layout are the entries a click refers to.
+     */
+    private class Menu(private val entries: () -> List<TrayEntry>) : DBusMenuBus {
+        @Volatile private var shown: List<TrayEntry> = emptyList()
+
+        override fun GetLayout(parentId: Int, recursionDepth: Int, propertyNames: List<String>): LayoutReply<UInt32, MenuLayout> {
+            shown = entries()
+            val children = shown.mapIndexed { index, entry -> Variant(MenuLayout(index + 1, properties(entry), emptyList()), LAYOUT) }
+            return LayoutReply(UInt32(0), MenuLayout(ROOT, mapOf("children-display" to Variant("submenu")), children))
+        }
+
+        /** A single "_" would mark the access key and not be shown. */
+        private fun properties(entry: TrayEntry): Map<String, Variant<*>> = mapOf(
+            "label" to Variant(entry.label.replace("_", "__")),
+            "enabled" to Variant(entry.enabled),
+            "visible" to Variant(true),
+        )
+
+        override fun GetGroupProperties(ids: List<Int>, propertyNames: List<String>): List<ItemProperties> = emptyList()
+
+        override fun GetProperty(id: Int, name: String): Variant<*> = throw IllegalArgumentException("no property $name")
+
+        override fun Event(id: Int, eventId: String, data: Variant<*>, timestamp: UInt32) {}
+
+        override fun EventGroup(events: List<MenuEvent>): List<Int> = emptyList()
+
+        override fun AboutToShow(id: Int) = false
+
+        override fun AboutToShowGroup(ids: List<Int>) = AboutToShowGroupReply<List<Int>, List<Int>>(emptyList(), emptyList())
+
+        override fun getObjectPath() = MENU_PATH
+
+        private companion object {
+            const val ROOT = 0
+            const val LAYOUT = "(ia{sv}av)"
+        }
     }
 
     private companion object {

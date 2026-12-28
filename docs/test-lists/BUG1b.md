@@ -24,7 +24,7 @@
 
 ## Tests
 - [x] 1 After `install` the item's `Menu` property is the object path `/MenuBar`, also in GetAll (SniAppTrayIT).
-- [ ] 2 `GetLayout(0, -1, [])` gives the root (id 0, "children-display" "submenu") and one child per entry, in order,
+- [x] 2 `GetLayout(0, -1, [])` gives the root (id 0, "children-display" "submenu") and one child per entry, in order,
       with its id, label and enabled; a "_" in a label comes doubled.
 - [ ] 3 `Event(id, "clicked", ...)` runs that entry's action once; "hovered", "opened" and "closed" and an unknown id
       run nothing and give the host no error; `EventGroup` runs the clicked ones and gives back the unknown ids.
