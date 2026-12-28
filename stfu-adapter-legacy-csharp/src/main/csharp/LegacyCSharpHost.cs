@@ -2,6 +2,7 @@
 // with the csc.exe of .NET Framework. It runs C# scripts with the Roslyn DLLs of the user's own old stfu installation
 // and talks to stfu-ok over standard input and output, one line per message, every text as Base64 of UTF-8 (CS4 P7).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -27,12 +28,18 @@ namespace StfuOk.LegacyCSharp
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             lib = Path.Combine(args[1], "lib");
             AppDomain.CurrentDomain.AssemblyResolve += FromLib;
+            var constants = new List<string>();
             string line;
             while ((line = input.ReadLine()) != null)
             {
-                if (line == "START")
+                if (line.StartsWith("CONSTANT "))
                 {
-                    string failure = LoadRoslyn();
+                    string[] words = line.Split(' ');
+                    constants.Add(Constant(Decode(words[1]), Decode(words[2])));
+                }
+                else if (line == "START")
+                {
+                    string failure = LoadRoslyn() ?? Prepare(constants);
                     if (failure != null)
                     {
                         Answer("FAILED", failure);
@@ -70,6 +77,26 @@ namespace StfuOk.LegacyCSharp
             catch (Exception e)
             {
                 return Scripting + ": " + e.Message;
+            }
+        }
+
+        /// The old app's constant line (analysis/17 1.2); a quote is doubled, which the old app did not do (CS4 P8).
+        private static string Constant(string name, string value)
+        {
+            return "const string " + name + " = @\"" + value.Replace("\"", "\"\"") + "\";";
+        }
+
+        /// Starts the state with the constants; gives the reason when that fails, else null.
+        private static string Prepare(List<string> constants)
+        {
+            try
+            {
+                foreach (string constant in constants) state = Continue(constant);
+                return null;
+            }
+            catch (Exception e)
+            {
+                return "constants: " + Unwrap(e).Message;
             }
         }
 

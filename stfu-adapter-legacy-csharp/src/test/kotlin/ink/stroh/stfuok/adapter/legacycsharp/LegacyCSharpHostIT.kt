@@ -94,4 +94,14 @@ class LegacyCSharpHostIT {
         assertTrue("FormatException" in runtime.reason, runtime.reason)
         assertEquals(ScriptOutcome.Value("12"), outcomes[3])
     }
+
+    /** CS4 test 6, P8: the constants reach the script unchanged, also a quote, a line break and umlauts. */
+    @Test
+    fun theConstantsReachTheScriptUnchanged() {
+        val constants = mapOf("template" to "Let's Play \"Zelda\"", "folder" to "C:\\Videos\\Größe\r\nzwei", "fileext" to ".mp4")
+
+        val outcomes = session(ScriptContext(constants, emptyList())) { session -> listOf("template", "folder", "fileext").map(session::run) }
+
+        assertEquals(constants.values.map { ScriptOutcome.Value(it) }, outcomes)
+    }
 }
