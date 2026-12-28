@@ -646,8 +646,8 @@ before phase TI; CS1 refines it.
 - [x] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
   - [x] the template's Legacy C# Support flag, the setting for the folder, the requirements check (P3); a template
         whose requirements are missing stays usable, every `<<< >>>` gives "" (P5)
-- [ ] **CS4 The .NET host** Depends: CS2, Q369 | Read: docs/analysis/17 | Gate: test list
-  - [ ] the host program and its tests in CI (P2), the protocol over standard input and output
+- [x] **CS4 The .NET host** Depends: CS2, Q369 | Read: docs/analysis/17 | Gate: test list
+  - [x] the host program and its tests in CI (P2), the protocol over standard input and output
 - [ ] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
   - [ ] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract
         tests for both adapters
