@@ -71,6 +71,20 @@ class SniAppTrayIT {
         assertEquals(listOf<Any?>("stfu-ok läuft", listOf("", emptyList<Any>(), "stfu-ok läuft", "")), listOf(item(name).Get<Any?>(ITEM, "Title"), toolTip))
     }
 
+    /** A host may read every property at once (Plasma does). */
+    @Test
+    fun getAllGivesEveryPropertyAsGetDoes() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        val all = item(name).GetAll(ITEM)
+
+        val names = listOf("Category", "Id", "Title", "Status", "ItemIsMenu", "IconName", "IconPixmap", "ToolTip")
+        assertEquals(names.sorted(), all.keys.sorted())
+        assertEquals(listOf<Any?>("ApplicationStatus", "stfu-ok", "stfu-ok", "Active", false, ""), names.take(6).map { all.getValue(it).value })
+        assertEquals(5, (all.getValue("IconPixmap").value as List<*>).size)
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }

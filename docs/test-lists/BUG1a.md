@@ -30,7 +30,7 @@
   so only `SniAppTray` gets the integration tests below; AWT stays checked by hand (README).
 
 ## Tests
-- [ ] 1 `install` registers the item at a fake watcher on a private embedded D-Bus daemon (like LauncherEntryIT):
+- [x] 1 `install` registers the item at a fake watcher on a private embedded D-Bus daemon (like LauncherEntryIT):
       the watcher gets the bus name `org.kde.StatusNotifierItem-<pid>-1`; a fake host reads Category, Id, Title,
       Status, ToolTip, ItemIsMenu and IconPixmap (five sizes, the first pixel's ARGB bytes in network order) through
       org.freedesktop.DBus.Properties, one by one and with GetAll (SniAppTrayIT).
