@@ -100,6 +100,7 @@ import ink.stroh.stfuok.playlistservice.setup.ServiceSetup
 import ink.stroh.stfuok.core.port.inbound.PlaylistServiceClientSettings
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
 import ink.stroh.stfuok.core.port.inbound.CallerContext
+import ink.stroh.stfuok.core.port.inbound.LegacyCSharpSupportPort
 import ink.stroh.stfuok.core.port.inbound.SettingsPort
 import ink.stroh.stfuok.startup.ApplicationExit
 import ink.stroh.stfuok.startup.DesktopUiStart
@@ -305,10 +306,16 @@ class UiConfiguration {
         playlists: PlaylistPort,
         playlistService: PlaylistServiceConnectionPort,
         @Qualifier("coreExecutor") core: ExecutorService,
+        legacyCSharp: LegacyCSharpSupportPort,
     ): TemplatesDialogs = TemplatesDialogs(views, messages, {
-        TemplateEditModel(accounts, templates, catalog, playlists, messages, core, FxExecutor()) {
-            (playlistService.clientSettings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value is PlaylistServiceClientSettings.Ready
-        }
+        TemplateEditModel(
+            accounts, templates, catalog, playlists, messages, core, FxExecutor(),
+            playlistServiceReady = {
+                (playlistService.clientSettings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value is PlaylistServiceClientSettings.Ready
+            },
+            legacyCSharpSupport = legacyCSharp,
+            windows = WINDOWS,
+        )
     })
 
     @Bean
@@ -414,10 +421,11 @@ class UiConfiguration {
         playlistServiceWindows: ObjectProvider<PlaylistServiceWindows>,
         shell: ObjectProvider<MainShell>,
         appearanceChoice: javafx.beans.property.ObjectProperty<ink.stroh.stfuok.keys.Palettes.Choice>,
+        legacyCSharp: LegacyCSharpSupportPort,
     ): SettingsDialogs = SettingsDialogs(
         views,
         messages,
-        { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor()) },
+        { SettingsModel(settings, updates, playlistService, messages, core, FxExecutor(), legacyCSharpSupport = legacyCSharp, windows = WINDOWS) },
         connectionChanged = { playlistServiceWindows.getObject().connectionChanged() },
         trayChanged = { noTray -> shell.getObject().let { main -> Platform.runLater { main.trayChanged(noTray) } } },
         appearanceChanged = { appearance -> appearanceChoice.set(ink.stroh.stfuok.keys.Palettes.Choice.valueOf(appearance.name)) },
@@ -666,3 +674,6 @@ class UiConfiguration {
     @Bean
     fun desktopUiReady(start: DesktopUiStart): ApplicationListener<ApplicationReadyEvent> = ApplicationListener { start.ready() }
 }
+
+/** CS6 P2, P9 (DEC Q362): Legacy C# Support's controls only on Windows. */
+private val WINDOWS = System.getProperty("os.name").startsWith("Windows")
