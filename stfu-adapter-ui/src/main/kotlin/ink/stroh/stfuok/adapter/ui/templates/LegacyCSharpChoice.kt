@@ -5,8 +5,11 @@ import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.port.inbound.LegacyCSharpSupportPort
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
+import javafx.beans.binding.Bindings
 import javafx.beans.property.BooleanProperty
+import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import java.util.concurrent.Executor
@@ -31,6 +34,21 @@ class LegacyCSharpChoice(
 
     /** "Legacy C# Support": the template's flag; a change of the scripts (CS6 P3). */
     val ticked: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** CS6 P7: the tab "C#-Standardfunktionen (read-only)", on Windows while the box is ticked. */
+    val functionsShown: BooleanProperty = SimpleBooleanProperty(false).apply { bind(available.and(ticked)) }
+
+    /** CS6 P8 (analysis/17 P4): with the box the list holds assemblies, so its tab, button and chooser say so. */
+    val jarsTitle: StringProperty = text("templates.scripting.assemblies", "templates.scripting.jars")
+    val addJarText: StringProperty = text("templates.scripting.addAssembly", "templates.scripting.addJar")
+    val chooserTitle: StringProperty = text("templates.choose.assembly", "templates.choose.jar")
+    val chooserFilter: ObjectProperty<String?> = SimpleObjectProperty<String?>(null).apply {
+        bind(Bindings.`when`(ticked).then("*.dll").otherwise(null as String?))
+    }
+
+    private fun text(ticked: String, unticked: String): StringProperty = SimpleStringProperty().apply {
+        bind(Bindings.`when`(this@LegacyCSharpChoice.ticked).then(messages.text(ticked)).otherwise(messages.text(unticked)))
+    }
 
     /** CS6 P4: the check's answer, read once per window; it depends on the installation, not on the template. */
     private var answer: LegacyCSharpCheck? = null

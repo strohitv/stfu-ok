@@ -163,6 +163,24 @@ class TemplateEditModelTest {
         assertEquals(LegacyCSharpTexts.message(windowsOnly, messages), linux.legacyCSharp.message.get())
     }
 
+    /** CS6 test 4, P7, P8: the C# functions only on Windows while ticked; the JAR tab becomes the assemblies with the box. */
+    @Test
+    fun theBoxShowsTheCSharpFunctionsAndTurnsTheJarsIntoAssemblies() {
+        fun state(choice: LegacyCSharpChoice) = listOf(
+            "${choice.functionsShown.get()}", choice.jarsTitle.get(), choice.addJarText.get(), choice.chooserTitle.get(), "${choice.chooserFilter.get()}",
+        )
+        val windows = legacyModel(windows = true).legacyCSharp
+        val linux = legacyModel(windows = false).legacyCSharp
+
+        val unticked = state(windows)
+        windows.ticked.set(true)
+        linux.ticked.set(true)
+
+        assertEquals(listOf("false", "Referenzierte JARs", "JAR hinzufügen...", messages.text("templates.choose.jar"), "null"), unticked)
+        assertEquals(listOf("true", "Referenzierte Assemblies", "Assembly hinzufügen...", "Assembly-Datei wählen", "*.dll"), state(windows))
+        assertEquals("false", state(linux).first())
+    }
+
     /** CS6 test 2, P3: the box is a change of the scripts; it is saved with them and "Verwerfen" restores it. */
     @Test
     fun theLegacyCSharpBoxIsSavedWithTheScriptsAndDiscardRestoresIt() {
