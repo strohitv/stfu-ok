@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.tray
 
+import org.freedesktop.dbus.DBusPath
 import org.freedesktop.dbus.bin.EmbeddedDBusDaemon
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.connections.transports.TransportBuilder
@@ -88,7 +89,7 @@ class SniAppTrayIT {
 
         val all = item(name).GetAll(ITEM)
 
-        val names = listOf("Category", "Id", "Title", "Status", "ItemIsMenu", "IconName", "IconPixmap", "ToolTip")
+        val names = listOf("Category", "Id", "Title", "Status", "ItemIsMenu", "IconName", "IconPixmap", "ToolTip", "Menu")
         assertEquals(names.sorted(), all.keys.sorted())
         assertEquals(listOf<Any?>("ApplicationStatus", "stfu-ok", "stfu-ok", "Active", false, ""), names.take(6).map { all.getValue(it).value })
         assertEquals(5, (all.getValue("IconPixmap").value as List<*>).size)
@@ -174,6 +175,17 @@ class SniAppTrayIT {
         val nowhere = SniAppTray("stfu-ok", "unix:path=${folder.resolve("no-bus")}")
 
         assertEquals(false, nowhere.install("stfu-ok", { emptyList() }, {}))
+    }
+
+    /** BUG1b: the item names its menu, which Plasma shows on a right click. */
+    @Test
+    fun theItemNamesItsMenu() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        val menu = item(name).Get<Any?>(ITEM, "Menu")
+
+        assertEquals(listOf("/MenuBar", "/MenuBar"), listOf((menu as DBusPath).path, (item(name).GetAll(ITEM).getValue("Menu").value as DBusPath).path))
     }
 
     private companion object {

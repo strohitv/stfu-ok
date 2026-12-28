@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.tray
 
 import ink.stroh.stfuok.notifications.AwtTray
+import org.freedesktop.dbus.DBusPath
 import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.interfaces.DBus
@@ -73,6 +74,7 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             "IconName" to Variant(""),
             "IconPixmap" to Variant(pixmaps, "a(iiay)"),
             "ToolTip" to Variant(ToolTip("", emptyList(), title, ""), "(sa(iiay)ss)"),
+            "Menu" to Variant(DBusPath(MENU_PATH)),
         )
 
         /** The typed variant itself: dbus-java cannot wrap a list or a struct without its D-Bus type. */
@@ -91,6 +93,7 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
     private companion object {
         const val NAME_PREFIX = "org.kde.StatusNotifierItem"
         const val OBJECT_PATH = "/StatusNotifierItem"
+        const val MENU_PATH = "/MenuBar"
         val numbers = AtomicInteger()
         val SIZES = listOf(16, 22, 24, 32, 48)
     }
