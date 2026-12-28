@@ -1,0 +1,96 @@
+package ink.stroh.stfuok.adapter.legacycsharp
+
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
+import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.IOException
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/** CS4 P11: starts the host at [hostExe] for the old installation in a folder and talks to it over its standard streams. */
+class LegacyCSharpHost(private val hostExe: Path) {
+
+    /** CS4 P10: the requirements the host checks for the old installation in [folder]; a host that cannot start is DOTNET. */
+    fun check(folder: String): LegacyCSharpCheck {
+        val process = try {
+            ProcessBuilder(hostExe.toString(), "check", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        } catch (e: IOException) {
+            return LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, e.message ?: "the host does not start")
+        }
+        process.outputStream.close()
+        val line = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readLine() }
+        if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
+        val answer = runCatching { line?.let(HostLines::answer) }
+        return when (val decoded = answer.getOrNull()) {
+            HostAnswer.Met -> LegacyCSharpCheck.Met
+            is HostAnswer.Missing -> LegacyCSharpCheck.Missing(decoded.requirement, decoded.text)
+            else -> LegacyCSharpCheck.Missing(
+                LegacyCSharpRequirement.DOTNET,
+                answer.exceptionOrNull()?.message ?: if (decoded == null) "the host ended without an answer" else "unexpected host answer $decoded",
+            )
+        }
+    }
+
+    /** A session with the constants and referenced assemblies of [context]; a host that fails is ended and named. */
+    fun start(folder: String, context: ScriptContext): HostSession {
+        val process = ProcessBuilder(hostExe.toString(), "session", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val session = HostSession(process)
+        context.constants.forEach { (name, value) -> session.send(HostLines.command("CONSTANT", name, value)) }
+        context.extraJars.forEach { session.send(HostLines.command("ASSEMBLY", it)) }
+        session.send(HostLines.command("START"))
+        while (true) {
+            when (val answer = session.read()) {
+                HostAnswer.Ready -> return session
+                is HostAnswer.Warning -> session.warnings += answer.text
+                is HostAnswer.Failed -> session.close().also { throw IllegalStateException(answer.text) }
+                else -> session.close().also { throw IllegalStateException("unexpected host answer $answer") }
+            }
+        }
+    }
+
+    private companion object {
+        const val EXIT_WAIT_SECONDS = 5L
+    }
+}
+
+/** One host process (CS4 P7): its warnings from the start, then the runs, until [close]. */
+class HostSession internal constructor(private val process: Process) : ScriptSession {
+    private val input: BufferedWriter = process.outputStream.bufferedWriter(Charsets.UTF_8)
+    private val output: BufferedReader = process.inputStream.bufferedReader(Charsets.UTF_8)
+
+    /** The referenced assemblies that could not be loaded (CS4 P8). */
+    val warnings = mutableListOf<String>()
+
+    internal fun send(line: String) {
+        input.write(line)
+        input.write("\n")
+        input.flush()
+    }
+
+    internal fun read(): HostAnswer = HostLines.answer(output.readLine() ?: throw IllegalStateException("the host ended without an answer"))
+
+    /** Runs [code] on the session's state (CS4 P9). */
+    override fun run(code: String): ScriptOutcome {
+        send(HostLines.command("RUN", code))
+        return when (val answer = read()) {
+            is HostAnswer.Value -> ScriptOutcome.Value(answer.text)
+            is HostAnswer.CompileError -> ScriptOutcome.CompileError(answer.text)
+            is HostAnswer.RuntimeError -> ScriptOutcome.RuntimeError(answer.text)
+            else -> throw IllegalStateException("unexpected host answer $answer")
+        }
+    }
+
+    /** Ends the standard input, so the host ends; a host that does not end soon is stopped. */
+    override fun close() {
+        runCatching { input.close() }
+        if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
+    }
+
+    private companion object {
+        const val EXIT_WAIT_SECONDS = 5L
+    }
+}

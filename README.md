@@ -162,7 +162,7 @@ Flags:
 | `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
-| `stfu-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3); the C# ScriptPort follows in CS5 |
+| `stfu-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3), the .NET host and its client (CS4); the C# ScriptPort follows in CS5 |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
 | `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
@@ -810,6 +810,31 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   and the other values are filled. One warning per video names the template and the missing point.
 - Everything sits in its own files (`LegacyCSharp*` in the core, `LegacyCSharpConfiguration` in the app, its own
   adapter module) and touches `TemplateEvaluator` in one place, so it can be removed later (DEC Q358).
+
+#### The .NET host (step CS4)
+
+- `stfu-adapter-legacy-csharp/src/main/csharp/LegacyCSharpHost.cs` is a .NET Framework 4.8 console program in C# 5,
+  built with the `csc.exe` that comes with .NET Framework (no .NET SDK, DEC Q369). It loads Roslyn from the old
+  installation's `lib` folder (`AppDomain.AssemblyResolve` by simple name) and calls it by reflection. It ships no
+  Roslyn and copies nothing of the old app.
+- Protocol: one line per message over standard input and output, UTF-8, every text as Base64 of its UTF-8 bytes.
+  - `host session <folder>`: `CONSTANT <name> <value>` and `ASSEMBLY <entry>` lines, then `START`. The host answers a
+    `WARNING <entry>` per assembly that does not load, then `READY` (or `FAILED <reason>` and ends).
+  - After that, each `RUN <code>` gets `VALUE`, `COMPILE_ERROR` or `RUNTIME_ERROR`. The end of standard input ends the
+    host.
+  - `host check <folder>`: one line, `MET` or `MISSING <requirement> <reason>`. It checks the Roslyn versions
+    (1.3.1.0), the standard functions and `1 + 1`.
+- A session runs the old order: the referenced assemblies (a path, a name, then the GAC), the parts of
+  `StandardFunctions.GlobalFunctions` from the user's own `STFU.Lib.Youtube.Automation.dll`, the seven constants as
+  `const string` (with `"` doubled, unlike the old app), then each run on one state. After an error the state stays
+  as it was. A script's `Console.Out` goes to standard error.
+- `LegacyCSharpHost` (Kotlin) is the client: `check(folder)` and `start(folder, context)`, which gives a session. CS5
+  builds the ScriptPort on it.
+- Tests: the line encoding (`HostLinesTest`) and the pinned packages (`HostFixtureTest`) run everywhere.
+  `LegacyCSharpHostIT` runs on Windows only. Its fixture compiles the host into `target/`, downloads the six Roslyn
+  1.3.2 NuGet packages from nuget.org (checked against pinned SHA-256 hashes, cached in `target/nuget`) and lays out a
+  folder like an old installation with a stand-in `STFU.Lib.Youtube.Automation.dll` of our own. CI runs it in the
+  Windows job of `ci.yml` and in the short workflow `csharp-host.yml`.
 
 ## AutoUploader scan
 

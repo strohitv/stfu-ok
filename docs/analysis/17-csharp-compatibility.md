@@ -41,6 +41,9 @@ per video (Q361) and ask for as few connections to the rest of the app as possib
      System.IO, System.Text, System.Threading) and three functions, `ReadFile(path)`, `FindNumber(input,
      numberToFind = 1)` (the decimal separator of the current culture counts as part of a number), and
      `RemoveLeadingZeros(input)`. They run as the first parts of the script state, without the referenced assemblies.
+     Shape (read in CS4, Programming/StandardFunctions.cs:1-7): namespace `STFU.Lib.Youtube.Automation.Programming`,
+     `public static class StandardFunctions` with the expression-bodied `public static string[] GlobalFunctions`, four
+     parts (the usings block, then one part per function), each run in order.
   3. The constants `file`, `filename`, `fileext`, `filenameext`, `folder`, `foldername`, `template`, each as
      `const string <name> = @"<value>";` (ExpressionEvaluator.cs:19-29, 124-129). A value is not escaped: a `"` in
      the template's name breaks that line.
