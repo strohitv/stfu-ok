@@ -2667,3 +2667,17 @@ per template, a red message when a requirement is missing, the template stays us
 - [x] Q367 (CS1, answered: DEC "Answers to the CS1 questions") The editor's "Systemfunktionen (read-only)" list in a template with the box ticked. Options: (a) it
   shows nothing extra for C# (power users know their functions); (b) it also lists the three C# functions.
   Recommendation: (a), it keeps the courtesy small.
+
+## Open questions from CS2 (spike: Roslyn from an old installation)
+- [ ] Q368 (CS2) How the spike runs. PLAN says "throw-away, never committed" and "on the Windows CI runner", but this
+  machine has no .NET (no dotnet, no mono), and CI runs only what is pushed, so the spike needs a commit somewhere.
+  The spike: a tiny .NET Framework 4.8 host, the Roslyn 1.3.2 NuGet packages (from nuget.org, as Q358 allows for the
+  host's tests) laid out like an old installation (`lib` folder, no App.config of the old app), a stand-in DLL with
+  StandardFunctions.GlobalFunctions (the real STFU.Lib.Youtube.Automation.dll is not in the repository, and
+  legacy-csharp/ is never built), then a preparation script, a block and a cleanup script. Options: (a) a branch
+  spike/CS2-roslyn with one commit holding only the spike and its own workflow (windows-latest); pushed, its run
+  read, never merged into main, and deleted on GitHub afterwards only with your OK; "never committed" then means
+  "never in main"; only the findings go to analysis/17; (b) as (a), but the workflow also uploads the built spike as
+  a CI artifact, and you run it on Windows against your own old installation (the real files, needs you);
+  (c) no spike: CS4 builds the host test-first and meets the risk there. Recommendation: (a); the check with your
+  real installation stays in CS7.
