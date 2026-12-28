@@ -9,6 +9,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
@@ -41,8 +42,8 @@ object HostFixture {
     /** Maven's output folder of this module (the tests run with the module as the working directory). */
     private val target: Path = Path.of("target").toAbsolutePath()
 
-    /** The host, compiled once from src/main/csharp. */
-    val hostExe: Path by lazy { compile(sources("src/main/csharp"), target.resolve("legacy-csharp-host").resolve(HOST_NAME), "exe") }
+    /** The host, compiled once from its source in the resources (CS5 P2). */
+    val hostExe: Path by lazy { compile(sources("src/main/resources/ink/stroh/stfuok/adapter/legacycsharp"), target.resolve("legacy-csharp-host").resolve(HOST_NAME), "exe") }
 
     /** Our own STFU.Lib.Youtube.Automation.dll with the shape of the old one (analysis/17 1.2), from src/test/csharp. */
     private val standardFunctions: Path by lazy {
@@ -61,6 +62,20 @@ object HostFixture {
         }
         Files.copy(standardFunctions, lib.resolve(STANDARD_FUNCTIONS))
         return root
+    }
+
+    /** The host processes started by this JVM that still run. */
+    private fun hosts() = ProcessHandle.current().children().filter { it.info().command().orElse("").endsWith(HOST_NAME) }
+
+    fun hostsLeft(): Long = hosts().count()
+
+    /**
+     * A host that hangs blocks a test's read, which a timeout cannot interrupt; ending it ends the read. It waits for the
+     * end, since a running host keeps the files of the test folder open on Windows.
+     */
+    fun endLeftoverHosts() = hosts().forEach { host ->
+        host.destroyForcibly()
+        host.onExit().get(10, TimeUnit.SECONDS)
     }
 
     /** Compiles the C# [source] into the library [out], for the stand-ins of single tests. */

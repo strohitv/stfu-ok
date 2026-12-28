@@ -162,7 +162,7 @@ Flags:
 | `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
-| `stfu-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3), the .NET host and its client (CS4); the C# ScriptPort follows in CS5 |
+| `stfu-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3), the .NET host and its client (CS4), the host built on the user's machine and one host per video (CS5) |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
 | `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
@@ -813,7 +813,7 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
 
 #### The .NET host (step CS4)
 
-- `stfu-adapter-legacy-csharp/src/main/csharp/LegacyCSharpHost.cs` is a .NET Framework 4.8 console program in C# 5,
+- `stfu-adapter-legacy-csharp/src/main/resources/ink/stroh/stfuok/adapter/legacycsharp/LegacyCSharpHost.cs` is a .NET Framework 4.8 console program in C# 5,
   built with the `csc.exe` that comes with .NET Framework (no .NET SDK, DEC Q369). It loads Roslyn from the old
   installation's `lib` folder (`AppDomain.AssemblyResolve` by simple name) and calls it by reflection. It ships no
   Roslyn and copies nothing of the old app.
@@ -828,13 +828,32 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   `StandardFunctions.GlobalFunctions` from the user's own `STFU.Lib.Youtube.Automation.dll`, the seven constants as
   `const string` (with `"` doubled, unlike the old app), then each run on one state. After an error the state stays
   as it was. A script's `Console.Out` goes to standard error.
-- `LegacyCSharpHost` (Kotlin) is the client: `check(folder)` and `start(folder, context)`, which gives a session. CS5
-  builds the ScriptPort on it.
+- `LegacyCSharpHost` (Kotlin) is the client: `check(folder)` and `start(folder, context)`, which gives a session.
 - Tests: the line encoding (`HostLinesTest`) and the pinned packages (`HostFixtureTest`) run everywhere.
   `LegacyCSharpHostIT` runs on Windows only. Its fixture compiles the host into `target/`, downloads the six Roslyn
   1.3.2 NuGet packages from nuget.org (checked against pinned SHA-256 hashes, cached in `target/nuget`) and lays out a
   folder like an old installation with a stand-in `STFU.Lib.Youtube.Automation.dll` of our own. CI runs it in the
   Windows job of `ci.yml` and in the short workflow `csharp-host.yml`.
+
+#### The C# adapter (step CS5)
+
+- The app builds the host itself (DEC Q372 a). `HostBuild` compiles the source from the module's resources with the
+  `csc.exe` of .NET Framework (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`) into
+  `legacy-csharp/stfu-ok-legacy-csharp-host.exe` in the app data folder, beside stfu.db. It builds again only when
+  the source's SHA-256 changes. A missing csc.exe or a failed compile is requirement 6 (DOTNET) with the reason.
+- `FolderLegacyCSharpRuntime` checks points 1-5 on the file system, then asks the host. A check or a start may take
+  30 s, for the cold start of Roslyn.
+- Each video gets its own host (DEC Q361 b), alive until its session closes (its cleanup, or the entry leaves the
+  queue). When stfu-ok ends, the host's standard input ends and the host ends too. Each waiting host takes about
+  60-75 MB.
+- Runs follow the Kotlin rules (DEC Q84): at most `stfu.scripts.timeout` per run (at least 1 s).
+  - On a timeout the host is ended, and later runs give "an earlier script of this video timed out".
+  - A host that ends by itself gives "the C# host ended".
+  - A start that fails throws nothing: every run of that session names the reason.
+- Each referenced assembly that does not load gives one log warning naming the entry.
+- Tests: `HostBuildTest`, `LegacyCSharpHostTest` and `FolderLegacyCSharpRuntimeTest` (with a fake host) run
+  everywhere. On Windows, `FolderLegacyCSharpRuntimeIT` (the real build), `LegacyCSharpSessionIT` (timeouts, a host
+  that ends, the start timeout) and `LegacyCSharpScriptPortContractIT` (the ScriptPort contract) run as well.
 
 ## AutoUploader scan
 

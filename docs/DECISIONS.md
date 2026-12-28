@@ -1756,6 +1756,13 @@
   the same list (docs/test-lists/AC5.md) with a signed-in channel, fixes
   its findings with tests and updates the AC6 texts. BUG1 comes next.
 
+## Answer during CS5 (owner 2026-12-28)
+- Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
+  machine the first time it is needed, with the csc.exe of .NET Framework, into the app data folder
+  (`legacy-csharp/stfu-ok-legacy-csharp-host.exe`), again when the source's SHA-256 changes. A missing csc.exe or a
+  failed compile counts as requirement 6 (DOTNET). No Windows build step and no exe in the package; the CS5 test list
+  is accepted as written.
+
 ## Answer during CS2 (owner 2026-12-28)
 - Q368 (a): the spike runs on a branch spike/CS2-roslyn with one commit
   holding only the spike and its own Windows workflow; pushed, its run

@@ -3,6 +3,8 @@ package ink.stroh.stfuok.adapter.legacycsharp
 import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.testkit.RecordingLogger
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -15,12 +17,14 @@ class FolderLegacyCSharpRuntimeTest {
     @TempDir
     lateinit var folder: Path
 
-    private val windows = FolderLegacyCSharpRuntime("Windows 11")
+    private val host = FakeCSharpHost()
+    private val log = RecordingLogger()
+    private val windows = FolderLegacyCSharpRuntime(host, "Windows 11", log)
 
     /** DEC Q362: on macOS and Linux the first requirement is not met. */
     @Test
     fun anotherSystemThanWindowsDoesNotMeetTheFirstRequirement() {
-        val check = FolderLegacyCSharpRuntime("Linux").check(folder.toString())
+        val check = FolderLegacyCSharpRuntime(host, "Linux").check(folder.toString())
 
         assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.WINDOWS, "Linux"), check)
     }
@@ -78,16 +82,54 @@ class FolderLegacyCSharpRuntimeTest {
         assertEquals(false, (with as? LegacyCSharpCheck.Missing)?.requirement == LegacyCSharpRequirement.STANDARD_FUNCTIONS)
     }
 
-    /** CS3 P7: with every file there, the host is still missing until CS5; no session can be opened. */
+    /** CS5 P3: with every file there, the host's check (point 6, the Roslyn versions, the functions) is the answer. */
     @Test
-    fun withEveryFileThereTheHostIsStillMissingInThisBuild() {
+    fun withEveryFileThereTheHostsCheckIsTheAnswer() {
         Files.createFile(installation().resolve("STFU.Lib.Youtube.Automation.dll"))
+        val answers = listOf(
+            LegacyCSharpCheck.Met,
+            LegacyCSharpCheck.Missing(LegacyCSharpRequirement.ROSLYN, "Microsoft.CodeAnalysis.dll has the version 1.0.0.0"),
+            LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, "no csc.exe"),
+        )
 
-        val check = windows.check(folder.toString())
-        val open = runCatching { windows.open(folder.toString(), ScriptContext(emptyMap(), emptyList())) }
+        val checks = answers.map { answer ->
+            host.answer = answer
+            windows.check(" $folder ")
+        }
 
-        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, "no host in this build"), check)
-        assertEquals("no host in this build", (open.exceptionOrNull() as? IllegalStateException)?.message)
+        assertEquals(answers, checks)
+        assertEquals(List(3) { folder.toString() }, host.checked)
+    }
+
+    /** CS5 P4: a session is the host's; each referenced assembly that did not load gives one warning, without code. */
+    @Test
+    fun aSessionIsTheHostsAndEachAssemblyThatDidNotLoadIsLogged() {
+        host.warnings = listOf("Nicht.Da.dll", "Auch.Nicht")
+        val context = ScriptContext(mapOf("template" to "LP"), listOf("Nicht.Da.dll", "Auch.Nicht", "System.Xml"))
+
+        val session = windows.open("C:\\stfu", context)
+
+        assertEquals("x!", (session.run("x") as ScriptOutcome.Value).text)
+        assertEquals(listOf(context), host.scripts.sessions.map { it.context })
+        assertEquals(
+            listOf(
+                "WARNING Legacy C# Support: referenced assembly not loaded: Nicht.Da.dll",
+                "WARNING Legacy C# Support: referenced assembly not loaded: Auch.Nicht",
+            ),
+            log.entries,
+        )
+    }
+
+    /** CS5 P4, DEC QL14: a start that fails throws nothing; every run of the session is a runtime error naming it. */
+    @Test
+    fun aFailedStartGivesASessionWhoseRunsNameTheReason() {
+        host.startFailure = IllegalStateException("missing C:\\stfu\\lib\\Microsoft.CodeAnalysis.CSharp.Scripting.dll")
+
+        val session = windows.open("C:\\stfu", ScriptContext(emptyMap(), emptyList()))
+
+        val expected = ScriptOutcome.RuntimeError("the C# host did not start: missing C:\\stfu\\lib\\Microsoft.CodeAnalysis.CSharp.Scripting.dll")
+        assertEquals(listOf(expected, expected), listOf(session.run("1 + 1"), session.run("2")))
+        session.close()
     }
 
     /** The old program and the Roslyn DLLs; gives the lib folder. */
