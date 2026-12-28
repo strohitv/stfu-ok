@@ -12,6 +12,7 @@ namespace StfuOk.LegacyCSharp
     public static class Host
     {
         private const string Scripting = "Microsoft.CodeAnalysis.CSharp.Scripting.dll";
+        private const string Automation = "STFU.Lib.Youtube.Automation.dll";
 
         private static TextWriter output;
         private static string lib;
@@ -86,18 +87,39 @@ namespace StfuOk.LegacyCSharp
             return "const string " + name + " = @\"" + value.Replace("\"", "\"\"") + "\";";
         }
 
-        /// Starts the state with the constants; gives the reason when that fails, else null.
+        /// Starts the state in the old order (analysis/17 1.2): the standard functions, then the constants; gives the
+        /// reason when that fails, else null.
         private static string Prepare(List<string> constants)
         {
+            string[] functions;
             try
             {
+                functions = StandardFunctions();
+            }
+            catch (Exception e)
+            {
+                return Automation + ": " + Unwrap(e).Message;
+            }
+            try
+            {
+                foreach (string part in functions) state = Continue(part);
                 foreach (string constant in constants) state = Continue(constant);
                 return null;
             }
             catch (Exception e)
             {
-                return "constants: " + Unwrap(e).Message;
+                return "standard functions and constants: " + Unwrap(e).Message;
             }
+        }
+
+        /// The parts of StandardFunctions.GlobalFunctions in the user's own DLL, read at run time (DEC Q357).
+        private static string[] StandardFunctions()
+        {
+            Type type = Assembly.LoadFrom(Path.Combine(lib, Automation))
+                .GetType("STFU.Lib.Youtube.Automation.Programming.StandardFunctions", true);
+            PropertyInfo property = type.GetProperty("GlobalFunctions", BindingFlags.Public | BindingFlags.Static);
+            if (property == null) throw new MissingMemberException(type.FullName, "GlobalFunctions");
+            return (string[]) property.GetValue(null, null);
         }
 
         /// Runs [code] and answers its value or its error; after an error the state stays as it was (DEC Q364 a).

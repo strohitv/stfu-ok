@@ -104,4 +104,12 @@ class LegacyCSharpHostIT {
 
         assertEquals(constants.values.map { ScriptOutcome.Value(it) }, outcomes)
     }
+
+    /** CS4 test 7, P8, DEC Q357: the parts of GlobalFunctions of the installation's DLL run first. */
+    @Test
+    fun theStandardFunctionsOfTheInstallationRunFirst() {
+        val outcome = session { session -> session.run("Twice(\"ab\")") }
+
+        assertEquals(ScriptOutcome.Value("abab"), outcome)
+    }
 }
