@@ -1731,7 +1731,14 @@
   C#-Modus"; the other texts as proposed.
 - Q367 (b): the three C# standard functions are listed too, for example on
   a tab of their own in the expert mode (placed in the CS6 test list).
-- Still open: Q356, Q357, Q362.
+- Q356 (a): only the Roslyn DLLs of the user's `lib` folder, run by
+  stfu-ok's own host; the core fills `<field>` and `<<< >>>`.
+- Q357 (a): the host reads the three standard functions at run time from
+  the user's STFU.Lib.Youtube.Automation.dll
+  (StandardFunctions.GlobalFunctions); that DLL is one more requirement.
+- Q362 (a): Windows only; on macOS and Linux neither the folder setting
+  nor the checkbox is shown, a template with the box ticked shows the red
+  message there.
 
 ## The legacy C# mode (owner 2026-12-28, before the answers to Q356-Q367)
 - Purpose: a courtesy for power users who cannot rewrite their old C#

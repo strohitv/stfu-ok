@@ -11,7 +11,7 @@ The owner's plan of 2026-12-28 (DEC "The legacy C# mode") frames it: a courtesy 
 requirement is missing, and the template stays usable with every `<<< >>>` as "". The proposals below follow it.
 The answers of the same day (DEC "Answers to the CS1 questions") name it "Legacy C# Support", choose one host process
 per video (Q361) and ask for as few connections to the rest of the app as possible, so that it can be removed later
-(Q358). Q356, Q357 and Q362 are still open.
+(Q358). Q356, Q357 and Q362 are answered (a): Roslyn and the standard functions from the user's installation, Windows only.
 
 ## 1 How the old app runs C# (read in the code, 2026-12-28)
 
@@ -110,8 +110,8 @@ behavior; or stfu-ok's own C# port of the three functions, tested against the Ko
 Checked when the location is set and again when a C# template is evaluated:
 1. Windows (Q362 asks whether macOS and Linux with Mono should be considered at all).
 2. The folder holds STFU.AutoUploader.exe and `lib` with the four Roslyn DLLs of assembly version 1.3.1.0,
-   System.Collections.Immutable and System.Reflection.Metadata (and STFU.Lib.Youtube.Automation.dll if P1 reads the
-   standard functions from it).
+   System.Collections.Immutable and System.Reflection.Metadata, and STFU.Lib.Youtube.Automation.dll for the
+   standard functions (Q357 a).
 3. .NET Framework 4.6.1 or later is installed (the host starts and answers).
 4. The host can open a session and run `1 + 1`.
 The checkbox shows the result: nothing extra when it is met, otherwise the red message (Q366). Where both are

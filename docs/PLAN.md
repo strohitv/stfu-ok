@@ -615,7 +615,8 @@ before phase TI; CS1 refines it.
         installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
         decision "Scripts: Kotlin scripting host API" changes
   - [x] the open questions to the owner (docs/QUESTIONS.md Q356-Q364), the steps after CS1 added to this phase
-- The steps below are proposals of CS1 (analysis/17 section 5); they are refined when Q356-Q367 are answered.
+- The steps below are proposals of CS1 (analysis/17 section 5); Q356-Q367 are answered (DEC "Answers to the CS1
+  questions").
 - [ ] **CS2 Spike: Roslyn from an old installation** Depends: CS1, Q356-Q367 | Read: docs/analysis/17 | Gate: stop
   - [ ] throw-away, never committed: a host loads Roslyn 1.3.2 from a folder laid out like an old installation and
         runs a preparation script, a block and a cleanup script on the Windows CI runner; the findings go to
