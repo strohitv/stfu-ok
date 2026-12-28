@@ -2599,3 +2599,45 @@ PS2-PS9 refer to the draft split in Q301.
   the FFM API, on Windows only through JavaFX's internal accessibility objects (internal API, may break with any
   JavaFX update); (c) move the focus to the changed status (not recommended: it breaks WCAG 3.2.1 and the user's
   work). Recommendation: (a). Answered (a), owner 2026-12-27.
+
+## Open questions from CS1 (C# script compatibility, docs/analysis/17-csharp-compatibility.md)
+- [ ] Q356 (CS1) What C# compatibility uses of the user's old installation (analysis/17 P1). Options: (a) only its
+  Roslyn DLLs (folder `lib`), run by a small host program of stfu-ok's own; stfu-ok's core keeps parsing `<field>`
+  and `<<< >>>` and reports errors as it does for Kotlin; (b) the old app's whole ExpressionEvaluator from its
+  STFU.Lib.Youtube.Automation.dll, called by the host: exactly the old results, but with the old error behavior
+  (errors hidden, no timeout, analysis/17 1.3) and through the old app's internal classes; (c) stfu-ok ships a
+  current Roslyn itself, no old installation needed (then the location setting is not needed either, and the
+  package grows by about 20 MB). Recommendation: (a), as your request describes.
+- [ ] Q357 (CS1) The three standard functions (ReadFile, FindNumber, RemoveLeadingZeros) in C#. Options: (a) read
+  at run time from the user's STFU.Lib.Youtube.Automation.dll (its public StandardFunctions.GlobalFunctions):
+  exactly the old functions, nothing copied into stfu-ok; that DLL becomes one more requirement; (b) stfu-ok's own C#
+  port of their behavior, tested against the Kotlin port. Recommendation: (a).
+- [ ] Q358 (CS1) The host program (analysis/17 P2). Options: (a) a .NET Framework 4.8 console program in this
+  repository, built and tested in CI (new build dependencies: the .NET SDK in the CI jobs, and the Roslyn 1.3.2
+  NuGet packages for the host's tests only), shipped in the Windows package; (b) a PowerShell script shipped with
+  stfu-ok and run by Windows PowerShell 5.1, which is part of Windows: no .NET build, but harder to test, and a
+  group policy that blocks scripts stops it. Recommendation: (a).
+- [ ] Q359 (CS1) Where the language is chosen. Options: (a) per template ("Skriptsprache: Kotlin / C#" in the
+  template's expert mode), new templates Kotlin; the location of the old installation once in the settings; (b) one
+  global switch for all templates. Recommendation: (a).
+- [ ] Q360 (CS1) Old templates. The import of the old JSON templates (DEC Q15: script text unchanged, marked "needs
+  conversion") is not built; D3 wrote only proposals (analysis/10). Options: (a) CS does not import; a user pastes
+  the C# scripts into a template set to C#; (b) CS also builds the template import, and an imported template with
+  C# scripts is set to C# and runs at once when the requirements are met (otherwise it needs conversion, as Q15
+  says). Recommendation: (b), because that is what makes the mode useful for existing users; it is a larger phase.
+- [ ] Q361 (CS1) Timeout (DEC Q84, 10 s per run). The host cannot stop a running C# script safely, so stfu-ok ends
+  the host process. Options: (a) one host for all videos: a timeout ends it, the other videos' open sessions are
+  lost, their later runs (cleanup scripts) give an error and are logged; (b) one host process per video: a timeout
+  only hits that video, but every queued video keeps its own process (each some 50-100 MB, not measured) until its
+  upload completes. Recommendation: (a).
+- [ ] Q362 (CS1) Systems. Options: (a) Windows only, as you asked; on macOS and Linux the setting is not shown;
+  (b) also macOS and Linux with Mono, which can run .NET Framework programs (not tried; Mono is no longer developed
+  by Microsoft). Recommendation: (a).
+- [ ] Q363 (CS1) The fixed decision in CLAUDE.md ("Scripts: Kotlin scripting host API with a custom script
+  definition. No JSR-223."). Proposal: add "On Windows, a template may use C# instead (DEC X12): a separate .NET host
+  process with the Roslyn DLLs of the user's own C# stfu installation; the core sees only the ScriptPort." Options:
+  (a) yes, you change CLAUDE.md (or tell me to); (b) other wording. Recommendation: (a).
+- [ ] Q364 (CS1) Errors in C# scripts. The old app hides compile errors and, after a failed preparation script,
+  drops the constants and standard functions for the video's later blocks (analysis/17 1.3). Options: (a) as stfu-ok
+  does for Kotlin (DEC QL14): each problem is logged and shown, the block gives "", a failed preparation script
+  keeps the session; a deliberate difference to the old app; (b) the old behavior. Recommendation: (a).
