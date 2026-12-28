@@ -2978,7 +2978,7 @@ program) holds the helpers:
   on (a hint the first time); without one it asks "Im Hintergrund
   weiterlaufen" / "Beenden" / "Abbrechen" (DEC Q271 a). "Without one" is
   no tray that shows an icon (GNOME without an extension; since BUG1a see
-  "Tray icon on Linux as a StatusNotifierItem") or the
+  "Tray icon on Linux as a StatusNotifierItem (steps BUG1a, BUG1b)") or the
   setting "Kein Tray-Symbol sichtbar" (Einstellungen > Oberfläche) for
   desktops that report a tray but show no icon (for example KDE Plasma 6.6,
   see "Desktop notifications"). The setting is stored with the UI settings
@@ -2986,7 +2986,7 @@ program) holds the helpers:
 - Checked by hand only (AWT trays cannot run in the headless tests): the icon,
   its menu and the notifications on it.
 
-## Tray icon on Linux as a StatusNotifierItem (step BUG1a)
+## Tray icon on Linux as a StatusNotifierItem (steps BUG1a, BUG1b)
 
 - Why (BUG1, docs/test-lists/BUG1.md): KDE Plasma shows AWT's XEmbed tray icon
   only through its xembedsniproxy, and in a Wayland session no click reaches
@@ -3008,14 +3008,27 @@ program) holds the helpers:
   programs use it; the control program now asks on closing when no icon could
   be shown (before: when `SystemTray.isSupported()` was false). Notices stay
   on the AWT icon (Windows, macOS) and on D-Bus (Linux).
-- The menu on the StatusNotifierItem comes with BUG1b
-  (com.canonical.dbusmenu); until then a right click on it does nothing.
+- The menu (step BUG1b): the item's `Menu` property names the object
+  `/MenuBar` with `com.canonical.dbusmenu` (protocol version 3), on the same
+  connection; Plasma draws the menu itself on a right click. Its entries are
+  the ones both programs already hand to `AppTray.install` (stfu-ok: Q345;
+  the control program: "Fenster öffnen", "Starten", "Stoppen",
+  "Logverzeichnis öffnen", "Beenden"), with the ids 1, 2, ... in order,
+  `label` (a "_" doubled, as a single one marks the access key), `enabled`
+  and `visible`. `GetLayout` builds them from the menu function each time,
+  "clicked" (also in `EventGroup`) runs the entry, other events and unknown
+  ids do nothing; `refreshMenu` raises the revision and sends `LayoutUpdated`,
+  so the start and stop entries follow the run state. dbus-java reads a
+  tuple's D-Bus types from its type arguments, so the reply tuples
+  (`LayoutReply`, `AboutToShowGroupReply`) are generic.
   Not covered: an app that starts before Plasma's panel (autostart at login)
   finds no watcher and does not wait for one (BUG1a P9).
 - Tests: `SniAppTrayIT` (a private embedded D-Bus daemon with a fake watcher
-  and host), `SystemAppTrayTest`, `ControlShellTest`. By hand (owner, Plasma
-  6.8 Wayland): both programs show their icon, one left click shows the
-  window, after `plasmashell --replace` the icon comes back.
+  and host that also reads and clicks the menu; Linux only, as the D-Bus tests
+  in CI), `SystemAppTrayTest`, `ControlShellTest`. By hand (owner, Plasma 6.8
+  Wayland): both programs show their icon, one left click shows the window,
+  a right click shows the menu and its entries work, after
+  `plasmashell --replace` the icon comes back.
 
 ## Accessibility (phase AC)
 

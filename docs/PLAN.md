@@ -616,9 +616,9 @@ BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 i
         shows the window, registered again when the watcher comes back
   - [x] which tray: the StatusNotifierItem on Linux where a host is registered, else AWT; the visible-tray check of
         both programs asks the tray; README
-- [ ] **BUG1b The tray menu over com.canonical.dbusmenu** (DEC Q371, Q345) Depends: BUG1a | Read: DEC Q345, Q371,
+- [x] **BUG1b The tray menu over com.canonical.dbusmenu** (DEC Q371, Q345) Depends: BUG1a | Read: DEC Q345, Q371,
       docs/test-lists/BUG1a.md | Gate: test list
-  - [ ] the menu of both programs on the StatusNotifierItem: its entries, enabling following the state, a click runs
+  - [x] the menu of both programs on the StatusNotifierItem: its entries, enabling following the state, a click runs
         the entry, the menu updated when the state changes; README
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
