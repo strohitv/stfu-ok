@@ -6,6 +6,10 @@ scripts run as C# instead of Kotlin. This document reads the old app's scripting
 relative to it), maps it onto stfu-ok, and lists what the owner decides (docs/QUESTIONS.md, "Open questions from
 CS1"). Nothing is built in CS1.
 
+The owner's plan of 2026-12-28 (DEC "The legacy C# mode") frames it: a courtesy for power users, called outdated
+(legacy) everywhere, nothing shipped (no Roslyn, no .NET), a hidden checkbox per template, a red message when a
+requirement is missing, and the template stays usable with every `<<< >>>` as "". The proposals below follow it.
+
 ## 1 How the old app runs C# (read in the code, 2026-12-28)
 
 ### 1.1 Engine and installation
@@ -109,17 +113,18 @@ Checked when the location is set and again when a C# template is evaluated:
    standard functions from it).
 3. .NET Framework 4.6.1 or later is installed (the host starts and answers).
 4. The host can open a session and run `1 + 1`.
-The settings show the result in words ("Erfüllt", or which point is missing).
+The checkbox shows the result: nothing extra when it is met, otherwise the red message (Q366). Where both are
+shown is Q365.
 
 ### P4 Which parts run as C#
-In a C# template (Q359, Q360): the preparation script, every `<<< >>>` block and the cleanup script. `<field>` placeholders
+In a template with the legacy box ticked (Q360): the preparation script, every `<<< >>>` block and the cleanup script. `<field>` placeholders
 stay with the core, as now. The template's "Referenzierte JARs" list becomes "Referenzierte Assemblies" (paths or
 names, as in the old app, 1.2 step 1); the global extra-JAR list does not apply to C#.
 
 ### P5 When the requirements are not met
-The template is not evaluated: the AutoUploader skips it as it skips a template that needs conversion (DEC Q15), the
-queue entry or the template editor says why, and the log names the missing point. No fallback to Kotlin (C# code
-does not compile as Kotlin, so it would only produce errors).
+As the owner decided: the template stays usable; the C# preparation and cleanup scripts are skipped, every `<<< >>>`
+gives "", `<field>` is filled as usual. A red message right at the checkbox names the missing point and what to do
+(Q366); the video and the log say it too (Q364). No fallback to Kotlin (C# code does not compile as Kotlin).
 
 ### P6 Security
 The same rules as for Kotlin scripts (spec/06 rule 10, DEC Q7): the host gets the constants and the assembly list,

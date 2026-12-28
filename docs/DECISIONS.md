@@ -1709,6 +1709,21 @@
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
 
+## The legacy C# mode (owner 2026-12-28, before the answers to Q356-Q367)
+- Purpose: a courtesy for power users who cannot rewrite their old C#
+  scripts in Kotlin yet. stfu-ok does nothing to push users towards it;
+  every text calls it outdated (legacy) and says that Kotlin is the way to
+  use the new app.
+- stfu-ok ships no Roslyn and no .NET; the user makes their own old
+  installation work.
+- The settings take the folder of the user's old stfu installation.
+- Each template has a checkbox, as hidden as possible, that sets it to the
+  legacy mode (so the language is chosen per template; Q359 is answered).
+- When the box is ticked and a requirement is not met (for example no
+  .NET), a red, clearly visible message right at the checkbox says what to
+  do.
+- Such a template can still be used: every `<<< >>>` block gives "".
+
 ## Order of CS, YT and G (owner 2026-12-28)
 - After phase AC (AC5 stays where it is) comes phase CS (DEC X12); CS1
   depends on AC5, and this order is the owner's go for it.

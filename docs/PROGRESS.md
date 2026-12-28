@@ -5,7 +5,8 @@ AC5 open (branch step/AC5-screen-reader-check, merged so far, no tag): the owner
 Windows 11; each finding gets a failing test and a fix, then the accessibility guide and README; K1 already fixed.
 CS1: docs/analysis/17-csharp-compatibility.md (the old evaluator read in legacy-csharp/, a .NET host process with the
 Roslyn DLLs of the user's old installation behind a second ScriptPort, requirements, risks); Q356-Q364 open in
-QUESTIONS.md; CS2-CS7 proposed in PLAN. Next: the owner answers Q356-Q364 (Q363 changes CLAUDE.md), then CS2 (spike).
+QUESTIONS.md, reworked after the owner's plan (DEC "The legacy C# mode"; Q359 answered, Q365-Q367 new); CS2-CS7
+proposed in PLAN. Next: the owner answers Q356-Q367 (Q363 changes CLAUDE.md), then CS2 (spike).
 Test JARs (rebuilt after K1): stfu-app/target/stfu-ok-windows-test.jar and
 stfu-ok-playlistservice-control/target/stfu-ok-playlistservice-control-windows-test.jar (a clean build deletes them;
 swap the Windows JavaFX JARs into the boot JARs).

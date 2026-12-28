@@ -2601,43 +2601,69 @@ PS2-PS9 refer to the draft split in Q301.
   work). Recommendation: (a). Answered (a), owner 2026-12-27.
 
 ## Open questions from CS1 (C# script compatibility, docs/analysis/17-csharp-compatibility.md)
-- [ ] Q356 (CS1) What C# compatibility uses of the user's old installation (analysis/17 P1). Options: (a) only its
+Reworked 2026-12-28 after the owner's plan (DEC "The legacy C# mode": a courtesy, nothing shipped, a hidden checkbox
+per template, a red message when a requirement is missing, the template stays usable with every `<<< >>>` as "").
+- [ ] Q356 (CS1) What the legacy mode uses of the user's old installation (analysis/17 P1). Options: (a) only its
   Roslyn DLLs (folder `lib`), run by a small host program of stfu-ok's own; stfu-ok's core keeps parsing `<field>`
-  and `<<< >>>` and reports errors as it does for Kotlin; (b) the old app's whole ExpressionEvaluator from its
+  and `<<< >>>` and reports problems as it does for Kotlin; (b) the old app's whole ExpressionEvaluator from its
   STFU.Lib.Youtube.Automation.dll, called by the host: exactly the old results, but with the old error behavior
-  (errors hidden, no timeout, analysis/17 1.3) and through the old app's internal classes; (c) stfu-ok ships a
-  current Roslyn itself, no old installation needed (then the location setting is not needed either, and the
-  package grows by about 20 MB). Recommendation: (a), as your request describes.
+  (errors hidden, no timeout, analysis/17 1.3) and through the old app's internal classes. (Shipping a Roslyn of our
+  own is ruled out by the owner's plan.) Recommendation: (a).
 - [ ] Q357 (CS1) The three standard functions (ReadFile, FindNumber, RemoveLeadingZeros) in C#. Options: (a) read
   at run time from the user's STFU.Lib.Youtube.Automation.dll (its public StandardFunctions.GlobalFunctions):
-  exactly the old functions, nothing copied into stfu-ok; that DLL becomes one more requirement; (b) stfu-ok's own C#
-  port of their behavior, tested against the Kotlin port. Recommendation: (a).
-- [ ] Q358 (CS1) The host program (analysis/17 P2). Options: (a) a .NET Framework 4.8 console program in this
-  repository, built and tested in CI (new build dependencies: the .NET SDK in the CI jobs, and the Roslyn 1.3.2
-  NuGet packages for the host's tests only), shipped in the Windows package; (b) a PowerShell script shipped with
-  stfu-ok and run by Windows PowerShell 5.1, which is part of Windows: no .NET build, but harder to test, and a
-  group policy that blocks scripts stops it. Recommendation: (a).
-- [ ] Q359 (CS1) Where the language is chosen. Options: (a) per template ("Skriptsprache: Kotlin / C#" in the
-  template's expert mode), new templates Kotlin; the location of the old installation once in the settings; (b) one
-  global switch for all templates. Recommendation: (a).
+  exactly the old functions, nothing of them in stfu-ok; that DLL becomes one more requirement; (b) stfu-ok's own C#
+  port of their behavior, tested against the Kotlin port. Recommendation: (a), it fits "the user's installation does
+  the work".
+- [ ] Q358 (CS1) The host program (analysis/17 P2). Some small program of ours is needed in any case, because Java
+  cannot load .NET DLLs; it is no .NET runtime, it runs on the .NET Framework that Windows brings (or that the user
+  installs). Options: (a) a .NET Framework 4.8 console program (some 20 KB) in this repository, built and tested in
+  the Windows CI job (new build dependencies: the .NET SDK there, and the Roslyn 1.3.2 NuGet packages for the host's
+  tests only, never shipped), shipped in the Windows package; (b) a PowerShell script run by Windows PowerShell 5.1:
+  no .NET build, but harder to test, and a group policy that blocks scripts stops it. Recommendation: (a).
+- [x] Q359 (CS1) Where the language is chosen: answered by DEC "The legacy C# mode" (a checkbox per template, the
+  folder once in the settings).
 - [ ] Q360 (CS1) Old templates. The import of the old JSON templates (DEC Q15: script text unchanged, marked "needs
-  conversion") is not built; D3 wrote only proposals (analysis/10). Options: (a) CS does not import; a user pastes
-  the C# scripts into a template set to C#; (b) CS also builds the template import, and an imported template with
-  C# scripts is set to C# and runs at once when the requirements are met (otherwise it needs conversion, as Q15
-  says). Recommendation: (b), because that is what makes the mode useful for existing users; it is a larger phase.
+  conversion") is not built; D3 wrote only proposals (analysis/10). Options: (a) CS builds no import: a user creates
+  the template in stfu-ok, ticks the box and pastes the C# scripts; (b) CS also builds the import, and an imported
+  template with C# scripts gets the box ticked (it then runs as the owner's plan says, with or without the
+  requirements); (c) the import gets a phase of its own later, independent of CS. Recommendation: (c): the import is
+  useful without C# too (titles, tags, settings), and keeping it out keeps the courtesy small; without it, power
+  users copy their scripts by hand.
 - [ ] Q361 (CS1) Timeout (DEC Q84, 10 s per run). The host cannot stop a running C# script safely, so stfu-ok ends
   the host process. Options: (a) one host for all videos: a timeout ends it, the other videos' open sessions are
   lost, their later runs (cleanup scripts) give an error and are logged; (b) one host process per video: a timeout
   only hits that video, but every queued video keeps its own process (each some 50-100 MB, not measured) until its
   upload completes. Recommendation: (a).
-- [ ] Q362 (CS1) Systems. Options: (a) Windows only, as you asked; on macOS and Linux the setting is not shown;
-  (b) also macOS and Linux with Mono, which can run .NET Framework programs (not tried; Mono is no longer developed
-  by Microsoft). Recommendation: (a).
+- [ ] Q362 (CS1) Systems. Options: (a) Windows only: on macOS and Linux neither the folder setting nor the checkbox
+  is shown (a template with the box ticked, for example from a shared database, shows the red message there);
+  (b) every system, with no support of ours: the requirements check decides, so a user with Mono may make it work
+  (never tried, not tested in CI). Recommendation: (a), since (b) would look like a promise.
 - [ ] Q363 (CS1) The fixed decision in CLAUDE.md ("Scripts: Kotlin scripting host API with a custom script
-  definition. No JSR-223."). Proposal: add "On Windows, a template may use C# instead (DEC X12): a separate .NET host
-  process with the Roslyn DLLs of the user's own C# stfu installation; the core sees only the ScriptPort." Options:
-  (a) yes, you change CLAUDE.md (or tell me to); (b) other wording. Recommendation: (a).
-- [ ] Q364 (CS1) Errors in C# scripts. The old app hides compile errors and, after a failed preparation script,
-  drops the constants and standard functions for the video's later blocks (analysis/17 1.3). Options: (a) as stfu-ok
-  does for Kotlin (DEC QL14): each problem is logged and shown, the block gives "", a failed preparation script
-  keeps the session; a deliberate difference to the old app; (b) the old behavior. Recommendation: (a).
+  definition. No JSR-223."). Proposal: add "Legacy C# mode (DEC X12): on Windows, a template may run its scripts as
+  C# through a separate .NET host process with the Roslyn DLLs of the user's own old stfu installation; stfu-ok
+  ships neither; the core sees only the ScriptPort." Options: (a) yes, you change CLAUDE.md (or tell me to);
+  (b) other wording. Recommendation: (a).
+- [ ] Q364 (CS1) Problems in the legacy mode. When a requirement is missing, the C# preparation and cleanup scripts
+  cannot run either, so they are skipped and every `<<< >>>` gives ""; `<field>` placeholders are filled as usual.
+  When the requirements are met, a C# script can still fail (compile error, exception, timeout). Options: (a) as
+  stfu-ok does for Kotlin (DEC QL14): each problem is logged and shown with the video (queue entry, template
+  preview), a missing requirement once per video with the missing point; a block gives "", a failed preparation
+  script keeps the session; a deliberate difference to the old app; (b) the old behavior: compile errors only in
+  the log, a failed preparation script drops the constants and standard functions (analysis/17 1.3).
+  Recommendation: (a).
+- [ ] Q365 (CS1) "As hidden as possible". Options: (a) the checkbox only in the template's expert mode, as the last
+  item of the scripts part, and only when a folder is set in the settings or the box is already ticked; the folder
+  setting as the last item of the settings, in its own group "Veraltet"; (b) the checkbox always in expert mode;
+  (c) the folder setting also only in an expert view of the settings, if one exists then. Recommendation: (a).
+- [ ] Q366 (CS1) The words (German now, English in messages_en). Proposal: setting "Ordner der alten
+  STFU-Installation (veralteter C#-Modus)" / "Folder of the old STFU installation (legacy C# mode)"; checkbox
+  "Veralteter C#-Modus" / "Legacy C# mode", with a line under it that is always shown: "Nur für den Übergang: führt
+  die Skripte dieses Templates mit der C#-Engine deiner alten STFU-Installation aus. Wird nicht weiterentwickelt.
+  Schreibe die Skripte nach Kotlin um." / "For the transition only: runs this template's scripts with the C# engine
+  of your old STFU installation. Not developed further. Rewrite the scripts in Kotlin."; the red message names the
+  missing point and what to do, for example "C#-Modus nicht verfügbar: .NET Framework 4.6.1 oder neuer fehlt.
+  Installiere es von Microsoft. Bis dahin bleiben alle <<< >>>-Blöcke leer." (red plus an icon and the text, read
+  by screen readers, contrast as in AC2). Options: (a) as proposed; (b) other wording. Recommendation: (a).
+- [ ] Q367 (CS1) The editor's "Systemfunktionen (read-only)" list in a template with the box ticked. Options: (a) it
+  shows nothing extra for C# (power users know their functions); (b) it also lists the three C# functions.
+  Recommendation: (a), it keeps the courtesy small.
