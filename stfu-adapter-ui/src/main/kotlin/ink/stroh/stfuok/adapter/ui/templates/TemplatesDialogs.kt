@@ -26,10 +26,11 @@ class TemplatesDialogs(
     private val views: FxmlViews,
     private val messages: UiMessages,
     private val models: () -> TemplateEditModel,
-    private val files: Files = Files { owner, title, initial ->
+    private val files: Files = Files { owner, title, initial, filter ->
         FileChooser().apply {
             this.title = title
             initial?.let(::File)?.parentFile?.takeIf { it.isDirectory }?.let { initialDirectory = it }
+            filter?.let { extensionFilters += FileChooser.ExtensionFilter(it, it) }
         }.showOpenDialog(owner)?.absolutePath
     },
     private val ask: (String) -> String? = { question ->

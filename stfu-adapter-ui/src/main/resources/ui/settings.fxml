@@ -115,6 +115,19 @@
             </HBox>
         </VBox>
     </TitledPane>
+    <!-- CS6 P9 (DEC X12, Q365, Q362): the last group, on Windows only. -->
+    <TitledPane fx:id="legacyCSharpGroup" text="%legacyCSharp.name" collapsible="false">
+        <VBox spacing="6.0">
+            <Label text="%settings.legacyCSharp.folder">
+                <properties labelFor="legacyCSharpFolder"/>
+            </Label>
+            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                <TextField fx:id="legacyCSharpFolder" HBox.hgrow="ALWAYS"/>
+                <Button text="%settings.legacyCSharp.browse" onAction="#chooseLegacyCSharpFolder"/>
+            </HBox>
+            <Label fx:id="legacyCSharpResult" wrapText="true"/>
+        </VBox>
+    </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
         <Button text="%settings.save" defaultButton="true" onAction="#save">
             <properties shortcut="Shortcut+S"/>

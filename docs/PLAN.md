@@ -651,8 +651,8 @@ before phase TI; CS1 refines it.
 - [x] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
   - [x] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract
         tests for both adapters
-- [ ] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
-  - [ ] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
+- [x] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
+  - [x] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
         C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
         package (a note for G1)
 - [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
@@ -716,6 +716,10 @@ YT4 (the submission) comes after phase G, so that the demo video and the audit s
 
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
+  - note from CS6 (DEC Q372 a): Legacy C# Support puts nothing into the package. The JAR of
+    stfu-adapter-legacy-csharp carries the host's C# source; the app compiles it on the user's machine with the
+    csc.exe of .NET Framework into <app data>/legacy-csharp/. The package needs no .NET; an antivirus may look at the
+    new exe the first time. Check that the resource survives jlink/jpackage.
 - [ ] **G2 Linux build** Depends: G1 | Read: spec/13-packaging.md, spec/08-taskbar.md
   - [ ] .desktop file matching the taskbar adapter, installable package if feasible
   - [ ] the control program's start entry ("STFU-OK Playlistservice", stfu-ok-playlistservice-control.jar) in the

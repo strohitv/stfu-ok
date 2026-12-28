@@ -7,6 +7,7 @@ import ink.stroh.stfuok.adapter.ui.completion.TextInputTarget
 import ink.stroh.stfuok.adapter.ui.components.DateTimeField
 import ink.stroh.stfuok.adapter.ui.components.NotificationSettingsEditor
 import ink.stroh.stfuok.adapter.ui.components.PlaylistTargetEditor
+import javafx.beans.binding.Bindings
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.collections.FXCollections
@@ -34,9 +35,12 @@ import javafx.stage.Window
 import java.time.LocalTime
 import java.util.ResourceBundle
 
-/** Chooses a file (thumbnail, JAR; like DEC T7): a UI-local seam. Null when the user cancelled. JavaFX thread only. */
+/**
+ * Chooses a file (thumbnail, JAR, assembly; like DEC T7): a UI-local seam. Null when the user cancelled. [filter] is a
+ * pattern such as "*.dll", or null for all files. JavaFX thread only.
+ */
 fun interface Files {
-    fun choose(owner: Window?, title: String, initial: String?): String?
+    fun choose(owner: Window?, title: String, initial: String?, filter: String?): String?
 }
 
 /**
@@ -115,6 +119,8 @@ class TemplatesController {
         notificationBox.children.setAll(notificationSettings)
         showVariables()
         functions.replaceText(resources.getString("templates.scripting.functions.code"))
+        csharpFunctions.replaceText(resources.getString("templates.scripting.csharpFunctions.code"))
+        scriptingTabs.tabs.remove(csharpFunctionsTab)
     }
 
     private fun showVariables() {
@@ -133,6 +139,14 @@ class TemplatesController {
     @FXML lateinit var plannedList: ListView<String>
     @FXML lateinit var plannedFields: VBox
     @FXML lateinit var scriptingTab: Tab
+    @FXML lateinit var scriptingTabs: TabPane
+    @FXML lateinit var csharpFunctionsTab: Tab
+    @FXML lateinit var csharpFunctions: ScriptArea
+    @FXML lateinit var jarsTab: Tab
+    @FXML lateinit var addJarButton: Button
+    @FXML lateinit var legacyCSharp: CheckBox
+    @FXML lateinit var legacyCSharpNote: Label
+    @FXML lateinit var legacyCSharpMessage: Label
     @FXML lateinit var extraJars: ScriptArea
     @FXML lateinit var preparationScript: ScriptArea
     @FXML lateinit var cleanupScript: ScriptArea
@@ -185,6 +199,30 @@ class TemplatesController {
         cleanupScript.bind(model.cleanupScript)
         extraJars.bind(model.extraJars)
         bindPlanned()
+        bindLegacyCSharp(model.legacyCSharp)
+    }
+
+    /** CS6 P2, P6-P8: the box, its line and message, the C# functions tab and the assemblies' texts (DEC X12). */
+    private fun bindLegacyCSharp(choice: LegacyCSharpChoice) {
+        legacyCSharp.selectedProperty().bindBidirectional(choice.ticked)
+        listOf(legacyCSharp, legacyCSharpNote).forEach { node ->
+            node.visibleProperty().bind(choice.available)
+            node.managedProperty().bind(choice.available)
+        }
+        legacyCSharpMessage.textProperty().bind(choice.message)
+        legacyCSharpMessage.visibleProperty().bind(choice.message.isNotEmpty)
+        legacyCSharpMessage.managedProperty().bind(choice.message.isNotEmpty)
+        legacyCSharp.accessibleHelpProperty().bind(
+            Bindings.concat(legacyCSharpNote.textProperty(), Bindings.`when`(choice.message.isEmpty).then("").otherwise(Bindings.concat(" ", choice.message))),
+        )
+        jarsTab.textProperty().bind(choice.jarsTitle)
+        addJarButton.textProperty().bind(choice.addJarText)
+        fun showFunctions(on: Boolean) {
+            if (on && csharpFunctionsTab !in scriptingTabs.tabs) scriptingTabs.tabs.add(1, csharpFunctionsTab)
+            if (!on) scriptingTabs.tabs.remove(csharpFunctionsTab)
+        }
+        showFunctions(choice.functionsShown.get())
+        choice.functionsShown.addListener { _, _, on -> showFunctions(on) }
     }
 
     /** Old W6 "Veröffentlichungszeiten": a table with multiple selection, the weekday and time to add, the next date. */
@@ -322,12 +360,13 @@ class TemplatesController {
     @FXML fun discard() = model.discard()
 
     @FXML fun chooseThumbnail() {
-        files.choose(window, resources.getString("templates.choose.thumbnail"), model.thumbnail.get())?.let(model.thumbnail::set)
+        files.choose(window, resources.getString("templates.choose.thumbnail"), model.thumbnail.get(), null)?.let(model.thumbnail::set)
     }
 
-    /** "JAR hinzufügen..." (DEC Q173): appends the chosen file as a new line. */
+    /** "JAR hinzufügen..." (DEC Q173), "Assembly hinzufügen..." with Legacy C# Support (CS6 P8): appends the chosen file. */
     @FXML fun addJar() {
-        val chosen = files.choose(window, resources.getString("templates.choose.jar"), null) ?: return
+        val choice = model.legacyCSharp
+        val chosen = files.choose(window, choice.chooserTitle.get(), null, choice.chooserFilter.get()) ?: return
         val text = model.extraJars.get()
         model.extraJars.set(if (text.isEmpty() || text.endsWith("\n")) text + chosen else "$text\n$chosen")
     }

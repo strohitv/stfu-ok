@@ -33,7 +33,12 @@ class TemplatesControllerTest {
         )
         templates += Template(TemplateId(2), channel, name = "Vlog")
     }
-    private val model = TemplateEditModel(accounts, templates, FakeCatalog(), ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort(), messages, now, now)
+    private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort()
+    private val model = TemplateEditModel(
+        accounts, templates, FakeCatalog(), ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort(), messages, now, now,
+        legacyCSharpSupport = legacy, windows = true,
+    )
+    private val chooserCalls = mutableListOf<String>()
     private val views = FxmlViews(messages) { TemplatesController() }
     private val chosenFiles = ArrayDeque<String?>()
     private val answers = ArrayDeque<String?>()
@@ -44,7 +49,7 @@ class TemplatesControllerTest {
         val (_, controller) = views.loadWithController<TemplatesController>("templates")
         controller.bind(
             model,
-            files = { _, _, _ -> chosenFiles.removeFirstOrNull() },
+            files = { _, title, _, filter -> chosenFiles.removeFirstOrNull().also { chooserCalls += "$title $filter" } },
             ask = { answers.removeFirstOrNull() },
             confirm = { question -> questions += question; confirmed },
         )
@@ -283,5 +288,50 @@ class TemplatesControllerTest {
         }
 
         assertEquals(help.second, help.first)
+    }
+
+    /**
+     * CS6 tests 4, 7, 8 (P2, P6-P8): the box, its line and its message are the scripting tab's last items; a ticked box
+     * adds the C# functions after the Kotlin ones and turns the JARs into assemblies; the box's help holds line and message.
+     */
+    @Test
+    fun theLegacyBoxIsTheScriptingTabsLastItemAndChangesItsTabs() {
+        val missing = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.ROSLYN, "Microsoft.CodeAnalysis.dll")
+        legacy.answer = missing
+        chosenFiles += "C:\\libs\\Extra.dll"
+
+        val shown = withWindow { c ->
+            c.list.selectionModel.select(1)
+            c.expertMode.isSelected = true
+            val content = c.scriptingTab.content as javafx.scene.layout.VBox
+            val last = content.children.takeLast(3).map { it.id }
+            val before = c.scriptingTabs.tabs.map { it.text }
+            c.legacyCSharp.isSelected = true
+            val ticked = c.scriptingTabs.tabs.map { it.text }
+            c.addJar()
+            listOf(
+                last, before, ticked, c.addJarButton.text, c.legacyCSharpMessage.text, c.legacyCSharpMessage.isWrapText,
+                "legacy-warning" in c.legacyCSharpMessage.styleClass, c.legacyCSharp.accessibleHelp, c.csharpFunctions.isEditable,
+                c.csharpFunctions.text.lines().filter { it.contains("(") && !it.startsWith("//") },
+            )
+        }
+
+        assertEquals(listOf("legacyCSharp", "legacyCSharpNote", "legacyCSharpMessage"), shown[0])
+        assertEquals(
+            listOf("Systemfunktionen (read-only)", "Verwendbare Variablen (read-only)", "Referenzierte JARs", "Upload-Vorbereitungsskript", "Upload-Nachbereitungsskript"),
+            shown[1],
+        )
+        assertEquals(
+            listOf(
+                "Systemfunktionen (read-only)", "C#-Standardfunktionen (read-only)", "Verwendbare Variablen (read-only)", "Referenzierte Assemblies",
+                "Upload-Vorbereitungsskript", "Upload-Nachbereitungsskript",
+            ),
+            shown[2],
+        )
+        val message = LegacyCSharpTexts.message(missing, messages)
+        assertEquals(listOf<Any>("Assembly hinzufügen...", message, true, true, "${messages.text("legacyCSharp.note")} $message", false), shown.subList(3, 9))
+        assertEquals(listOf("ReadFile(path)", "FindNumber(input, numberToFind = 1)", "RemoveLeadingZeros(input)"), shown[9])
+        assertEquals(listOf("Assembly-Datei wählen *.dll"), chooserCalls)
+        assertEquals("C:\\libs\\Extra.dll", model.extraJars.get())
     }
 }

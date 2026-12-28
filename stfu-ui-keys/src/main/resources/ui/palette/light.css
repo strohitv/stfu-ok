@@ -26,4 +26,6 @@
     -fx-faint-focus-color: #0b6aa222;
     /* A group's frame (start-time-settings.fxml): decoration only. */
     -stfu-group-border: #d3d3d3;
+    /* CS6 P6: the warning of Legacy C# Support (with a sign in front, never colour alone). */
+    -stfu-warning-text: #b00020;
 }

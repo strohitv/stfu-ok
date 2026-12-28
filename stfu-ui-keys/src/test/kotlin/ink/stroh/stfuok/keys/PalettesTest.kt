@@ -161,4 +161,21 @@ class PalettesTest {
 
         assertEquals(emptyList(), weak)
     }
+
+    /**
+     * CS6 P6 (DEC X12): the warning text of Legacy C# Support at least 4.5:1 against the window background in light,
+     * dark and the own high contrast; the system's high contrast gives it the system's text colour.
+     */
+    @Test
+    fun theWarningTextHasItsContrastInEveryPalette() {
+        val backgrounds = mapOf(Palettes.LIGHT to "#f4f4f4", Palettes.DARK to "#2b2d30", Palettes.OWN_HIGH_CONTRAST to "#ffffff")
+        val weak = backgrounds.mapNotNull { (palette, background) ->
+            val text = javafx.scene.paint.Color.web(rules(palette).getValue("-stfu-warning-text"))
+            val ratio = AccessibilityAudit.contrast(text, javafx.scene.paint.Color.web(background))
+            "${palette.substringAfterLast('/')} %.1f:1".format(ratio).takeIf { ratio < 4.5 }
+        }
+
+        assertEquals(emptyList(), weak)
+        assertEquals("-fx-text-background-color", rules(Palettes.HIGH_CONTRAST)["-stfu-warning-text"])
+    }
 }

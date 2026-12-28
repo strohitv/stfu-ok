@@ -35,7 +35,7 @@ class TemplatesDialogsTest {
         FxmlViews(messages) { TemplatesController() },
         messages,
         { model },
-        files = { _, _, _ -> null },
+        files = { _, _, _, _ -> null },
         ask = { null },
         confirm = { questions += it; answer },
         stages = { Stage().also { stages += it } },
@@ -128,7 +128,7 @@ class TemplatesDialogsTest {
                     scene, shortcut(javafx.scene.input.KeyCode.N, on = "plannedList"), key(javafx.scene.input.KeyCode.DELETE), shortcut(javafx.scene.input.KeyCode.L),
                 )
                 show("Kotlin-Scripting (Expertenmodus)")
-                (tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane).let { pane ->
+                ((tabs.selectionModel.selectedItem.content as javafx.scene.layout.VBox).children.first() as javafx.scene.control.TabPane).let { pane ->
                     pane.selectionModel.select(pane.tabs.single { it.text == "Referenzierte JARs" })
                 }
                 scene.root.applyCss()
@@ -152,7 +152,7 @@ class TemplatesDialogsTest {
                     shortcut(javafx.scene.input.KeyCode.S, on = "description"), key(javafx.scene.input.KeyCode.ENTER, on = "description"),
                 )
                 tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
-                (tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane).let { pane ->
+                ((tabs.selectionModel.selectedItem.content as javafx.scene.layout.VBox).children.first() as javafx.scene.control.TabPane).let { pane ->
                     pane.selectionModel.select(pane.tabs.single { it.text == "Upload-Vorbereitungsskript" })
                 }
                 scene.root.applyCss()
@@ -173,7 +173,7 @@ class TemplatesDialogsTest {
             ink.stroh.stfuok.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_DOWN, on = "name")) }
             val main = tabs.selectionModel.selectedItem.text
             tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
-            val inner = tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane
+            val inner = (tabs.selectionModel.selectedItem.content as javafx.scene.layout.VBox).children.first() as javafx.scene.control.TabPane
             inner.selectionModel.select(inner.tabs.single { it.text == "Upload-Vorbereitungsskript" })
             scene.root.applyCss()
             ink.stroh.stfuok.keys.KeyProbe.run { fired(scene, shortcut(javafx.scene.input.KeyCode.PAGE_UP, on = "preparationScript")) }
@@ -191,7 +191,7 @@ class TemplatesDialogsTest {
             model.expertMode.set(true)
             val tabs = scene.lookup("#tabs") as javafx.scene.control.TabPane
             tabs.selectionModel.select(tabs.tabs.single { it.text == "Kotlin-Scripting (Expertenmodus)" })
-            val inner = tabs.selectionModel.selectedItem.content as javafx.scene.control.TabPane
+            val inner = (tabs.selectionModel.selectedItem.content as javafx.scene.layout.VBox).children.first() as javafx.scene.control.TabPane
             inner.selectionModel.select(inner.tabs.single { it.text == "Upload-Vorbereitungsskript" })
             scene.root.applyCss()
             val editor = scene.lookup("#preparationScript") as ScriptArea

@@ -855,6 +855,22 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   everywhere. On Windows, `FolderLegacyCSharpRuntimeIT` (the real build), `LegacyCSharpSessionIT` (timeouts, a host
   that ends, the start timeout) and `LegacyCSharpScriptPortContractIT` (the ScriptPort contract) run as well.
 
+#### The controls (step CS6)
+
+- Templates window, tab "Kotlin-Scripting (Expertenmodus)", on Windows only (DEC Q362, Q365):
+  - the last item is the checkbox "Legacy C# Support", with the line "Nur für den Übergang …" under it;
+  - while it is ticked, a red message with a "⚠" in front names a missing requirement and what to do (palette
+    colour `-stfu-warning-text`). The checkbox's accessible help holds the line and the message;
+  - the check runs once per window, off the JavaFX thread; meanwhile it shows "Voraussetzungen werden geprüft …";
+  - with the box ticked, the inner tab "C#-Standardfunktionen (read-only)" appears, and "Referenzierte JARs" becomes
+    "Referenzierte Assemblies" (its chooser shows `*.dll`);
+  - the box is saved with the scripts (`updateScripts`, EDIT_SCRIPTS).
+  On macOS and Linux there is no box; a template that has the flag shows only the message.
+- Settings dialog, on Windows only: the last group "Legacy C# Support" holds the folder of the old installation, with
+  "Durchsuchen..." and the answer of the check. "Speichern" stores the folder after the other settings
+  (`saveFolder`, EDIT_SCRIPTS).
+- The package needs nothing extra for it (DEC Q372 a); see the note at G1 in docs/PLAN.md.
+
 ## AutoUploader scan
 
 - `FileSystemPort` (outbound) stats and lists directories; the testkit has

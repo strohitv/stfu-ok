@@ -259,9 +259,14 @@
                     </VBox>
                 </Tab>
                 <Tab fx:id="scriptingTab" text="%templates.tab.scripting">
-                    <TabPane tabClosingPolicy="UNAVAILABLE">
+                    <VBox spacing="6.0">
+                    <TabPane fx:id="scriptingTabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                         <Tab text="%templates.scripting.functions">
                             <ScriptArea fx:id="functions" editable="false"/>
+                        </Tab>
+                        <!-- CS6 P7 (DEC Q367 b): only on Windows while Legacy C# Support is ticked; the controller adds it. -->
+                        <Tab fx:id="csharpFunctionsTab" text="%templates.scripting.csharpFunctions">
+                            <ScriptArea fx:id="csharpFunctions" editable="false"/>
                         </Tab>
                         <Tab text="%templates.scripting.variables">
                             <VBox spacing="10.0">
@@ -276,7 +281,7 @@
                                 <Label text="%templates.scripting.variables.note" wrapText="true"/>
                             </VBox>
                         </Tab>
-                        <Tab text="%templates.scripting.jars">
+                        <Tab fx:id="jarsTab" text="%templates.scripting.jars">
                             <VBox spacing="4.0">
                                 <ScriptArea fx:id="extraJars" VBox.vgrow="ALWAYS"/>
                                 <Button fx:id="addJarButton" text="%templates.scripting.addJar" onAction="#addJar">
@@ -291,6 +296,11 @@
                             <ScriptArea fx:id="cleanupScript"/>
                         </Tab>
                     </TabPane>
+                    <!-- CS6 P2, P6 (DEC Q365, Q366, Q362): the last item of the scripts part, on Windows; the message also elsewhere. -->
+                    <CheckBox fx:id="legacyCSharp" text="%legacyCSharp.name"/>
+                    <Label fx:id="legacyCSharpNote" text="%legacyCSharp.note" wrapText="true"/>
+                    <Label fx:id="legacyCSharpMessage" wrapText="true" styleClass="legacy-warning"/>
+                    </VBox>
                 </Tab>
             </TabPane>
         </VBox>

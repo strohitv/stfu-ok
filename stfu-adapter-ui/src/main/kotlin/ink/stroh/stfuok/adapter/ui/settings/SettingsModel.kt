@@ -32,6 +32,10 @@ class SettingsModel(
     private val core: Executor,
     private val fx: Executor,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
+    /** CS6: Legacy C# Support's folder and check; none where it is not wired. */
+    legacyCSharpSupport: ink.stroh.stfuok.core.port.inbound.LegacyCSharpSupportPort? = null,
+    /** CS6 P9, DEC Q362: the group only on Windows. */
+    windows: Boolean = false,
 ) {
     val pollingSeconds: IntegerProperty = SimpleIntegerProperty()
     val safetyRescanOn: BooleanProperty = SimpleBooleanProperty()
@@ -66,6 +70,9 @@ class SettingsModel(
     /** Group "Playlistservice" (DEC Q289, PS7b P5, P6). */
     val playlistService = PlaylistServiceGroup(connection, messages, core, fx, caller) { onError(it) }
 
+    /** Group "Legacy C# Support" (CS6 P9). */
+    val legacyCSharp = LegacyCSharpGroup(legacyCSharpSupport, windows, messages, core, fx, caller)
+
     /** Called on the JavaFX thread once the fields are filled: the dialog shows. */
     var onOpen: () -> Unit = {}
 
@@ -91,6 +98,7 @@ class SettingsModel(
                     includePreReleases.set(it.includePreReleases)
                 }
                 onOpen()
+                legacyCSharp.read()
             }
             is UseCaseResult.Failure -> fx.execute { onError(text(read.error)) }
         }
@@ -112,6 +120,7 @@ class SettingsModel(
         val chosen = language.get()
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
         val service = playlistService.edit()
+        val legacyFolder = legacyCSharp.folder.get()
         core.execute {
             when (val saved = settings.saveSettings(caller, edit)) {
                 is UseCaseResult.Success -> {
@@ -119,6 +128,7 @@ class SettingsModel(
                     (connection.saveConnection(caller, service) as? UseCaseResult.Failure)?.let { refused ->
                         return@execute fx.execute { onError(playlistService.refusal(refused.error)) }
                     }
+                    legacyCSharp.save(legacyFolder)?.let { refused -> return@execute fx.execute { onError(messages.text(refused.message)) } }
                     fx.execute {
                         onConnectionChanged()
                         onTrayChanged(edit.noVisibleTray)

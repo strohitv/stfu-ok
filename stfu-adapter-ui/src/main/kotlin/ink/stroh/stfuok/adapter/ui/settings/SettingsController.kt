@@ -14,13 +14,20 @@ import javafx.scene.control.PasswordField
 import javafx.scene.control.Spinner
 import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory
 import javafx.scene.control.TextField
+import javafx.scene.control.TitledPane
 
 /**
  * Controller of the settings dialog (DEC Q151, P6, P7), a Spring prototype without dependencies: the dialog that
  * opens it hands it the [SettingsModel] through [bind]. The spinners start at the domain minimums.
  */
-class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
+class SettingsController(
+    private val folders: LegacyCSharpFolders = FxLegacyCSharpFolders(),
+    private val scripts: ScriptFiles = FxScriptFiles(),
+) {
     @FXML lateinit var resources: ResourceBundle
+    @FXML lateinit var legacyCSharpGroup: TitledPane
+    @FXML lateinit var legacyCSharpFolder: TextField
+    @FXML lateinit var legacyCSharpResult: Label
     @FXML lateinit var pollingSeconds: Spinner<Int>
     @FXML lateinit var safetyRescanOn: CheckBox
     @FXML lateinit var safetyRescanMinutes: Spinner<Int>
@@ -80,6 +87,25 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
         }
         appearance.valueProperty().bindBidirectional(model.appearance)
         bindPlaylistService(model.playlistService)
+        bindLegacyCSharp(model.legacyCSharp)
+    }
+
+    /** CS6 P9: the group only on Windows (DEC Q362); a missing requirement in the warning style (P6). */
+    private fun bindLegacyCSharp(group: LegacyCSharpGroup) {
+        legacyCSharpGroup.visibleProperty().bind(group.available)
+        legacyCSharpGroup.managedProperty().bind(group.available)
+        legacyCSharpFolder.textProperty().bindBidirectional(group.folder)
+        legacyCSharpResult.textProperty().bind(group.result)
+        group.result.addListener { _, _, text ->
+            val warning = text.startsWith(ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.SIGN)
+            if (warning) legacyCSharpResult.styleClass.add(WARNING) else legacyCSharpResult.styleClass.remove(WARNING)
+        }
+    }
+
+    /** "Durchsuchen..." (CS6 P9): chooses the folder of the old installation, starting at the current one. */
+    @FXML fun chooseLegacyCSharpFolder() {
+        folders.choose(legacyCSharpFolder.scene?.window, resources.getString("settings.legacyCSharp.choose"), legacyCSharpFolder.text)
+            ?.let { legacyCSharpFolder.text = it }
     }
 
     /** PS7b P5, P6: the fields work only while the service is used; "Vergessen" only with a remembered certificate. */
@@ -135,5 +161,10 @@ class SettingsController(private val scripts: ScriptFiles = FxScriptFiles()) {
     /** "Abbrechen": closes without saving. */
     @FXML fun cancel() {
         ignoredFiles.scene?.window?.hide()
+    }
+
+    private companion object {
+        /** The style class of the warning of Legacy C# Support (stfu.css). */
+        const val WARNING = "legacy-warning"
     }
 }
