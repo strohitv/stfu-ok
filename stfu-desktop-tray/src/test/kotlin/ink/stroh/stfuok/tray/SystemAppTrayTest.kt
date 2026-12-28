@@ -45,4 +45,15 @@ class SystemAppTrayTest {
 
         assertEquals(listOf<Any>(true, listOf("awt.install")), listOf(installed, calls))
     }
+
+    @Test
+    fun theMenuAndTheRemovalGoToThePickedTray() {
+        val tray = tray(linux = true, statusNotifier = false, awt = true)
+        tray.install("stfu-ok", { emptyList() }, {})
+
+        tray.refreshMenu()
+        tray.remove()
+
+        assertEquals(listOf("sni.install", "awt.install", "awt.refreshMenu", "awt.remove"), calls)
+    }
 }
