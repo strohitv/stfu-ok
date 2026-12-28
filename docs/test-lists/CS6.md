@@ -76,27 +76,27 @@
   new exe; the package needs no .NET.
 
 ## Tests
-- [ ] 1 Templates model, Windows: a template with the box ticked asks for the requirements once, shows the checking
+- [x] 1 Templates model, Windows: a template with the box ticked asks for the requirements once, shows the checking
       text, then the message for each of the six requirements as in P5 with its detail, and nothing when they are
       met; a second ticked template asks no more.
-- [ ] 2 Templates model: ticking the box makes the template dirty; "Speichern" sends `legacyCSharp` true with
+- [x] 2 Templates model: ticking the box makes the template dirty; "Speichern" sends `legacyCSharp` true with
       `updateScripts`, unticking sends false; "Verwerfen" restores the stored value; an unticked template asks for
       nothing.
-- [ ] 3 Templates model, macOS and Linux: no checkbox and no line; a template with the flag shows the WINDOWS message;
+- [x] 3 Templates model, macOS and Linux: no checkbox and no line; a template with the flag shows the WINDOWS message;
       one without the flag shows nothing.
-- [ ] 4 Templates model: the C# functions tab is there only on Windows while the box is ticked; the JAR tab's title
+- [x] 4 Templates model: the C# functions tab is there only on Windows while the box is ticked; the JAR tab's title
       and button switch to "Assemblies" with the box, and the chooser filters `.dll`.
-- [ ] 5 Settings model, Windows: the folder is read when the dialog opens, with the check's answer under it;
+- [x] 5 Settings model, Windows: the folder is read when the dialog opens, with the check's answer under it;
       "Speichern" calls `saveFolder` with the field's text after `saveSettings`; a refused `saveFolder` shows the
       error and keeps the dialog open.
-- [ ] 6 Settings model, macOS and Linux: no group, and `saveFolder` is never called.
-- [ ] 7 Views: the FXML loads; the checkbox and its texts are the last item of the scripting tab, and the group is the
+- [x] 6 Settings model, macOS and Linux: no group, and `saveFolder` is never called.
+- [x] 7 Views: the FXML loads; the checkbox and its texts are the last item of the scripting tab, and the group is the
       last of the settings dialog. The accessibility audit (labels, names, help) passes for both windows.
-- [ ] 8 Accessibility: the checkbox's accessible help holds the line and the message; the message starts with "⚠";
+- [x] 8 Accessibility: the checkbox's accessible help holds the line and the message; the message starts with "⚠";
       the message label wraps.
-- [ ] 9 Palettes: `-stfu-warning-text` exists in all four palettes and has at least 4.5:1 against the background
+- [x] 9 Palettes: `-stfu-warning-text` exists in all four palettes and has at least 4.5:1 against the background
       (PalettesTest).
-- [ ] 10 Texts: every new key is in German and English (the bundle test); "veraltet" is in none of them (DEC
+- [x] 10 Texts: every new key is in German and English (the bundle test); "veraltet" is in none of them (DEC
       naming).
 - [ ] 11 Done:
   - full build green, CI green on every job;
