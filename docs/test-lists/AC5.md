@@ -48,6 +48,16 @@ Points 1-9 that hold need no note; tick the window.
   Templates in den Papierkorb", "Alle Startzeiten löschen", "Alle geplanten Videos löschen"); check that they are
   read so, and listen for any other control read as a single letter.
 
+## 1b First run by the owner (Windows 11, 2026-12-28)
+- YouTube sign-in was not possible, so most of the list could not be checked; the owner runs it again after
+  phase YT. Everything else that was checked held, except K2.
+- K2 (4.1.2) W1 menu bar: F10 read every menu of the bar only as "Menu item", without its name; the entries
+  inside the menus were read fine. Cause (JavaFX 27.0.1.1): the skin's button for a menu of the bar (MenuBarButton,
+  a MenuButton with a MenuButtonSkinBase) answers the reader's question for its text with null, so Windows gets an
+  empty name; W3 and W13 have the same menu bar. Fixed 2026-12-28 in AccessibleViews: each such button gets its
+  menu's text as its accessible text; check that F10 reads "Datei", "Kanal", ... (W3: "Template", "Bearbeiten",
+  "Ansicht"; W13: "Verbindung", "Kanäle", "Aufgaben").
+
 ## 2 The windows
 
 ### stfu-ok

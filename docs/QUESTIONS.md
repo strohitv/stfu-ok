@@ -2688,3 +2688,13 @@ per template, a red message when a requirement is missing, the template stays us
   C# 5 and reflection make the host's code a little clumsier; (b) as Q358 assumed: an SDK-style project with the .NET
   SDK in the Windows CI job, current C#, a compile-time reference to Roslyn 1.3.2, and tests of its own in a .NET test
   framework. Recommendation: (a): fewer dependencies, and the whole of Legacy C# Support stays easy to remove.
+
+## Open questions from AC5 (the owner's first run, docs/test-lists/AC5.md section 1b)
+
+- [ ] Q370 (AC5) How AC5 ends. The owner could not sign in to YouTube, so most of the list is not checked yet, and
+  will run it again after phase YT; the one finding (K2, the menu bar's menus read only as "Menu item") is fixed.
+  Options: (a) AC5 is done now (K2 fixed, AC6's texts need no change for it), tagged step-AC5; a new step "AC5b
+  Screen reader check after phase YT" at the end of phase YT (before phase G) runs the same list with a signed-in
+  channel, fixes its findings with tests and updates the AC6 texts; BUG1 comes next as planned; (b) AC5 stays open
+  (merged, no tag) until the owner's second run after phase YT, and BUG1, CS3 and the rest go on meanwhile.
+  Recommendation: (a): the plan then shows what is open, and AC5's done-when holds for what could be checked.
