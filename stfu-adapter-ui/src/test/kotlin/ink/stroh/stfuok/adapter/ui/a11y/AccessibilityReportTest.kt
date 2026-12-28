@@ -108,11 +108,13 @@ class AccessibilityReportTest {
         assertEquals(emptyList(), missing)
     }
 
-    /** AC4 test 4, 11: in the light palette, text 4.5:1, borders and focus 3:1, every button at least 24 x 24. */
+    /** AC4 test 4, 11, AC4b test 6, 7: in light, dark and the own high contrast: text 4.5:1, borders and focus 3:1, buttons 24 x 24. */
     @Test
     fun noViewHasWeakContrastOrASmallButton() {
-        val weak = audited().flatMap { (view, list) ->
-            list.filter { it.kind in AC4_KINDS }.map { "$view: ${it.kind} ${it.node} ${it.detail}" }
+        val weak = listOf(ink.stroh.stfuok.keys.Palettes.LIGHT, ink.stroh.stfuok.keys.Palettes.DARK, ink.stroh.stfuok.keys.Palettes.OWN_HIGH_CONTRAST).flatMap { palette ->
+            audited(palette).flatMap { (view, list) ->
+                list.filter { it.kind in AC4_KINDS }.map { "${palette.substringAfterLast('/')} $view: ${it.kind} ${it.node} ${it.detail}" }
+            }
         }
 
         assertEquals(emptyList(), weak)

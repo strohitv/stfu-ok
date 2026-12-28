@@ -64,7 +64,7 @@ class SettingsControllerTest {
                 "Updates", "Neue Funktionen beim Start anzeigen", "Vorabversionen anbieten",
                 "Playlistservice", "Playlistservice verwenden", "Adresse:", "localhost", "Zugangsschlüssel:",
                 "Zertifikat: keines", "Vergessen", "Verbindung testen",
-                "Oberfläche", "Kein Tray-Symbol sichtbar",
+                "Oberfläche", "Kein Tray-Symbol sichtbar", "Darstellung:",
                 "Speichern", "Abbrechen",
             ),
             texts,
@@ -157,6 +157,26 @@ class SettingsControllerTest {
         assertEquals(listOf("true", "Kein Tray-Symbol sichtbar", "true"), shown)
         assertEquals(listOf(false), port.saved.map { it.noVisibleTray })
         assertEquals(listOf(false), told)
+    }
+
+    /** AC4b test 2, P1 (DEC X11): "Darstellung" in group "Oberfläche": four choices in order, shown, saved and told. */
+    @Test
+    fun theAppearanceIsShownSavedAndTold() {
+        port.stored = port.stored.copy(appearance = ink.stroh.stfuok.core.domain.Appearance.DARK)
+        val told = mutableListOf<ink.stroh.stfuok.core.domain.Appearance>()
+        model.onAppearanceChanged = { told += it }
+        val shown = withView { root, controller ->
+            val group = root.lookupAll(".titled-pane").map { it as TitledPane }.single { it.text == "Oberfläche" }
+            val choices = controller.appearance.items.map { controller.appearance.converter.toString(it) }
+            val before = controller.appearance.value
+            controller.appearance.value = ink.stroh.stfuok.core.domain.Appearance.HIGH_CONTRAST
+            button(root, "Speichern").fire()
+            listOf(choices, before, controller.appearance in group.content.lookupAll(".combo-box"))
+        }
+
+        assertEquals(listOf(listOf("Wie das System", "Hell", "Dunkel", "Hoher Kontrast"), ink.stroh.stfuok.core.domain.Appearance.DARK, true), shown)
+        assertEquals(listOf(ink.stroh.stfuok.core.domain.Appearance.HIGH_CONTRAST), port.saved.map { it.appearance })
+        assertEquals(listOf(ink.stroh.stfuok.core.domain.Appearance.HIGH_CONTRAST), told)
     }
 
     /** DEC P7: "Abbrechen" saves nothing. */

@@ -62,6 +62,9 @@ class ControlUiStart(
     private val clock: Clock,
 ) : ApplicationRunner {
     private val log = System.getLogger(ControlUiStart::class.java.name)
+
+    /** AC4b P1, P2 (DEC X11): the chosen "Darstellung"; the palette follows it. */
+    private val appearance = javafx.beans.property.SimpleObjectProperty(ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM)
     private val osName = System.getProperty("os.name")
 
     override fun run(args: ApplicationArguments) {
@@ -70,8 +73,10 @@ class ControlUiStart(
     }
 
     private fun startOnFxThread(hidden: Boolean) {
-        // AC4 P1, P3: the palette the system asks for (high contrast on Windows) on every window of the program.
-        ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forSystem())
+        // AC4 P1, P3, AC4b P2: the palette for the stored "Darstellung" and the system (Windows' high contrast wins) on
+        // every window of the program.
+        appearance.set(settings.load().appearance)
+        ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forChoice(appearance))
         // AC4 P4: at 200 % the window's content scrolls instead of being cut.
         ink.stroh.stfuok.keys.Reflow.install()
         val stage = Stage().apply {
@@ -129,6 +134,7 @@ class ControlUiStart(
         val saved = model.onSaved
         model.onSaved = { stored ->
             saved(stored)
+            appearance.set(stored.appearance)
             val locale = ControlTexts.languageAtStart(stored.language, java.util.Locale.getDefault())
             if (locale != view.locale) view.switchLanguage(locale) else view.reconnect()
         }

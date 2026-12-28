@@ -106,6 +106,13 @@
         <VBox spacing="6.0">
             <ComboBox fx:id="language" accessibleText="%a11y.language"/>
             <CheckBox fx:id="noVisibleTray" text="%settings.noVisibleTray"/>
+            <!-- AC4b P1 (DEC X11): "Darstellung". -->
+            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                <Label text="%settings.appearance">
+                    <properties labelFor="appearance"/>
+                </Label>
+                <ComboBox fx:id="appearance"/>
+            </HBox>
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">

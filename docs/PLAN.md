@@ -585,9 +585,9 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] a high contrast style that follows the system's high contrast setting (DEC Q352 a)
   - [x] every colour of both programs in one palette (stylesheets, the queue states, the script editor's highlighting),
         so that AC4b only adds a second one (DEC X11); the contrast tests check every palette
-- [ ] **AC4b Light and dark mode** Depends: AC4 | Read: docs/analysis/16-accessibility.md, DEC X11 | Gate: test list
-  - [ ] a dark palette for both programs, the script editor's highlighting included, passing the contrast tests of AC4
-  - [ ] the setting "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs, stored with
+- [x] **AC4b Light and dark mode** Depends: AC4 | Read: docs/analysis/16-accessibility.md, DEC X11 | Gate: test list
+  - [x] a dark palette for both programs, the script editor's highlighting included, passing the contrast tests of AC4
+  - [x] the setting "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs, stored with
         the UI settings; "Wie das System" follows the system's light or dark choice live; the system's high contrast
         (Windows) always wins; "Hoher Kontrast" on every system (DEC X11 changed)
 - [ ] **AC5 Screen reader check by hand** Depends: AC3, AC4, AC4b | Read: docs/analysis/16-accessibility.md, DEC Q350 | Gate: stop

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.Appearance
 import ink.stroh.stfuok.core.application.PermissionEnforcement
 import ink.stroh.stfuok.core.application.SettingsService
 import ink.stroh.stfuok.core.domain.AutoUploaderSettings
@@ -126,6 +127,16 @@ class SettingsServiceTest {
         service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, language = "de", noVisibleTray = true)).orFail()
 
         assertEquals(listOf(false, true, true), listOf(before, ui.load().noVisibleTray, service.settings(caller).orFail().noVisibleTray))
+    }
+
+    /** AC4b test 1, P1 (DEC X11): "Darstellung" is read and saved with the rest. */
+    @Test
+    fun theAppearanceIsReadAndSavedWithTheRest() {
+        val before = service.settings(caller).orFail().appearance
+
+        service.saveSettings(caller, EditSettings(Duration.ofSeconds(10), null, Duration.ofSeconds(5), "", false, language = "de", appearance = Appearance.DARK)).orFail()
+
+        assertEquals(listOf(Appearance.SYSTEM, Appearance.DARK, Appearance.DARK), listOf(before, ui.load().appearance, service.settings(caller).orFail().appearance))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.testkit
 
+import ink.stroh.stfuok.core.domain.Appearance
 import ink.stroh.stfuok.core.domain.UiSettings
 import ink.stroh.stfuok.core.port.outbound.UiSettingsRepository
 import org.junit.jupiter.api.Test
@@ -39,5 +40,19 @@ abstract class UiSettingsRepositoryContract {
 
         assertEquals(listOf(false, true, false), listOf(before, on.noVisibleTray, repository.load().noVisibleTray))
         assertEquals("de", on.language)
+    }
+
+    /** AC4b test 1, P1 (DEC X11): "Darstellung" is "Wie das System" until saved, and is kept with the other settings. */
+    @Test
+    fun theAppearanceIsTheSystemsUntilSavedAndKeptWithTheOthers() {
+        val repository = createRepository()
+        val before = repository.load().appearance
+
+        repository.save(UiSettings("de", noVisibleTray = true, appearance = Appearance.DARK))
+        val dark = repository.load()
+        repository.save(dark.copy(appearance = Appearance.HIGH_CONTRAST))
+
+        assertEquals(listOf(Appearance.SYSTEM, Appearance.DARK, Appearance.HIGH_CONTRAST), listOf(before, dark.appearance, repository.load().appearance))
+        assertEquals(UiSettings("de", noVisibleTray = true, appearance = Appearance.DARK), dark)
     }
 }

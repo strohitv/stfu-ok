@@ -27,6 +27,10 @@ class ControlSettingsModel(
     val serviceJar: StringProperty = SimpleStringProperty("")
     val language: StringProperty = SimpleStringProperty("")
 
+    /** AC4b P1 (DEC X11): "Darstellung"; [onSaved] tells it, so every window switches at once. */
+    val appearance: javafx.beans.property.ObjectProperty<ink.stroh.stfuok.keys.Palettes.Choice> =
+        javafx.beans.property.SimpleObjectProperty(ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM)
+
     /** DEC Q271 (a): "Kein Tray-Symbol sichtbar". */
     val noTray: BooleanProperty = SimpleBooleanProperty()
 
@@ -46,6 +50,7 @@ class ControlSettingsModel(
         serviceFolder.set(stored.serviceFolder?.toString().orEmpty())
         serviceJar.set(stored.serviceJar?.toString().orEmpty())
         language.set(stored.language.orEmpty())
+        appearance.set(stored.appearance)
         other.set(stored.service == ServiceMode.OTHER)
         noTray.set(stored.noTray)
         notices.set(!stored.noticesOff)
@@ -65,6 +70,7 @@ class ControlSettingsModel(
             serviceJar = serviceJar.get().pathOrNull(),
             noTray = noTray.get(),
             noticesOff = !notices.get(),
+            appearance = appearance.get(),
         )
         otherService.accessKey.get().takeIf { it.isNotEmpty() }?.let { typed ->
             key.save(typed).onFailure { return onError(it.message.orEmpty()) }

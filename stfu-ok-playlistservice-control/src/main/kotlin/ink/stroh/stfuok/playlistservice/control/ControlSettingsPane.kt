@@ -26,6 +26,7 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
     @FXML lateinit var test: Button
     @FXML lateinit var testResult: Label
     @FXML lateinit var language: ComboBox<String>
+    @FXML lateinit var appearance: ComboBox<ink.stroh.stfuok.keys.Palettes.Choice>
     @FXML lateinit var noTray: javafx.scene.control.CheckBox
     @FXML lateinit var notices: javafx.scene.control.CheckBox
     @FXML lateinit var startWithLogin: javafx.scene.control.CheckBox
@@ -63,6 +64,12 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
             override fun fromString(text: String?) = language.items.firstOrNull { toString(it) == text }
         }
         language.valueProperty().bindBidirectional(model.language)
+        appearance.items.setAll(ink.stroh.stfuok.keys.Palettes.Choice.entries)
+        appearance.converter = object : StringConverter<ink.stroh.stfuok.keys.Palettes.Choice>() {
+            override fun toString(choice: ink.stroh.stfuok.keys.Palettes.Choice?) = choice?.let { texts.text("settings.appearance.${it.name}") }.orEmpty()
+            override fun fromString(text: String?): ink.stroh.stfuok.keys.Palettes.Choice? = null
+        }
+        appearance.valueProperty().bindBidirectional(model.appearance)
         noTray.selectedProperty().bindBidirectional(model.noTray)
         notices.selectedProperty().bindBidirectional(model.notices)
         startWithLogin.selectedProperty().bindBidirectional(model.startWithLogin)

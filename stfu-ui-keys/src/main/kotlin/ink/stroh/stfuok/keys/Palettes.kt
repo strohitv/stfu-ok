@@ -18,6 +18,15 @@ object Palettes {
     /** The high contrast palette: the app's own colours without fills, Modena's left to JavaFX's high contrast sheet. */
     val HIGH_CONTRAST: String = sheet("high-contrast")
 
+    /** The dark palette (AC4b P3). */
+    val DARK: String = sheet("dark")
+
+    /** The app's own high contrast palette, black on white, for the choice "Hoher Kontrast" on every system (AC4b P4). */
+    val OWN_HIGH_CONTRAST: String = sheet("high-contrast-own")
+
+    /** "Darstellung" (DEC X11): the system's light or dark, light, dark, or the app's own high contrast. */
+    enum class Choice { SYSTEM, LIGHT, DARK, HIGH_CONTRAST }
+
     /** The key in which Windows reports its high contrast to JavaFX (macOS and Linux report none, AC4 facts). */
     private const val WINDOWS_HIGH_CONTRAST = "Windows.SPI.HighContrast"
 
@@ -30,6 +39,26 @@ object Palettes {
 
     /** The palettes followed; a binding listens to its sources only weakly, so it is kept here for the program's life. */
     private val followed = mutableListOf<ObservableValue<String>>()
+
+    /**
+     * The palette for [choice], following it and the system live (AC4b P2): Windows' high contrast always wins (the
+     * system high contrast palette); else "Hoher Kontrast" is the app's own high contrast, "Dunkel" dark, "Hell" light,
+     * and "Wie das System" dark while the system's [scheme] is dark, else light (also where it is not reported).
+     */
+    fun forChoice(
+        choice: ObservableValue<Choice>,
+        preferences: javafx.collections.ObservableMap<String, Any> = javafx.application.Platform.getPreferences(),
+        scheme: ObservableValue<javafx.application.ColorScheme?> = javafx.application.Platform.getPreferences().colorSchemeProperty(),
+    ): ObservableValue<String> = javafx.beans.binding.Bindings.createStringBinding({
+        when {
+            preferences[WINDOWS_HIGH_CONTRAST] == true -> HIGH_CONTRAST
+            choice.value == Choice.HIGH_CONTRAST -> OWN_HIGH_CONTRAST
+            choice.value == Choice.DARK -> DARK
+            choice.value == Choice.LIGHT -> LIGHT
+            scheme.value == javafx.application.ColorScheme.DARK -> DARK
+            else -> LIGHT
+        }
+    }, choice, preferences, scheme)
 
     fun install(palette: ObservableValue<String>, windows: ObservableList<Window> = Window.getWindows()) {
         followed += palette

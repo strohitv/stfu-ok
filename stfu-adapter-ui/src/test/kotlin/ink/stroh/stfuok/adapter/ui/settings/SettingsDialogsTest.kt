@@ -31,8 +31,10 @@ class SettingsDialogsTest {
         stages = { Stage().also { stages += it } },
         connectionChanged = { changed++ },
         trayChanged = { trays += it },
+        appearanceChanged = { appearances += it },
     )
     private val trays = mutableListOf<Boolean>()
+    private val appearances = mutableListOf<ink.stroh.stfuok.core.domain.Appearance>()
 
     private fun save(stage: Stage) = stage.scene.root.lookupAll(".button").map { it as Button }.first { it.text == "Speichern" }.fire()
 
@@ -142,5 +144,18 @@ class SettingsDialogsTest {
         }
 
         assertEquals(listOf(true), trays)
+    }
+
+    /** AC4b P1: a save tells the chosen appearance, so the app switches its palette at once. */
+    @Test
+    fun aSaveTellsTheAppearance() {
+        FxThread.run {
+            dialogs.open(null)
+            @Suppress("UNCHECKED_CAST")
+            (stages.single().scene.lookup("#appearance") as javafx.scene.control.ComboBox<ink.stroh.stfuok.core.domain.Appearance>).value = ink.stroh.stfuok.core.domain.Appearance.DARK
+            save(stages.single())
+        }
+
+        assertEquals(listOf(ink.stroh.stfuok.core.domain.Appearance.DARK), appearances)
     }
 }

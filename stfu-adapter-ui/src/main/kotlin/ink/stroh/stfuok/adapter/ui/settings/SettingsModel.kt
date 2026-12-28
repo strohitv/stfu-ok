@@ -58,6 +58,11 @@ class SettingsModel(
     val noVisibleTray: BooleanProperty = SimpleBooleanProperty(false)
     var onTrayChanged: (Boolean) -> Unit = {}
 
+    /** AC4b P1 (DEC X11): "Darstellung"; after a save [onAppearanceChanged] gets it (every window switches at once). */
+    val appearance: javafx.beans.property.ObjectProperty<ink.stroh.stfuok.core.domain.Appearance> =
+        javafx.beans.property.SimpleObjectProperty(ink.stroh.stfuok.core.domain.Appearance.SYSTEM)
+    var onAppearanceChanged: (ink.stroh.stfuok.core.domain.Appearance) -> Unit = {}
+
     /** Group "Playlistservice" (DEC Q289, PS7b P5, P6). */
     val playlistService = PlaylistServiceGroup(connection, messages, core, fx, caller) { onError(it) }
 
@@ -102,6 +107,7 @@ class SettingsModel(
             endActions = EndActionSettings(commandLine.get(), closeAppWhenCommandStarts.get(), scriptPath.get(), closeAppWhenScriptStarts.get()),
             language = language.get().takeUnless { storedLanguage == null && it == messages.locale.language },
             noVisibleTray = noVisibleTray.get(),
+            appearance = appearance.get(),
         )
         val chosen = language.get()
         val options = UpdaterOptions(showReleaseNotes.get(), includePreReleases.get())
@@ -116,6 +122,7 @@ class SettingsModel(
                     fx.execute {
                         onConnectionChanged()
                         onTrayChanged(edit.noVisibleTray)
+                        onAppearanceChanged(edit.appearance)
                         messages.switchTo(UiLanguage(chosen))
                         onClose()
                     }
@@ -146,6 +153,7 @@ class SettingsModel(
         storedLanguage = view.language
         language.set(view.language ?: messages.locale.language)
         noVisibleTray.set(view.noVisibleTray)
+        appearance.set(view.appearance)
     }
 
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()

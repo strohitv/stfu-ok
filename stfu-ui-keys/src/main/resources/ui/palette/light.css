@@ -8,7 +8,9 @@
     -stfu-state-error: #fadcdc;
     -stfu-state-waiting: #fff5cc;
     -stfu-state-canceled: #e6e6e6;
-    /* The script editor (script-editor.css): highlighting on white, line numbers. */
+    /* The script editor (script-editor.css): its text and highlighting on white, line numbers. */
+    -stfu-code-text: #000000;
+    -stfu-code-background: #ffffff;
     -stfu-code-keyword: #7f0055;
     -stfu-code-string: #2a00ff;
     -stfu-code-comment: #3f7f5f;

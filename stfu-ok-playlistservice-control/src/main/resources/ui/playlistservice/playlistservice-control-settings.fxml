@@ -63,9 +63,16 @@
             <CheckBox fx:id="noTray" text="%settings.noTray"/>
         </VBox>
     </TitledPane>
-    <TitledPane text="%settings.group.language" collapsible="false">
-        <VBox>
+    <!-- AC4b P1 (DEC X11): group "Oberfläche" with "Sprache" and "Darstellung", as in stfu-ok (KB4 P7). -->
+    <TitledPane text="%settings.group.ui" collapsible="false">
+        <VBox spacing="6.0">
             <ComboBox fx:id="language" accessibleText="%settings.group.language"/>
+            <HBox spacing="8.0" alignment="CENTER_LEFT">
+                <Label text="%settings.appearance">
+                    <properties labelFor="appearance"/>
+                </Label>
+                <ComboBox fx:id="appearance"/>
+            </HBox>
         </VBox>
     </TitledPane>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">

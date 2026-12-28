@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.port.inbound
 
+import ink.stroh.stfuok.core.domain.Appearance
 import ink.stroh.stfuok.core.domain.EndActionSettings
 import java.time.Duration
 
@@ -26,6 +27,8 @@ data class SettingsView(
     val language: String? = null,
     /** KB4 P7: "Kein Tray-Symbol sichtbar". */
     val noVisibleTray: Boolean = false,
+    /** AC4b P1 (DEC X11): "Darstellung". */
+    val appearance: Appearance = Appearance.SYSTEM,
 )
 
 /** The values to store, checked against the minimums (DEC P2); [safetyRescanInterval] null switches it off. */
@@ -41,4 +44,6 @@ data class EditSettings(
     val language: String? = null,
     /** KB4 P7: "Kein Tray-Symbol sichtbar". */
     val noVisibleTray: Boolean = false,
+    /** AC4b P1 (DEC X11): "Darstellung"; it takes effect at once. */
+    val appearance: Appearance = Appearance.SYSTEM,
 )
