@@ -64,6 +64,27 @@ class FolderLegacyCSharpRuntimeTest {
         )
     }
 
+    /** CS3 P5 point 5, DEC Q357: the old library with the standard functions in lib. */
+    @Test
+    fun withoutTheStandardFunctionsTheFifthRequirementIsNotMet() {
+        val lib = installation()
+
+        val without = windows.check(folder.toString())
+        Files.createFile(lib.resolve("STFU.Lib.Youtube.Automation.dll"))
+        val with = windows.check(folder.toString())
+
+        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.STANDARD_FUNCTIONS, "STFU.Lib.Youtube.Automation.dll"), without)
+        assertEquals(false, (with as? LegacyCSharpCheck.Missing)?.requirement == LegacyCSharpRequirement.STANDARD_FUNCTIONS)
+    }
+
+    /** The old program and the Roslyn DLLs; gives the lib folder. */
+    private fun installation(): Path {
+        Files.createFile(folder.resolve("STFU.AutoUploader.exe"))
+        val lib = Files.createDirectory(folder.resolve("lib"))
+        ROSLYN.forEach { Files.createFile(lib.resolve(it)) }
+        return lib
+    }
+
     private companion object {
         val ROSLYN = listOf(
             "Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.Scripting.dll",

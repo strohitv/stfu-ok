@@ -17,6 +17,7 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
         if (absent(Path.of(root), listOf(PROGRAM)).isNotEmpty()) return missing(LegacyCSharpRequirement.PROGRAM, PROGRAM)
         val lib = Path.of(root, "lib")
         absent(lib, ROSLYN).takeIf { it.isNotEmpty() }?.let { return missing(LegacyCSharpRequirement.ROSLYN, it.joinToString(", ")) }
+        if (absent(lib, listOf(STANDARD_FUNCTIONS)).isNotEmpty()) return missing(LegacyCSharpRequirement.STANDARD_FUNCTIONS, STANDARD_FUNCTIONS)
         return LegacyCSharpCheck.Met
     }
 
@@ -32,6 +33,9 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
 }
 
 private const val PROGRAM = "STFU.AutoUploader.exe"
+
+/** The old library whose StandardFunctions.GlobalFunctions the host reads (DEC Q357). */
+private const val STANDARD_FUNCTIONS = "STFU.Lib.Youtube.Automation.dll"
 
 /** Roslyn 1.3.2 and the two support DLLs it loads (analysis/17 1.1, section 6). */
 private val ROSLYN = listOf(
