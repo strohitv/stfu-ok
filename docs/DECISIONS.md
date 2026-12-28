@@ -1709,6 +1709,30 @@
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
 
+## Answers to the CS1 questions (owner 2026-12-28)
+- Name: the feature is called "Legacy C# Support" in every text (German
+  and English); "veraltet" is not used.
+- Q358 (a): the host is a .NET Framework 4.8 console program in this
+  repository, built and tested in the Windows CI job; with as few
+  connections to the rest of the app as possible, so that Legacy C#
+  Support can easily be removed in a later build.
+- Q360 (c): CS builds no import; the import of the old templates gets a
+  phase of its own (phase TI, after CS and before YT).
+- Q361 (b): one host process per video; a timeout only hits that video.
+- Q363 (a): Opus adds the line to CLAUDE.md.
+- Q364 (a): problems are reported as for Kotlin (DEC QL14), a deliberate
+  difference to the old app.
+- Q365 (a), changed: the checkbox is always shown in the template's expert
+  mode (as the last item of the scripts part), whether a folder is set or
+  not, with the red message when a requirement is missing; the folder
+  setting is the last item of the settings, in its own group "Legacy C#
+  Support".
+- Q366 (a), changed: "Legacy C# Support" in place of "veralteter
+  C#-Modus"; the other texts as proposed.
+- Q367 (b): the three C# standard functions are listed too, for example on
+  a tab of their own in the expert mode (placed in the CS6 test list).
+- Still open: Q356, Q357, Q362.
+
 ## The legacy C# mode (owner 2026-12-28, before the answers to Q356-Q367)
 - Purpose: a courtesy for power users who cannot rewrite their old C#
   scripts in Kotlin yet. stfu-ok does nothing to push users towards it;
@@ -1727,7 +1751,8 @@
 ## Order of CS, YT and G (owner 2026-12-28)
 - After phase AC (AC5 stays where it is) comes phase CS (DEC X12); CS1
   depends on AC5, and this order is the owner's go for it.
-- Then phase YT without YT4: YT1 (after phase CS), YT2, YT3, YT5.
+- Then phase TI, the import of the old templates (owner 2026-12-28,
+  Q360), then phase YT without YT4: YT1 (after phase TI), YT2, YT3, YT5.
 - Then phase G (G1-G6, E13b). YT4 (client and submission) comes after G6,
   so that Google's demo video and the YouTube audit show the released
   build with the real client id from CI; then LR and H as before.
