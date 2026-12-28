@@ -244,6 +244,17 @@ class SniAppTrayIT {
         assertEquals(emptyList(), chosen)
     }
 
+    @Test
+    fun anEventGroupRunsTheClickedEntriesAndGivesBackTheUnknownIds() {
+        tray.install("stfu-ok", { twoEntries }, {})
+        val menu = menu(watcher.nextRegistration()!!)
+        menu.GetLayout(0, -1, emptyList())
+
+        val unknown = menu.EventGroup(listOf(1, 7, 2).map { MenuEvent(it, "clicked", Variant(0), UInt32(0)) })
+
+        assertEquals(listOf<Any>(listOf("open", "quit"), listOf(7)), listOf(chosen.toList(), unknown))
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }

@@ -121,7 +121,10 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             if (eventId == "clicked") shown.getOrNull(id - 1)?.action?.invoke()
         }
 
-        override fun EventGroup(events: List<MenuEvent>): List<Int> = emptyList()
+        override fun EventGroup(events: List<MenuEvent>): List<Int> {
+            events.forEach { Event(it.id, it.eventId, it.data, it.timestamp) }
+            return events.map { it.id }.filter { it !in 1..shown.size }
+        }
 
         override fun AboutToShow(id: Int) = false
 
