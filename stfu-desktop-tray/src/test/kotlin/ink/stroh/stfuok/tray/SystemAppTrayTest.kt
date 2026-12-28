@@ -38,4 +38,11 @@ class SystemAppTrayTest {
 
         assertEquals(listOf<Any>(true, listOf("sni.install", "awt.install")), listOf(installed, calls))
     }
+
+    @Test
+    fun onWindowsAndMacOsTheAwtTrayOnly() {
+        val installed = tray(linux = false, statusNotifier = true, awt = true).install("stfu-ok", { emptyList() }, {})
+
+        assertEquals(listOf<Any>(true, listOf("awt.install")), listOf(installed, calls))
+    }
 }
