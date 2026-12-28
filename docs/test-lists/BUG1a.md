@@ -41,7 +41,7 @@
 - [x] 4 The watcher leaves the bus and a new one comes: the item registers at the new one.
 - [x] 5 `install` answers false and leaves no connection open when the bus has no watcher, when the watcher has no
       host registered, and when there is no session bus.
-- [ ] 6 `SystemAppTray` (unit, with fake trays and a fake probe): Linux with a host: the StatusNotifierItem; Linux
+- [x] 6 `SystemAppTray` (unit, with fake trays and a fake probe): Linux with a host: the StatusNotifierItem; Linux
       without one: AWT when supported, else none (`install` false); Windows and macOS: AWT; `refreshMenu` and
       `remove` go to the tray that was picked.
 - [ ] 7 Both programs are wired to `SystemAppTray` (stfu-ok's UiConfiguration and DesktopConfiguration, the control

@@ -56,4 +56,16 @@ class SystemAppTrayTest {
 
         assertEquals(listOf("sni.install", "awt.install", "awt.refreshMenu", "awt.remove"), calls)
     }
+
+    /** GNOME without its extension, or no display: no icon, so closing asks (KB4 P4). */
+    @Test
+    fun withoutAnyTrayInstallAnswersFalseAndTheRestDoesNothing() {
+        val tray = tray(linux = true, statusNotifier = false, awt = false)
+
+        val installed = tray.install("stfu-ok", { emptyList() }, {})
+        tray.refreshMenu()
+        tray.remove()
+
+        assertEquals(listOf<Any>(false, listOf("sni.install", "awt.install")), listOf(installed, calls))
+    }
 }
