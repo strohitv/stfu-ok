@@ -2603,13 +2603,13 @@ PS2-PS9 refer to the draft split in Q301.
 ## Open questions from CS1 (C# script compatibility, docs/analysis/17-csharp-compatibility.md)
 Reworked 2026-12-28 after the owner's plan (DEC "The legacy C# mode": a courtesy, nothing shipped, a hidden checkbox
 per template, a red message when a requirement is missing, the template stays usable with every `<<< >>>` as "").
-- [ ] Q356 (CS1) What the legacy mode uses of the user's old installation (analysis/17 P1). Options: (a) only its
+- [x] Q356 (CS1, answered: DEC "Answers to the CS1 questions") What the legacy mode uses of the user's old installation (analysis/17 P1). Options: (a) only its
   Roslyn DLLs (folder `lib`), run by a small host program of stfu-ok's own; stfu-ok's core keeps parsing `<field>`
   and `<<< >>>` and reports problems as it does for Kotlin; (b) the old app's whole ExpressionEvaluator from its
   STFU.Lib.Youtube.Automation.dll, called by the host: exactly the old results, but with the old error behavior
   (errors hidden, no timeout, analysis/17 1.3) and through the old app's internal classes. (Shipping a Roslyn of our
   own is ruled out by the owner's plan.) Recommendation: (a).
-- [ ] Q357 (CS1) The three standard functions (ReadFile, FindNumber, RemoveLeadingZeros) in C#. Options: (a) read
+- [x] Q357 (CS1, answered: DEC "Answers to the CS1 questions") The three standard functions (ReadFile, FindNumber, RemoveLeadingZeros) in C#. Options: (a) read
   at run time from the user's STFU.Lib.Youtube.Automation.dll (its public StandardFunctions.GlobalFunctions):
   exactly the old functions, nothing of them in stfu-ok; that DLL becomes one more requirement; (b) stfu-ok's own C#
   port of their behavior, tested against the Kotlin port. Recommendation: (a), it fits "the user's installation does
@@ -2634,7 +2634,7 @@ per template, a red message when a requirement is missing, the template stays us
   lost, their later runs (cleanup scripts) give an error and are logged; (b) one host process per video: a timeout
   only hits that video, but every queued video keeps its own process (each some 50-100 MB, not measured) until its
   upload completes. Recommendation: (a).
-- [ ] Q362 (CS1) Systems. Options: (a) Windows only: on macOS and Linux neither the folder setting nor the checkbox
+- [x] Q362 (CS1, answered: DEC "Answers to the CS1 questions") Systems. Options: (a) Windows only: on macOS and Linux neither the folder setting nor the checkbox
   is shown (a template with the box ticked, for example from a shared database, shows the red message there);
   (b) every system, with no support of ours: the requirements check decides, so a user with Mono may make it work
   (never tried, not tested in CI). Recommendation: (a), since (b) would look like a promise.

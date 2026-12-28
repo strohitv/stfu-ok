@@ -5,8 +5,8 @@ AC5 open (branch step/AC5-screen-reader-check, merged so far, no tag): the owner
 Windows 11; each finding gets a failing test and a fix, then the accessibility guide and README; K1 already fixed.
 CS1 (Legacy C# Support): docs/analysis/17-csharp-compatibility.md (the old evaluator, one .NET host process per
 video with the Roslyn DLLs of the user's old installation behind a second ScriptPort, easy to remove later).
-Answered: DEC "The legacy C# mode" and "Answers to the CS1 questions" (CLAUDE.md line added). Still open:
-Q356, Q357, Q362 (owner asked for explanations). Then CS2 (spike). Phase TI (TI1 requirements) added to PLAN.
+All CS1 questions answered: DEC "The legacy C# mode" and "Answers to the CS1 questions" (CLAUDE.md line added).
+Next: CS2 (spike, Windows CI). Phase TI (TI1 requirements) added to PLAN between CS and YT.
 Test JARs (rebuilt after K1): stfu-app/target/stfu-ok-windows-test.jar and
 stfu-ok-playlistservice-control/target/stfu-ok-playlistservice-control-windows-test.jar (a clean build deletes them;
 swap the Windows JavaFX JARs into the boot JARs).
