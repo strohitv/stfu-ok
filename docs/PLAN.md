@@ -598,6 +598,17 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
 
+## Open bugs (found by the owner; when each is fixed is the owner's call)
+
+- [ ] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: none | Read: DEC X8, Q271, Q345,
+      docs/test-lists/KB4.md | Gate: test list
+  - [ ] seen by the owner: KDE Plasma 6.8.3, Wayland session; the stfu-ok tray icon is shown, but a right click
+        opens no menu and a double click does not show the window again
+  - [ ] find the cause on Plasma (Wayland and X11 session), check the control program too (shared module
+        stfu-desktop-tray, AwtAppTray); a guess, not checked: AWT's tray on Linux is an XEmbed icon, which Plasma
+        only shows through its xembed-sni-proxy, and clicks may not get through on Wayland
+  - [ ] the ways to fix it as questions to the owner (a new dependency or another tray protocol is the owner's
+        decision), then a failing test where one is possible, the fix, README
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
 "Legacy C# Support": a template can run its scripts as C# through Roslyn, using the user's own installation of the
