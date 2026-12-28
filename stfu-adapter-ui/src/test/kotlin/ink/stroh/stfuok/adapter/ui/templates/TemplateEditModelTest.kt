@@ -34,6 +34,12 @@ class TemplateEditModelTest {
     private val catalog = FakeCatalog { where == "core" }
     private val playlists = ink.stroh.stfuok.adapter.ui.playlists.FakePlaylistPort { where == "core" }
     private val model = TemplateEditModel(accounts, templates, catalog, playlists, messages, marking("core"), marking("fx"))
+    private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort { where == "core" }
+
+    /** CS6: a window with Legacy C# Support, on Windows or not. */
+    private fun legacyModel(windows: Boolean) = TemplateEditModel(
+        accounts, templates, catalog, playlists, messages, marking("core"), marking("fx"), legacyCSharpSupport = legacy, windows = windows,
+    )
     private val channel = AccountId("UC1")
     private val opened = mutableListOf<String>()
     private val letsPlay = Template(
@@ -101,6 +107,60 @@ class TemplateEditModelTest {
         model.open()
 
         assertEquals(emptyList(), opened)
+    }
+
+    /** CS6 test 1, P4, P5: a ticked template asks once, shows the checking text meanwhile, then the check's message. */
+    @Test
+    fun onWindowsATickedTemplateAsksForTheRequirementsOnceAndShowsTheirMessage() {
+        templates.templates[0] = letsPlay.copy(legacyCSharp = true)
+        templates.templates[1] = templates.templates[1].copy(legacyCSharp = true)
+        val missing = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.ROSLYN, "Microsoft.CodeAnalysis.dll")
+        legacy.answer = missing
+        val windows = legacyModel(windows = true)
+        var meanwhile = ""
+        legacy.onRequirements = { meanwhile = windows.legacyCSharp.message.get() }
+        windows.open()
+
+        windows.select(1)
+        val shown = windows.legacyCSharp.message.get()
+        windows.select(0)
+
+        assertEquals(messages.text("legacyCSharp.checking"), meanwhile)
+        assertEquals(LegacyCSharpTexts.message(missing, messages), shown)
+        assertEquals(listOf("requirements"), legacy.calls)
+        assertEquals(true, windows.legacyCSharp.available.get())
+    }
+
+    /** CS6 test 1, test 2: met requirements show nothing, nor does a box that is unticked; an unticked template asks nothing. */
+    @Test
+    fun metRequirementsAndAnUntickedBoxShowNoMessage() {
+        val windows = legacyModel(windows = true)
+        windows.open()
+        windows.select(1)
+        val untickedCalls = legacy.calls.toList()
+
+        windows.legacyCSharp.ticked.set(true)
+        val met = windows.legacyCSharp.message.get()
+        legacy.answer = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.DOTNET, "x")
+        windows.legacyCSharp.ticked.set(false)
+
+        assertEquals(listOf(emptyList(), listOf("requirements")), listOf(untickedCalls, legacy.calls))
+        assertEquals("" to "", met to windows.legacyCSharp.message.get())
+    }
+
+    /** CS6 test 3, Q362: on macOS and Linux no box; a template with the flag shows the check's WINDOWS message. */
+    @Test
+    fun onOtherSystemsThereIsNoBoxButAFlaggedTemplateShowsTheMessage() {
+        templates.templates[1] = templates.templates[1].copy(legacyCSharp = true)
+        val windowsOnly = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.WINDOWS, "Linux")
+        legacy.answer = windowsOnly
+        val linux = legacyModel(windows = false)
+        linux.open()
+
+        linux.select(1)
+
+        assertEquals(false, linux.legacyCSharp.available.get())
+        assertEquals(LegacyCSharpTexts.message(windowsOnly, messages), linux.legacyCSharp.message.get())
     }
 
     /** CS6 test 2, P3: the box is a change of the scripts; it is saved with them and "Verwerfen" restores it. */

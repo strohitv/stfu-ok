@@ -61,6 +61,10 @@ class TemplateEditModel(
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
     /** PS8 P7: whether stfu-ok has a playlist service; read on the core executor when the window opens. */
     private val playlistServiceReady: () -> Boolean = { true },
+    /** CS6: Legacy C# Support's folder and check; none where it is not wired. */
+    legacyCSharpSupport: ink.stroh.stfuok.core.port.inbound.LegacyCSharpSupportPort? = null,
+    /** CS6 P2, DEC Q362: the box only on Windows. */
+    windows: Boolean = false,
 ) {
     /** The names of the templates in use, in their order. */
     val entries: ObservableList<String> = FXCollections.observableArrayList()
@@ -112,7 +116,7 @@ class TemplateEditModel(
     val extraJars: StringProperty = SimpleStringProperty("")
 
     /** Legacy C# Support (CS6). */
-    val legacyCSharp = LegacyCSharpChoice()
+    val legacyCSharp = LegacyCSharpChoice(legacyCSharpSupport, windows, messages, core, fx, caller)
 
     /** The old counters (W6): "Länge Titel: n / 100 Zeichen", description 5000, tags 500. */
     val titleCount: StringProperty = SimpleStringProperty("")
