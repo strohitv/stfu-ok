@@ -1,4 +1,4 @@
-# AC6 Accessibility documents: outline (owner: pending; DEC X10, Q347-Q355, X11; prepared 2026-12-28 with AC4b)
+# AC6 Accessibility documents: outline (owner: accepted 2026-12-28; DEC X10, Q347-Q355, X11; prepared 2026-12-28 with AC4b)
 
 AC6 writes documents only; this is the list of what they say, for review instead of a test list. It starts once
 AC4b is merged, so the setting "Darstellung" is described as built. What the owner's check by hand (AC5) finds is
@@ -36,8 +36,10 @@ added later (PLAN AC5).
   ("Einstellungen > Oberfläche"), with their English UI text in brackets.
 
 ## Checks
-- [ ] 1 Every key, menu and setting the guide names exists as written (checked against shortcuts.txt, the bundles
-       and the views; a link check of the README section).
-- [ ] 2 Every limit of docs/analysis/16-accessibility.md section 5 is in the guide.
-- [ ] 3 Done: README section and docs/accessibility-guide.md written, PLAN AC6 ticked (Markdown only: no CI run,
+- [x] 1 Every key, menu and setting the guide names exists as written (checked against shortcuts.txt, the bundles
+       and the views; a link check of the README section). Deviation: the menu bar opens with F10 (the app's
+       shortcut overview), not with Alt as P2 said; JavaFX 27 derives "Wie das System" on Linux from the theme's
+       colours (checked in its classes), which the guide says.
+- [x] 2 Every limit of docs/analysis/16-accessibility.md section 5 is in the guide.
+- [x] 3 Done: README section and docs/accessibility-guide.md written, PLAN AC6 ticked (Markdown only: no CI run,
        merged at once).

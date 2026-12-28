@@ -8,6 +8,14 @@ directories. The old C#/.NET source is kept locally as a read-only reference
 [docs/PLAN.md](docs/PLAN.md) rebuilds as "STFU-OK Playlistservice": a headless
 service for any machine that adds videos to playlists once they are public.
 
+## Accessibility (Barrierefreiheit)
+
+Both programs work with the keyboard only (F1 lists every key), with screen readers on Windows (Narrator, NVDA) and
+macOS (VoiceOver), with large text up to 200 % system scaling, and with "Darstellung" (light, dark, high contrast;
+Windows' own high contrast is followed by itself). Linux has no screen reader support, and status changes are not
+announced. [docs/accessibility-guide.md](docs/accessibility-guide.md) says how to use each of these and lists every
+limit. The developer notes are in the section "Accessibility (phase AC)" below.
+
 Status: walking skeleton, architecture tests and CI (steps B2 to B4 of
 [docs/PLAN.md](docs/PLAN.md)): one trivial use case (register and list watch
 directories) through an inbound port with an in-memory outbound adapter, the
