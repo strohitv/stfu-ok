@@ -77,6 +77,18 @@ class I18nQualityTest {
     }
 
     /** A language file (messages_en.properties) has exactly the keys of its base file. */
+    /** CS6 test 10 (DEC "Answers to the CS1 questions"): the feature is called "Legacy C# Support"; no text says "veraltet". */
+    @Test
+    fun noTextCallsLegacyCSharpSupportVeraltet() {
+        val found = modules.flatMap { bundles(it).values.flatten() }.flatMap { file ->
+            Properties().apply { file.reader().use { load(it) } }.let { texts ->
+                texts.stringPropertyNames().filter { texts.getProperty(it).contains("veraltet", ignoreCase = true) }.map { "${file.name} $it" }
+            }
+        }
+
+        assertEquals(emptyList(), found)
+    }
+
     @Test
     fun otherLanguagesHaveExactlyTheKeysOfTheBase() {
         val mismatches = modules.flatMap { bundles(it).values }.flatMap { files ->
