@@ -53,4 +53,23 @@ class LegacyCSharpSessionIT {
         val ended = ScriptOutcome.RuntimeError("the C# host ended")
         assertEquals(listOf(ended, ended, ScriptOutcome.RuntimeError("the script session is closed")), outcomes + closed)
     }
+
+    /** CS5 test 7, P4: a host without READY within the start timeout is ended; its session names the timeout. */
+    @Test
+    fun aHostWithoutReadyWithinTheStartTimeoutIsEndedAndItsSessionNamesIt() {
+        val installation = HostFixture.installation(folder)
+        val functions = installation.resolve("lib").resolve("STFU.Lib.Youtube.Automation.dll")
+        Files.delete(functions)
+        HostFixture.compileLibrary(
+            "namespace STFU.Lib.Youtube.Automation.Programming { public static class StandardFunctions { " +
+                "public static string[] GlobalFunctions { get { return new[] { \"while (true) { }\" }; } } } }",
+            functions,
+        )
+        val runtime = FolderLegacyCSharpRuntime(LegacyCSharpHost(HostFixture.hostExe, startTimeout = Duration.ofSeconds(2)))
+
+        val outcome = runtime.open(installation.toString(), context).run("1 + 1")
+
+        assertEquals(ScriptOutcome.RuntimeError("the C# host did not start: the C# host did not answer within 2 s"), outcome)
+        assertEquals(0, HostFixture.hostsLeft())
+    }
 }

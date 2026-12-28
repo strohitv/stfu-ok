@@ -10,6 +10,7 @@ import java.io.BufferedWriter
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -19,7 +20,8 @@ import java.util.concurrent.TimeoutException
 class LegacyCSharpHost(
     private val hostExe: () -> Path,
     runTimeout: Duration = Duration.ofSeconds(10),
-    startTimeout: Duration = Duration.ofSeconds(30),
+    /** CS5 P3, P4: how long the start and the check may take; the cold start of Roslyn, not a user script. */
+    private val startTimeout: Duration = Duration.ofSeconds(30),
 ) : CSharpHost {
     /** DEC Q84: each run waits at most the script timeout, at least 1 s, as for Kotlin. */
     private val runTimeout = maxOf(runTimeout, Duration.ofSeconds(1))
@@ -41,7 +43,13 @@ class LegacyCSharpHost(
             return LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, e.message ?: "the host does not start")
         }
         process.outputStream.close()
-        val line = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readLine() }
+        val pending = CompletableFuture.supplyAsync { process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readLine() } }
+        val line = try {
+            pending.get(startTimeout.toMillis(), TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            process.destroyForcibly().waitFor()
+            return LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, noAnswer())
+        }
         if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
         val answer = runCatching { line?.let(HostLines::answer) }
         return when (val decoded = answer.getOrNull()) {
@@ -53,6 +61,8 @@ class LegacyCSharpHost(
             )
         }
     }
+
+    private fun noAnswer() = "the C# host did not answer within ${startTimeout.toSeconds()} s"
 
     /** The host, built first when needed (DEC Q372 a); a failed build names its reason. */
     private fun builtHost(): Path = try {
@@ -69,7 +79,16 @@ class LegacyCSharpHost(
         context.extraJars.forEach { session.send(HostLines.command("ASSEMBLY", it)) }
         session.send(HostLines.command("START"))
         while (true) {
-            when (val answer = session.read()) {
+            val line = try {
+                session.lineWithin(startTimeout)
+            } catch (e: RuntimeException) {
+                session.close()
+                throw e
+            } ?: run {
+                session.close()
+                throw IllegalStateException(noAnswer())
+            }
+            when (val answer = HostLines.answer(line)) {
                 HostAnswer.Ready -> return session
                 is HostAnswer.Warning -> {
                     session.warnings += answer.text
@@ -110,10 +129,8 @@ class HostSession internal constructor(private val process: Process, private val
         input.flush()
     }
 
-    internal fun read(): HostAnswer = HostLines.answer(output.readLine() ?: throw IllegalStateException("the host ended without an answer"))
-
     /** The next line, or null when [timeout] is up first; then the host is ended (CS5 P5). */
-    private fun lineWithin(timeout: Duration): String? {
+    internal fun lineWithin(timeout: Duration): String? {
         val pending = reader.submit<String?> { output.readLine() }
         return try {
             pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS) ?: throw HostEnded()
