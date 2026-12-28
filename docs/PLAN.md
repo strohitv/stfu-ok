@@ -603,7 +603,7 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 A template can run its scripts as C# through Roslyn, using the user's own installation of the original C# stfu, as
 the old app did, instead of the Kotlin scripting. It comes after phase AC and before phase YT; CS1 refines it.
 
-- [ ] **CS1 Requirements** Depends: AC5 | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
+- [x] **CS1 Requirements** Depends: AC5 (started before AC5 at the owner's request, 2026-12-28) | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
   - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
         globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
         .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
@@ -612,7 +612,25 @@ the old app did, instead of the Kotlin scripting. It comes after phase AC and be
         met (the template falls back to Kotlin, or stops with a clear error), security (the user's own
         installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
         decision "Scripts: Kotlin scripting host API" changes
-  - [ ] the open questions to the owner (docs/QUESTIONS.md), the steps after CS1 added to this phase
+  - [x] the open questions to the owner (docs/QUESTIONS.md Q356-Q364), the steps after CS1 added to this phase
+- The steps below are proposals of CS1 (analysis/17 section 5); they are refined when Q356-Q364 are answered.
+- [ ] **CS2 Spike: Roslyn from an old installation** Depends: CS1, Q356-Q364 | Read: docs/analysis/17 | Gate: stop
+  - [ ] throw-away, never committed: a host loads Roslyn 1.3.2 from a folder laid out like an old installation and
+        runs a preparation script, a block and a cleanup script on the Windows CI runner; the findings go to
+        analysis/17
+- [ ] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
+  - [ ] the template's script language, the setting for the location, the requirements check (P3), a template
+        that cannot run is skipped with its reason (P5)
+- [ ] **CS4 The .NET host** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
+  - [ ] the host program and its tests in CI (P2), the protocol over standard input and output
+- [ ] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
+  - [ ] a second ScriptPort that starts and talks to the host, timeouts, the ScriptPort contract tests for both
+        adapters
+- [ ] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
+  - [ ] the language choice in the template, the location and its check in the settings, the C# standard
+        functions in "Systemfunktionen (read-only)"; the host in the Windows package (a note for G1)
+- [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
+  - [ ] the owner runs a C# template with their own old installation on Windows; README and the user guide
 
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7; order: owner 2026-12-28)
 

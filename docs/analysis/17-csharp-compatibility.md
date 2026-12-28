@@ -1,0 +1,152 @@
+# C# script compatibility (step CS1, DEC X12)
+
+Owner request 2026-12-28: a template can run its scripts as C# through Roslyn, as the old app did. The user gives
+the location of their own installation of the original C# stfu; if its requirements are met, the template's
+scripts run as C# instead of Kotlin. This document reads the old app's scripting in legacy-csharp/ (paths below are
+relative to it), maps it onto stfu-ok, and lists what the owner decides (docs/QUESTIONS.md, "Open questions from
+CS1"). Nothing is built in CS1.
+
+## 1 How the old app runs C# (read in the code, 2026-12-28)
+
+### 1.1 Engine and installation
+- Roslyn scripting 1.3.2 (packages Microsoft.CodeAnalysis.Common, .CSharp, .Scripting.Common, .CSharp.Scripting
+  1.3.2; assembly version 1.3.1.0), with System.Collections.Immutable 1.3.1 and System.Reflection.Metadata 1.4.1
+  (STFU.Lib.Youtube.Automation/STFU.Lib.Youtube.Automation.csproj:39-48, packages.config). Roslyn 1.3 compiles C# 6.
+- .NET Framework 4.6.1, Windows Forms (STFU.Executable.AutoUploader/*.csproj `TargetFrameworkVersion`); the readme
+  asks for ".NET Framework 4.6.1 or higher" (readme.md:4).
+- Layout of an installation: the program STFU.AutoUploader.exe in the folder itself, the libraries in its
+  subfolder `lib` (OutputPath `..\bin\` and `..\bin\lib\`), found through `<probing privatePath="lib"/>` and nine
+  binding redirects (STFU.Executable.AutoUploader/App.config:5-40). The app's version is 0.7.0
+  (STFU.Executable.AutoUploader/Properties/AssemblyInfo.cs).
+- Distribution: a download folder (readme.md:3) and the old Updater; no installer, so "the location" is a folder the
+  user chooses.
+
+### 1.2 One evaluator per video (Programming/ExpressionEvaluator.cs)
+- Created for each video when it is found or added (Internal/Templates/TemplateVideoCreator.cs:68), with the video
+  path, the template's name, its planned videos, the preparation script, the cleanup script and the referenced
+  assemblies text.
+- Order on creation (ExpressionEvaluator.cs:57-150):
+  1. Referenced assemblies: one per line, lines starting with `//` and empty lines skipped; each tried as a file
+     path (`Assembly.LoadFrom`), then as a name (`Assembly.Load`), then in the GAC (AssemblyNameResolver.cs, the
+     fusion.dll assembly cache); a line that fails all three is only logged.
+  2. The standard functions (Programming/StandardFunctions.cs): one usings block (System, System.Collections.Generic,
+     System.IO, System.Text, System.Threading) and three functions, `ReadFile(path)`, `FindNumber(input,
+     numberToFind = 1)` (the decimal separator of the current culture counts as part of a number), and
+     `RemoveLeadingZeros(input)`. They run as the first parts of the script state, without the referenced assemblies.
+  3. The constants `file`, `filename`, `fileext`, `filenameext`, `folder`, `foldername`, `template`, each as
+     `const string <name> = @"<value>";` (ExpressionEvaluator.cs:19-29, 124-129). A value is not escaped: a `"` in
+     the template's name breaks that line.
+  4. The preparation script, with the referenced assemblies (`ContinueWithAsync(script, Options)`).
+- Fields: title, description, thumbnail path, tags, in this order (TemplateVideoCreator.cs:71-104). In each field,
+  `<<< code >>>` runs on the same script state (so it sees the variables of the preparation script and of earlier
+  blocks) and is replaced by its value's `ToString()` ("" for no value); `<name>` takes the planned video's field.
+  After that every `<` and `>` is removed.
+- Cleanup: the cleanup script runs on the same state when the upload has completed
+  (`job.UploadCompletedAction`, AutomationUploader.cs:369 and Forms/MainForm.cs:1190), before the video is moved.
+  The state lives in memory only; it is gone when the app ends before the upload completes.
+
+### 1.3 Errors in the old app
+- A compile error is caught and only logged: in a block it gives "" (ExpressionEvaluator.cs:320-345); in the
+  preparation script it replaces the whole state by a new one with only `using System;`
+  (ExpressionEvaluator.cs:142-146), so the later blocks of that video lose the standard functions, the constants and
+  the referenced assemblies.
+- Only `CompilationErrorException` is caught. Any other exception of a script is not caught there; where it ends
+  was not followed further.
+- No timeout: a script that does not end blocks the video's creation.
+
+### 1.4 The template editor (Forms/TemplateForm.cs)
+- `IsValid` checks that every `<` and `<<<` is closed (TemplateForm.cs:616-619); `GetFieldNames` lists the planned
+  videos' fields (TemplateForm.cs:1035).
+
+## 2 Where stfu-ok stands
+- The core is already language-neutral: `ScriptPort.open(ScriptContext)` gives one `ScriptSession` per video,
+  `run(code)` returns `Value`, `CompileError`, `RuntimeError` or `TimedOut` (stfu-core .../port/outbound/ScriptPort.kt).
+  `TemplateEvaluator` does the old order (preparation, title, description, thumbnail, tags; cleanup later on the same
+  session), parses `<field>` and `<<< >>>` itself, and reports every problem (DEC QL14) instead of hiding it.
+- `ScriptContext` carries the seven constants of 1.2 (ScriptConstants.kt) and a list of extra JARs (DEC QL2), from
+  the template's `extraJars` text and a global list, with the same "one per line, `//` skipped" rule.
+- The Kotlin adapter (stfu-adapter-script, DEC Q83) and stfu-script-api give the three standard functions in
+  Kotlin, with both spellings (`ReadFile` and `readFile`); a 10 s timeout per run (DEC Q84).
+- Old templates: DEC Q15 says imported templates keep their script text unchanged, are marked "needs conversion" and
+  stay out of the AutoUploader until saved. The import itself is not built; D3 wrote only proposals
+  (docs/analysis/10-import-and-move-proposals.md). Today a C# script reaches stfu-ok only when a user pastes it.
+
+So C# needs no change to the core's evaluation: a second `ScriptPort` adapter runs C#, and the template says which
+adapter it uses.
+
+## 3 Proposal
+
+### P1 What is taken from the user's installation
+Only what runs the scripts (Q356): the Roslyn and support DLLs of its `lib` folder. stfu-ok ships no Roslyn and copies
+no code of the old app. Two ways for the standard functions (Q357): read them at run time from the user's
+STFU.Lib.Youtube.Automation.dll (its public `StandardFunctions.GlobalFunctions`), which gives exactly the old
+behavior; or stfu-ok's own C# port of the three functions, tested against the Kotlin ones.
+
+### P2 How stfu-ok calls it: a small .NET host process
+- Never in the JVM. A small program of stfu-ok's own (source in this repository, for .NET Framework 4.8, which
+  Windows 10 and 11 bring), started by the new adapter as a separate process: it loads the Roslyn DLLs from
+  `<location>\lib` by name (its own resolver in place of the old app's probing path and binding redirects), and
+  talks to the JVM over standard input and output, one message per line: open a session with the constants and the
+  referenced assemblies, run code, close.
+- One host process for all sessions, each session with its own id, so that a queue of many videos does not keep many
+  processes alive (the old app keeps every video's state until its upload completes; stfu-ok keeps the session the
+  same way).
+- Timeout (DEC Q84): the host cannot stop a running script safely, so the adapter ends the host process after the
+  timeout and starts a new one; that run is `TimedOut`, and the other open sessions are lost, their later runs give
+  a runtime error. Q361 asks whether that is acceptable.
+- Errors as in stfu-ok, not as in the old app (a deliberate difference, Q364): a compile error is `CompileError`
+  with Roslyn's message, any other exception `RuntimeError`; a failed preparation script keeps the session as it was
+  (the old app threw the constants and functions away, 1.3).
+- Building it needs a .NET build in CI (a new build dependency: the .NET SDK, and for the host's tests the Roslyn
+  1.3.2 NuGet packages laid out like an old installation). Q358 offers a variant without a build: a PowerShell
+  script that ships with stfu-ok and is run by Windows PowerShell 5.1 (part of Windows, on .NET Framework).
+
+### P3 "The requirements are met"
+Checked when the location is set and again when a C# template is evaluated:
+1. Windows (Q362 asks whether macOS and Linux with Mono should be considered at all).
+2. The folder holds STFU.AutoUploader.exe and `lib` with the four Roslyn DLLs of assembly version 1.3.1.0,
+   System.Collections.Immutable and System.Reflection.Metadata (and STFU.Lib.Youtube.Automation.dll if P1 reads the
+   standard functions from it).
+3. .NET Framework 4.6.1 or later is installed (the host starts and answers).
+4. The host can open a session and run `1 + 1`.
+The settings show the result in words ("Erfüllt", or which point is missing).
+
+### P4 Which parts run as C#
+In a C# template (Q359, Q360): the preparation script, every `<<< >>>` block and the cleanup script. `<field>` placeholders
+stay with the core, as now. The template's "Referenzierte JARs" list becomes "Referenzierte Assemblies" (paths or
+names, as in the old app, 1.2 step 1); the global extra-JAR list does not apply to C#.
+
+### P5 When the requirements are not met
+The template is not evaluated: the AutoUploader skips it as it skips a template that needs conversion (DEC Q15), the
+queue entry or the template editor says why, and the log names the missing point. No fallback to Kotlin (C# code
+does not compile as Kotlin, so it would only produce errors).
+
+### P6 Security
+The same rules as for Kotlin scripts (spec/06 rule 10, DEC Q7): the host gets the constants and the assembly list,
+never an account or a credential. It runs only the user's own installation, chosen by the user; stfu-ok downloads
+nothing. A C# script can do what the user can do, as a Kotlin script can.
+
+### P7 The fixed decision
+CLAUDE.md says "Scripts: Kotlin scripting host API with a custom script definition. No JSR-223." CS needs an
+addition, for example: "On Windows, a template may use C# instead (DEC X12): a separate .NET host process with the
+Roslyn DLLs of the user's own C# stfu installation; the core sees only the ScriptPort." Only the owner changes
+CLAUDE.md (Q363).
+
+## 4 Risks to try first
+- Loading Roslyn 1.3.2 from another folder without the old app's App.config (binding redirects) is not tried yet;
+  CS2 is a throw-away spike on Windows CI that does exactly this.
+- Roslyn 1.3 knows C# 6 only; scripts the old app ran are C# 6, so this is no change for them.
+- The host's culture decides number formats in `ToString()` and `FindNumber`, as in the old app; it runs with the
+  user's culture.
+
+## 5 Steps after CS1 (proposed, refined after the answers)
+- CS2 Spike (throw-away, never committed): the host loads Roslyn 1.3.2 from a folder laid out like an old
+  installation, on the Windows CI runner. Gate: stop.
+- CS3 Core and settings: the template's script language, the setting for the location, the requirements check (P3,
+  P5). Gate: test list.
+- CS4 The .NET host and its tests in CI (P2). Gate: test list.
+- CS5 The adapter: a second ScriptPort, the ScriptPort contract tests for both adapters. Gate: test list.
+- CS6 The UI: the language choice in the template, the location in the settings, the C# standard functions in
+  "Systemfunktionen (read-only)"; the host in the Windows package (a note for G1). Gate: test list.
+- CS7 Check by hand with the owner's own old installation on Windows, README and accessibility of the new controls.
+  Gate: stop.
