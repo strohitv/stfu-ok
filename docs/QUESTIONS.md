@@ -2669,7 +2669,7 @@ per template, a red message when a requirement is missing, the template stays us
   Recommendation: (a), it keeps the courtesy small.
 
 ## Open questions from CS2 (spike: Roslyn from an old installation)
-- [ ] Q368 (CS2) How the spike runs. PLAN says "throw-away, never committed" and "on the Windows CI runner", but this
+- [x] Q368 (CS2, answered: DEC "Answer during CS2") How the spike runs. PLAN says "throw-away, never committed" and "on the Windows CI runner", but this
   machine has no .NET (no dotnet, no mono), and CI runs only what is pushed, so the spike needs a commit somewhere.
   The spike: a tiny .NET Framework 4.8 host, the Roslyn 1.3.2 NuGet packages (from nuget.org, as Q358 allows for the
   host's tests) laid out like an old installation (`lib` folder, no App.config of the old app), a stand-in DLL with
