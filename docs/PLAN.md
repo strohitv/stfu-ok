@@ -600,8 +600,10 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
-A template can run its scripts as C# through Roslyn, using the user's own installation of the original C# stfu, as
-the old app did, instead of the Kotlin scripting. It comes after phase AC and before phase YT; CS1 refines it.
+"Legacy C# Support": a template can run its scripts as C# through Roslyn, using the user's own installation of the
+original C# stfu, as the old app did, instead of the Kotlin scripting. A courtesy for power users, built so that it
+can easily be removed later (DEC "The legacy C# mode", "Answers to the CS1 questions"). It comes after phase AC and
+before phase TI; CS1 refines it.
 
 - [x] **CS1 Requirements** Depends: AC5 (started before AC5 at the owner's request, 2026-12-28) | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
   - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
@@ -619,25 +621,39 @@ the old app did, instead of the Kotlin scripting. It comes after phase AC and be
         runs a preparation script, a block and a cleanup script on the Windows CI runner; the findings go to
         analysis/17
 - [ ] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
-  - [ ] the template's script language, the setting for the location, the requirements check (P3), a template
-        that cannot run is skipped with its reason (P5)
+  - [ ] the template's Legacy C# Support flag, the setting for the folder, the requirements check (P3); a template
+        whose requirements are missing stays usable, every `<<< >>>` gives "" (P5)
 - [ ] **CS4 The .NET host** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
   - [ ] the host program and its tests in CI (P2), the protocol over standard input and output
 - [ ] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
-  - [ ] a second ScriptPort that starts and talks to the host, timeouts, the ScriptPort contract tests for both
-        adapters
+  - [ ] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract
+        tests for both adapters
 - [ ] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
-  - [ ] the language choice in the template, the location and its check in the settings, the C# standard
-        functions in "Systemfunktionen (read-only)"; the host in the Windows package (a note for G1)
+  - [ ] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
+        C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
+        package (a note for G1)
 - [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
   - [ ] the owner runs a C# template with their own old installation on Windows; README and the user guide
+
+## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
+
+The old app's JSON templates come into stfu-ok, so that existing users keep their templates. It comes after phase CS
+(an imported template with C# scripts can then get Legacy C# Support) and before phase YT; TI1 refines it.
+
+- [ ] **TI1 Requirements** Depends: phase CS | Read: DEC Q15, Q82, docs/analysis/10-import-and-move-proposals.md
+      (the template import), legacy-csharp/ (the template JSON) | Gate: stop
+  - [ ] docs/analysis/18-template-import.md: the proposals of D3 checked against the old source (fields, versions of
+        the JSON, planned videos, scripts), where the import starts in the UI, what happens with C# scripts
+        (DEC Q15 "needs conversion", or Legacy C# Support), what else of the old JSON files is in scope (the owner
+        decides), and the steps after TI1
+  - [ ] the open questions to the owner, the steps after TI1 added to this phase
 
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7; order: owner 2026-12-28)
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
 YT4 (the submission) comes after phase G, so that the demo video and the audit show the released build.
 
-- [ ] **YT1 Requirements** Depends: phase CS | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
+- [ ] **YT1 Requirements** Depends: phase TI | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited

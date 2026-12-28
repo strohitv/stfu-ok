@@ -9,6 +9,9 @@ CS1"). Nothing is built in CS1.
 The owner's plan of 2026-12-28 (DEC "The legacy C# mode") frames it: a courtesy for power users, called outdated
 (legacy) everywhere, nothing shipped (no Roslyn, no .NET), a hidden checkbox per template, a red message when a
 requirement is missing, and the template stays usable with every `<<< >>>` as "". The proposals below follow it.
+The answers of the same day (DEC "Answers to the CS1 questions") name it "Legacy C# Support", choose one host process
+per video (Q361) and ask for as few connections to the rest of the app as possible, so that it can be removed later
+(Q358). Q356, Q357 and Q362 are still open.
 
 ## 1 How the old app runs C# (read in the code, 2026-12-28)
 
@@ -92,12 +95,10 @@ behavior; or stfu-ok's own C# port of the three functions, tested against the Ko
   `<location>\lib` by name (its own resolver in place of the old app's probing path and binding redirects), and
   talks to the JVM over standard input and output, one message per line: open a session with the constants and the
   referenced assemblies, run code, close.
-- One host process for all sessions, each session with its own id, so that a queue of many videos does not keep many
-  processes alive (the old app keeps every video's state until its upload completes; stfu-ok keeps the session the
-  same way).
-- Timeout (DEC Q84): the host cannot stop a running script safely, so the adapter ends the host process after the
-  timeout and starts a new one; that run is `TimedOut`, and the other open sessions are lost, their later runs give
-  a runtime error. Q361 asks whether that is acceptable.
+- One host process per video (Q361 b): it lives as long as the video's session (the old app keeps every video's
+  state until its upload completes; stfu-ok keeps the session the same way).
+- Timeout (DEC Q84): the host cannot stop a running script safely, so the adapter ends that video's host process
+  after the timeout; that run is `TimedOut`, and the video's later runs (the cleanup script) give a runtime error.
 - Errors as in stfu-ok, not as in the old app (a deliberate difference, Q364): a compile error is `CompileError`
   with Roslyn's message, any other exception `RuntimeError`; a failed preparation script keeps the session as it was
   (the old app threw the constants and functions away, 1.3).
