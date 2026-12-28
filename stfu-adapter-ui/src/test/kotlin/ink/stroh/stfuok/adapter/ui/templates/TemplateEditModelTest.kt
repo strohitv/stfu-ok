@@ -103,6 +103,19 @@ class TemplateEditModelTest {
         assertEquals(emptyList(), opened)
     }
 
+    /** CS3 P3: saving changed scripts keeps the template's Legacy C# Support flag (the UI has no control for it before CS6). */
+    @Test
+    fun savingChangedScriptsKeepsTheLegacyCSharpFlag() {
+        templates.templates[1] = templates.templates[1].copy(legacyCSharp = true)
+        model.open()
+        model.select(1)
+        model.cleanupScript.set("aufräumen()")
+
+        model.save()
+
+        assertEquals(listOf("aufräumen()", "true"), templates.templates[1].let { listOf(it.cleanupScript, "${it.legacyCSharp}") })
+    }
+
     /** DEC Q167, Q171: "Speichern" sends every value, the scripts only when they changed, and reads the list again. */
     @Test
     fun savingSendsTheValuesAndChangedScriptsThenReadsAgain() {
@@ -168,6 +181,7 @@ class TemplateEditModelTest {
             listOf(messages.text("templates.header.preparation"), messages.text("templates.header.cleanup"), messages.text("templates.header.jars")),
             listOf(created.preparationScript, created.cleanupScript, created.extraJars),
         )
+        assertEquals(false, created.legacyCSharp)
         assertEquals(2 to "Shorts", model.selected.get() to model.name.get())
     }
 

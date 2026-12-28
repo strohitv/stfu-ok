@@ -162,6 +162,7 @@ Flags:
 | `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
 | `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
 | `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
+| `stfu-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3); the C# ScriptPort follows in CS5 |
 | `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
 | `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
 | `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
@@ -784,6 +785,31 @@ Only scripts and JARs from trusted sources belong in a template.
 - `kotlin-compiler-embeddable` adds about 60 MB, and the compiler prints
   the `sun.misc.Unsafe::invokeCleaner` warning on Java 25 (section "JDK 25
   warnings and native access").
+
+### Legacy C# Support (`stfu-adapter-legacy-csharp`, phase CS)
+
+On Windows, a template can run its scripts as C# with the Roslyn DLLs of the user's own installation of the old C#
+stfu (DEC X12). This is a courtesy for power users, not the way to use stfu-ok; Kotlin is. stfu-ok ships no Roslyn and
+no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort (CS5) and the controls (CS6) follow.
+
+- Each template has the flag `legacyCSharp` (column `template.legacy_csharp`, migration V16; off for every existing
+  template). It decides which code runs, so only `updateScripts` changes it (EDIT_SCRIPTS). `update` keeps it,
+  `duplicate` copies it, and the export writes it.
+- The folder of the old installation is one value for the installation (`app_setting` key `legacyCSharp.folder`).
+  `LegacyCSharpSupportPort` reads it (READ), saves it as given (EDIT_SCRIPTS) and checks the requirements of the saved
+  folder each time it is asked.
+- The requirements, in this order: Windows; the folder exists; `STFU.AutoUploader.exe` in it; in `lib` the four
+  Roslyn DLLs with `System.Collections.Immutable.dll` and `System.Reflection.Metadata.dll`; `lib\STFU.Lib.Youtube.Automation.dll`;
+  and the host runs a first script. The adapter checks only that the files exist (names without case); the host
+  checks the assembly versions later. Until CS5 brings the host, a complete folder still gives "no host in this
+  build".
+- A flagged template whose requirements are met runs its preparation script, its `<<< >>>` blocks and its cleanup
+  script on one C# session per video. That session gets the constants and only the template's own list, here the
+  referenced assemblies; the global extra-JAR list does not apply. Problems are logged as for Kotlin.
+- When a requirement is missing, the template stays usable: no script runs, every `<<< >>>` gives "", and `<field>`
+  and the other values are filled. One warning per video names the template and the missing point.
+- Everything sits in its own files (`LegacyCSharp*` in the core, `LegacyCSharpConfiguration` in the app, its own
+  adapter module) and touches `TemplateEvaluator` in one place, so it can be removed later (DEC Q358).
 
 ## AutoUploader scan
 

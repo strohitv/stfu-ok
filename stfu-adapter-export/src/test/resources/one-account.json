@@ -54,6 +54,7 @@
           "preparationScript" : "prepare()",
           "cleanupScript" : "cleanup()",
           "extraJars" : "/jars/a.jar",
+          "legacyCSharp" : true,
           "notifications" : {
             "desktop" : [
               "VIDEO_FOUND",

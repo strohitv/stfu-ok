@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.ScriptConstants
 import ink.stroh.stfuok.core.domain.Template
@@ -17,10 +18,16 @@ class TemplateEvaluator(
     private val log: System.Logger = System.getLogger(TemplateEvaluator::class.java.name),
     /** The global extra-JAR list, one entry per line (DEC QL2, Q39d); stored in a later step. */
     private val globalExtraJars: String = "",
+    /** Legacy C# Support (DEC X12, CS3 P8, P9); null where it is not wired. */
+    private val legacyCSharp: LegacyCSharpSupport? = null,
 ) {
     fun evaluate(template: Template, videoFile: String): EvaluatedVideo {
         val constants = ScriptConstants.of(videoFile, template.name, rules)
-        val session = scripts.open(ScriptContext(constants, jarList(globalExtraJars) + jarList(template.extraJars)))
+        val session = if (template.legacyCSharp) {
+            legacySession(template, ScriptContext(constants, jarList(template.extraJars)))
+        } else {
+            scripts.open(ScriptContext(constants, jarList(globalExtraJars) + jarList(template.extraJars)))
+        }
         if (template.preparationScript.isNotBlank()) {
             problem(template, "preparation script", safely(session, template.preparationScript))
         }
@@ -59,6 +66,33 @@ class TemplateEvaluator(
     /** Runs the cleanup script of [template] on [session] (ADD 1, SC13); a problem is only logged (DEC QL14). */
     fun cleanup(template: Template, session: ScriptSession) {
         if (template.cleanupScript.isNotBlank()) problem(template, "cleanup script", safely(session, template.cleanupScript))
+    }
+
+    /**
+     * CS3 P8, P9: a C# session when the requirements are met; otherwise one warning and a session that runs nothing,
+     * so every block gives "" and the template stays usable.
+     */
+    private fun legacySession(template: Template, context: ScriptContext): ScriptSession {
+        val support = legacyCSharp
+        val missing = try {
+            when (val check = support?.check()) {
+                null -> "not available"
+                is LegacyCSharpCheck.Met -> null
+                is LegacyCSharpCheck.Missing -> "${check.requirement} (${check.detail})"
+            }
+        } catch (e: RuntimeException) {
+            e.message ?: e.javaClass.simpleName
+        }
+        if (support != null && missing == null) return support.open(context)
+        log.log(System.Logger.Level.WARNING, "Template {0}, Legacy C# Support: requirement not met: {1}", template.name, missing)
+        return NothingRuns
+    }
+
+    /** CS3 P9: the session of a template whose requirements are missing; nothing runs, every result is "". */
+    private object NothingRuns : ScriptSession {
+        override fun run(code: String): ScriptOutcome = ScriptOutcome.Value("")
+
+        override fun close() = Unit
     }
 
     /** One entry per line; empty lines and lines starting with // are ignored (analysis/06 1.6). */

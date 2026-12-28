@@ -83,7 +83,7 @@ abstract class TemplateRepositoryContract {
                 PlannedVideo("Teil 2", linkedMapOf("Titel" to "Boss", "Ort" to "Höhle")),
                 PlannedVideo("Teil 1", emptyMap()),
             ),
-            expertMode = true, preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar",
+            expertMode = true, preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar", legacyCSharp = true,
             notifications = NotificationSettings(
                 desktop = setOf(NotificationEvent.VIDEO_FOUND),
                 mail = setOf(NotificationEvent.UPLOAD_FAILED, NotificationEvent.UPLOAD_FINISHED),
@@ -132,7 +132,7 @@ abstract class TemplateRepositoryContract {
             publishTimes = listOf(PublishTime(DayOfWeek.FRIDAY, LocalTime.of(18, 0), 2)),
             nextUploadSuggestion = LocalDateTime.parse("2026-12-20T18:00"), addToPlaylist = true, playlistId = "PL9",
             plannedVideos = listOf(PlannedVideo("Teil 1", linkedMapOf("titel" to "Start")), PlannedVideo("Teil 2", emptyMap())),
-            expertMode = true, preparationScript = "p()", cleanupScript = "c()", extraJars = "/x.jar",
+            expertMode = true, preparationScript = "p()", cleanupScript = "c()", extraJars = "/x.jar", legacyCSharp = true,
             notifications = NotificationSettings(mail = setOf(NotificationEvent.UPLOAD_FAILED), mailReceiver = "neu@example.org"),
         )
 

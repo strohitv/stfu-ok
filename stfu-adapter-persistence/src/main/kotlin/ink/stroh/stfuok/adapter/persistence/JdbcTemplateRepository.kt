@@ -31,11 +31,11 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             INSERT INTO template (account_id, name, title, description, tags, thumbnail_path, category_id, default_language,
                 privacy, license, embeddable, public_stats_viewable, notify_subscribers, auto_levels, stabilize, made_for_kids,
                 should_publish_at, next_upload_suggestion, add_to_playlist, playlist_id, playlist_via_service, expert_mode,
-                preparation_script, cleanup_script, extra_jars, mail_receiver, position)
+                preparation_script, cleanup_script, extra_jars, legacy_csharp, mail_receiver, position)
             VALUES (:accountId, :name, :title, :description, :tags, :thumbnailPath, :categoryId, :defaultLanguage,
                 :privacy, :license, :embeddable, :publicStatsViewable, :notifySubscribers, :autoLevels, :stabilize, :madeForKids,
                 :shouldPublishAt, :nextUploadSuggestion, :addToPlaylist, :playlistId, :playlistViaService, :expertMode,
-                :preparationScript, :cleanupScript, :extraJars, :mailReceiver, (SELECT COALESCE(MAX(position), 0) + 1 FROM template))
+                :preparationScript, :cleanupScript, :extraJars, :legacyCSharp, :mailReceiver, (SELECT COALESCE(MAX(position), 0) + 1 FROM template))
             """,
         )
             .param("accountId", template.accountId.value)
@@ -56,7 +56,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
                 made_for_kids = :madeForKids, should_publish_at = :shouldPublishAt, next_upload_suggestion = :nextUploadSuggestion,
                 add_to_playlist = :addToPlaylist, playlist_id = :playlistId, playlist_via_service = :playlistViaService,
                 expert_mode = :expertMode,
-                preparation_script = :preparationScript, cleanup_script = :cleanupScript, extra_jars = :extraJars,
+                preparation_script = :preparationScript, cleanup_script = :cleanupScript, extra_jars = :extraJars, legacy_csharp = :legacyCSharp,
                 mail_receiver = :mailReceiver
             WHERE id = :id
             """,
@@ -111,6 +111,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
         .param("preparationScript", template.preparationScript)
         .param("cleanupScript", template.cleanupScript)
         .param("extraJars", template.extraJars)
+        .param("legacyCSharp", template.legacyCSharp)
         .param("mailReceiver", template.notifications.mailReceiver)
 
     private fun insertPlannedVideo(templateId: Long, position: Int, planned: PlannedVideo) {
@@ -194,6 +195,7 @@ class JdbcTemplateRepository(private val database: Database) : TemplateRepositor
             preparationScript = getString("preparation_script"),
             cleanupScript = getString("cleanup_script"),
             extraJars = getString("extra_jars"),
+            legacyCSharp = getBoolean("legacy_csharp"),
             notifications = notifications.read(id, getString("mail_receiver")),
             removedAt = getObject("removed_at")?.let { java.time.Instant.ofEpochMilli(getLong("removed_at")) },
         )

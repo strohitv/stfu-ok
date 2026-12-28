@@ -43,6 +43,7 @@
         <module>stfu-adapter-filesystem</module>
         <module>stfu-script-api</module>
         <module>stfu-adapter-script</module>
+        <module>stfu-adapter-legacy-csharp</module>
         <module>stfu-adapter-credentials</module>
         <module>stfu-adapter-youtube</module>
         <module>stfu-adapter-desktop</module>
@@ -218,6 +219,11 @@
             <dependency>
                 <groupId>ink.stroh</groupId>
                 <artifactId>stfu-adapter-image</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ink.stroh</groupId>
+                <artifactId>stfu-adapter-legacy-csharp</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

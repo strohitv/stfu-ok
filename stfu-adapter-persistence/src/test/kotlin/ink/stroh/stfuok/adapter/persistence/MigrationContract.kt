@@ -182,6 +182,21 @@ abstract class MigrationContract {
         }
     }
 
+    /** CS3 P3: migration 16 gives every existing template Legacy C# Support switched off. */
+    @Test
+    fun migrationSixteenSwitchesLegacyCSharpSupportOffForEveryTemplate() {
+        emptyDatabase().use { old ->
+            Flyway.configure().dataSource(old).locations(location).target("15").load().migrate()
+            val jdbc = JdbcClient.create(old)
+            jdbc.sql("INSERT INTO account (id, title, mail_permission) VALUES ('a', '', FALSE)").update()
+            insertTemplate(1, "a", jdbc)
+
+            Flyway.configure().dataSource(old).locations(location).load().migrate()
+
+            assertEquals(listOf(false), jdbc.sql("SELECT legacy_csharp FROM template").query(Boolean::class.java).list())
+        }
+    }
+
     /** PS7b P2: migration 13 removes the settings of the old playlist service (host, port, user) and keeps the rest. */
     @Test
     fun migrationThirteenRemovesTheOldPlaylistServiceSettings() {

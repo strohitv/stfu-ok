@@ -165,6 +165,105 @@ class TemplateEvaluatorTest {
         assertEquals(listOf("/libs/global.jar", "/libs/template.jar"), scripts.sessions.single().context.extraJars)
     }
 
+    /**
+     * CS3 P8: with the requirements met, a flagged template's preparation script, blocks and cleanup script run on a C#
+     * session for the saved folder; it gets the constants and only the template's own list; problems as for Kotlin.
+     */
+    @Test
+    fun aLegacyCSharpTemplateRunsOnTheCSharpSessionWhenTheRequirementsAreMet() {
+        val legacySettings = InMemoryLegacyCSharpSettingsRepository().apply { save(ink.stroh.stfuok.core.domain.LegacyCSharpSettings("""C:\stfu""")) }
+        val csharp = FakeLegacyCSharpRuntime()
+        csharp.scripts.outcomes["broken"] = ScriptOutcome.CompileError("CS0103")
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log, globalExtraJars = "/libs/global.jar",
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(legacySettings, csharp),
+        )
+        val flagged = template.copy(
+            legacyCSharp = true, preparationScript = "prepare", title = "T <<<title>>> <<<broken>>>", cleanupScript = "cleanup",
+            extraJars = "System.Xml\n// alt",
+        )
+
+        val evaluated = withCSharp.evaluate(flagged, "/videos/a.mp4")
+        withCSharp.cleanup(flagged, evaluated.session)
+
+        val session = csharp.scripts.sessions.single()
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("""C:\stfu"""), csharp.opened)
+        assertEquals(listOf("prepare", "title", "broken", "cleanup"), session.ran)
+        assertEquals(ScriptContext(ScriptConstants.of("/videos/a.mp4", "LP", PathRules.LINUX), listOf("System.Xml")), session.context)
+        assertEquals("T title! ", evaluated.details.title)
+        assertEquals(listOf("WARNING Template LP, title, block 2: compile error: CS0103"), log.entries)
+    }
+
+    /**
+     * CS3 P9: with a requirement missing, the template stays usable: no session runs code, every block gives "", the
+     * placeholders and the other values are filled, and one warning names the template and the point, without code.
+     */
+    @Test
+    fun aLegacyCSharpTemplateWithAMissingRequirementGivesEmptyBlocksAndOneWarning() {
+        val csharp = FakeLegacyCSharpRuntime()
+        csharp.answer = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.ROSLYN, "Microsoft.CodeAnalysis.dll")
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log,
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(InMemoryLegacyCSharpSettingsRepository(), csharp),
+        )
+        val flagged = template.copy(
+            legacyCSharp = true, preparationScript = "prepare", cleanupScript = "cleanup", title = "Folge <episode>: <<<secret()>>>",
+            tags = "lp, <<<tags>>>", privacy = Privacy.PUBLIC, plannedVideos = listOf(PlannedVideo("a.mp4", mapOf("episode" to "12"))),
+        )
+
+        val evaluated = withCSharp.evaluate(flagged, "/videos/a.mp4")
+        withCSharp.cleanup(flagged, evaluated.session)
+
+        assertEquals(emptyList(), csharp.opened)
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("Folge 12: ", listOf("lp"), Privacy.PUBLIC), listOf(evaluated.details.title, evaluated.details.tags, evaluated.details.privacy))
+        assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: ROSLYN (Microsoft.CodeAnalysis.dll)"), log.entries)
+    }
+
+    /** CS3 P9, DEC QL14: a requirements check that throws counts as not met, with its message, and stops nothing. */
+    @Test
+    fun aThrowingRequirementsCheckCountsAsNotMet() {
+        val csharp = FakeLegacyCSharpRuntime()
+        csharp.throwing = IllegalStateException("access denied")
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log,
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(InMemoryLegacyCSharpSettingsRepository(), csharp),
+        )
+
+        val title = withCSharp.evaluate(template.copy(legacyCSharp = true, title = "a<<<x>>>b"), "/videos/a.mp4").details.title
+
+        assertEquals("ab", title)
+        assertEquals(emptyList<String>(), csharp.opened)
+        assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: access denied"), log.entries)
+    }
+
+    /** CS3 P9: an evaluator without Legacy C# Support treats a flagged template as not met; its C# code never reaches Kotlin. */
+    @Test
+    fun withoutLegacyCSharpSupportAFlaggedTemplateCountsAsNotMet() {
+        val title = evaluator.evaluate(template.copy(legacyCSharp = true, title = "a<<<x>>>b"), "/videos/a.mp4").details.title
+
+        assertEquals("ab", title)
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: not available"), log.entries)
+    }
+
+    /** CS3 P8: a template without the flag keeps the Kotlin session with both JAR lists, even with Legacy C# Support wired. */
+    @Test
+    fun aTemplateWithoutTheFlagStaysWithKotlin() {
+        val csharp = FakeLegacyCSharpRuntime()
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log, globalExtraJars = "/libs/global.jar",
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(InMemoryLegacyCSharpSettingsRepository(), csharp),
+        )
+
+        val title = withCSharp.evaluate(template.copy(title = "<<<x>>>", extraJars = "/libs/t.jar"), "/videos/a.mp4").details.title
+
+        assertEquals("x!", title)
+        assertEquals(listOf("/libs/global.jar", "/libs/t.jar"), scripts.sessions.single().context.extraJars)
+        assertEquals(emptyList<String>() to emptyList<String>(), csharp.checked to csharp.opened)
+    }
+
     /** spec/06 rule 10, DEC Q7: scripts get the constants and the JAR list only; no account, no planned values. */
     @Test
     fun scriptsReceiveOnlyTheDefinedInformation() {

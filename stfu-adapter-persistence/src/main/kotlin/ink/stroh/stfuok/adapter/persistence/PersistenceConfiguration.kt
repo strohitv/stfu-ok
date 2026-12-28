@@ -19,6 +19,7 @@ import ink.stroh.stfuok.core.port.outbound.TransactionPort
 import ink.stroh.stfuok.core.port.outbound.UpdaterSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.EndActionSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.TemplateSettingsRepository
+import ink.stroh.stfuok.core.port.outbound.LegacyCSharpSettingsRepository
 import ink.stroh.stfuok.core.port.outbound.WatchPathRepository
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
@@ -105,6 +106,9 @@ class PersistenceConfiguration {
 
     @Bean
     fun templateSettingsRepository(database: Database): TemplateSettingsRepository = JdbcTemplateSettingsRepository(database)
+
+    @Bean
+    fun legacyCSharpSettingsRepository(database: Database): LegacyCSharpSettingsRepository = JdbcLegacyCSharpSettingsRepository(database)
 
     @Bean
     fun playlistServiceSettingsRepository(database: Database): PlaylistServiceSettingsRepository =

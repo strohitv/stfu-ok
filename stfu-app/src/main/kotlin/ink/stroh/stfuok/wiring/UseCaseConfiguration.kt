@@ -27,6 +27,7 @@ import ink.stroh.stfuok.core.application.QueueService
 import ink.stroh.stfuok.core.application.RunControlService
 import ink.stroh.stfuok.core.application.ScriptSessions
 import ink.stroh.stfuok.core.application.TaskbarProgressService
+import ink.stroh.stfuok.core.application.LegacyCSharpSupport
 import ink.stroh.stfuok.core.application.TemplateEvaluator
 import ink.stroh.stfuok.core.application.TemplateSelector
 import ink.stroh.stfuok.core.application.UpdateService
@@ -194,7 +195,8 @@ class UseCaseConfiguration {
 
     /** The global extra-JAR list is stored in a later step (DEC Q39d). */
     @Bean
-    fun templateEvaluator(scripts: ScriptPort, rules: PathRules): TemplateEvaluator = TemplateEvaluator(scripts, rules)
+    fun templateEvaluator(scripts: ScriptPort, rules: PathRules, legacyCSharp: LegacyCSharpSupport): TemplateEvaluator =
+        TemplateEvaluator(scripts, rules, legacyCSharp = legacyCSharp)
 
     @Bean
     fun scriptSessions(evaluator: TemplateEvaluator, templates: TemplateRepository, eventBus: EventBus): ScriptSessions =
