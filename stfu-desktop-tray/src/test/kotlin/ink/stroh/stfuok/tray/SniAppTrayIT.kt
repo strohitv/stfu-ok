@@ -1,0 +1,50 @@
+package ink.stroh.stfuok.tray
+
+import org.freedesktop.dbus.bin.EmbeddedDBusDaemon
+import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
+import org.freedesktop.dbus.connections.transports.TransportBuilder
+import org.freedesktop.dbus.interfaces.Properties
+import org.junit.jupiter.api.AfterEach
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * DEC Q371 (a), BUG1a: the tray icon as a StatusNotifierItem on a real bus: a private embedded daemon with a fake
+ * watcher and a host that reads the item as Plasma's panel does, so nothing reaches the desktop that runs the tests.
+ */
+class SniAppTrayIT {
+    private val listenAddress = TransportBuilder.createDynamicSession("UNIX", true)
+    private val address = listenAddress.replace(",listen=true", "")
+    private val daemon = EmbeddedDBusDaemon(listenAddress).also { it.startInBackgroundAndWait(10_000) }
+    private val watcher = FakeWatcher(address)
+    private val host = DBusConnectionBuilder.forAddress(address).withShared(false).build()
+    private val tray = SniAppTray("stfu-ok", address)
+
+    @AfterEach
+    fun close() {
+        tray.remove()
+        host.close()
+        watcher.close()
+        daemon.close()
+    }
+
+    /** The item as the host sees it, at the bus name it registered with. */
+    private fun item(name: String) = host.getRemoteObject(name, "/StatusNotifierItem", Properties::class.java)
+
+    @Test
+    fun installRegistersTheItemAtTheWatcherWithItsNameAndProperties() {
+        assertTrue(tray.install("stfu-ok", { emptyList() }, {}))
+        val name = watcher.nextRegistration()
+
+        assertTrue(Regex("org\\.kde\\.StatusNotifierItem-${ProcessHandle.current().pid()}-\\d+").matches(name.orEmpty()), name)
+        assertEquals(
+            listOf<Any?>("ApplicationStatus", "stfu-ok", "stfu-ok", "Active", false),
+            listOf("Category", "Id", "Title", "Status", "ItemIsMenu").map { item(name!!).Get<Any?>(ITEM, it) },
+        )
+    }
+
+    private companion object {
+        const val ITEM = "org.kde.StatusNotifierItem"
+    }
+}

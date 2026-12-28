@@ -1,0 +1,67 @@
+package ink.stroh.stfuok.tray
+
+import org.freedesktop.dbus.connections.impl.DBusConnection
+import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
+import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.types.Variant
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * DEC Q371 (a): the tray icon on Linux as a StatusNotifierItem (KDE's specification) on the session bus at [address]
+ * (null: the user's), for a host such as Plasma's panel; its own unshared connection, closed by [remove]. [id] names
+ * the program.
+ */
+class SniAppTray(private val id: String, private val address: String? = null) : AppTray {
+    private var connection: DBusConnection? = null
+
+    override fun install(tooltip: String, menu: () -> List<TrayEntry>, onOpen: () -> Unit): Boolean = runCatching {
+        val builder = if (address == null) DBusConnectionBuilder.forSessionBus() else DBusConnectionBuilder.forAddress(address)
+        val opened = builder.withShared(false).build()
+        try {
+            val name = "$NAME_PREFIX-${ProcessHandle.current().pid()}-${numbers.incrementAndGet()}"
+            opened.requestBusName(name)
+            opened.exportObject(OBJECT_PATH, Item(tooltip))
+            opened.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, StatusNotifierWatcherBus::class.java)
+                .RegisterStatusNotifierItem(name)
+            connection = opened
+        } catch (e: Exception) {
+            opened.close()
+            throw e
+        }
+    }.isSuccess
+
+    override fun refreshMenu() {}
+
+    override fun remove() {
+        connection?.close()
+        connection = null
+    }
+
+    /** The exported item: its properties as a host reads them. */
+    private inner class Item(private val title: String) : Properties {
+        private fun properties(): Map<String, Variant<*>> = mapOf(
+            "Category" to Variant("ApplicationStatus"),
+            "Id" to Variant(id),
+            "Title" to Variant(title),
+            "Status" to Variant("Active"),
+            "ItemIsMenu" to Variant(false),
+        )
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <A : Any?> Get(interfaceName: String, propertyName: String): A =
+            (properties()[propertyName] ?: throw IllegalArgumentException("no property $propertyName")).value as A
+
+        override fun <A : Any?> Set(interfaceName: String, propertyName: String, value: A) =
+            throw UnsupportedOperationException("the item's properties are read-only")
+
+        override fun GetAll(interfaceName: String): Map<String, Variant<*>> = properties()
+
+        override fun getObjectPath() = OBJECT_PATH
+    }
+
+    private companion object {
+        const val NAME_PREFIX = "org.kde.StatusNotifierItem"
+        const val OBJECT_PATH = "/StatusNotifierItem"
+        val numbers = AtomicInteger()
+    }
+}
