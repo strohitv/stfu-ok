@@ -68,33 +68,33 @@
   `start(hostExe, folder, context)` gives a session whose `run(code)` gives a `ScriptOutcome`, and `close()` ends the
   process. Its encoding and decoding of the lines are unit tested on every system; the host itself only on Windows.
 - P12 Working method: this machine has no .NET Framework, so each red and each green of a host test is one CI run.
-  - A second workflow, `legacy-csharp-host.yml`, runs only `mvn verify -pl stfu-testkit,stfu-adapter-legacy-csharp
+  - A second workflow, `legacy-csharp-host.yml` (named `csharp-host.yml` in the end: `.gitignore`'s `legacy-*` hid the first name), runs only `mvn verify -pl stfu-testkit,stfu-adapter-legacy-csharp
     -am` on windows-latest, a few minutes per run instead of about eleven.
   - `ci.yml` gets the same step in its Windows job, so the host is tested on every run (Q369). It still runs on every
     push, and a newer push stops the older run.
 
 ## Tests
-- [ ] 1 Client, on every system: the lines of P7 are encoded and decoded both ways (Base64 of UTF-8; line breaks,
+- [x] 1 Client, on every system: the lines of P7 are encoded and decoded both ways (Base64 of UTF-8; line breaks,
       quotes, umlauts, empty text); an unknown or broken answer line is an error naming the line's first word.
-- [ ] 2 Host start (Windows IT): `session` with the test installation answers READY after START; with a folder
+- [x] 2 Host start (Windows IT): `session` with the test installation answers READY after START; with a folder
       without `lib` it answers FAILED naming the missing DLL and ends.
-- [ ] 3 `RUN "1 + 1"` gives VALUE "2"; a statement (`var x = 5;`) gives VALUE ""; a null value gives "".
-- [ ] 4 One state per session: a variable and a function of an earlier run are seen by later runs (the preparation,
+- [x] 3 `RUN "1 + 1"` gives VALUE "2"; a statement (`var x = 5;`) gives VALUE ""; a null value gives "".
+- [x] 4 One state per session: a variable and a function of an earlier run are seen by later runs (the preparation,
       a block and the cleanup of section 6).
-- [ ] 5 A compile error gives COMPILE_ERROR with Roslyn's text (CS0103); a thrown FormatException gives
+- [x] 5 A compile error gives COMPILE_ERROR with Roslyn's text (CS0103); a thrown FormatException gives
       RUNTIME_ERROR naming it; after either, the earlier variables still work.
-- [ ] 6 The constants reach the script with their values; a name with `"` and a value with a line break and umlauts
+- [x] 6 The constants reach the script with their values; a name with `"` and a value with a line break and umlauts
       come through unchanged.
-- [ ] 7 The standard functions of the stand-in DLL run first: a script can call them without its own definition.
-- [ ] 8 Referenced assemblies: a path to a DLL, a name (`System.Xml`) and a GAC name load; a wrong entry gives one
+- [x] 7 The standard functions of the stand-in DLL run first: a script can call them without its own definition.
+- [x] 8 Referenced assemblies: a path to a DLL, a name (`System.Xml`) and a GAC name load; a wrong entry gives one
       WARNING naming it, and the session is still READY.
-- [ ] 9 `Console.WriteLine("x")` in a script does not reach the protocol; the run still gives its VALUE.
-- [ ] 10 The end of standard input ends the host process; `close()` of the client ends it too.
-- [ ] 11 Check mode: the test installation is MET; a Roslyn DLL with another assembly version (a stand-in built with
+- [x] 9 `Console.WriteLine("x")` in a script does not reach the protocol; the run still gives its VALUE.
+- [x] 10 The end of standard input ends the host process; `close()` of the client ends it too.
+- [x] 11 Check mode: the test installation is MET; a Roslyn DLL with another assembly version (a stand-in built with
       version 1.0.0.0) gives ROSLYN naming it; a stand-in DLL without `GlobalFunctions` gives STANDARD_FUNCTIONS; a
       host that cannot be started gives DOTNET.
-- [ ] 12 Fixture: a downloaded package with a wrong hash fails before anything runs.
-- [ ] 13 Done:
+- [x] 12 Fixture: a downloaded package with a wrong hash fails before anything runs.
+- [x] 13 Done:
   - full build green, CI green on every job (with the host step on Windows);
   - README (the host, the protocol, how its tests run), analysis/17 (the shape of GlobalFunctions, P6);
   - PLAN CS4 ticked.
