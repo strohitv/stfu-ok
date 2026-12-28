@@ -2714,3 +2714,23 @@ per template, a red message when a requirement is missing, the template stays us
   note that Plasma users on Wayland turn on "Kein Tray-Symbol sichtbar" (not recommended: the default stays broken).
   Recommendation: (a): the only way to a tray that works on Plasma, and it also gives GNOME with the extension a
   tray. For (b) it would help to know whether a Plasma X11 session works with AWT (not checked here).
+
+## Open questions from CS5 (docs/test-lists/CS5.md)
+
+- [ ] Q372 (CS5) Where the real app gets the built host from. CS4 builds the host only in the tests (CS4 P3: Maven
+  builds no C#), so a packaged or started stfu-ok has no host exe yet. Options:
+  - (a) stfu-ok carries the host's C# source as a resource of `stfu-adapter-legacy-csharp` and compiles it on the
+    user's machine the first time it is needed, with the `csc.exe` that comes with .NET Framework (the same compiler
+    as in CI, part of every Windows 10 and 11), into the app data folder beside stfu.db
+    (`legacy-csharp/stfu-ok-legacy-csharp-host.exe`). It compiles again when the source's SHA-256 changes (a new
+    stfu-ok version). No build step on Windows, no exe in the package, no new dependency. A missing csc.exe or a
+    failed compile counts as requirement 6 (DOTNET) with the reason. The first check takes a second or two longer,
+    and an antivirus may look at the new exe;
+  - (b) Maven builds the host on Windows (a new build plugin, for example exec-maven-plugin) and the Windows package
+    (G1) ships the exe beside the app, found through `jpackage.app-path`. A release build then has to run on
+    Windows, and a run from the IDE or from `mvn` needs a property naming the exe;
+  - (c) CS5 takes the host's path from an application property `stfu.legacyCSharp.host` (blank: requirement 6 not
+    met, "no host configured"), and how the exe gets into the package is decided in CS6 or G1.
+  Recommendation: (a): the fewest connections to the rest of the app and the build (Q358: easy to remove later),
+  the same compiler as the tested one, and nothing extra to package or sign. It reads Q358's "built in the Windows CI
+  job" as "built and tested there for the tests, and built on the user's machine for use".
