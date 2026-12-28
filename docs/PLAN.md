@@ -603,15 +603,23 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 is next.
 
-- [!] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: AC5 | Read: DEC X8, Q271, Q345,
-      docs/test-lists/KB4.md | Gate: test list
-  - [ ] seen by the owner: KDE Plasma 6.8.3, Wayland session; the stfu-ok tray icon is shown, but a right click
+- [x] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: AC5 | Read: DEC X8, Q271, Q345,
+      docs/test-lists/KB4.md | Gate: stop
+  - [x] seen by the owner: KDE Plasma 6.8.3, Wayland session; the stfu-ok tray icon is shown, but a right click
         opens no menu and a double click does not show the window again
-  - [ ] find the cause on Plasma (Wayland and X11 session), check the control program too (shared module
-        stfu-desktop-tray, AwtAppTray); a guess, not checked: AWT's tray on Linux is an XEmbed icon, which Plasma
-        only shows through its xembed-sni-proxy, and clicks may not get through on Wayland
-  - [ ] the ways to fix it as questions to the owner (a new dependency or another tray protocol is the owner's
-        decision), then a failing test where one is possible, the fix, README
+  - [x] the cause on Plasma, the control program too: docs/test-lists/BUG1.md (no click reaches AWT's XEmbed icon
+        through xembedsniproxy under Wayland; X11 session not checked)
+  - [x] the ways to fix it as questions to the owner: Q371, answered (a); the fix is BUG1a and BUG1b
+- [ ] **BUG1a StatusNotifierItem tray icon on Linux** (DEC Q371) Depends: BUG1 | Read: DEC X8, Q271, Q371,
+      docs/test-lists/BUG1.md, docs/test-lists/KB4.md | Gate: test list
+  - [ ] the icon as a StatusNotifierItem in stfu-desktop-tray (dbus-java 5.2.2): registered at the watcher, a click
+        shows the window, registered again when the watcher comes back
+  - [ ] which tray: the StatusNotifierItem on Linux where a host is registered, else AWT; the visible-tray check of
+        both programs asks the tray; README
+- [ ] **BUG1b The tray menu over com.canonical.dbusmenu** (DEC Q371, Q345) Depends: BUG1a | Read: DEC Q345, Q371,
+      docs/test-lists/BUG1a.md | Gate: test list
+  - [ ] the menu of both programs on the StatusNotifierItem: its entries, enabling following the state, a click runs
+        the entry, the menu updated when the state changes; README
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
 "Legacy C# Support": a template can run its scripts as C# through Roslyn, using the user's own installation of the
