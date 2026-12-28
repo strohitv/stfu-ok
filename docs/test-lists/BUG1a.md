@@ -34,7 +34,7 @@
       the watcher gets the bus name `org.kde.StatusNotifierItem-<pid>-1`; a fake host reads Category, Id, Title,
       Status, ToolTip, ItemIsMenu and IconPixmap (five sizes, the first pixel's ARGB bytes in network order) through
       org.freedesktop.DBus.Properties, one by one and with GetAll (SniAppTrayIT).
-- [ ] 2 `Activate` calls `onOpen` once; `SecondaryActivate`, `ContextMenu` and `Scroll` call nothing and answer
+- [x] 2 `Activate` calls `onOpen` once; `SecondaryActivate`, `ContextMenu` and `Scroll` call nothing and answer
       without an error.
 - [ ] 3 `remove` gives up the bus name and closes the connection (the watcher sees the name go); `install` after
       `remove` registers again (the setting "Kein Tray-Symbol sichtbar" switched off and on).

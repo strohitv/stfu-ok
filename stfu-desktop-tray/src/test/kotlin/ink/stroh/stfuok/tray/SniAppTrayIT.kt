@@ -97,6 +97,20 @@ class SniAppTrayIT {
         assertEquals(1, opened.get())
     }
 
+    /** Middle click, right click (no menu before BUG1b) and scrolling do nothing, and the host gets no error. */
+    @Test
+    fun theOtherClicksAndScrollingDoNothing() {
+        val opened = AtomicInteger()
+        tray.install("stfu-ok", { emptyList() }, { opened.incrementAndGet() })
+        val item = host.getRemoteObject(watcher.nextRegistration()!!, "/StatusNotifierItem", StatusNotifierItemBus::class.java)
+
+        item.SecondaryActivate(100, 200)
+        item.ContextMenu(100, 200)
+        item.Scroll(120, "vertical")
+
+        assertEquals(0, opened.get())
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }
