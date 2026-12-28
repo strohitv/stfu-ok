@@ -103,6 +103,27 @@ class TemplateEditModelTest {
         assertEquals(emptyList(), opened)
     }
 
+    /** CS6 test 2, P3: the box is a change of the scripts; it is saved with them and "Verwerfen" restores it. */
+    @Test
+    fun theLegacyCSharpBoxIsSavedWithTheScriptsAndDiscardRestoresIt() {
+        model.open()
+        model.select(1)
+
+        model.legacyCSharp.ticked.set(true)
+        val dirty = model.dirty.get()
+        templates.calls.clear()
+        model.save()
+        val ticked = templates.templates[1].legacyCSharp
+        model.legacyCSharp.ticked.set(false)
+        model.discard()
+        val restored = model.legacyCSharp.ticked.get()
+        model.legacyCSharp.ticked.set(false)
+        model.save()
+
+        assertEquals(listOf(true, true, true, false), listOf(dirty, ticked, restored, templates.templates[1].legacyCSharp))
+        assertEquals(true, "updateScripts 2" in templates.calls)
+    }
+
     /** CS3 P3: saving changed scripts keeps the template's Legacy C# Support flag (the UI has no control for it before CS6). */
     @Test
     fun savingChangedScriptsKeepsTheLegacyCSharpFlag() {

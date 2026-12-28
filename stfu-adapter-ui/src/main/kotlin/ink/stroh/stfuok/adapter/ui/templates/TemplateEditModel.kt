@@ -111,6 +111,9 @@ class TemplateEditModel(
     val cleanupScript: StringProperty = SimpleStringProperty("")
     val extraJars: StringProperty = SimpleStringProperty("")
 
+    /** Legacy C# Support (CS6). */
+    val legacyCSharp = LegacyCSharpChoice()
+
     /** The old counters (W6): "Länge Titel: n / 100 Zeichen", description 5000, tags 500. */
     val titleCount: StringProperty = SimpleStringProperty("")
     val descriptionCount: StringProperty = SimpleStringProperty("")
@@ -148,6 +151,7 @@ class TemplateEditModel(
         listOf<Property<*>>(
             name, title, description, tags, thumbnail, category, language, privacy, license, embeddable, publicStats, notifySubscribers,
             autoLevels, stabilize, madeForKids, expertMode, shouldPublishAt, nextUpload, preparationScript, cleanupScript, extraJars,
+            legacyCSharp.ticked,
             playlistTarget.add, playlistTarget.selected, playlistTarget.viaService, notifications.receiver, *notifications.desktop.toTypedArray(), *notifications.mail.toTypedArray(),
         ).forEach { property -> property.addListener { _, _, _ -> if (!filling && current != null) dirty.set(true) } }
         privacy.addListener { _, _, index ->
@@ -203,15 +207,15 @@ class TemplateEditModel(
         val account = channel ?: return
         val index = selected.get()
         val changed = edited(stored)
-        val scriptsChanged = listOf(changed.preparationScript, changed.cleanupScript, changed.extraJars) !=
-            listOf(stored.preparationScript, stored.cleanupScript, stored.extraJars)
+        val scriptsChanged = listOf(changed.preparationScript, changed.cleanupScript, changed.extraJars, changed.legacyCSharp) !=
+            listOf(stored.preparationScript, stored.cleanupScript, stored.extraJars, stored.legacyCSharp)
         val suggestion = nextUpload.get()
         core.execute {
             val result = templates.update(caller, changed).let { updated ->
                 if (updated is UseCaseResult.Success && scriptsChanged) {
                     templates.updateScripts(
                         caller,
-                        UpdateTemplateScripts(stored.id, changed.preparationScript, changed.cleanupScript, changed.extraJars, stored.legacyCSharp),
+                        UpdateTemplateScripts(stored.id, changed.preparationScript, changed.cleanupScript, changed.extraJars, changed.legacyCSharp),
                     )
                 } else {
                     updated
@@ -391,6 +395,7 @@ class TemplateEditModel(
         preparationScript = preparationScript.get(),
         cleanupScript = cleanupScript.get(),
         extraJars = extraJars.get(),
+        legacyCSharp = legacyCSharp.ticked.get(),
         plannedVideos = plannedVideos.toList(),
     )
 
@@ -429,6 +434,7 @@ class TemplateEditModel(
         preparationScript.set(template.preparationScript)
         cleanupScript.set(template.cleanupScript)
         extraJars.set(template.extraJars)
+        legacyCSharp.ticked.set(template.legacyCSharp)
         playlistTarget.fill(template.addToPlaylist, template.playlistId, cachedPlaylists, template.playlistViaService)
         notifications.fill(
             NotificationEvent.entries.map { it in template.notifications.desktop },
