@@ -139,4 +139,21 @@ class LegacyCSharpHostIT {
 
         assertEquals(ScriptOutcome.Value("5"), outcome)
     }
+
+    /** CS4 test 10: the end of the standard input ends the host by itself; closing a session ends its host. */
+    @Test
+    fun theEndOfTheStandardInputEndsTheHost() {
+        val installation = HostFixture.installation(folder).toString()
+        val raw = ProcessBuilder(HostFixture.hostExe.toString(), "session", installation).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        raw.outputStream.write("START\n".toByteArray())
+        raw.outputStream.flush()
+        val ready = raw.inputStream.bufferedReader().readLine()
+        raw.outputStream.close()
+        val ended = raw.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)
+        val session = host.start(installation, context)
+        session.close()
+
+        assertEquals(listOf("READY", "true", "0"), listOf(ready, "$ended", "${raw.exitValue()}"))
+        assertEquals(0, hostsLeft())
+    }
 }
