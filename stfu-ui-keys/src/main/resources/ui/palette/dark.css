@@ -29,4 +29,6 @@
     -stfu-line-number-background: #2b2d30;
     /* A group's frame (start-time-settings.fxml): decoration only. */
     -stfu-group-border: #5a5d61;
+    /* CS6 P6: the warning of Legacy C# Support (with a sign in front, never colour alone). */
+    -stfu-warning-text: #ff8a80;
 }

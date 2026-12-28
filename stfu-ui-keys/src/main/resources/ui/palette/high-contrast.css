@@ -16,4 +16,6 @@
     -stfu-line-number: -fx-text-background-color;
     -stfu-line-number-background: transparent;
     -stfu-group-border: -fx-text-background-color;
+    /* CS6 P6: the warning of Legacy C# Support (with a sign in front, never colour alone). */
+    -stfu-warning-text: -fx-text-background-color;
 }
