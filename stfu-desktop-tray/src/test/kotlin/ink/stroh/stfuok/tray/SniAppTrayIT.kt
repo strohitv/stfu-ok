@@ -277,6 +277,19 @@ class SniAppTrayIT {
         assertEquals(listOf("stop"), chosen)
     }
 
+    @Test
+    fun groupPropertiesAndOnePropertyAreThoseOfTheLayout() {
+        tray.install("stfu-ok", { twoEntries }, {})
+        val menu = menu(watcher.nextRegistration()!!)
+        menu.GetLayout(0, -1, emptyList())
+
+        val group = menu.GetGroupProperties(listOf(2, 1), emptyList()).map { listOf(it.id, it.properties.mapValues { p -> p.value.value }.toSortedMap()) }
+        val label = menu.GetProperty(1, "label").value
+
+        val properties = { label: String -> sortedMapOf<String, Any?>("enabled" to true, "label" to label, "visible" to true) }
+        assertEquals(listOf<Any?>(listOf(listOf(2, properties("Beenden")), listOf(1, properties("Fenster anzeigen"))), "Fenster anzeigen"), listOf(group, label))
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }

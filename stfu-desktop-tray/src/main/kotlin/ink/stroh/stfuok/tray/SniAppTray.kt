@@ -125,9 +125,11 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             "visible" to Variant(true),
         )
 
-        override fun GetGroupProperties(ids: List<Int>, propertyNames: List<String>): List<ItemProperties> = emptyList()
+        override fun GetGroupProperties(ids: List<Int>, propertyNames: List<String>): List<ItemProperties> =
+            ids.mapNotNull { id -> shown.getOrNull(id - 1)?.let { ItemProperties(id, properties(it)) } }
 
-        override fun GetProperty(id: Int, name: String): Variant<*> = throw IllegalArgumentException("no property $name")
+        override fun GetProperty(id: Int, name: String): Variant<*> =
+            shown.getOrNull(id - 1)?.let(::properties)?.get(name) ?: throw IllegalArgumentException("no property $name of item $id")
 
         /** Only "clicked" runs an entry; "hovered", "opened", "closed" and ids not in the menu do nothing. */
         override fun Event(id: Int, eventId: String, data: Variant<*>, timestamp: UInt32) {
