@@ -43,3 +43,8 @@
 .stfu-view .button {
     -fx-min-width: 24;
 }
+
+/* CS6 P6 (DEC X12, Q366): the warning of Legacy C# Support, in the palette's warning colour, with a sign in front. */
+.legacy-warning {
+    -fx-text-fill: -stfu-warning-text;
+}
