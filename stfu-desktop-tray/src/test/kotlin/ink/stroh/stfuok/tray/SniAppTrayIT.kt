@@ -6,6 +6,8 @@ import org.freedesktop.dbus.connections.transports.TransportBuilder
 import org.freedesktop.dbus.interfaces.Properties
 import org.freedesktop.dbus.interfaces.DBus
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -153,6 +155,20 @@ class SniAppTrayIT {
         FakeWatcher(address, hostRegistered = false).use {
             assertEquals(listOf<Any>(false, emptyList<String>()), listOf(tray.install("stfu-ok", { emptyList() }, {}), itemsOnTheBus()))
         }
+    }
+
+    @Test
+    fun installAnswersFalseWithoutAWatcher() {
+        watcher.close()
+
+        assertEquals(listOf<Any>(false, emptyList<String>()), listOf(tray.install("stfu-ok", { emptyList() }, {}), itemsOnTheBus()))
+    }
+
+    @Test
+    fun installAnswersFalseWithoutASessionBus(@TempDir folder: Path) {
+        val nowhere = SniAppTray("stfu-ok", "unix:path=${folder.resolve("no-bus")}")
+
+        assertEquals(false, nowhere.install("stfu-ok", { emptyList() }, {}))
     }
 
     private companion object {

@@ -39,7 +39,7 @@
 - [x] 3 `remove` gives up the bus name and closes the connection (the watcher sees the name go); `install` after
       `remove` registers again (the setting "Kein Tray-Symbol sichtbar" switched off and on).
 - [x] 4 The watcher leaves the bus and a new one comes: the item registers at the new one.
-- [ ] 5 `install` answers false and leaves no connection open when the bus has no watcher, when the watcher has no
+- [x] 5 `install` answers false and leaves no connection open when the bus has no watcher, when the watcher has no
       host registered, and when there is no session bus.
 - [ ] 6 `SystemAppTray` (unit, with fake trays and a fake probe): Linux with a host: the StatusNotifierItem; Linux
       without one: AWT when supported, else none (`install` false); Windows and macOS: AWT; `refreshMenu` and
