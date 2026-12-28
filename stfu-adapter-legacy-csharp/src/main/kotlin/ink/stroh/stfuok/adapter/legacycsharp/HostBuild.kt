@@ -15,6 +15,9 @@ class HostBuild internal constructor(
     private val source: String,
     private val compiler: (source: Path, out: Path) -> Unit,
 ) {
+    /** The app's build (DEC Q372 a): the host's source from the resources, compiled with [csc]. */
+    constructor(folder: Path, csc: Path = DEFAULT_CSC) : this(folder, hostSource(), cscCompiler(csc))
+
     /** The built host, compiled first when needed; a failed compile is an error with the compiler's messages. */
     @Synchronized
     fun hostExe(): Path {
@@ -24,7 +27,7 @@ class HostBuild internal constructor(
         if (Files.isRegularFile(exe) && Files.isRegularFile(hashFile) && Files.readString(hashFile) == hash) return exe
         Files.createDirectories(folder)
         val sourceFile = Files.writeString(folder.resolve(SOURCE_NAME), source)
-        val built = folder.resolve("$HOST_NAME.new")
+        val built = Files.createDirectories(folder.resolve("build")).resolve(HOST_NAME)
         Files.deleteIfExists(built)
         try {
             compiler(sourceFile, built)
@@ -40,5 +43,21 @@ class HostBuild internal constructor(
     companion object {
         const val HOST_NAME = "stfu-ok-legacy-csharp-host.exe"
         private const val SOURCE_NAME = "LegacyCSharpHost.cs"
+
+        /** The csc.exe of .NET Framework 4 (C# 5), part of every Windows 10 and 11, as in CI (DEC Q369). */
+        val DEFAULT_CSC: Path
+            get() = Path.of(System.getenv("WINDIR") ?: "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe")
+
+        private fun hostSource(): String =
+            checkNotNull(HostBuild::class.java.getResourceAsStream(SOURCE_NAME)) { "$SOURCE_NAME is not in the resources" }
+                .use { String(it.readAllBytes(), Charsets.UTF_8) }
+
+        /** Compiles a source into an exe; a missing csc.exe or a failed compile is an error with its messages. */
+        private fun cscCompiler(csc: Path): (Path, Path) -> Unit = { source, out ->
+            check(Files.isRegularFile(csc)) { "no csc.exe of .NET Framework 4 at $csc" }
+            val process = ProcessBuilder("$csc", "/nologo", "/target:exe", "/out:$out", "$source").redirectErrorStream(true).start()
+            val messages = process.inputStream.bufferedReader().readText().trim()
+            check(process.waitFor() == 0) { "csc failed: $messages" }
+        }
     }
 }
