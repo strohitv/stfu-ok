@@ -50,7 +50,8 @@
 - [x] 8 The architecture tests pass: stfu-desktop-tray stays JavaFX- and stfu-free.
 - [ ] 9 By hand (owner, Plasma 6.8 Wayland): both programs show their icon; one left click shows the window; after
       `plasmashell --replace` the icon comes back. If at hand: a Plasma X11 session, GNOME with the AppIndicator
-      extension. Open for the owner. Opus checked 2026-12-28 on Plasma 6.8.3 Wayland with a throw-away program (never
+      extension. Owner 2026-12-28: one left click opens the window; the right click shows no menu yet (BUG1b);
+      both programs and `plasmashell --replace` not reported yet. Opus checked 2026-12-28 on Plasma 6.8.3 Wayland with a throw-away program (never
       committed): the real watcher lists the item, and Plasma's left-click call (Activate, sent over D-Bus, not a
       real click) reaches onOpen.
 - [x] 10 Done: full build green, CI green (macOS had no runner, owner rule 2026-12-27), README (the tray on Linux: StatusNotifierItem, GNOME needs
