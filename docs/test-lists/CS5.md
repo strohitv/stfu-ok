@@ -45,31 +45,31 @@ Q372 is answered (a) (DEC "Answer during CS5"): the app compiles the host on the
   (where scripts' `Console` output goes) is discarded; the old app showed it nowhere either.
 
 ## Tests
-- [ ] 1 `HostBuild` (every system, with a fake compiler):
+- [x] 1 `HostBuild` (every system, with a fake compiler):
       - the first call compiles and writes the hash;
       - a second call reuses the exe;
       - a changed source compiles again;
       - a failed compile is an error with the compiler's messages and leaves no exe behind;
       - two calls at once compile once.
       On Windows (IT): the real csc.exe builds an exe that answers the check.
-- [ ] 2 Runtime, point 6 (fake host): after points 1-5 the host's answer is the check's answer (MET, ROSLYN,
+- [x] 2 Runtime, point 6 (fake host): after points 1-5 the host's answer is the check's answer (MET, ROSLYN,
       STANDARD_FUNCTIONS, DOTNET); a build that fails gives DOTNET with its reason; the old "no host in this build"
       test is replaced (CS3 P7).
-- [ ] 3 Runtime, open (fake host): the session is the host's; each warning gives one log entry naming the entry,
+- [x] 3 Runtime, open (fake host): the session is the host's; each warning gives one log entry naming the entry,
       without code; a failed start gives a session whose runs are runtime errors naming the reason, and nothing is
       thrown.
-- [ ] 4 Windows IT, check: the test installation is MET through `FolderLegacyCSharpRuntime` with a real
+- [x] 4 Windows IT, check: the test installation is MET through `FolderLegacyCSharpRuntime` with a real
       `HostBuild`; a missing csc.exe gives DOTNET naming its path.
-- [ ] 5 Windows IT, timeout: `while (true) { }` with a 1 s timeout gives TimedOut, the host process is gone, and the
+- [x] 5 Windows IT, timeout: `while (true) { }` with a 1 s timeout gives TimedOut, the host process is gone, and the
       next run gives "an earlier script of this video timed out".
-- [ ] 6 Windows IT: a script that ends the host (`System.Environment.Exit(3)`) gives "the C# host ended", and so does
+- [x] 6 Windows IT: a script that ends the host (`System.Environment.Exit(3)`) gives "the C# host ended", and so does
       the next run.
-- [ ] 7 Windows IT: a host that gives no READY within the start timeout (a stand-in whose `GlobalFunctions` part
+- [x] 7 Windows IT: a host that gives no READY within the start timeout (a stand-in whose `GlobalFunctions` part
       loops) gives a session whose runs name the start timeout; the host is gone.
-- [ ] 8 ScriptPort contract for the C# sessions (`LegacyCSharpScriptPortContractIT`, Windows): value "42", compile
+- [x] 8 ScriptPort contract for the C# sessions (`LegacyCSharpScriptPortContractIT`, Windows): value "42", compile
       error, runtime error, going on after errors, closing twice. The Kotlin contract stays green.
-- [ ] 9 Wiring: the app context starts with the runtime (StfuOkApplicationIT); the architecture tests pass.
-- [ ] 10 Done:
+- [x] 9 Wiring: the app context starts with the runtime (StfuOkApplicationIT); the architecture tests pass.
+- [x] 10 Done:
   - full build green, CI green on every job;
   - README (where the host comes from, timeouts, lifetime), DECISIONS (Q372);
   - PLAN CS5 ticked.
