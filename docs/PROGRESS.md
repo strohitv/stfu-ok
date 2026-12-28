@@ -5,7 +5,7 @@ AC5 in progress (branch step/AC5-screen-reader-check, merged so far, no tag): th
 docs/test-lists/AC5.md (preparation, 9 points per window, W1-W15 and C1-C3, the open Windows checks). K1 fixed: the
 audit counts a single letter ("x", "T") as no name; the seven such buttons are named (a11y.clearQueue etc.).
 Next in AC5: the owner runs the checklist on Windows 11; each finding gets a failing test and a fix, then
-docs/accessibility-guide.md and README get what was found; then tick AC5, tag step-AC5, then YT1.
+docs/accessibility-guide.md and README get what was found; then tick AC5, tag step-AC5, then CS1 (owner 2026-12-28: AC, CS, YT without YT4, G, YT4).
 Test JARs (rebuilt after K1): stfu-app/target/stfu-ok-windows-test.jar and
 stfu-ok-playlistservice-control/target/stfu-ok-playlistservice-control-windows-test.jar (a clean build deletes them;
 swap the Windows JavaFX JARs into the boot JARs).
