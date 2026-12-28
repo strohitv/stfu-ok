@@ -9,6 +9,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
@@ -68,8 +69,14 @@ object HostFixture {
 
     fun hostsLeft(): Long = hosts().count()
 
-    /** A host that hangs blocks a test's read, which a timeout cannot interrupt; ending it ends the read. */
-    fun endLeftoverHosts() = hosts().forEach { it.destroyForcibly() }
+    /**
+     * A host that hangs blocks a test's read, which a timeout cannot interrupt; ending it ends the read. It waits for the
+     * end, since a running host keeps the files of the test folder open on Windows.
+     */
+    fun endLeftoverHosts() = hosts().forEach { host ->
+        host.destroyForcibly()
+        host.onExit().get(10, TimeUnit.SECONDS)
+    }
 
     /** Compiles the C# [source] into the library [out], for the stand-ins of single tests. */
     fun compileLibrary(source: String, out: Path): Path {
