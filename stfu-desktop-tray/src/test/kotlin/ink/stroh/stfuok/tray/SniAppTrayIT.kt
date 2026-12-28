@@ -232,6 +232,18 @@ class SniAppTrayIT {
         assertEquals(listOf("quit"), chosen)
     }
 
+    @Test
+    fun otherEventsAndUnknownIdsRunNothing() {
+        tray.install("stfu-ok", { twoEntries }, {})
+        val menu = menu(watcher.nextRegistration()!!)
+        menu.GetLayout(0, -1, emptyList())
+
+        listOf("hovered", "opened", "closed").forEach { menu.Event(1, it, Variant(0), UInt32(0)) }
+        listOf(0, 3, -1).forEach { menu.Event(it, "clicked", Variant(0), UInt32(0)) }
+
+        assertEquals(emptyList(), chosen)
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }

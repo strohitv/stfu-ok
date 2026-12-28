@@ -116,8 +116,9 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
 
         override fun GetProperty(id: Int, name: String): Variant<*> = throw IllegalArgumentException("no property $name")
 
+        /** Only "clicked" runs an entry; "hovered", "opened", "closed" and ids not in the menu do nothing. */
         override fun Event(id: Int, eventId: String, data: Variant<*>, timestamp: UInt32) {
-            shown[id - 1].action()
+            if (eventId == "clicked") shown.getOrNull(id - 1)?.action?.invoke()
         }
 
         override fun EventGroup(events: List<MenuEvent>): List<Int> = emptyList()
