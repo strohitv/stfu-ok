@@ -2669,7 +2669,7 @@ per template, a red message when a requirement is missing, the template stays us
   Recommendation: (a), it keeps the courtesy small.
 
 ## Open questions from CS2 (spike: Roslyn from an old installation)
-- [ ] Q368 (CS2) How the spike runs. PLAN says "throw-away, never committed" and "on the Windows CI runner", but this
+- [x] Q368 (CS2, answered: DEC "Answer during CS2") How the spike runs. PLAN says "throw-away, never committed" and "on the Windows CI runner", but this
   machine has no .NET (no dotnet, no mono), and CI runs only what is pushed, so the spike needs a commit somewhere.
   The spike: a tiny .NET Framework 4.8 host, the Roslyn 1.3.2 NuGet packages (from nuget.org, as Q358 allows for the
   host's tests) laid out like an old installation (`lib` folder, no App.config of the old app), a stand-in DLL with
@@ -2681,3 +2681,10 @@ per template, a red message when a requirement is missing, the template stays us
   a CI artifact, and you run it on Windows against your own old installation (the real files, needs you);
   (c) no spike: CS4 builds the host test-first and meets the risk there. Recommendation: (a); the check with your
   real installation stays in CS7.
+- [ ] Q369 (CS2, for CS4) How the host is built. The spike built it with the C# 5 compiler that comes with .NET
+  Framework (csc.exe, part of Windows), with no .NET SDK, calling Roslyn by reflection (analysis/17 section 6).
+  Options: (a) as in the spike: no .NET SDK in CI or on the developer's machine, the host's tests are the ScriptPort
+  contract tests run from Maven on the Windows CI job (the Roslyn 1.3.2 NuGet packages downloaded for them only);
+  C# 5 and reflection make the host's code a little clumsier; (b) as Q358 assumed: an SDK-style project with the .NET
+  SDK in the Windows CI job, current C#, a compile-time reference to Roslyn 1.3.2, and tests of its own in a .NET test
+  framework. Recommendation: (a): fewer dependencies, and the whole of Legacy C# Support stays easy to remove.

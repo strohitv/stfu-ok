@@ -1709,6 +1709,13 @@
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
 
+## Answer during CS2 (owner 2026-12-28)
+- Q368 (a): the spike runs on a branch spike/CS2-roslyn with one commit
+  holding only the spike and its own Windows workflow; pushed, its run
+  read, never merged into main, deleted on GitHub afterwards only with the
+  owner's OK. "Never committed" means "never in main"; only the findings
+  go to analysis/17.
+
 ## Answers to the CS1 questions (owner 2026-12-28)
 - Name: the feature is called "Legacy C# Support" in every text (German
   and English); "veraltet" is not used.
