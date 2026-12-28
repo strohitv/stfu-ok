@@ -26,6 +26,11 @@ class DesktopConfiguration {
     @Bean
     fun appTray(): ink.stroh.stfuok.tray.AwtAppTray = ink.stroh.stfuok.tray.AwtAppTray()
 
+    /** DEC Q371 (a): the tray of the main window: on Linux a StatusNotifierItem where a host shows it, else the AWT one. */
+    @Bean
+    fun systemAppTray(appTray: ink.stroh.stfuok.tray.AwtAppTray): ink.stroh.stfuok.tray.SystemAppTray =
+        ink.stroh.stfuok.tray.SystemAppTray(System.getProperty("os.name").startsWith("Linux"), ink.stroh.stfuok.tray.SniAppTray("stfu-ok"), appTray)
+
     @Bean(destroyMethod = "close")
     fun systemDesktopNotifications(appTray: ink.stroh.stfuok.tray.AwtAppTray): SystemDesktopNotifications {
         val choice = DesktopChoice.choose(

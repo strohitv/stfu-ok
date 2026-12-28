@@ -10,7 +10,6 @@ import ink.stroh.stfuok.core.port.inbound.TemplateBinPort
 import ink.stroh.stfuok.adapter.persistence.DatabaseSettings
 import ink.stroh.stfuok.adapter.ui.host.MainShell
 import java.awt.GraphicsEnvironment
-import java.awt.SystemTray
 import ink.stroh.stfuok.instance.ShowRequests
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
@@ -625,7 +624,7 @@ class UiConfiguration {
     fun mainShell(
         messages: UiMessages,
         window: MainWindow,
-        appTray: ink.stroh.stfuok.tray.AwtAppTray,
+        appTray: ink.stroh.stfuok.tray.SystemAppTray,
         start: DesktopUiStart,
         accounts: AccountPort,
         runs: RunControlPort,
@@ -651,7 +650,7 @@ class UiConfiguration {
         val entries = { menu.entries().map { entry -> ink.stroh.stfuok.tray.TrayEntry(entry.label, entry.enabled) { Platform.runLater(entry.action) } } }
         val dialogs = ink.stroh.stfuok.adapter.ui.host.CloseDialogs(messages)
         val shell = MainShell(
-            appTray, entries, { messages.text("main.title") }, { !GraphicsEnvironment.isHeadless() && SystemTray.isSupported() },
+            appTray, entries, { messages.text("main.title") }, { !GraphicsEnvironment.isHeadless() },
             show = window::bringBack, hide = window::hide, quit = quit,
             folder = database.sqliteFile.toAbsolutePath().parent, hint = { messages.text("main.background.text") },
             question = { messages.text("main.close.question") },
