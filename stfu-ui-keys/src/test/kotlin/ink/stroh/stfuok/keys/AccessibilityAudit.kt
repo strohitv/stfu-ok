@@ -39,9 +39,10 @@ object AccessibilityAudit {
         return nodes.flatMap { node -> findings(node, labelled) }.sortedBy { it.kind.ordinal }
     }
 
+    // AC5 K1: a single letter ("x", "T") is read as that letter, so it is no name either.
     private fun findings(node: Node, labelled: Set<Node>): List<Finding> = buildList {
         val named = !node.accessibleText.isNullOrBlank()
-        if (node is ButtonBase && !named && node.text.orEmpty().none { it.isLetter() }) add(Finding(Kind.NO_NAME, name(node), "text \"${node.text.orEmpty()}\""))
+        if (node is ButtonBase && !named && node.text.orEmpty().count { it.isLetter() } < 2) add(Finding(Kind.NO_NAME, name(node), "text \"${node.text.orEmpty()}\""))
         if (node is ImageView && !named && node.properties["decorative"] != "true") add(Finding(Kind.NO_NAME, name(node), "image"))
         val field = node is TextInputControl || node is ComboBoxBase<*> || node is Spinner<*>
         if (field && !named && node !in labelled && !insideAField(node)) add(Finding(Kind.NO_LABEL, name(node)))

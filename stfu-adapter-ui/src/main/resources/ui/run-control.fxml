@@ -34,7 +34,7 @@
                 <Button fx:id="addVideosButton" accessibleText="%a11y.addVideos" minWidth="-Infinity" text="%run.queue.add">
                     <tooltip><Tooltip text="%run.queue.add.tooltip"/></tooltip>
                 </Button>
-                <Button fx:id="clearQueueButton" minWidth="-Infinity" text="%run.queue.clear">
+                <Button fx:id="clearQueueButton" accessibleText="%a11y.clearQueue" minWidth="-Infinity" text="%run.queue.clear">
                     <tooltip><Tooltip text="%run.queue.clear.tooltip"/></tooltip>
                 </Button>
                 <Button fx:id="startQueueButton" minWidth="-Infinity" text="%run.queue.start"/>

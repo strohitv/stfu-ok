@@ -88,7 +88,7 @@
                 <Button fx:id="upButton" accessibleText="%a11y.moveUp" text="%templates.up.symbol" onAction="#moveUp"><properties shortcut="Shortcut+Up" shortcutFor="list"/><tooltip><Tooltip text="%templates.up"/></tooltip></Button>
                 <Button fx:id="downButton" accessibleText="%a11y.moveDown" text="%templates.down.symbol" onAction="#moveDown"><properties shortcut="Shortcut+Down" shortcutFor="list"/><tooltip><Tooltip text="%templates.down"/></tooltip></Button>
                 <Button fx:id="removeButton" accessibleText="%a11y.removeTemplate" text="%templates.remove.symbol" onAction="#remove"><properties shortcut="Delete" shortcutFor="list"/><tooltip><Tooltip text="%templates.remove"/></tooltip></Button>
-                <Button fx:id="removeAllButton" text="%templates.removeAll.symbol" onAction="#removeAll"><properties shortcut="Shortcut+L" shortcutFor="list"/><tooltip><Tooltip text="%templates.removeAll"/></tooltip></Button>
+                <Button fx:id="removeAllButton" accessibleText="%a11y.removeAllTemplates" text="%templates.removeAll.symbol" onAction="#removeAll"><properties shortcut="Shortcut+L" shortcutFor="list"/><tooltip><Tooltip text="%templates.removeAll"/></tooltip></Button>
                 <Button fx:id="duplicateButton" accessibleText="%a11y.duplicateTemplate" text="%templates.duplicate.symbol" onAction="#duplicate"><properties shortcut="Shortcut+D"/><tooltip><Tooltip text="%templates.duplicate"/></tooltip></Button>
             </VBox>
         </HBox>
@@ -161,7 +161,7 @@
                                     <Button fx:id="removeSlotsButton" accessibleText="%a11y.slot.remove" text="%templates.remove.symbol" onAction="#removeSlots">
                                         <properties shortcut="Delete" shortcutFor="slotTable"/>
                                     </Button>
-                                    <Button fx:id="clearSlotsButton" text="%templates.removeAll.symbol" onAction="#clearSlots">
+                                    <Button fx:id="clearSlotsButton" accessibleText="%a11y.slot.removeAll" text="%templates.removeAll.symbol" onAction="#clearSlots">
                                         <properties shortcut="Shortcut+L" shortcutFor="slotTable"/>
                                     </Button>
                                 </VBox>
@@ -240,7 +240,7 @@
                                 <Button fx:id="removePlannedButton" accessibleText="%a11y.planned.remove" text="%templates.remove.symbol" onAction="#removePlanned">
                                     <properties shortcut="Delete" shortcutFor="plannedList"/>
                                 </Button>
-                                <Button fx:id="clearPlannedButton" text="%templates.removeAll.symbol" onAction="#clearPlanned">
+                                <Button fx:id="clearPlannedButton" accessibleText="%a11y.planned.removeAll" text="%templates.removeAll.symbol" onAction="#clearPlanned">
                                     <properties shortcut="Shortcut+L" shortcutFor="plannedList"/>
                                 </Button>
                             </HBox>

@@ -36,7 +36,7 @@ class AccessibilityAuditTest {
 
         assertEquals(
             listOf(
-                "NO_NAME symbol", "NO_NAME picture", "NO_LABEL unlabelled", "NO_HELP tipped", "LOW_CONTRAST pale",
+                "NO_NAME symbol", "NO_NAME letter", "NO_NAME picture", "NO_LABEL unlabelled", "NO_HELP tipped", "LOW_CONTRAST pale",
                 "LOW_UI_CONTRAST paleBorder", "LOW_UI_CONTRAST paleBox", "LOW_UI_CONTRAST paleFocus", "CUT_TEXT cramped", "SMALL_TARGET tiny",
             ),
             findings,
