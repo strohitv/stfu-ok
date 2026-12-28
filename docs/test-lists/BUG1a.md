@@ -36,7 +36,7 @@
       org.freedesktop.DBus.Properties, one by one and with GetAll (SniAppTrayIT).
 - [x] 2 `Activate` calls `onOpen` once; `SecondaryActivate`, `ContextMenu` and `Scroll` call nothing and answer
       without an error.
-- [ ] 3 `remove` gives up the bus name and closes the connection (the watcher sees the name go); `install` after
+- [x] 3 `remove` gives up the bus name and closes the connection (the watcher sees the name go); `install` after
       `remove` registers again (the setting "Kein Tray-Symbol sichtbar" switched off and on).
 - [ ] 4 The watcher leaves the bus and a new one comes: the item registers at the new one.
 - [ ] 5 `install` answers false and leaves no connection open when the bus has no watcher, when the watcher has no

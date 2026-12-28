@@ -4,6 +4,7 @@ import org.freedesktop.dbus.bin.EmbeddedDBusDaemon
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.connections.transports.TransportBuilder
 import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.interfaces.DBus
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -109,6 +110,24 @@ class SniAppTrayIT {
         item.Scroll(120, "vertical")
 
         assertEquals(0, opened.get())
+    }
+
+    /**
+     * "Kein Tray-Symbol sichtbar" switched on and off again: the item goes from the bus and comes back. (The embedded
+     * daemon announces a name that is taken, not one that is given up, so the test asks the bus.)
+     */
+    @Test
+    fun removeGivesUpTheNameAndInstallRegistersAgain() {
+        val bus = host.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus::class.java)
+        tray.install("stfu-ok", { emptyList() }, {})
+        val first = watcher.nextRegistration()!!
+
+        tray.remove()
+        val ownedAfterRemove = bus.NameHasOwner(first)
+        val installedAgain = tray.install("stfu-ok", { emptyList() }, {})
+        val second = watcher.nextRegistration()!!
+
+        assertEquals(listOf(false, true, true), listOf(ownedAfterRemove, installedAgain, bus.NameHasOwner(second)))
     }
 
     private companion object {
