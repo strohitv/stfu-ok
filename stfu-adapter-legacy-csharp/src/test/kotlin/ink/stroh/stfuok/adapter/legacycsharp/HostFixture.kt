@@ -41,8 +41,8 @@ object HostFixture {
     /** Maven's output folder of this module (the tests run with the module as the working directory). */
     private val target: Path = Path.of("target").toAbsolutePath()
 
-    /** The host, compiled once from src/main/csharp. */
-    val hostExe: Path by lazy { compile(sources("src/main/csharp"), target.resolve("legacy-csharp-host").resolve(HOST_NAME), "exe") }
+    /** The host, compiled once from its source in the resources (CS5 P2). */
+    val hostExe: Path by lazy { compile(sources("src/main/resources/ink/stroh/stfuok/adapter/legacycsharp"), target.resolve("legacy-csharp-host").resolve(HOST_NAME), "exe") }
 
     /** Our own STFU.Lib.Youtube.Automation.dll with the shape of the old one (analysis/17 1.2), from src/test/csharp. */
     private val standardFunctions: Path by lazy {
