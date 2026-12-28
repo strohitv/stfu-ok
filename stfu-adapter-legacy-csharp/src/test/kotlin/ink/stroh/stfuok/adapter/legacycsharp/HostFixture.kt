@@ -1,0 +1,53 @@
+package ink.stroh.stfuok.adapter.legacycsharp
+
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.HexFormat
+
+/**
+ * CS4 P3-P5: the host compiled with the .NET Framework's csc.exe, and a folder laid out like an old installation, with
+ * the Roslyn 1.3.2 DLLs from pinned NuGet packages and a stand-in STFU.Lib.Youtube.Automation.dll of our own.
+ */
+object HostFixture {
+    /** A NuGet package, the DLL taken from it, and its pinned SHA-256. */
+    data class Package(val id: String, val version: String, val dll: String, val sha256: String) {
+        val file get() = "$id.$version.nupkg"
+    }
+
+    val PACKAGES = listOf(
+        Package("microsoft.codeanalysis.common", "1.3.2", "lib/net45/Microsoft.CodeAnalysis.dll", "e0885b0a0a32f45d9e49af42a2e8b75db61dd4da1c3ef69222ebbdfa09b957cf"),
+        Package("microsoft.codeanalysis.csharp", "1.3.2", "lib/net45/Microsoft.CodeAnalysis.CSharp.dll", "f23dfc0487ef1f5e82aa7fd6b8fa784c3cfb79ee7dded934cd9abfe5324ff803"),
+        Package("microsoft.codeanalysis.scripting.common", "1.3.2", "lib/dotnet/Microsoft.CodeAnalysis.Scripting.dll", "8fe2ea462c44e47823c2cc389cd7d0fd126bbfa7dcf651833ae0ff4dd2c5505d"),
+        Package("microsoft.codeanalysis.csharp.scripting", "1.3.2", "lib/dotnet/Microsoft.CodeAnalysis.CSharp.Scripting.dll", "87d01f7ed3a3410d78148ac6c8fecdd82cf169f6a0b6c84d5236b855b60d41a0"),
+        Package(
+            "system.collections.immutable", "1.3.1", "lib/portable-net45%2Bwin8%2Bwp8%2Bwpa81/System.Collections.Immutable.dll",
+            "6ab78646afdd3b4f0a871896b802be71602339662db81d51f731972ef22ac19c",
+        ),
+        Package("system.reflection.metadata", "1.4.1", "lib/portable-net45%2Bwin8/System.Reflection.Metadata.dll", "bbffc7f7a1f5895c444381b96e29c7114f94c1e138551b6c9c0afb767c6934a4"),
+    )
+
+    /** The package file in [cache], downloaded from nuget.org when missing; its hash must be the pinned one. */
+    fun nugetPackage(pkg: Package, cache: Path): Path {
+        val file = Files.createDirectories(cache).resolve(pkg.file)
+        if (!Files.exists(file)) download("https://api.nuget.org/v3-flatcontainer/${pkg.id}/${pkg.version}/${pkg.file}", file)
+        check(sha256(file) == pkg.sha256) { "${pkg.file} has another SHA-256 than the pinned one" }
+        return file
+    }
+
+    private fun download(url: String, file: Path) {
+        val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
+        val partial = file.resolveSibling("${file.fileName}.part")
+        val response = client.send(HttpRequest.newBuilder(URI.create(url)).build(), HttpResponse.BodyHandlers.ofFile(partial))
+        check(response.statusCode() == 200) { "$url gave HTTP ${response.statusCode()}" }
+        Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    private fun sha256(file: Path): String =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)))
+}
