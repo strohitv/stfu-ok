@@ -22,4 +22,13 @@ class FolderLegacyCSharpRuntimeTest {
 
         assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.WINDOWS, "Linux"), check)
     }
+
+    /** CS3 P5 point 2: the folder must be set and exist. */
+    @Test
+    fun aBlankOrMissingFolderDoesNotMeetTheSecondRequirement() {
+        val missingFolder = folder.resolve("weg").toString()
+
+        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.FOLDER, ""), windows.check(" "))
+        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.FOLDER, missingFolder), windows.check(missingFolder))
+    }
 }
