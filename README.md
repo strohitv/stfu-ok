@@ -150,7 +150,7 @@ Flags:
 | `stfu-ok-playlistservice-control` | "STFU-OK Playlistservice", the control program: the window without stfu-ok, the service on this computer or another one, tray, notices of failed tasks, start with the login (PS7c) |
 | `stfu-desktop-instance` | one running instance per folder for both desktop programs: lock, "show" channel, hand-over to the window (PS7c R1) |
 | `stfu-desktop-notifications` | desktop notifications for both programs: AWT tray (Windows, macOS), D-Bus (Linux), the choice between them (PS7c R2) |
-| `stfu-desktop-tray` | the tray icon with its menu and what closing a window does, for both programs; its icon also carries the notifications on Windows and macOS (KB4) |
+| `stfu-desktop-tray` | the tray icon with its menu and what closing a window does, for both programs: a StatusNotifierItem on Linux where a host shows it, else AWT (BUG1a); the AWT icon also carries the notifications on Windows and macOS (KB4) |
 | `stfu-ui-keys` | the keyboard control of the JavaFX windows: keys written in the views, their names, menu entries that press buttons, yes/no questions (KB3) |
 | `stfu-os-folders` | the user's application data directory for every program (PS7c R3) |
 | `stfu-ok-playlistservice-client` | playlist service: the API types shared by service and clients, the client port and its HTTPS client on java.net.http (PS6) |
@@ -2977,13 +2977,45 @@ program) holds the helpers:
 - Closing the main window: with a visible tray icon it hides and the app goes
   on (a hint the first time); without one it asks "Im Hintergrund
   weiterlaufen" / "Beenden" / "Abbrechen" (DEC Q271 a). "Without one" is
-  `SystemTray.isSupported()` false (GNOME without an extension) or the
+  no tray that shows an icon (GNOME without an extension; since BUG1a see
+  "Tray icon on Linux as a StatusNotifierItem") or the
   setting "Kein Tray-Symbol sichtbar" (Einstellungen > Oberfläche) for
   desktops that report a tray but show no icon (for example KDE Plasma 6.6,
   see "Desktop notifications"). The setting is stored with the UI settings
   (key `ui.noVisibleTray`) and takes effect at once.
 - Checked by hand only (AWT trays cannot run in the headless tests): the icon,
   its menu and the notifications on it.
+
+## Tray icon on Linux as a StatusNotifierItem (step BUG1a)
+
+- Why (BUG1, docs/test-lists/BUG1.md): KDE Plasma shows AWT's XEmbed tray icon
+  only through its xembedsniproxy, and in a Wayland session no click reaches
+  AWT, so the icon did nothing. DEC Q371 (a): on Linux the tray is an own
+  StatusNotifierItem (KDE's specification) on the session bus, through the
+  app's dbus-java 5.2.2.
+- `SniAppTray` (stfu-desktop-tray): its own bus connection, the name
+  `org.kde.StatusNotifierItem-<pid>-<n>`, the object `/StatusNotifierItem`,
+  registered at `org.kde.StatusNotifierWatcher`; Category, Id ("stfu-ok",
+  "stfu-ok-playlistservice-control"), Title and ToolTip, Status, the app icon
+  in five sizes. One left click opens the window. When Plasma's panel restarts,
+  the item registers at the new watcher. It is used only where the watcher
+  says a host is registered (Plasma on Wayland and X11, GNOME with the
+  AppIndicator extension, Xfce, Cinnamon, MATE, LXQt with their
+  StatusNotifier support).
+- `SystemAppTray` picks the tray at the start: on Linux the StatusNotifierItem
+  where a host shows it, else the AWT tray where AWT has one (Windows, macOS,
+  Linux with an XEmbed tray), else none; then closing asks (KB4). Both
+  programs use it; the control program now asks on closing when no icon could
+  be shown (before: when `SystemTray.isSupported()` was false). Notices stay
+  on the AWT icon (Windows, macOS) and on D-Bus (Linux).
+- The menu on the StatusNotifierItem comes with BUG1b
+  (com.canonical.dbusmenu); until then a right click on it does nothing.
+  Not covered: an app that starts before Plasma's panel (autostart at login)
+  finds no watcher and does not wait for one (BUG1a P9).
+- Tests: `SniAppTrayIT` (a private embedded D-Bus daemon with a fake watcher
+  and host), `SystemAppTrayTest`, `ControlShellTest`. By hand (owner, Plasma
+  6.8 Wayland): both programs show their icon, one left click shows the
+  window, after `plasmashell --replace` the icon comes back.
 
 ## Accessibility (phase AC)
 
