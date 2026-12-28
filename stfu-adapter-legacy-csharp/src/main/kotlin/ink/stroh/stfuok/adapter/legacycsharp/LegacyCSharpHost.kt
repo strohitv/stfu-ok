@@ -12,12 +12,19 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /** CS4 P11: starts the host at [hostExe] for the old installation in a folder and talks to it over its standard streams. */
-class LegacyCSharpHost(private val hostExe: Path) : CSharpHost {
+class LegacyCSharpHost(private val hostExe: () -> Path) : CSharpHost {
+    constructor(hostExe: Path) : this({ hostExe })
+
 
     /** CS4 P10: the requirements the host checks for the old installation in [folder]; a host that cannot start is DOTNET. */
     override fun check(folder: String): LegacyCSharpCheck {
+        val exe = try {
+            builtHost()
+        } catch (e: IllegalStateException) {
+            return LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, e.message.orEmpty())
+        }
         val process = try {
-            ProcessBuilder(hostExe.toString(), "check", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            ProcessBuilder(exe.toString(), "check", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         } catch (e: IOException) {
             return LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, e.message ?: "the host does not start")
         }
@@ -35,9 +42,16 @@ class LegacyCSharpHost(private val hostExe: Path) : CSharpHost {
         }
     }
 
+    /** The host, built first when needed (DEC Q372 a); a failed build names its reason. */
+    private fun builtHost(): Path = try {
+        hostExe()
+    } catch (e: RuntimeException) {
+        throw IllegalStateException("the C# host could not be built: ${e.message}", e)
+    }
+
     /** A session with the constants and referenced assemblies of [context]; a host that fails is ended and named. */
     override fun start(folder: String, context: ScriptContext, warn: (String) -> Unit): HostSession {
-        val process = ProcessBuilder(hostExe.toString(), "session", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val process = ProcessBuilder(builtHost().toString(), "session", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val session = HostSession(process)
         context.constants.forEach { (name, value) -> session.send(HostLines.command("CONSTANT", name, value)) }
         context.extraJars.forEach { session.send(HostLines.command("ASSEMBLY", it)) }
