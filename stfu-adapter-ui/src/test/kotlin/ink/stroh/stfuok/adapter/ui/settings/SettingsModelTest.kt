@@ -139,6 +139,67 @@ class SettingsModelTest {
         )
     }
 
+    private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort { where == "core" }
+
+    /** CS6: a settings dialog with Legacy C# Support, on Windows or not. */
+    private fun legacyModel(windows: Boolean) = SettingsModel(
+        port, updates, FakePlaylistServiceConnectionPort { where == "core" }, messages, marking("core"), marking("fx"),
+        legacyCSharpSupport = legacy, windows = windows,
+    ).apply {
+        onError = { reported += "$where $it" }
+        onClose = { reported += "$where close" }
+    }
+
+    /** CS6 test 5, P9: the folder and its check are read when the dialog opens; the folder is saved after the other settings. */
+    @Test
+    fun onWindowsTheFolderIsReadWithItsCheckAndSavedAfterTheOtherSettings() {
+        legacy.folder = "C:\\stfu"
+        val missing = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.PROGRAM, "C:\\stfu")
+        legacy.answer = missing
+        val model = legacyModel(windows = true)
+
+        model.open()
+        val read = listOf("${model.legacyCSharp.available.get()}", model.legacyCSharp.folder.get(), model.legacyCSharp.result.get())
+        model.legacyCSharp.folder.set("D:\\alt stfu")
+        model.save()
+
+        assertEquals(listOf("true", "C:\\stfu", ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.message(missing, messages)), read)
+        assertEquals(listOf("folder", "requirements", "saveFolder D:\\alt stfu"), legacy.calls)
+        assertEquals(listOf("fx close"), reported)
+    }
+
+    /** CS6 test 5, P9: met requirements say so; a refused save of the settings saves no folder; a refused folder keeps it open. */
+    @Test
+    fun theFolderIsSavedOnlyAfterTheOtherSettingsAndARefusalKeepsTheDialogOpen() {
+        val model = legacyModel(windows = true)
+        model.open()
+        val met = model.legacyCSharp.result.get()
+
+        port.saveRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
+        model.save()
+        val afterRefusedSettings = legacy.calls.toList()
+        port.saveRefusal = null
+        legacy.refusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))
+        reported.clear()
+        model.save()
+
+        assertEquals(messages.text("legacyCSharp.met"), met)
+        assertEquals(listOf("folder", "requirements"), afterRefusedSettings)
+        assertEquals(listOf("fx " + messages.text(legacy.refusal!!.message)), reported)
+    }
+
+    /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
+    @Test
+    fun onOtherSystemsThereIsNoGroupAndNoFolderIsSaved() {
+        val model = legacyModel(windows = false)
+
+        model.open()
+        model.save()
+
+        assertEquals(false, model.legacyCSharp.available.get())
+        assertEquals(emptyList(), legacy.calls)
+    }
+
     @Test
     fun anyOtherRefusalShowsItsGermanText() {
         port.saveRefusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("CHANGE_CONFIGURATION"))
