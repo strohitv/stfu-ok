@@ -6,6 +6,8 @@ import org.freedesktop.dbus.connections.transports.TransportBuilder
 import org.freedesktop.dbus.interfaces.Properties
 import org.freedesktop.dbus.interfaces.DBus
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
@@ -16,7 +18,10 @@ import kotlin.test.assertTrue
 /**
  * DEC Q371 (a), BUG1a: the tray icon as a StatusNotifierItem on a real bus: a private embedded daemon with a fake
  * watcher and a host that reads the item as Plasma's panel does, so nothing reaches the desktop that runs the tests.
+ * Linux only, as the StatusNotifierItem itself (SystemAppTray) and the other D-Bus tests in CI: on the Windows runner
+ * the embedded daemon's Unix socket dropped connections.
  */
+@EnabledOnOs(OS.LINUX)
 class SniAppTrayIT {
     private val listenAddress = TransportBuilder.createDynamicSession("UNIX", true)
     private val address = listenAddress.replace(",listen=true", "")
