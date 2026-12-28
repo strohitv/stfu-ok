@@ -590,17 +590,18 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the setting "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs, stored with
         the UI settings; "Wie das System" follows the system's light or dark choice live; the system's high contrast
         (Windows) always wins; "Hoher Kontrast" on every system (DEC X11 changed)
-- [!] **AC5 Screen reader check by hand** Depends: AC3, AC4, AC4b | Read: docs/analysis/16-accessibility.md, DEC Q350 | Gate: stop
-  - [ ] a checklist per window for NVDA or Narrator (Windows) and VoiceOver (macOS), with focus order and "on focus /
-        on input" (WCAG 2.4.3, 3.2.1, 3.2.2); the owner runs it; the findings fixed with tests
-  - [ ] the texts of AC6 updated with what the check finds (AC6 comes first, owner 2026-12-28)
+- [x] **AC5 Screen reader check by hand** Depends: AC3, AC4, AC4b | Read: docs/analysis/16-accessibility.md, DEC Q350 | Gate: stop
+  - [x] a checklist per window for NVDA or Narrator (Windows) and VoiceOver (macOS), with focus order and "on focus /
+        on input" (WCAG 2.4.3, 3.2.1, 3.2.2); the owner runs it; the findings fixed with tests (first run without
+        YouTube sign-in: K2; the full run is AC5b, DEC Q370)
+  - [x] the texts of AC6 updated with what the check finds (AC6 comes first, owner 2026-12-28; K2 needed no change)
 - [x] **AC6 Accessibility documents** Depends: AC4b | Read: docs/analysis/16-accessibility.md | Gate: test list
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
 
 ## Open bugs (found by the owner; when each is fixed is the owner's call)
 
-BUG1 comes right after AC5 (owner 2026-12-28).
+BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 is next.
 
 - [ ] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: AC5 | Read: DEC X8, Q271, Q345,
       docs/test-lists/KB4.md | Gate: test list
@@ -697,6 +698,11 @@ YT4 (the submission) comes after phase G, so that the demo video and the audit s
 - [ ] **YT5 Mail notifications without a paid assessment** Depends: YT1 | Read: DEC X8, Q264 | Gate: stop
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
+- [ ] **AC5b Screen reader check after phase YT** (DEC Q370) Depends: YT3 | Read: docs/test-lists/AC5.md,
+      docs/analysis/16-accessibility.md | Gate: stop
+  - [ ] the owner runs docs/test-lists/AC5.md again with a signed-in channel (fresh Windows test JARs); the findings
+        fixed with tests
+  - [ ] the texts of AC6 (README, docs/accessibility-guide.md) updated with what the check finds
 
 ## Phase G: Packaging and wrap-up
 

@@ -2691,7 +2691,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from AC5 (the owner's first run, docs/test-lists/AC5.md section 1b)
 
-- [ ] Q370 (AC5) How AC5 ends. The owner could not sign in to YouTube, so most of the list is not checked yet, and
+- [x] Q370 (AC5, answered: DEC "Answer during AC5") How AC5 ends. The owner could not sign in to YouTube, so most of the list is not checked yet, and
   will run it again after phase YT; the one finding (K2, the menu bar's menus read only as "Menu item") is fixed.
   Options: (a) AC5 is done now (K2 fixed, AC6's texts need no change for it), tagged step-AC5; a new step "AC5b
   Screen reader check after phase YT" at the end of phase YT (before phase G) runs the same list with a signed-in

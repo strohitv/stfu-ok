@@ -1742,6 +1742,12 @@
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
 
+## Answer during AC5 (owner 2026-12-28)
+- Q370 (a): AC5 is done with the owner's first run (K2 fixed) and tagged
+  step-AC5. A new step AC5b at the end of phase YT (before phase G) runs
+  the same list (docs/test-lists/AC5.md) with a signed-in channel, fixes
+  its findings with tests and updates the AC6 texts. BUG1 comes next.
+
 ## Answer during CS2 (owner 2026-12-28)
 - Q368 (a): the spike runs on a branch spike/CS2-roslyn with one commit
   holding only the spike and its own Windows workflow; pushed, its run
