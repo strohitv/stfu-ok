@@ -167,6 +167,24 @@ class TemplateServiceTest {
         assertEquals(listOf("TEMPLATE_CHANGED template:${stored.id.value} lp"), announced())
     }
 
+    /** CS3 P3: the Legacy C# Support flag changes only through updateScripts; update keeps it, duplicate copies it. */
+    @Test
+    fun theLegacyCSharpFlagChangesOnlyThroughUpdateScripts() {
+        val stored = repository.add(Template(TemplateId(0), accountA, name = "alt"))
+
+        val ticked = service.updateScripts(caller, UpdateTemplateScripts(stored.id, "", "", "", legacyCSharp = true)).orFail()
+        val updated = service.update(caller, ticked.copy(title = "neu", legacyCSharp = false)).orFail()
+        val copy = service.duplicate(caller, stored.id).orFail()
+        val cleared = service.updateScripts(caller, UpdateTemplateScripts(stored.id, "", "", "", legacyCSharp = false)).orFail()
+
+        assertEquals(false, stored.legacyCSharp)
+        assertEquals(true, ticked.legacyCSharp)
+        assertEquals(true, updated.legacyCSharp)
+        assertEquals(true, copy.legacyCSharp)
+        assertEquals(false, cleared.legacyCSharp)
+        assertEquals(false, repository.find(stored.id)?.legacyCSharp)
+    }
+
     /** DEC Q167: "⁂" copies every value and the planned videos as "<name> (Kopie)" at the end, without the next upload suggestion. */
     @Test
     fun duplicateCopiesEveryValueWithoutTheSuggestion() {

@@ -48,6 +48,7 @@ class TemplateService(
             preparationScript = stored.preparationScript,
             cleanupScript = stored.cleanupScript,
             extraJars = stored.extraJars,
+            legacyCSharp = stored.legacyCSharp,
             nextUploadSuggestion = stored.nextUploadSuggestion,
             removedAt = stored.removedAt,
         )
@@ -65,7 +66,12 @@ class TemplateService(
 
     override fun updateScripts(caller: CallerContext, command: UpdateTemplateScripts): UseCaseResult<Template> {
         val stored = active(command.id) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.id.value)
-        val changed = stored.copy(preparationScript = command.preparationScript, cleanupScript = command.cleanupScript, extraJars = command.extraJars)
+        val changed = stored.copy(
+            preparationScript = command.preparationScript,
+            cleanupScript = command.cleanupScript,
+            extraJars = command.extraJars,
+            legacyCSharp = command.legacyCSharp,
+        )
         val updated = templates.update(changed) ?: return failure(ErrorCode.TEMPLATE_NOT_FOUND, command.id.value)
         announce(EventType.TEMPLATE_CHANGED, updated)
         return UseCaseResult.Success(updated)

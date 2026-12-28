@@ -43,6 +43,8 @@ data class Template(
     val cleanupScript: String = "",
     /** Extra JARs for scripts, one per line (DEC QL2, parsed in C10). */
     val extraJars: String = "",
+    /** Legacy C# Support (DEC X12, CS3 P3): its scripts run as C# through the user's old installation. */
+    val legacyCSharp: Boolean = false,
     /** Desktop and mail notifications for its videos (ADD 7, DEC Q49). */
     val notifications: NotificationSettings = NotificationSettings(),
     /** When the template was moved to the recycle bin (DEC Q168, Q179); null while it is in use. */
