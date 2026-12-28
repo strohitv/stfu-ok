@@ -12,10 +12,10 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /** CS4 P11: starts the host at [hostExe] for the old installation in a folder and talks to it over its standard streams. */
-class LegacyCSharpHost(private val hostExe: Path) {
+class LegacyCSharpHost(private val hostExe: Path) : CSharpHost {
 
     /** CS4 P10: the requirements the host checks for the old installation in [folder]; a host that cannot start is DOTNET. */
-    fun check(folder: String): LegacyCSharpCheck {
+    override fun check(folder: String): LegacyCSharpCheck {
         val process = try {
             ProcessBuilder(hostExe.toString(), "check", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         } catch (e: IOException) {
@@ -36,7 +36,7 @@ class LegacyCSharpHost(private val hostExe: Path) {
     }
 
     /** A session with the constants and referenced assemblies of [context]; a host that fails is ended and named. */
-    fun start(folder: String, context: ScriptContext): HostSession {
+    override fun start(folder: String, context: ScriptContext, warn: (String) -> Unit): HostSession {
         val process = ProcessBuilder(hostExe.toString(), "session", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val session = HostSession(process)
         context.constants.forEach { (name, value) -> session.send(HostLines.command("CONSTANT", name, value)) }
@@ -45,7 +45,10 @@ class LegacyCSharpHost(private val hostExe: Path) {
         while (true) {
             when (val answer = session.read()) {
                 HostAnswer.Ready -> return session
-                is HostAnswer.Warning -> session.warnings += answer.text
+                is HostAnswer.Warning -> {
+                    session.warnings += answer.text
+                    warn(answer.text)
+                }
                 is HostAnswer.Failed -> session.close().also { throw IllegalStateException(answer.text) }
                 else -> session.close().also { throw IllegalStateException("unexpected host answer $answer") }
             }
