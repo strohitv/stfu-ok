@@ -52,34 +52,34 @@
   CS3 adds no resource bundle entries.
 
 ## Tests
-- [ ] 1 Core, template data: a new template has `legacyCSharp` false; `updateScripts` sets and clears it (EDIT_SCRIPTS,
+- [x] 1 Core, template data: a new template has `legacyCSharp` false; `updateScripts` sets and clears it (EDIT_SCRIPTS,
       denied without it, TEMPLATE_NOT_FOUND in the recycle bin as for the scripts); `update` with another value keeps
       the stored one; `duplicate` copies it (TemplateServiceTest).
-- [ ] 2 Persistence: the flag is stored and read back, also after an update (TemplateRepositoryContract, SQLite and
+- [x] 2 Persistence: the flag is stored and read back, also after an update (TemplateRepositoryContract, SQLite and
       PostgreSQL); migration V16 gives existing templates false (SqliteMigrationTest, PostgresMigrationIT).
-- [ ] 3 Export: a template's `legacyCSharp` is written (JacksonExportWriter test).
-- [ ] 4 UI keeps the flag: saving a template with changed scripts sends its stored `legacyCSharp` along, and adding a
+- [x] 3 Export: a template's `legacyCSharp` is written (JacksonExportWriter test).
+- [x] 4 UI keeps the flag: saving a template with changed scripts sends its stored `legacyCSharp` along, and adding a
       template sends false (TemplateEditModel test with FakeTemplatePorts).
-- [ ] 5 Folder setting: blank until saved; saved and read back (contract for the new Jdbc repository, SQLite and
+- [x] 5 Folder setting: blank until saved; saved and read back (contract for the new Jdbc repository, SQLite and
       PostgreSQL, key `legacyCSharp.folder`); `saveFolder` needs EDIT_SCRIPTS, `folder` READ (service test).
-- [ ] 6 `requirements` gives the adapter's answer for the saved folder, asked again on each call (a later change of the
+- [x] 6 `requirements` gives the adapter's answer for the saved folder, asked again on each call (a later change of the
       fake's answer is seen); needs READ.
-- [ ] 7 Adapter, in order (@TempDir, os name injected):
+- [x] 7 Adapter, in order (@TempDir, os name injected):
       - not Windows gives WINDOWS;
       - a blank folder or one that does not exist gives FOLDER;
       - without `STFU.AutoUploader.exe` it gives PROGRAM;
       - with Roslyn DLLs missing it gives ROSLYN naming each missing one (file names case-insensitive, as on Windows);
       - without `STFU.Lib.Youtube.Automation.dll` it gives STANDARD_FUNCTIONS;
       - with every file present it gives DOTNET "no host in this build" (P7).
-- [ ] 8 Evaluator, met: a flagged template's preparation script, blocks and cleanup script go to the C# port's session
+- [x] 8 Evaluator, met: a flagged template's preparation script, blocks and cleanup script go to the C# port's session
       (fake), not to the Kotlin port; the context has the seven constants and the template's list only, without the
       global list; a compile error in a block gives "" and one warning as for Kotlin.
-- [ ] 9 Evaluator, not met: no port is opened; the details have every `<<< >>>` as "", the `<field>` values and the
+- [x] 9 Evaluator, not met: no port is opened; the details have every `<<< >>>` as "", the `<field>` values and the
       other values; the preparation and cleanup scripts are not run; exactly one warning names the template and the
       point and holds no code; a throwing check gives the same with its message.
-- [ ] 10 Evaluator: a template without the flag still uses the Kotlin port with the global and the template's JARs
+- [x] 10 Evaluator: a template without the flag still uses the Kotlin port with the global and the template's JARs
       (existing tests stay green, one new test with the C# fake present but unused).
-- [ ] 11 Architecture: the new module follows the adapter rules; the core has no file system access for the check
+- [x] 11 Architecture: the new module follows the adapter rules; the core has no file system access for the check
       (ArchitectureTest).
 - [ ] 12 Done: full build green, CI green on every job, README (Legacy C# Support: what CS3 brings), PLAN CS3 ticked
       (also the unticked analysis/17 line of CS1, which is done).
