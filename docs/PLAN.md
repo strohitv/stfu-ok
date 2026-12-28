@@ -636,25 +636,48 @@ before phase TI; CS1 refines it.
 - [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
   - [ ] the owner runs a C# template with their own old installation on Windows; README and the user guide
 
-## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
+## Phase TI: Several YouTube accounts and the import of the old templates (owner 2026-12-28, Q360, DEC X13)
 
 The old app's JSON templates come into stfu-ok, so that existing users keep their templates. It comes after phase CS
-(an imported template with C# scripts can then get Legacy C# Support) and before phase YT; TI1 refines it.
+(an imported template with C# scripts can then get Legacy C# Support) and before phase MG; first come several
+YouTube accounts (DEC X13), because the old app's templates and paths belong to its accounts. TI1 and TI2 refine it.
 
-- [ ] **TI1 Requirements** Depends: phase CS | Read: DEC Q15, Q82, docs/analysis/10-import-and-move-proposals.md
-      (the template import), legacy-csharp/ (the template JSON) | Gate: stop
-  - [ ] docs/analysis/18-template-import.md: the proposals of D3 checked against the old source (fields, versions of
-        the JSON, planned videos, scripts), where the import starts in the UI, what happens with C# scripts
-        (DEC Q15 "needs conversion", or Legacy C# Support), what else of the old JSON files is in scope (the owner
-        decides), and the steps after TI1
+- [ ] **TI1 Several YouTube accounts: requirements** (owner request 2026-12-28, DEC X13) Depends: phase CS | Read:
+      DEC Q2, Q70, Q96, A1, X13, docs/analysis/00-legacy-findings.md (accounts) | Gate: stop
+  - [ ] docs/analysis/18-several-accounts.md: what the old app did with several accounts (read in legacy-csharp/),
+        where stfu-ok has the single-account rule (SingleAccountPolicy and every place that assumes one connected
+        account: sign-in, the account tab, templates, paths, queue, AutoUploader, playlists, mail), what changes in
+        the core and in the UI, the steps after TI1
   - [ ] the open questions to the owner, the steps after TI1 added to this phase
+- [ ] **TI2 Template import: requirements** Depends: TI1 and its steps | Read: DEC Q15, Q82,
+      docs/analysis/10-import-and-move-proposals.md (the template import), legacy-csharp/ (the template JSON) |
+      Gate: stop
+  - [ ] docs/analysis/19-template-import.md: the proposals of D3 checked against the old source (fields, versions of
+        the JSON, planned videos, scripts), where the import starts in the UI, what happens with C# scripts
+        (DEC Q15 "needs conversion", or Legacy C# Support), which account an imported template and path get, what
+        else of the old JSON files is in scope (the owner decides), and the steps after TI2
+  - [ ] the open questions to the owner, the steps after TI2 added to this phase
+
+## Phase MG: Migration assistant (owner request 2026-12-28, DEC X14)
+
+On the first start, or when the user starts it from a menu, an assistant asks for the folder of the old stfu and
+imports directly (phase TI); the old app's YouTube account is added as another connection if it is not connected yet
+(a new sign-in: tokens are never imported, D3). It comes after phase TI and before phase YT; MG1 refines it.
+
+- [ ] **MG1 Requirements** Depends: phase TI | Read: DEC X13, X14, docs/analysis/18-several-accounts.md,
+      docs/analysis/19-template-import.md | Gate: stop
+  - [ ] docs/analysis/20-migration-assistant.md: what "first start" means, where the menu entry is, the assistant's
+        pages (folder, what is found, what is imported, accounts and their sign-in, the result), how an already
+        connected account is recognized, whether the folder also becomes the Legacy C# Support folder, a second
+        run (nothing imported twice), keyboard and screen reader use (phase AC), the steps after MG1
+  - [ ] the open questions to the owner, the steps after MG1 added to this phase
 
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7; order: owner 2026-12-28)
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
 YT4 (the submission) comes after phase G, so that the demo video and the audit show the released build.
 
-- [ ] **YT1 Requirements** Depends: phase TI | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
+- [ ] **YT1 Requirements** Depends: phase MG | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited

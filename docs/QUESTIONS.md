@@ -2681,7 +2681,7 @@ per template, a red message when a requirement is missing, the template stays us
   a CI artifact, and you run it on Windows against your own old installation (the real files, needs you);
   (c) no spike: CS4 builds the host test-first and meets the risk there. Recommendation: (a); the check with your
   real installation stays in CS7.
-- [ ] Q369 (CS2, for CS4) How the host is built. The spike built it with the C# 5 compiler that comes with .NET
+- [x] Q369 (CS2, for CS4, answered: DEC "Answer during CS2") How the host is built. The spike built it with the C# 5 compiler that comes with .NET
   Framework (csc.exe, part of Windows), with no .NET SDK, calling Roslyn by reflection (analysis/17 section 6).
   Options: (a) as in the spike: no .NET SDK in CI or on the developer's machine, the host's tests are the ScriptPort
   contract tests run from Maven on the Windows CI job (the Roslyn 1.3.2 NuGet packages downloaded for them only);

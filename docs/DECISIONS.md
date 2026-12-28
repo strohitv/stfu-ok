@@ -1435,6 +1435,18 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X14 (owner request 2026-12-28) A migration assistant, a phase of its
+  own (MG) after phase TI: it runs on the first start, or when the user
+  starts it from a menu, asks for the folder of the old stfu and imports
+  directly; the old app's YouTube account is added as another YouTube
+  connection if it is not connected yet. Tokens are still never imported
+  (D3), so "added" means a new sign-in; MG1 decides the details with the
+  owner.
+- X13 (owner request 2026-12-28) Several YouTube accounts connected at the
+  same time, a new step at the start of phase TI (before the import). It
+  replaces the single-account rule of version 1 (SingleAccountPolicy, Q96,
+  A1); the data is already account-scoped (Q70). Its requirements step
+  decides the details with the owner.
 - X12 (owner request 2026-12-28) For later, only prepared, nothing built
   yet: a compatibility mode for templates on Windows. The user gives the
   location of the original C# stfu (the old app, installed on their own
@@ -1715,6 +1727,11 @@
   read, never merged into main, deleted on GitHub afterwards only with the
   owner's OK. "Never committed" means "never in main"; only the findings
   go to analysis/17.
+- Q369 (a): the host is built with the C# compiler that comes with .NET
+  Framework (csc.exe), with no .NET SDK, and calls Roslyn by reflection;
+  its tests are the ScriptPort contract tests run from Maven on the Windows
+  CI job (the Roslyn 1.3.2 NuGet packages downloaded for them only). This
+  replaces the .NET SDK that Q358 assumed.
 
 ## Answers to the CS1 questions (owner 2026-12-28)
 - Name: the feature is called "Legacy C# Support" in every text (German
@@ -1765,8 +1782,10 @@
 ## Order of CS, YT and G (owner 2026-12-28)
 - After phase AC (AC5 stays where it is) comes phase CS (DEC X12); CS1
   depends on AC5, and this order is the owner's go for it.
-- Then phase TI, the import of the old templates (owner 2026-12-28,
-  Q360), then phase YT without YT4: YT1 (after phase TI), YT2, YT3, YT5.
+- Then phase TI, several YouTube accounts and the import of the old
+  templates (owner 2026-12-28, Q360, X13), then phase MG, the migration
+  assistant (X14), then phase YT without YT4: YT1 (after phase MG), YT2,
+  YT3, YT5.
 - Then phase G (G1-G6, E13b). YT4 (client and submission) comes after G6,
   so that Google's demo video and the YouTube audit show the released
   build with the real client id from CI; then LR and H as before.
