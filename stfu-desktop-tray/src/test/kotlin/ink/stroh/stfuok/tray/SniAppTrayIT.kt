@@ -290,6 +290,17 @@ class SniAppTrayIT {
         assertEquals(listOf<Any?>(listOf(listOf(2, properties("Beenden")), listOf(1, properties("Fenster anzeigen"))), "Fenster anzeigen"), listOf(group, label))
     }
 
+    /** The menu is kept current by refreshMenu, so the host need not ask again before showing it. */
+    @Test
+    fun aboutToShowNeedsNoUpdate() {
+        tray.install("stfu-ok", { twoEntries }, {})
+        val menu = menu(watcher.nextRegistration()!!)
+
+        val group = menu.AboutToShowGroup(listOf(0, 1))
+
+        assertEquals(listOf<Any?>(false, emptyList<Int>(), emptyList<Int>()), listOf(menu.AboutToShow(0), group.updatesNeeded, group.idErrors))
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }
