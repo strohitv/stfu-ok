@@ -63,6 +63,13 @@ object HostFixture {
         return root
     }
 
+    /** Compiles the C# [source] into the library [out], for the stand-ins of single tests. */
+    fun compileLibrary(source: String, out: Path): Path {
+        val file = Files.createTempFile("stand-in", ".cs")
+        Files.writeString(file, source)
+        return compile(listOf(file), out, "library").also { Files.delete(file) }
+    }
+
     private fun sources(folder: String): List<Path> = Files.list(Path.of(folder)).use { files -> files.filter { "$it".endsWith(".cs") }.sorted().toList() }
 
     /** Compiles [sources] with the csc.exe of .NET Framework 4 (C# 5), as the host is built (DEC Q369). */

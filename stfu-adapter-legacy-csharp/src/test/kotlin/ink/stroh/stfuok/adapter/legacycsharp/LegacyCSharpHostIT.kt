@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.legacycsharp
 
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
+import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import org.junit.jupiter.api.AfterEach
@@ -155,5 +157,32 @@ class LegacyCSharpHostIT {
 
         assertEquals(listOf("READY", "true", "0"), listOf(ready, "$ended", "${raw.exitValue()}"))
         assertEquals(0, hostsLeft())
+    }
+
+    /** CS4 test 11, P10: the check mode gives MET, or the first requirement that is not met. */
+    @Test
+    fun theCheckGivesMetOrTheFirstMissingRequirement() {
+        fun installation(name: String) = HostFixture.installation(Files.createDirectory(folder.resolve(name)))
+        val complete = installation("complete")
+        val oldRoslyn = installation("old-roslyn").also { root ->
+            val dll = root.resolve("lib").resolve("Microsoft.CodeAnalysis.dll")
+            Files.delete(dll)
+            HostFixture.compileLibrary("[assembly: System.Reflection.AssemblyVersion(\"1.0.0.0\")] public class Old { }", dll)
+        }
+        val noFunctions = installation("no-functions").also { root ->
+            val dll = root.resolve("lib").resolve("STFU.Lib.Youtube.Automation.dll")
+            Files.delete(dll)
+            HostFixture.compileLibrary("namespace STFU.Lib.Youtube.Automation.Programming { public static class StandardFunctions { } }", dll)
+        }
+
+        val checks = listOf(complete, oldRoslyn, noFunctions).map { host.check(it.toString()) }
+        val noHost = LegacyCSharpHost(folder.resolve("missing.exe")).check(complete.toString())
+
+        assertEquals(LegacyCSharpCheck.Met, checks[0])
+        assertEquals(
+            listOf(LegacyCSharpRequirement.ROSLYN, LegacyCSharpRequirement.STANDARD_FUNCTIONS, LegacyCSharpRequirement.DOTNET),
+            listOf(checks[1], checks[2], noHost).map { (it as LegacyCSharpCheck.Missing).requirement },
+        )
+        assertTrue("Microsoft.CodeAnalysis.dll" in (checks[1] as LegacyCSharpCheck.Missing).detail, "${checks[1]}")
     }
 }

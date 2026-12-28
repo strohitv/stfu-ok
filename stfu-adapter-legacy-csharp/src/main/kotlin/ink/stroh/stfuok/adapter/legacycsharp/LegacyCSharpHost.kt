@@ -1,15 +1,39 @@
 package ink.stroh.stfuok.adapter.legacycsharp
 
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
+import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import java.io.BufferedReader
 import java.io.BufferedWriter
+import java.io.IOException
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /** CS4 P11: starts the host at [hostExe] for the old installation in a folder and talks to it over its standard streams. */
 class LegacyCSharpHost(private val hostExe: Path) {
+
+    /** CS4 P10: the requirements the host checks for the old installation in [folder]; a host that cannot start is DOTNET. */
+    fun check(folder: String): LegacyCSharpCheck {
+        val process = try {
+            ProcessBuilder(hostExe.toString(), "check", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        } catch (e: IOException) {
+            return LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, e.message ?: "the host does not start")
+        }
+        process.outputStream.close()
+        val line = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readLine() }
+        if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
+        val answer = runCatching { line?.let(HostLines::answer) }
+        return when (val decoded = answer.getOrNull()) {
+            HostAnswer.Met -> LegacyCSharpCheck.Met
+            is HostAnswer.Missing -> LegacyCSharpCheck.Missing(decoded.requirement, decoded.text)
+            else -> LegacyCSharpCheck.Missing(
+                LegacyCSharpRequirement.DOTNET,
+                answer.exceptionOrNull()?.message ?: if (decoded == null) "the host ended without an answer" else "unexpected host answer $decoded",
+            )
+        }
+    }
 
     /** A session with the constants and referenced assemblies of [context]; a host that fails is ended and named. */
     fun start(folder: String, context: ScriptContext): HostSession {
@@ -26,6 +50,10 @@ class LegacyCSharpHost(private val hostExe: Path) {
                 else -> session.close().also { throw IllegalStateException("unexpected host answer $answer") }
             }
         }
+    }
+
+    private companion object {
+        const val EXIT_WAIT_SECONDS = 5L
     }
 }
 

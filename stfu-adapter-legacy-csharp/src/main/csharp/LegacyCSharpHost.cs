@@ -13,6 +13,13 @@ namespace StfuOk.LegacyCSharp
     {
         private const string Scripting = "Microsoft.CodeAnalysis.CSharp.Scripting.dll";
         private const string Automation = "STFU.Lib.Youtube.Automation.dll";
+        private const string RoslynVersion = "1.3.1.0";
+
+        /// The four Roslyn DLLs of version 1.3.1.0 (analysis/17 1.1).
+        private static readonly string[] Roslyn =
+        {
+            "Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.Scripting.dll", Scripting,
+        };
 
         private static TextWriter output;
         private static string lib;
@@ -34,6 +41,7 @@ namespace StfuOk.LegacyCSharp
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             lib = Path.Combine(args[1], "lib");
             AppDomain.CurrentDomain.AssemblyResolve += FromLib;
+            if (args[0] == "check") return Check();
             var constants = new List<string>();
             var assemblies = new List<string>();
             string line;
@@ -63,6 +71,52 @@ namespace StfuOk.LegacyCSharp
                     Run(Decode(line.Substring(4)));
                 }
             }
+            return 0;
+        }
+
+        /// CS4 P10: the requirements the host can see, as one line: MET or MISSING with the first one not met.
+        private static int Check()
+        {
+            foreach (string dll in Roslyn)
+            {
+                string file = Path.Combine(lib, dll);
+                string version;
+                try
+                {
+                    version = AssemblyName.GetAssemblyName(file).Version.ToString();
+                }
+                catch (Exception e)
+                {
+                    return Missing("ROSLYN", dll + ": " + e.Message);
+                }
+                if (version != RoslynVersion) return Missing("ROSLYN", dll + " has the version " + version + ", not " + RoslynVersion);
+            }
+            string failure = LoadRoslyn();
+            if (failure != null) return Missing("ROSLYN", failure);
+            try
+            {
+                StandardFunctions();
+            }
+            catch (Exception e)
+            {
+                return Missing("STANDARD_FUNCTIONS", Automation + ": " + Unwrap(e).Message);
+            }
+            try
+            {
+                string two = ReturnText(Continue("1 + 1", null));
+                if (two != "2") return Missing("DOTNET", "1 + 1 gave " + two);
+            }
+            catch (Exception e)
+            {
+                return Missing("DOTNET", Unwrap(e).Message);
+            }
+            output.WriteLine("MET");
+            return 0;
+        }
+
+        private static int Missing(string requirement, string text)
+        {
+            output.WriteLine("MISSING " + requirement + " " + Convert.ToBase64String(Encoding.UTF8.GetBytes(text)));
             return 0;
         }
 
