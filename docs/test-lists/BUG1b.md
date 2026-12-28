@@ -28,7 +28,7 @@
       with its id, label and enabled; a "_" in a label comes doubled.
 - [x] 3 `Event(id, "clicked", ...)` runs that entry's action once; "hovered", "opened" and "closed" and an unknown id
       run nothing and give the host no error; `EventGroup` runs the clicked ones and gives back the unknown ids.
-- [ ] 4 `refreshMenu` sends `LayoutUpdated` with a higher revision and parent 0; the next `GetLayout` has that
+- [x] 4 `refreshMenu` sends `LayoutUpdated` with a higher revision and parent 0; the next `GetLayout` has that
       revision and the new labels and enabling; a click then runs the new entry's action.
 - [ ] 5 `AboutToShow(0)` is false, `AboutToShowGroup` gives empty lists; `GetGroupProperties` and `GetProperty` give
       the same properties as the layout.

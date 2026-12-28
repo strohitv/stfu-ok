@@ -255,6 +255,28 @@ class SniAppTrayIT {
         assertEquals(listOf<Any>(listOf("open", "quit"), listOf(7)), listOf(chosen.toList(), unknown))
     }
 
+    /** The run state changes ("Alles starten" becomes "Alles stoppen"): the host learns of it and asks again. */
+    @Test
+    fun refreshMenuAnnouncesANewRevisionWithTheNewEntries() {
+        var entries = listOf(TrayEntry("Alles starten", true) { chosen += "start" })
+        tray.install("stfu-ok", { entries }, {})
+        val name = watcher.nextRegistration()!!
+        val updates = java.util.concurrent.LinkedBlockingQueue<List<Long>>()
+        host.addSigHandler(DBusMenuBus.LayoutUpdated::class.java) { updates += listOf(it.revision.toLong(), it.parent.toLong()) }
+        val first = menu(name).GetLayout(0, -1, emptyList()).revision.toLong()
+
+        entries = listOf(TrayEntry("Alles stoppen", false) { chosen += "stop" })
+        tray.refreshMenu()
+        val update = updates.poll(10, java.util.concurrent.TimeUnit.SECONDS)
+        val again = menu(name).GetLayout(0, -1, emptyList())
+        menu(name).Event(1, "clicked", Variant(0), UInt32(0))
+
+        assertEquals(listOf(again.revision.toLong(), 0L), update)
+        assertTrue(again.revision.toLong() > first)
+        assertEquals(listOf(1, sortedMapOf<String, Any?>("enabled" to false, "label" to "Alles stoppen", "visible" to true), emptyList<Any?>()), describe(again.layout)[2].let { (it as List<*>)[0] })
+        assertEquals(listOf("stop"), chosen)
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }

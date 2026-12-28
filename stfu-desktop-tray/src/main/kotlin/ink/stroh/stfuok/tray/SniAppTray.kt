@@ -10,6 +10,7 @@ import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import java.awt.image.BufferedImage
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * DEC Q371 (a): the tray icon on Linux as a StatusNotifierItem (KDE's specification) on the session bus at [address]
@@ -19,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class SniAppTray(private val id: String, private val address: String? = null, icon: BufferedImage = AwtTray.icon()) : AppTray {
     private val pixmaps = SIZES.map { Pixmap.of(icon, it) }
     private var connection: DBusConnection? = null
+    private var shownMenu: Menu? = null
 
     override fun install(tooltip: String, menu: () -> List<TrayEntry>, onOpen: () -> Unit): Boolean = runCatching {
         val builder = if (address == null) DBusConnectionBuilder.forSessionBus() else DBusConnectionBuilder.forAddress(address)
@@ -28,13 +30,15 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             val name = "$NAME_PREFIX-${ProcessHandle.current().pid()}-${numbers.incrementAndGet()}"
             opened.requestBusName(name)
             opened.exportObject(OBJECT_PATH, Item(tooltip, onOpen))
-            opened.exportObject(MENU_PATH, Menu(menu))
+            val exportedMenu = Menu(menu)
+            opened.exportObject(MENU_PATH, exportedMenu)
             // Plasma's panel restarts: a new watcher takes the name and knows no items yet.
             opened.addSigHandler(DBus.NameOwnerChanged::class.java) { changed ->
                 if (changed.name == StatusNotifierWatcherBus.BUS_NAME && changed.newOwner.isNotEmpty()) runCatching { register(opened, name) }
             }
             register(opened, name)
             connection = opened
+            shownMenu = exportedMenu
         } catch (e: Exception) {
             opened.close()
             throw e
@@ -50,11 +54,17 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
         connection.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, StatusNotifierWatcherBus::class.java)
             .RegisterStatusNotifierItem(name)
 
-    override fun refreshMenu() {}
+    /** The host asks for the layout again when it hears of a new revision. */
+    override fun refreshMenu() {
+        val bus = connection ?: return
+        val revision = shownMenu?.newRevision() ?: return
+        bus.sendMessage(DBusMenuBus.LayoutUpdated(MENU_PATH, revision, 0))
+    }
 
     override fun remove() {
         connection?.close()
         connection = null
+        shownMenu = null
     }
 
     /** The exported item: its properties as a host reads them, and its clicks. A left click opens the window. */
@@ -98,11 +108,14 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
      */
     private class Menu(private val entries: () -> List<TrayEntry>) : DBusMenuBus {
         @Volatile private var shown: List<TrayEntry> = emptyList()
+        private val revision = AtomicLong()
+
+        fun newRevision() = UInt32(revision.incrementAndGet())
 
         override fun GetLayout(parentId: Int, recursionDepth: Int, propertyNames: List<String>): LayoutReply<UInt32, MenuLayout> {
             shown = entries()
             val children = shown.mapIndexed { index, entry -> Variant(MenuLayout(index + 1, properties(entry), emptyList()), LAYOUT) }
-            return LayoutReply(UInt32(0), MenuLayout(ROOT, mapOf("children-display" to Variant("submenu")), children))
+            return LayoutReply(UInt32(revision.get()), MenuLayout(ROOT, mapOf("children-display" to Variant("submenu")), children))
         }
 
         /** A single "_" would mark the access key and not be shown. */
