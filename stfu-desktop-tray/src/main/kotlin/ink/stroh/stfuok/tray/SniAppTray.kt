@@ -23,7 +23,7 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
         try {
             val name = "$NAME_PREFIX-${ProcessHandle.current().pid()}-${numbers.incrementAndGet()}"
             opened.requestBusName(name)
-            opened.exportObject(OBJECT_PATH, Item(tooltip))
+            opened.exportObject(OBJECT_PATH, Item(tooltip, onOpen))
             opened.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, StatusNotifierWatcherBus::class.java)
                 .RegisterStatusNotifierItem(name)
             connection = opened
@@ -40,8 +40,16 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
         connection = null
     }
 
-    /** The exported item: its properties as a host reads them. */
-    private inner class Item(private val title: String) : Properties {
+    /** The exported item: its properties as a host reads them, and its clicks. A left click opens the window. */
+    private inner class Item(private val title: String, private val onOpen: () -> Unit) : StatusNotifierItemBus, Properties {
+        override fun Activate(x: Int, y: Int) = onOpen()
+
+        override fun SecondaryActivate(x: Int, y: Int) {}
+
+        override fun ContextMenu(x: Int, y: Int) {}
+
+        override fun Scroll(delta: Int, orientation: String) {}
+
         private fun properties(): Map<String, Variant<*>> = mapOf(
             "Category" to Variant("ApplicationStatus"),
             "Id" to Variant(id),

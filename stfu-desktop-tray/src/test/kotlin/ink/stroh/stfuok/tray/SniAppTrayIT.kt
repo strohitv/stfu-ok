@@ -5,6 +5,7 @@ import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.connections.transports.TransportBuilder
 import org.freedesktop.dbus.interfaces.Properties
 import org.junit.jupiter.api.AfterEach
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -83,6 +84,17 @@ class SniAppTrayIT {
         assertEquals(names.sorted(), all.keys.sorted())
         assertEquals(listOf<Any?>("ApplicationStatus", "stfu-ok", "stfu-ok", "Active", false, ""), names.take(6).map { all.getValue(it).value })
         assertEquals(5, (all.getValue("IconPixmap").value as List<*>).size)
+    }
+
+    @Test
+    fun aLeftClickOpensTheWindowOnce() {
+        val opened = AtomicInteger()
+        tray.install("stfu-ok", { emptyList() }, { opened.incrementAndGet() })
+        val name = watcher.nextRegistration()!!
+
+        host.getRemoteObject(name, "/StatusNotifierItem", StatusNotifierItemBus::class.java).Activate(100, 200)
+
+        assertEquals(1, opened.get())
     }
 
     private companion object {
