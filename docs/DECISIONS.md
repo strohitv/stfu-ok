@@ -1450,8 +1450,20 @@
   databases need it set); a menu entry starts the assistant, shown only
   while the database is empty; the user picks the old stfu's root folder
   (the one with STFU.AutoUploader.exe), and the app finds `settings` (and
-  `lib`) itself where it can. Still open: what happens when the user then
-  signs in with another channel than the imported one.
+  `lib`) itself where it can. Confirmed by the owner the same day:
+  - Another channel: on the first sign-in after the import, the imported
+    data moves to the channel that signs in (nothing is lost).
+  - Several old accounts: with only one, nothing is asked; the queue and
+    archive entries of the accounts not picked are left out, and the result
+    says so (TI1 checks it in the old files).
+  - The flag is set when the start dialog is answered; databases that
+    already have data get it set by their migration. "Empty", for the menu
+    entry, is D3's rule: no templates, directories, queue or archive.
+  - Folder: the user picks the root; when the `settings` folder itself is
+    picked, the app goes one level up; when a folder above the root is
+    picked, it looks one level down; otherwise it says what is missing.
+  - When an imported template has C# scripts, the assistant also sets that
+    folder as the Legacy C# Support folder.
 - X13 (owner request 2026-12-28, withdrawn by the owner the same day)
   Several YouTube accounts at the same time: not needed, because the old
   connection cannot be taken over anyway (X14); version 1 keeps one
