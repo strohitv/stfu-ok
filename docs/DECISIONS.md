@@ -1435,6 +1435,39 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X14 (owner request 2026-12-28) A migration assistant, a phase of its
+  own (MG) after phase TI. On start, when the database is empty: a dialog
+  asks whether to import; no closes it and shows the empty app; yes lets
+  the user choose the folder of the old stfu; on confirmation the import
+  runs (phase TI), on cancel the empty app is shown; after the import the
+  user is asked to sign in to YouTube again, and the app is shown whether
+  they do or not. The old YouTube connection cannot be taken over: stfu-ok
+  has its own OAuth client, and tokens are never imported (D3). MG1 decides
+  the details with the owner.
+  Owner's direction for MG1 and TI1 (2026-12-28, details confirmed there):
+  when the old app has several accounts, the user picks one; a flag in the
+  database says whether the start dialog was already answered (existing
+  databases need it set); a menu entry starts the assistant, shown only
+  while the database is empty; the user picks the old stfu's root folder
+  (the one with STFU.AutoUploader.exe), and the app finds `settings` (and
+  `lib`) itself where it can. Confirmed by the owner the same day:
+  - Another channel: on the first sign-in after the import, the imported
+    data moves to the channel that signs in (nothing is lost).
+  - Several old accounts: with only one, nothing is asked; the queue and
+    archive entries of the accounts not picked are left out, and the result
+    says so (TI1 checks it in the old files).
+  - The flag is set when the start dialog is answered; databases that
+    already have data get it set by their migration. "Empty", for the menu
+    entry, is D3's rule: no templates, directories, queue or archive.
+  - Folder: the user picks the root; when the `settings` folder itself is
+    picked, the app goes one level up; when a folder above the root is
+    picked, it looks one level down; otherwise it says what is missing.
+  - When an imported template has C# scripts, the assistant also sets that
+    folder as the Legacy C# Support folder.
+- X13 (owner request 2026-12-28, withdrawn by the owner the same day)
+  Several YouTube accounts at the same time: not needed, because the old
+  connection cannot be taken over anyway (X14); version 1 keeps one
+  connected account (SingleAccountPolicy, Q96, A1).
 - X12 (owner request 2026-12-28) For later, only prepared, nothing built
   yet: a compatibility mode for templates on Windows. The user gives the
   location of the original C# stfu (the old app, installed on their own
@@ -1442,7 +1475,7 @@
   through Roslyn, as in the old app, instead of the Kotlin scripting. A
   placeholder phase CS in docs/PLAN.md; its requirements step (CS1) decides
   the details with the owner, and its place in the order is decided when it
-  is refined. It touches the fixed decision "Scripts: Kotlin scripting host
+  is refined (decided: "Order of CS, YT and G"). It touches the fixed decision "Scripts: Kotlin scripting host
   API" in CLAUDE.md, which CS1 brings to the owner.
 - X11 (owner request 2026-12-27) A light and a dark mode for both
   programs (stfu-ok and the control program), added with the high contrast
@@ -1708,6 +1741,76 @@
   hand) and depends on AC4b only, assuming the check finds no issues; what
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
+
+## Answer during CS2 (owner 2026-12-28)
+- Q368 (a): the spike runs on a branch spike/CS2-roslyn with one commit
+  holding only the spike and its own Windows workflow; pushed, its run
+  read, never merged into main, deleted on GitHub afterwards only with the
+  owner's OK. "Never committed" means "never in main"; only the findings
+  go to analysis/17.
+- Q369 (a): the host is built with the C# compiler that comes with .NET
+  Framework (csc.exe), with no .NET SDK, and calls Roslyn by reflection;
+  its tests are the ScriptPort contract tests run from Maven on the Windows
+  CI job (the Roslyn 1.3.2 NuGet packages downloaded for them only). This
+  replaces the .NET SDK that Q358 assumed.
+
+## Answers to the CS1 questions (owner 2026-12-28)
+- Name: the feature is called "Legacy C# Support" in every text (German
+  and English); "veraltet" is not used.
+- Q358 (a): the host is a .NET Framework 4.8 console program in this
+  repository, built and tested in the Windows CI job; with as few
+  connections to the rest of the app as possible, so that Legacy C#
+  Support can easily be removed in a later build.
+- Q360 (c): CS builds no import; the import of the old templates gets a
+  phase of its own (phase TI, after CS and before YT).
+- Q361 (b): one host process per video; a timeout only hits that video.
+- Q363 (a): Opus adds the line to CLAUDE.md.
+- Q364 (a): problems are reported as for Kotlin (DEC QL14), a deliberate
+  difference to the old app.
+- Q365 (a), changed: the checkbox is always shown in the template's expert
+  mode (as the last item of the scripts part), whether a folder is set or
+  not, with the red message when a requirement is missing; the folder
+  setting is the last item of the settings, in its own group "Legacy C#
+  Support".
+- Q366 (a), changed: "Legacy C# Support" in place of "veralteter
+  C#-Modus"; the other texts as proposed.
+- Q367 (b): the three C# standard functions are listed too, for example on
+  a tab of their own in the expert mode (placed in the CS6 test list).
+- Q356 (a): only the Roslyn DLLs of the user's `lib` folder, run by
+  stfu-ok's own host; the core fills `<field>` and `<<< >>>`.
+- Q357 (a): the host reads the three standard functions at run time from
+  the user's STFU.Lib.Youtube.Automation.dll
+  (StandardFunctions.GlobalFunctions); that DLL is one more requirement.
+- Q362 (a): Windows only; on macOS and Linux neither the folder setting
+  nor the checkbox is shown, a template with the box ticked shows the red
+  message there.
+
+## The legacy C# mode (owner 2026-12-28, before the answers to Q356-Q367)
+- Purpose: a courtesy for power users who cannot rewrite their old C#
+  scripts in Kotlin yet. stfu-ok does nothing to push users towards it;
+  every text calls it outdated (legacy) and says that Kotlin is the way to
+  use the new app.
+- stfu-ok ships no Roslyn and no .NET; the user makes their own old
+  installation work.
+- The settings take the folder of the user's old stfu installation.
+- Each template has a checkbox, as hidden as possible, that sets it to the
+  legacy mode (so the language is chosen per template; Q359 is answered).
+- When the box is ticked and a requirement is not met (for example no
+  .NET), a red, clearly visible message right at the checkbox says what to
+  do.
+- Such a template can still be used: every `<<< >>>` block gives "".
+
+## Order of CS, YT and G (owner 2026-12-28)
+- After phase AC (AC5 stays where it is) comes phase CS (DEC X12); CS1
+  depends on AC5, and this order is the owner's go for it.
+- BUG1 (the tray icon does nothing on KDE Plasma) is fixed right after
+  AC5 (owner 2026-12-28).
+- Then phase TI, the import of the old templates (owner 2026-12-28,
+  Q360), then phase MG, the migration assistant (X14), then phase YT
+  without YT4: YT1 (after phase MG), YT2, YT3, YT5.
+- Then phase G (G1-G6, E13b). YT4 (client and submission) comes after G6,
+  so that Google's demo video and the YouTube audit show the released
+  build with the real client id from CI; then LR and H as before.
 
 ## Answers before AC4 (owner 2026-12-27)
 - The AC4 test list is accepted as recommended (docs/test-lists/AC4.md),

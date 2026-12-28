@@ -64,6 +64,10 @@ in legacy-csharp/ as a read-only reference.
   folder per vendor. Account-scoped data.
 - Scripts: Kotlin scripting host API with a custom script definition. No
   JSR-223.
+- Legacy C# Support (DEC X12): on Windows, a template may run its scripts
+  as C# through separate .NET host processes with the Roslyn DLLs of the
+  user's own old stfu installation; stfu-ok ships neither; the core sees
+  only the ScriptPort.
 - YouTube: Google's official API client library, only inside the YouTube
   adapter. Resumable uploads with resume are required in version 1.
 - Web frontend, remote API and CLI come later. Only prepare for them.

@@ -598,11 +598,92 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
 
-## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
+## Open bugs (found by the owner; when each is fixed is the owner's call)
+
+BUG1 comes right after AC5 (owner 2026-12-28).
+
+- [ ] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: AC5 | Read: DEC X8, Q271, Q345,
+      docs/test-lists/KB4.md | Gate: test list
+  - [ ] seen by the owner: KDE Plasma 6.8.3, Wayland session; the stfu-ok tray icon is shown, but a right click
+        opens no menu and a double click does not show the window again
+  - [ ] find the cause on Plasma (Wayland and X11 session), check the control program too (shared module
+        stfu-desktop-tray, AwtAppTray); a guess, not checked: AWT's tray on Linux is an XEmbed icon, which Plasma
+        only shows through its xembed-sni-proxy, and clicks may not get through on Wayland
+  - [ ] the ways to fix it as questions to the owner (a new dependency or another tray protocol is the owner's
+        decision), then a failing test where one is possible, the fix, README
+## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
+
+"Legacy C# Support": a template can run its scripts as C# through Roslyn, using the user's own installation of the
+original C# stfu, as the old app did, instead of the Kotlin scripting. A courtesy for power users, built so that it
+can easily be removed later (DEC "The legacy C# mode", "Answers to the CS1 questions"). It comes after phase AC and
+before phase TI; CS1 refines it.
+
+- [x] **CS1 Requirements** Depends: AC5 (started before AC5 at the owner's request, 2026-12-28) | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
+  - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
+        globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
+        .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
+        from the user's installation, talking over standard input and output, never in the JVM), the mapping of
+        stfu-ok's script functions and template data to the old API, what happens when the requirements are not
+        met (the template falls back to Kotlin, or stops with a clear error), security (the user's own
+        installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
+        decision "Scripts: Kotlin scripting host API" changes
+  - [x] the open questions to the owner (docs/QUESTIONS.md Q356-Q364), the steps after CS1 added to this phase
+- The steps below are proposals of CS1 (analysis/17 section 5); Q356-Q367 are answered (DEC "Answers to the CS1
+  questions").
+- [x] **CS2 Spike: Roslyn from an old installation** Depends: CS1, Q356-Q367 | Read: docs/analysis/17 | Gate: stop
+  - [x] throw-away, never committed: a host loads Roslyn 1.3.2 from a folder laid out like an old installation and
+        runs a preparation script, a block and a cleanup script on the Windows CI runner; the findings go to
+        analysis/17
+- [ ] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
+  - [ ] the template's Legacy C# Support flag, the setting for the folder, the requirements check (P3); a template
+        whose requirements are missing stays usable, every `<<< >>>` gives "" (P5)
+- [ ] **CS4 The .NET host** Depends: CS2, Q369 | Read: docs/analysis/17 | Gate: test list
+  - [ ] the host program and its tests in CI (P2), the protocol over standard input and output
+- [ ] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
+  - [ ] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract
+        tests for both adapters
+- [ ] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
+  - [ ] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
+        C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
+        package (a note for G1)
+- [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
+  - [ ] the owner runs a C# template with their own old installation on Windows; README and the user guide
+
+## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
+
+The old app's JSON templates come into stfu-ok, so that existing users keep their templates. It comes after phase CS
+(an imported template with C# scripts can then get Legacy C# Support) and before phase MG; TI1 refines it.
+
+- [ ] **TI1 Requirements** Depends: phase CS | Read: DEC Q15, Q82, docs/analysis/10-import-and-move-proposals.md
+      (the import of the old JSON files), legacy-csharp/ (the files below `settings`) | Gate: stop
+  - [ ] docs/analysis/18-template-import.md: the proposals of D3 checked against the old source (fields, versions of
+        the JSON, planned videos, scripts), what happens with C# scripts (DEC Q15 "needs conversion", or Legacy C#
+        Support), which account the data gets (D3 proposes the first old account's channel; several old accounts),
+        which of the old files are in scope (the owner decides), and the steps after TI1
+  - [ ] the open questions to the owner, the steps after TI1 added to this phase
+
+## Phase MG: Migration assistant (owner request 2026-12-28, DEC X14)
+
+On start, when the database is empty, a dialog offers the import of the old stfu (phase TI): the user chooses the
+old folder, confirms, the import runs, then the user is asked to sign in to YouTube again (a new sign-in: stfu-ok has
+its own OAuth client, and tokens are never imported, D3). Every "no" or "cancel" leads to the app. It comes after
+phase TI and before phase YT; MG1 refines it.
+
+- [ ] **MG1 Requirements** Depends: phase TI | Read: DEC X14, docs/analysis/18-template-import.md | Gate: stop
+  - [ ] docs/analysis/19-migration-assistant.md: what "the database is empty" means (D3: no templates, directories,
+        queue or archive; an account alone?), the dialog's pages (question, folder, what was found, confirmation,
+        result, sign-in), what happens when the user signs in with another channel than the imported one (A1: the
+        imported data stays with its account), whether the assistant can also be started from a menu, whether the
+        folder also becomes the Legacy C# Support folder (the old data is in `settings` next to the old program),
+        keyboard and screen reader use (phase AC), the steps after MG1
+  - [ ] the open questions to the owner, the steps after MG1 added to this phase
+
+## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7; order: owner 2026-12-28)
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
+YT4 (the submission) comes after phase G, so that the demo video and the audit show the released build.
 
-- [ ] **YT1 Requirements** Depends: AC6 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
+- [ ] **YT1 Requirements** Depends: phase MG | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited
@@ -613,29 +694,9 @@ So that the app is a verified Google OAuth client without the "unverified app" w
 - [ ] **YT3 App changes for the policies** Depends: YT1 | Read: docs/analysis/13 | Gate: test list
   - [ ] what YT1 shows the app must do: links to the privacy policy and YouTube's terms, revoking access and
         deleting stored Google data, the scopes reduced to what is needed, the client id shipped by the build
-- [ ] **YT4 Client and submission** Depends: YT2, YT3 | Read: docs/analysis/13 | Gate: stop
-  - [ ] step-by-step guide for the owner: Google Cloud project, OAuth client id and secret, consent screen,
-        verification and audit forms, demo video; the client id reaches the release build through a CI secret
 - [ ] **YT5 Mail notifications without a paid assessment** Depends: YT1 | Read: DEC X8, Q264 | Gate: stop
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
-
-## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; placeholder, not started)
-
-A template can run its scripts as C# through Roslyn, using the user's own installation of the original C# stfu, as
-the old app did, instead of the Kotlin scripting. Only prepared: the phase is refined, and placed in the order, when
-the owner starts it.
-
-- [ ] **CS1 Requirements** Depends: owner's go | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
-  - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
-        globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
-        .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
-        from the user's installation, talking over standard input and output, never in the JVM), the mapping of
-        stfu-ok's script functions and template data to the old API, what happens when the requirements are not
-        met (the template falls back to Kotlin, or stops with a clear error), security (the user's own
-        installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
-        decision "Scripts: Kotlin scripting host API" changes
-  - [ ] the open questions to the owner (docs/QUESTIONS.md), the steps after CS1 added to this phase
 
 ## Phase G: Packaging and wrap-up
 
@@ -662,6 +723,12 @@ the owner starts it.
   - [ ] the whole update (check, download, verification, install, restart, release notes) verified in the packaged builds on Windows, macOS and Linux, fixes for what that shows
   - [ ] the control program uses the Automatic Update as stfu-ok does; the playlist service only reports its
         version, and stfu-ok and the control program show when a newer one exists (DEC Q294, Q331 a)
+
+## Phase YT, submission (after phase G, owner 2026-12-28)
+
+- [ ] **YT4 Client and submission** Depends: YT2, YT3, G6 | Read: docs/analysis/13 | Gate: stop
+  - [ ] step-by-step guide for the owner: Google Cloud project, OAuth client id and secret, consent screen,
+        verification and audit forms, demo video; the client id reaches the release build through a CI secret
 
 ## Phase LR: Linux package repositories (owner request 2026-12-19, DEC X7)
 
