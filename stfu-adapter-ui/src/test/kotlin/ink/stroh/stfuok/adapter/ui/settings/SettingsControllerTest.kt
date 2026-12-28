@@ -28,8 +28,8 @@ class SettingsControllerTest {
     private var chosenScript: String? = "/home/u/neu.sh"
     private val views = FxmlViews(messages) { SettingsController { _, title, initial -> asked += "$title | $initial"; chosenScript } }
 
-    /** A spinner's editor is no child until a skin is applied, so its text is read directly. */
-    private fun texts(node: Node): List<String> =
+    /** A spinner's editor is no child until a skin is applied, so its text is read directly; hidden nodes show nothing. */
+    private fun texts(node: Node): List<String> = if (!node.isVisible) emptyList() else
         listOfNotNull((node as? Labeled)?.text, (node as? TextField)?.text, (node as? Spinner<*>)?.editor?.text)
         .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
         .plus((node as? Parent)?.childrenUnmodifiable?.flatMap(::texts) ?: emptyList())
@@ -251,5 +251,45 @@ class SettingsControllerTest {
         }
 
         assertEquals("Zertifikat: keines", shown)
+    }
+
+    /** CS6 tests 5-7 (P9): on Windows the last group holds the folder with its label, "Durchsuchen..." and the check's answer. */
+    @Test
+    fun onWindowsTheLastGroupIsLegacyCSharpSupportWithItsFolder() {
+        val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort().apply { folder = "C:\\stfu" }
+        val withLegacy = SettingsModel(
+            port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), FakePlaylistServiceConnectionPort(), messages, now, now,
+            legacyCSharpSupport = legacy, windows = true,
+        )
+        val chosen = mutableListOf<String>()
+        val folders = FxmlViews(messages) { SettingsController(folders = { _, title, initial -> chosen += "$title | $initial"; "D:\\alt" }) }
+
+        val shown = FxThread.run {
+            withLegacy.open()
+            val (root, controller) = folders.loadWithController<SettingsController>("settings")
+            controller.bind(withLegacy)
+            val groups = root.childrenUnmodifiable.filterIsInstance<TitledPane>()
+            val label = controller.legacyCSharpGroup.content.lookupAll(".label").map { it as javafx.scene.control.Label }
+                .first { it.labelFor == controller.legacyCSharpFolder }
+            controller.chooseLegacyCSharpFolder()
+            listOf(
+                groups.last().text, "${groups.last().isVisible}", label.text, controller.legacyCSharpFolder.text,
+                controller.legacyCSharpResult.text, withLegacy.legacyCSharp.folder.get(),
+            )
+        }
+
+        assertEquals(
+            listOf("Legacy C# Support", "true", "Ordner der alten STFU-Installation (Legacy C# Support)", "D:\\alt", messages.text("legacyCSharp.met"), "D:\\alt"),
+            shown,
+        )
+        assertEquals(listOf("Ordner der alten STFU-Installation wählen | C:\\stfu"), chosen)
+    }
+
+    /** CS6 test 6, Q362: on macOS and Linux the group is not shown and takes no room. */
+    @Test
+    fun onOtherSystemsTheGroupIsNotThere() {
+        val group = withView { root, _ -> root.childrenUnmodifiable.filterIsInstance<TitledPane>().last() }
+
+        assertEquals(listOf("Legacy C# Support", "false", "false"), listOf(group.text, "${group.isVisible}", "${group.isManaged}"))
     }
 }
