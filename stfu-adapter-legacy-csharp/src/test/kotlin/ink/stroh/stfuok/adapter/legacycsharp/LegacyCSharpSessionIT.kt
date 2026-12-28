@@ -40,4 +40,17 @@ class LegacyCSharpSessionIT {
         assertEquals(0, left)
         assertEquals(ScriptOutcome.RuntimeError("an earlier script of this video timed out"), next)
     }
+
+    /** CS5 test 6, P5: a host that ends by itself gives a runtime error for that run and every later one; closed refuses. */
+    @Test
+    fun aHostThatEndsGivesARuntimeErrorForThisAndEveryLaterRun() {
+        val session = LegacyCSharpHost(HostFixture.hostExe).start(HostFixture.installation(folder).toString(), context)
+
+        val outcomes = listOf("System.Environment.Exit(3)", "1 + 1").map(session::run)
+        session.close()
+        val closed = session.run("1 + 1")
+
+        val ended = ScriptOutcome.RuntimeError("the C# host ended")
+        assertEquals(listOf(ended, ended, ScriptOutcome.RuntimeError("the script session is closed")), outcomes + closed)
+    }
 }

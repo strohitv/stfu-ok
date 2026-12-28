@@ -10,6 +10,7 @@ import java.io.BufferedWriter
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -80,8 +81,12 @@ class LegacyCSharpHost(
         }
     }
 
+    /** The host ended before it answered. */
+    internal class HostEnded : IllegalStateException("the host ended without an answer")
+
     private companion object {
         const val EXIT_WAIT_SECONDS = 5L
+        val HOST_ENDED = ScriptOutcome.RuntimeError("the C# host ended")
     }
 }
 
@@ -93,6 +98,8 @@ class HostSession internal constructor(private val process: Process, private val
     /** Reads the host's answers, so that a run can wait at most its timeout. */
     private val reader = Executors.newSingleThreadExecutor { task -> Thread(task, "legacy-csharp-host").apply { isDaemon = true } }
     private var timedOut = false
+    private var ended = false
+    private var closed = false
 
     /** The referenced assemblies that could not be loaded (CS4 P8). */
     val warnings = mutableListOf<String>()
@@ -109,7 +116,7 @@ class HostSession internal constructor(private val process: Process, private val
     private fun lineWithin(timeout: Duration): String? {
         val pending = reader.submit<String?> { output.readLine() }
         return try {
-            pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS) ?: throw IllegalStateException("the host ended without an answer")
+            pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS) ?: throw HostEnded()
         } catch (_: TimeoutException) {
             process.destroyForcibly().waitFor()
             null
@@ -118,9 +125,19 @@ class HostSession internal constructor(private val process: Process, private val
 
     /** Runs [code] on the session's state (CS4 P9); a run over its timeout ends the host and spoils the session (Q84). */
     override fun run(code: String): ScriptOutcome {
+        if (closed) return ScriptOutcome.RuntimeError("the script session is closed")
         if (timedOut) return ScriptOutcome.RuntimeError("an earlier script of this video timed out")
-        send(HostLines.command("RUN", code))
-        val line = lineWithin(runTimeout) ?: return ScriptOutcome.TimedOut.also { timedOut = true }
+        if (ended) return HOST_ENDED
+        val line = try {
+            send(HostLines.command("RUN", code))
+            lineWithin(runTimeout) ?: return ScriptOutcome.TimedOut.also { timedOut = true }
+        } catch (_: IOException) {
+            null
+        } catch (_: ExecutionException) {
+            null
+        } catch (_: HostEnded) {
+            null
+        } ?: return HOST_ENDED.also { ended = true }
         return when (val answer = HostLines.answer(line)) {
             is HostAnswer.Value -> ScriptOutcome.Value(answer.text)
             is HostAnswer.CompileError -> ScriptOutcome.CompileError(answer.text)
@@ -129,14 +146,20 @@ class HostSession internal constructor(private val process: Process, private val
         }
     }
 
-    /** Ends the standard input, so the host ends; a host that does not end soon is stopped. */
+    /** Ends the standard input, so the host ends; a host that does not end soon is stopped. Twice does nothing. */
     override fun close() {
+        if (closed) return
+        closed = true
         runCatching { input.close() }
         if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
         reader.shutdownNow()
     }
 
+    /** The host ended before it answered. */
+    internal class HostEnded : IllegalStateException("the host ended without an answer")
+
     private companion object {
         const val EXIT_WAIT_SECONDS = 5L
+        val HOST_ENDED = ScriptOutcome.RuntimeError("the C# host ended")
     }
 }
