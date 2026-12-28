@@ -44,6 +44,22 @@ class SniAppTrayIT {
         )
     }
 
+    /** The icon of AwtTray.icon() (red, opaque at its corner) in the sizes a panel picks from, ARGB in network order. */
+    @Test
+    fun theIconComesInFiveSizesAsArgbInNetworkByteOrder() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        @Suppress("UNCHECKED_CAST")
+        val pixmaps = (item(name).Get<Any?>(ITEM, "IconPixmap") as List<Array<Any?>>).map { (width, height, data) ->
+            val bytes = (data as List<Byte>) // dbus-java hands a byte array inside a struct of a variant over as a list
+            listOf(width, height, bytes.size, bytes.take(4).map { it.toInt() and 0xFF })
+        }
+
+        val corner = listOf(0xFF, 0xB0, 0x20, 0x20)
+        assertEquals(listOf(16, 22, 24, 32, 48).map { listOf(it, it, it * it * 4, corner) }, pixmaps)
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }
