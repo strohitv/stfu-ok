@@ -14,6 +14,7 @@ namespace StfuOk.LegacyCSharp
 
         private static TextWriter output;
         private static string lib;
+        private static MethodInfo runAsync;
 
         public static int Main(string[] args)
         {
@@ -36,6 +37,10 @@ namespace StfuOk.LegacyCSharp
                     }
                     Answer("READY");
                 }
+                else if (line.StartsWith("RUN "))
+                {
+                    Answer("VALUE", ReturnText(Call(runAsync, null, Decode(line.Substring(4)))));
+                }
             }
             return 0;
         }
@@ -55,13 +60,59 @@ namespace StfuOk.LegacyCSharp
             if (!File.Exists(file)) return "missing " + file;
             try
             {
-                Assembly.LoadFrom(file).GetType("Microsoft.CodeAnalysis.CSharp.Scripting.CSharpScript", true);
+                Type script = Assembly.LoadFrom(file).GetType("Microsoft.CodeAnalysis.CSharp.Scripting.CSharpScript", true);
+                runAsync = Find(script, "RunAsync", BindingFlags.Static);
                 return null;
             }
             catch (Exception e)
             {
                 return Scripting + ": " + e.Message;
             }
+        }
+
+        /// The public, non-generic method [name] whose first parameter is the code (Roslyn is called by reflection, Q369).
+        private static MethodInfo Find(Type type, string name, BindingFlags kind)
+        {
+            foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | kind))
+            {
+                ParameterInfo[] parameters = method.GetParameters();
+                if (method.Name == name && !method.IsGenericMethodDefinition && parameters.Length > 0 && parameters[0].ParameterType == typeof(string))
+                {
+                    return method;
+                }
+            }
+            throw new MissingMethodException(type.FullName, name);
+        }
+
+        /// Calls [method] with [code] and the defaults of its other parameters, and waits for the state it gives.
+        private static object Call(MethodInfo method, object target, string code)
+        {
+            ParameterInfo[] parameters = method.GetParameters();
+            var values = new object[parameters.Length];
+            values[0] = code;
+            for (int i = 1; i < parameters.Length; i++)
+            {
+                Type type = parameters[i].ParameterType;
+                values[i] = parameters[i].HasDefaultValue && parameters[i].DefaultValue != null
+                    ? parameters[i].DefaultValue
+                    : (type.IsValueType ? Activator.CreateInstance(type) : null);
+            }
+            object task = method.Invoke(target, values);
+            return task.GetType().GetProperty("Result").GetValue(task, null);
+        }
+
+        /// The value's ToString(), "" for a statement or null. ScriptState<T>.ReturnValue hides ScriptState.ReturnValue,
+        /// so the most derived one is taken (analysis/17 section 6).
+        private static string ReturnText(object state)
+        {
+            PropertyInfo property = state.GetType().GetProperty("ReturnValue", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+            object value = property.GetValue(state, null);
+            return value == null ? "" : value.ToString();
+        }
+
+        private static string Decode(string text)
+        {
+            return Encoding.UTF8.GetString(Convert.FromBase64String(text));
         }
 
         private static void Answer(string word, params string[] texts)

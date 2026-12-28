@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.adapter.legacycsharp
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.nio.file.Path
@@ -28,7 +30,7 @@ class LegacyCSharpHost(private val hostExe: Path) {
 }
 
 /** One host process (CS4 P7): its warnings from the start, then the runs, until [close]. */
-class HostSession internal constructor(private val process: Process) {
+class HostSession internal constructor(private val process: Process) : ScriptSession {
     private val input: BufferedWriter = process.outputStream.bufferedWriter(Charsets.UTF_8)
     private val output: BufferedReader = process.inputStream.bufferedReader(Charsets.UTF_8)
 
@@ -43,8 +45,19 @@ class HostSession internal constructor(private val process: Process) {
 
     internal fun read(): HostAnswer = HostLines.answer(output.readLine() ?: throw IllegalStateException("the host ended without an answer"))
 
+    /** Runs [code] on the session's state (CS4 P9). */
+    override fun run(code: String): ScriptOutcome {
+        send(HostLines.command("RUN", code))
+        return when (val answer = read()) {
+            is HostAnswer.Value -> ScriptOutcome.Value(answer.text)
+            is HostAnswer.CompileError -> ScriptOutcome.CompileError(answer.text)
+            is HostAnswer.RuntimeError -> ScriptOutcome.RuntimeError(answer.text)
+            else -> throw IllegalStateException("unexpected host answer $answer")
+        }
+    }
+
     /** Ends the standard input, so the host ends; a host that does not end soon is stopped. */
-    fun close() {
+    override fun close() {
         runCatching { input.close() }
         if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
     }

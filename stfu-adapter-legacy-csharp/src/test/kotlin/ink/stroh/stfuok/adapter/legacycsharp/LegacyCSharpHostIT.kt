@@ -1,7 +1,10 @@
 package ink.stroh.stfuok.adapter.legacycsharp
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
@@ -12,6 +15,7 @@ import kotlin.test.assertTrue
 
 /** CS4: the real host, built with the .NET Framework's csc.exe, on a test installation with Roslyn 1.3.2 (Windows only). */
 @EnabledOnOs(OS.WINDOWS)
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class LegacyCSharpHostIT {
 
     @TempDir
@@ -21,8 +25,13 @@ class LegacyCSharpHostIT {
     private val context = ScriptContext(emptyMap(), emptyList())
 
     /** The host processes of this test still running. */
-    private fun hostsLeft() =
-        ProcessHandle.current().children().filter { it.info().command().orElse("").endsWith(HostFixture.HOST_NAME) }.count()
+    private fun hosts() = ProcessHandle.current().children().filter { it.info().command().orElse("").endsWith(HostFixture.HOST_NAME) }
+
+    private fun hostsLeft() = hosts().count()
+
+    /** A host that hangs blocks the test's read, which a timeout cannot interrupt; ending it ends the read. */
+    @AfterEach
+    fun endLeftoverHosts() = hosts().forEach { it.destroyForcibly() }
 
     /** CS4 test 2. */
     @Test
@@ -42,5 +51,23 @@ class LegacyCSharpHostIT {
 
         assertTrue("Microsoft.CodeAnalysis.CSharp.Scripting.dll" in error?.message.orEmpty(), "${error?.message}")
         assertEquals(0, hostsLeft())
+    }
+
+    /** A session on the test installation, closed after [use]. */
+    private fun <T> session(context: ScriptContext = this.context, use: (HostSession) -> T): T {
+        val session = host.start(HostFixture.installation(folder).toString(), context)
+        try {
+            return use(session)
+        } finally {
+            session.close()
+        }
+    }
+
+    /** CS4 test 3, P9: the value's ToString(); "" for a statement or null. */
+    @Test
+    fun aRunGivesTheValueAsTextAndAStatementOrNullGivesNothing() {
+        val outcomes = session { session -> listOf("1 + 1", "var x = 5;", "(object) null").map(session::run) }
+
+        assertEquals(listOf(ScriptOutcome.Value("2"), ScriptOutcome.Value(""), ScriptOutcome.Value("")), outcomes)
     }
 }
