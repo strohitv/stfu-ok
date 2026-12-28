@@ -53,5 +53,5 @@
       extension. Open for the owner. Opus checked 2026-12-28 on Plasma 6.8.3 Wayland with a throw-away program (never
       committed): the real watcher lists the item, and Plasma's left-click call (Activate, sent over D-Bus, not a
       real click) reaches onOpen.
-- [ ] 10 Done: full build green, CI green on every job, README (the tray on Linux: StatusNotifierItem, GNOME needs
+- [x] 10 Done: full build green, CI green (macOS had no runner, owner rule 2026-12-27), README (the tray on Linux: StatusNotifierItem, GNOME needs
        the AppIndicator extension, one click opens, the menu comes with BUG1b), PLAN BUG1a ticked.

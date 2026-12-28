@@ -610,11 +610,11 @@ BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 i
   - [x] the cause on Plasma, the control program too: docs/test-lists/BUG1.md (no click reaches AWT's XEmbed icon
         through xembedsniproxy under Wayland; X11 session not checked)
   - [x] the ways to fix it as questions to the owner: Q371, answered (a); the fix is BUG1a and BUG1b
-- [ ] **BUG1a StatusNotifierItem tray icon on Linux** (DEC Q371) Depends: BUG1 | Read: DEC X8, Q271, Q371,
+- [x] **BUG1a StatusNotifierItem tray icon on Linux** (DEC Q371) Depends: BUG1 | Read: DEC X8, Q271, Q371,
       docs/test-lists/BUG1.md, docs/test-lists/KB4.md | Gate: test list
-  - [ ] the icon as a StatusNotifierItem in stfu-desktop-tray (dbus-java 5.2.2): registered at the watcher, a click
+  - [x] the icon as a StatusNotifierItem in stfu-desktop-tray (dbus-java 5.2.2): registered at the watcher, a click
         shows the window, registered again when the watcher comes back
-  - [ ] which tray: the StatusNotifierItem on Linux where a host is registered, else AWT; the visible-tray check of
+  - [x] which tray: the StatusNotifierItem on Linux where a host is registered, else AWT; the visible-tray check of
         both programs asks the tray; README
 - [ ] **BUG1b The tray menu over com.canonical.dbusmenu** (DEC Q371, Q345) Depends: BUG1a | Read: DEC Q345, Q371,
       docs/test-lists/BUG1a.md | Gate: test list
