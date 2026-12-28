@@ -36,5 +36,7 @@
       GetAll).
 - [ ] 7 By hand (owner, Plasma 6.8 Wayland): in both programs a right click on the icon shows the menu with the
       entries of P1; the start and stop entries follow the run state; each entry does what it says; one left click
-      still opens the window.
+      still opens the window. Open for the owner. Opus checked 2026-12-28 on Plasma 6.8.3 Wayland with a throw-away
+      program (never committed): busctl reads the item's Menu ("/MenuBar") and the layout with the signature
+      u(ia{sv}av), and an Event "clicked" from busctl runs the entry (D-Bus calls, not a real right click).
 - [ ] 8 Done: full build green, CI green on every job, README (the menu on Linux), PLAN BUG1b ticked.
