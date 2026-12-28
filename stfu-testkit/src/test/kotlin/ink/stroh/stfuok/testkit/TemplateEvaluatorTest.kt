@@ -238,6 +238,32 @@ class TemplateEvaluatorTest {
         assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: access denied"), log.entries)
     }
 
+    /** CS3 P9: an evaluator without Legacy C# Support treats a flagged template as not met; its C# code never reaches Kotlin. */
+    @Test
+    fun withoutLegacyCSharpSupportAFlaggedTemplateCountsAsNotMet() {
+        val title = evaluator.evaluate(template.copy(legacyCSharp = true, title = "a<<<x>>>b"), "/videos/a.mp4").details.title
+
+        assertEquals("ab", title)
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: not available"), log.entries)
+    }
+
+    /** CS3 P8: a template without the flag keeps the Kotlin session with both JAR lists, even with Legacy C# Support wired. */
+    @Test
+    fun aTemplateWithoutTheFlagStaysWithKotlin() {
+        val csharp = FakeLegacyCSharpRuntime()
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log, globalExtraJars = "/libs/global.jar",
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(InMemoryLegacyCSharpSettingsRepository(), csharp),
+        )
+
+        val title = withCSharp.evaluate(template.copy(title = "<<<x>>>", extraJars = "/libs/t.jar"), "/videos/a.mp4").details.title
+
+        assertEquals("x!", title)
+        assertEquals(listOf("/libs/global.jar", "/libs/t.jar"), scripts.sessions.single().context.extraJars)
+        assertEquals(emptyList<String>() to emptyList<String>(), csharp.checked to csharp.opened)
+    }
+
     /** spec/06 rule 10, DEC Q7: scripts get the constants and the JAR list only; no account, no planned values. */
     @Test
     fun scriptsReceiveOnlyTheDefinedInformation() {

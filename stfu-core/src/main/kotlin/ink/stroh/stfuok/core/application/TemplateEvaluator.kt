@@ -73,16 +73,17 @@ class TemplateEvaluator(
      * so every block gives "" and the template stays usable.
      */
     private fun legacySession(template: Template, context: ScriptContext): ScriptSession {
-        val support = checkNotNull(legacyCSharp)
+        val support = legacyCSharp
         val missing = try {
-            when (val check = support.check()) {
+            when (val check = support?.check()) {
+                null -> "not available"
                 is LegacyCSharpCheck.Met -> null
                 is LegacyCSharpCheck.Missing -> "${check.requirement} (${check.detail})"
             }
         } catch (e: RuntimeException) {
             e.message ?: e.javaClass.simpleName
         }
-        if (missing == null) return support.open(context)
+        if (support != null && missing == null) return support.open(context)
         log.log(System.Logger.Level.WARNING, "Template {0}, Legacy C# Support: requirement not met: {1}", template.name, missing)
         return NothingRuns
     }
