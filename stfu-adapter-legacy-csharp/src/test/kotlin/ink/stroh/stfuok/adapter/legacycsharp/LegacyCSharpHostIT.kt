@@ -112,4 +112,23 @@ class LegacyCSharpHostIT {
 
         assertEquals(ScriptOutcome.Value("abab"), outcome)
     }
+
+    /** CS4 test 8, P8: a path, a full name and a GAC name are referenced; a wrong entry gives one warning, the session goes on. */
+    @Test
+    fun referencedAssembliesLoadAndAWrongOneGivesAWarning() {
+        val numerics = Path.of(System.getenv("WINDIR"), "Microsoft.NET", "Framework64", "v4.0.30319", "System.Numerics.dll").toString()
+        val xml = "System.Xml, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"
+        val context = ScriptContext(emptyMap(), listOf(numerics, xml, "System.Web", "Nicht.Da.dll"))
+
+        val (warnings, outcomes) = session(context) { session ->
+            session.warnings.toList() to listOf(
+                "System.Numerics.BigInteger.Parse(\"12345678901234567890\").ToString()",
+                "new System.Xml.XmlDocument().GetType().Name",
+                "System.Web.HttpUtility.HtmlEncode(\"<b>\")",
+            ).map(session::run)
+        }
+
+        assertEquals(listOf("Nicht.Da.dll"), warnings)
+        assertEquals(listOf("12345678901234567890", "XmlDocument", "&lt;b&gt;").map { ScriptOutcome.Value(it) }, outcomes)
+    }
 }

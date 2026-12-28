@@ -18,6 +18,9 @@ namespace StfuOk.LegacyCSharp
         private static string lib;
         private static MethodInfo runAsync;
 
+        /// ScriptOptions with the referenced assemblies, for every run after the constants (analysis/17 1.2 step 4).
+        private static object options;
+
         /// The script state of the session: every run continues it (one state per video, analysis/17 1.2).
         private static object state;
 
@@ -30,6 +33,7 @@ namespace StfuOk.LegacyCSharp
             lib = Path.Combine(args[1], "lib");
             AppDomain.CurrentDomain.AssemblyResolve += FromLib;
             var constants = new List<string>();
+            var assemblies = new List<string>();
             string line;
             while ((line = input.ReadLine()) != null)
             {
@@ -38,9 +42,13 @@ namespace StfuOk.LegacyCSharp
                     string[] words = line.Split(' ');
                     constants.Add(Constant(Decode(words[1]), Decode(words[2])));
                 }
+                else if (line.StartsWith("ASSEMBLY "))
+                {
+                    assemblies.Add(Decode(line.Substring(9)));
+                }
                 else if (line == "START")
                 {
-                    string failure = LoadRoslyn() ?? Prepare(constants);
+                    string failure = LoadRoslyn() ?? Prepare(constants) ?? Reference(assemblies);
                     if (failure != null)
                     {
                         Answer("FAILED", failure);
@@ -102,8 +110,8 @@ namespace StfuOk.LegacyCSharp
             }
             try
             {
-                foreach (string part in functions) state = Continue(part);
-                foreach (string constant in constants) state = Continue(constant);
+                foreach (string part in functions) state = Continue(part, null);
+                foreach (string constant in constants) state = Continue(constant, null);
                 return null;
             }
             catch (Exception e)
@@ -127,7 +135,7 @@ namespace StfuOk.LegacyCSharp
         {
             try
             {
-                state = Continue(code);
+                state = Continue(code, options);
                 Answer("VALUE", ReturnText(state));
             }
             catch (Exception e)
@@ -151,12 +159,61 @@ namespace StfuOk.LegacyCSharp
             return e;
         }
 
-        /// The state after [code]: the first code starts it, later code continues it.
-        private static object Continue(string code)
+        /// The state after [code] with [scriptOptions] (null for the defaults): the first code starts it, later code
+        /// continues it.
+        private static object Continue(string code, object scriptOptions)
         {
             return state == null
-                ? Call(runAsync, null, code)
-                : Call(Find(state.GetType(), "ContinueWithAsync", BindingFlags.Instance), state, code);
+                ? Call(runAsync, null, code, scriptOptions)
+                : Call(Find(state.GetType(), "ContinueWithAsync", BindingFlags.Instance), state, code, scriptOptions);
+        }
+
+        /// The options with every entry of [assemblies] that loads; each one that does not gives a WARNING and the
+        /// session goes on, as the old app only logged it (CS4 P8). Gives null; it does not fail.
+        private static string Reference(List<string> assemblies)
+        {
+            Type type = runAsync.DeclaringType.Assembly.GetType("Microsoft.CodeAnalysis.Scripting.ScriptOptions", false)
+                ?? Assembly.LoadFrom(Path.Combine(lib, "Microsoft.CodeAnalysis.Scripting.dll")).GetType("Microsoft.CodeAnalysis.Scripting.ScriptOptions", true);
+            object current = type.GetProperty("Default", BindingFlags.Public | BindingFlags.Static).GetValue(null, null);
+            MethodInfo add = type.GetMethod("AddReferences", new[] { typeof(Assembly[]) });
+            var loaded = new List<Assembly>();
+            foreach (string entry in assemblies)
+            {
+                Assembly assembly = Load(entry);
+                if (assembly == null) Answer("WARNING", entry);
+                else loaded.Add(assembly);
+            }
+            options = add.Invoke(current, new object[] { loaded.ToArray() });
+            return null;
+        }
+
+        /// The old app's three ways (analysis/17 1.2 step 1): a file path, a name, then the GAC by a partial name.
+        private static Assembly Load(string entry)
+        {
+            try
+            {
+                if (File.Exists(entry)) return Assembly.LoadFrom(entry);
+            }
+            catch (Exception)
+            {
+            }
+            try
+            {
+                return Assembly.Load(entry);
+            }
+            catch (Exception)
+            {
+            }
+            try
+            {
+#pragma warning disable 618
+                return Assembly.LoadWithPartialName(entry);
+#pragma warning restore 618
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         /// The public, non-generic method [name] whose first parameter is the code (Roslyn is called by reflection, Q369).
@@ -173,8 +230,8 @@ namespace StfuOk.LegacyCSharp
             throw new MissingMethodException(type.FullName, name);
         }
 
-        /// Calls [method] with [code] and the defaults of its other parameters, and waits for the state it gives.
-        private static object Call(MethodInfo method, object target, string code)
+        /// Calls [method] with [code], [scriptOptions] where it takes options, and the defaults of its other parameters, and waits for the state it gives.
+        private static object Call(MethodInfo method, object target, string code, object scriptOptions)
         {
             ParameterInfo[] parameters = method.GetParameters();
             var values = new object[parameters.Length];
@@ -182,6 +239,11 @@ namespace StfuOk.LegacyCSharp
             for (int i = 1; i < parameters.Length; i++)
             {
                 Type type = parameters[i].ParameterType;
+                if (scriptOptions != null && type.IsInstanceOfType(scriptOptions))
+                {
+                    values[i] = scriptOptions;
+                    continue;
+                }
                 values[i] = parameters[i].HasDefaultValue && parameters[i].DefaultValue != null
                     ? parameters[i].DefaultValue
                     : (type.IsValueType ? Activator.CreateInstance(type) : null);
