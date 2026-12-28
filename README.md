@@ -3011,6 +3011,10 @@ at and close with Esc. The audit checks contrast, borders, focus, sizes and cut 
 AC4b (section 2d): "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs' settings,
 stored as `ui.appearance`; `Palettes.forChoice` picks the palette (Windows' high contrast wins) and follows the
 choice and the system's light or dark live; `dark.css` and `high-contrast-own.css` pass the same checks.
+AC5 (docs/test-lists/AC5.md): the screen reader check by hand. K1: a button showing only one letter counts as unnamed
+in the audit. K2 (owner's first run, Windows 11): JavaFX's button for a menu of the menu bar gives no text to a screen
+reader, so `AccessibleViews.prepare` binds each one's accessible text to its menu's text. The full run with a signed-in
+channel is step AC5b after phase YT (DEC Q370).
 
 ## Run modes
 
