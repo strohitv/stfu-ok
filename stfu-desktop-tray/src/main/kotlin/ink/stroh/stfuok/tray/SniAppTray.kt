@@ -3,6 +3,7 @@ package ink.stroh.stfuok.tray
 import ink.stroh.stfuok.notifications.AwtTray
 import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
+import org.freedesktop.dbus.interfaces.DBus
 import org.freedesktop.dbus.interfaces.Properties
 import org.freedesktop.dbus.types.Variant
 import java.awt.image.BufferedImage
@@ -24,14 +25,21 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             val name = "$NAME_PREFIX-${ProcessHandle.current().pid()}-${numbers.incrementAndGet()}"
             opened.requestBusName(name)
             opened.exportObject(OBJECT_PATH, Item(tooltip, onOpen))
-            opened.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, StatusNotifierWatcherBus::class.java)
-                .RegisterStatusNotifierItem(name)
+            // Plasma's panel restarts: a new watcher takes the name and knows no items yet.
+            opened.addSigHandler(DBus.NameOwnerChanged::class.java) { changed ->
+                if (changed.name == StatusNotifierWatcherBus.BUS_NAME && changed.newOwner.isNotEmpty()) runCatching { register(opened, name) }
+            }
+            register(opened, name)
             connection = opened
         } catch (e: Exception) {
             opened.close()
             throw e
         }
     }.isSuccess
+
+    private fun register(connection: DBusConnection, name: String) =
+        connection.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, StatusNotifierWatcherBus::class.java)
+            .RegisterStatusNotifierItem(name)
 
     override fun refreshMenu() {}
 

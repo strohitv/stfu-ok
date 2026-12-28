@@ -130,6 +130,18 @@ class SniAppTrayIT {
         assertEquals(listOf(false, true, true), listOf(ownedAfterRemove, installedAgain, bus.NameHasOwner(second)))
     }
 
+    /** Plasma's panel restarts: the watcher leaves the bus and a new one takes its name. */
+    @Test
+    fun theItemRegistersAgainAtANewWatcher() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()
+
+        watcher.close()
+        val registeredAgain = FakeWatcher(address).use { it.nextRegistration() }
+
+        assertEquals(name, registeredAgain)
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }
