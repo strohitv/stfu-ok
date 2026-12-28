@@ -73,15 +73,18 @@ class TemplateEvaluator(
      * so every block gives "" and the template stays usable.
      */
     private fun legacySession(template: Template, context: ScriptContext): ScriptSession {
-        val check = legacyCSharp!!.check()
-        if (check is LegacyCSharpCheck.Missing) {
-            log.log(
-                System.Logger.Level.WARNING, "Template {0}, Legacy C# Support: requirement not met: {1} ({2})",
-                template.name, check.requirement, check.detail,
-            )
-            return NothingRuns
+        val support = checkNotNull(legacyCSharp)
+        val missing = try {
+            when (val check = support.check()) {
+                is LegacyCSharpCheck.Met -> null
+                is LegacyCSharpCheck.Missing -> "${check.requirement} (${check.detail})"
+            }
+        } catch (e: RuntimeException) {
+            e.message ?: e.javaClass.simpleName
         }
-        return legacyCSharp.open(context)
+        if (missing == null) return support.open(context)
+        log.log(System.Logger.Level.WARNING, "Template {0}, Legacy C# Support: requirement not met: {1}", template.name, missing)
+        return NothingRuns
     }
 
     /** CS3 P9: the session of a template whose requirements are missing; nothing runs, every result is "". */

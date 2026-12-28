@@ -221,6 +221,23 @@ class TemplateEvaluatorTest {
         assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: ROSLYN (Microsoft.CodeAnalysis.dll)"), log.entries)
     }
 
+    /** CS3 P9, DEC QL14: a requirements check that throws counts as not met, with its message, and stops nothing. */
+    @Test
+    fun aThrowingRequirementsCheckCountsAsNotMet() {
+        val csharp = FakeLegacyCSharpRuntime()
+        csharp.throwing = IllegalStateException("access denied")
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log,
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(InMemoryLegacyCSharpSettingsRepository(), csharp),
+        )
+
+        val title = withCSharp.evaluate(template.copy(legacyCSharp = true, title = "a<<<x>>>b"), "/videos/a.mp4").details.title
+
+        assertEquals("ab", title)
+        assertEquals(emptyList<String>(), csharp.opened)
+        assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: access denied"), log.entries)
+    }
+
     /** spec/06 rule 10, DEC Q7: scripts get the constants and the JAR list only; no account, no planned values. */
     @Test
     fun scriptsReceiveOnlyTheDefinedInformation() {
