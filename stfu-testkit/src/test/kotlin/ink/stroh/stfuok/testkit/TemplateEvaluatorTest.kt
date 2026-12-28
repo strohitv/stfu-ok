@@ -165,6 +165,36 @@ class TemplateEvaluatorTest {
         assertEquals(listOf("/libs/global.jar", "/libs/template.jar"), scripts.sessions.single().context.extraJars)
     }
 
+    /**
+     * CS3 P8: with the requirements met, a flagged template's preparation script, blocks and cleanup script run on a C#
+     * session for the saved folder; it gets the constants and only the template's own list; problems as for Kotlin.
+     */
+    @Test
+    fun aLegacyCSharpTemplateRunsOnTheCSharpSessionWhenTheRequirementsAreMet() {
+        val legacySettings = InMemoryLegacyCSharpSettingsRepository().apply { save(ink.stroh.stfuok.core.domain.LegacyCSharpSettings("""C:\stfu""")) }
+        val csharp = FakeLegacyCSharpRuntime()
+        csharp.scripts.outcomes["broken"] = ScriptOutcome.CompileError("CS0103")
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log, globalExtraJars = "/libs/global.jar",
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(legacySettings, csharp),
+        )
+        val flagged = template.copy(
+            legacyCSharp = true, preparationScript = "prepare", title = "T <<<title>>> <<<broken>>>", cleanupScript = "cleanup",
+            extraJars = "System.Xml\n// alt",
+        )
+
+        val evaluated = withCSharp.evaluate(flagged, "/videos/a.mp4")
+        withCSharp.cleanup(flagged, evaluated.session)
+
+        val session = csharp.scripts.sessions.single()
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("""C:\stfu"""), csharp.opened)
+        assertEquals(listOf("prepare", "title", "broken", "cleanup"), session.ran)
+        assertEquals(ScriptContext(ScriptConstants.of("/videos/a.mp4", "LP", PathRules.LINUX), listOf("System.Xml")), session.context)
+        assertEquals("T title! ", evaluated.details.title)
+        assertEquals(listOf("WARNING Template LP, title, block 2: compile error: CS0103"), log.entries)
+    }
+
     /** spec/06 rule 10, DEC Q7: scripts get the constants and the JAR list only; no account, no planned values. */
     @Test
     fun scriptsReceiveOnlyTheDefinedInformation() {

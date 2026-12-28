@@ -17,10 +17,16 @@ class TemplateEvaluator(
     private val log: System.Logger = System.getLogger(TemplateEvaluator::class.java.name),
     /** The global extra-JAR list, one entry per line (DEC QL2, Q39d); stored in a later step. */
     private val globalExtraJars: String = "",
+    /** Legacy C# Support (DEC X12, CS3 P8, P9); null where it is not wired. */
+    private val legacyCSharp: LegacyCSharpSupport? = null,
 ) {
     fun evaluate(template: Template, videoFile: String): EvaluatedVideo {
         val constants = ScriptConstants.of(videoFile, template.name, rules)
-        val session = scripts.open(ScriptContext(constants, jarList(globalExtraJars) + jarList(template.extraJars)))
+        val session = if (template.legacyCSharp) {
+            legacyCSharp!!.open(ScriptContext(constants, jarList(template.extraJars)))
+        } else {
+            scripts.open(ScriptContext(constants, jarList(globalExtraJars) + jarList(template.extraJars)))
+        }
         if (template.preparationScript.isNotBlank()) {
             problem(template, "preparation script", safely(session, template.preparationScript))
         }
