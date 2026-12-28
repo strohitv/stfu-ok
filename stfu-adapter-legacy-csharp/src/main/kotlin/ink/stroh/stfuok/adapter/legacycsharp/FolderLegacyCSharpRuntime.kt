@@ -4,6 +4,7 @@ import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
 import ink.stroh.stfuok.core.port.outbound.LegacyCSharpRuntime
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
 import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import java.nio.file.Files
 import java.nio.file.Path
@@ -15,6 +16,7 @@ import java.nio.file.Path
 class FolderLegacyCSharpRuntime(
     private val host: CSharpHost,
     private val osName: String = System.getProperty("os.name"),
+    private val log: System.Logger = System.getLogger(FolderLegacyCSharpRuntime::class.java.name),
 ) : LegacyCSharpRuntime {
     override fun check(folder: String): LegacyCSharpCheck {
         if (!osName.startsWith("Windows")) return missing(LegacyCSharpRequirement.WINDOWS, osName)
@@ -35,14 +37,27 @@ class FolderLegacyCSharpRuntime(
 
     private fun missing(requirement: LegacyCSharpRequirement, detail: String) = LegacyCSharpCheck.Missing(requirement, detail)
 
-    /** CS3 P7: never called, since [check] is never met before CS5 brings the host. */
-    override fun open(folder: String, context: ScriptContext): ScriptSession = error(NO_HOST)
+    /**
+     * CS5 P4: one host per video (DEC Q361 b). Each referenced assembly that did not load gives one warning (Q364); a
+     * start that fails throws nothing, its session names the reason on every run (DEC QL14).
+     */
+    override fun open(folder: String, context: ScriptContext): ScriptSession = try {
+        host.start(folder.trim(), context) { entry ->
+            log.log(System.Logger.Level.WARNING, "Legacy C# Support: referenced assembly not loaded: {0}", entry)
+        }
+    } catch (e: RuntimeException) {
+        NotStarted(e.message ?: e.javaClass.simpleName)
+    }
+
+    /** CS5 P4: the session of a host that did not start. */
+    private class NotStarted(private val reason: String) : ScriptSession {
+        override fun run(code: String): ScriptOutcome = ScriptOutcome.RuntimeError("the C# host did not start: $reason")
+
+        override fun close() = Unit
+    }
 }
 
 private const val PROGRAM = "STFU.AutoUploader.exe"
-
-/** CS3 P7: the host (CS4) and the C# ScriptPort (CS5) are not built yet. */
-private const val NO_HOST = "no host in this build"
 
 /** The old library whose StandardFunctions.GlobalFunctions the host reads (DEC Q357). */
 private const val STANDARD_FUNCTIONS = "STFU.Lib.Youtube.Automation.dll"
