@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.legacycsharp
 
 import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import ink.stroh.stfuok.core.port.outbound.ScriptPort
+import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import ink.stroh.stfuok.testkit.ScriptPortContract
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Timeout
@@ -18,14 +19,20 @@ class LegacyCSharpScriptPortContractIT : ScriptPortContract() {
     @TempDir
     lateinit var folder: Path
 
+    /** The contract leaves its sessions open; a host that still runs keeps the test folder's DLLs open on Windows. */
+    private val opened = mutableListOf<ScriptSession>()
+
     @AfterEach
-    fun endLeftoverHosts() = HostFixture.endLeftoverHosts()
+    fun closeSessions() {
+        opened.forEach { it.close() }
+        HostFixture.endLeftoverHosts()
+    }
 
     override val port: ScriptPort by lazy {
         val installation = HostFixture.installation(folder).toString()
         val runtime = FolderLegacyCSharpRuntime(LegacyCSharpHost(HostFixture.hostExe))
         object : ScriptPort {
-            override fun open(context: ScriptContext) = runtime.open(installation, context)
+            override fun open(context: ScriptContext) = runtime.open(installation, context).also { opened += it }
         }
     }
 
