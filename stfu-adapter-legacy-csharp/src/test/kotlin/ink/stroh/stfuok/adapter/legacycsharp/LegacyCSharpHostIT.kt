@@ -70,4 +70,14 @@ class LegacyCSharpHostIT {
 
         assertEquals(listOf(ScriptOutcome.Value("2"), ScriptOutcome.Value(""), ScriptOutcome.Value("")), outcomes)
     }
+
+    /** CS4 test 4, analysis/17 section 6: one state per session; later runs see earlier variables and functions. */
+    @Test
+    fun laterRunsSeeTheVariablesAndFunctionsOfEarlierRuns() {
+        val outcomes = session { session ->
+            listOf("var episode = 12;", "string Title(int n) { return \"Folge \" + n; }", "Title(episode)", "episode + 1").map(session::run)
+        }
+
+        assertEquals(listOf("", "", "Folge 12", "13").map { ScriptOutcome.Value(it) }, outcomes)
+    }
 }

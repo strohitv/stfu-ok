@@ -16,6 +16,9 @@ namespace StfuOk.LegacyCSharp
         private static string lib;
         private static MethodInfo runAsync;
 
+        /// The script state of the session: every run continues it (one state per video, analysis/17 1.2).
+        private static object state;
+
         public static int Main(string[] args)
         {
             output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
@@ -39,7 +42,8 @@ namespace StfuOk.LegacyCSharp
                 }
                 else if (line.StartsWith("RUN "))
                 {
-                    Answer("VALUE", ReturnText(Call(runAsync, null, Decode(line.Substring(4)))));
+                    state = Continue(Decode(line.Substring(4)));
+                    Answer("VALUE", ReturnText(state));
                 }
             }
             return 0;
@@ -68,6 +72,14 @@ namespace StfuOk.LegacyCSharp
             {
                 return Scripting + ": " + e.Message;
             }
+        }
+
+        /// The state after [code]: the first code starts it, later code continues it.
+        private static object Continue(string code)
+        {
+            return state == null
+                ? Call(runAsync, null, code)
+                : Call(Find(state.GetType(), "ContinueWithAsync", BindingFlags.Instance), state, code);
         }
 
         /// The public, non-generic method [name] whose first parameter is the code (Roslyn is called by reflection, Q369).
