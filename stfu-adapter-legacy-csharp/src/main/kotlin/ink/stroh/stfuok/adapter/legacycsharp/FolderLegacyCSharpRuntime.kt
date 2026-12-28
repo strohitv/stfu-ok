@@ -8,8 +8,14 @@ import ink.stroh.stfuok.core.port.outbound.ScriptSession
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** [LegacyCSharpRuntime] on the user's old stfu installation (DEC X12, CS3 P5, P6): the requirements on the file system. */
-class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty("os.name")) : LegacyCSharpRuntime {
+/**
+ * [LegacyCSharpRuntime] on the user's old stfu installation (DEC X12): the requirements on the file system (CS3 P5, P6),
+ * then the [host]'s own check (CS5 P3).
+ */
+class FolderLegacyCSharpRuntime(
+    private val host: CSharpHost,
+    private val osName: String = System.getProperty("os.name"),
+) : LegacyCSharpRuntime {
     override fun check(folder: String): LegacyCSharpCheck {
         if (!osName.startsWith("Windows")) return missing(LegacyCSharpRequirement.WINDOWS, osName)
         val root = folder.trim()
@@ -18,7 +24,7 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
         val lib = Path.of(root, "lib")
         absent(lib, ROSLYN).takeIf { it.isNotEmpty() }?.let { return missing(LegacyCSharpRequirement.ROSLYN, it.joinToString(", ")) }
         if (absent(lib, listOf(STANDARD_FUNCTIONS)).isNotEmpty()) return missing(LegacyCSharpRequirement.STANDARD_FUNCTIONS, STANDARD_FUNCTIONS)
-        return missing(LegacyCSharpRequirement.DOTNET, NO_HOST)
+        return host.check(root)
     }
 
     /** The [names] that are not in [directory], compared without case as on Windows. */

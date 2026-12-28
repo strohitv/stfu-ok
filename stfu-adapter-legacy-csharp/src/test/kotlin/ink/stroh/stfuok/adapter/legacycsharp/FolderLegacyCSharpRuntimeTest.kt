@@ -2,7 +2,6 @@ package ink.stroh.stfuok.adapter.legacycsharp
 
 import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
-import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -15,12 +14,13 @@ class FolderLegacyCSharpRuntimeTest {
     @TempDir
     lateinit var folder: Path
 
-    private val windows = FolderLegacyCSharpRuntime("Windows 11")
+    private val host = FakeCSharpHost()
+    private val windows = FolderLegacyCSharpRuntime(host, "Windows 11")
 
     /** DEC Q362: on macOS and Linux the first requirement is not met. */
     @Test
     fun anotherSystemThanWindowsDoesNotMeetTheFirstRequirement() {
-        val check = FolderLegacyCSharpRuntime("Linux").check(folder.toString())
+        val check = FolderLegacyCSharpRuntime(host, "Linux").check(folder.toString())
 
         assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.WINDOWS, "Linux"), check)
     }
@@ -78,16 +78,23 @@ class FolderLegacyCSharpRuntimeTest {
         assertEquals(false, (with as? LegacyCSharpCheck.Missing)?.requirement == LegacyCSharpRequirement.STANDARD_FUNCTIONS)
     }
 
-    /** CS3 P7: with every file there, the host is still missing until CS5; no session can be opened. */
+    /** CS5 P3: with every file there, the host's check (point 6, the Roslyn versions, the functions) is the answer. */
     @Test
-    fun withEveryFileThereTheHostIsStillMissingInThisBuild() {
+    fun withEveryFileThereTheHostsCheckIsTheAnswer() {
         Files.createFile(installation().resolve("STFU.Lib.Youtube.Automation.dll"))
+        val answers = listOf(
+            LegacyCSharpCheck.Met,
+            LegacyCSharpCheck.Missing(LegacyCSharpRequirement.ROSLYN, "Microsoft.CodeAnalysis.dll has the version 1.0.0.0"),
+            LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, "no csc.exe"),
+        )
 
-        val check = windows.check(folder.toString())
-        val open = runCatching { windows.open(folder.toString(), ScriptContext(emptyMap(), emptyList())) }
+        val checks = answers.map { answer ->
+            host.answer = answer
+            windows.check(" $folder ")
+        }
 
-        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, "no host in this build"), check)
-        assertEquals("no host in this build", (open.exceptionOrNull() as? IllegalStateException)?.message)
+        assertEquals(answers, checks)
+        assertEquals(List(3) { folder.toString() }, host.checked)
     }
 
     /** The old program and the Roslyn DLLs; gives the lib folder. */
