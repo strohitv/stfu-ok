@@ -2,6 +2,8 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.LegacyCSharpSupport
 import ink.stroh.stfuok.core.application.PermissionEnforcement
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
+import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
 import ink.stroh.stfuok.core.domain.LegacyCSharpSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.CallerKind
@@ -18,7 +20,8 @@ class LegacyCSharpSupportTest {
 
     private val caller = CallerContext.LOCAL_DESKTOP
     private val settings = InMemoryLegacyCSharpSettingsRepository()
-    private val port = PermissionEnforcement.protect(LegacyCSharpSupportPort::class.java, LegacyCSharpSupport(settings))
+    private val runtime = FakeLegacyCSharpRuntime()
+    private val port = PermissionEnforcement.protect(LegacyCSharpSupportPort::class.java, LegacyCSharpSupport(settings, runtime))
     private val configurer = CallerContext(CallerKind.WEB_CLIENT, setOf(Permission.READ, Permission.CHANGE_CONFIGURATION))
     private val nobody = CallerContext(CallerKind.WEB_CLIENT, emptySet())
 
@@ -35,5 +38,21 @@ class LegacyCSharpSupportTest {
         assertEquals(LegacyCSharpSettings("""C:\Tools\stfu"""), settings.load())
         assertEquals(UseCaseResult.Success("""C:\Tools\stfu"""), port.folder(configurer))
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))), port.folder(nobody))
+    }
+
+    /** CS3 P5: the requirements of the saved folder are checked on every call, so a later fix counts at once. */
+    @Test
+    fun theRequirementsOfTheSavedFolderAreCheckedOnEveryCall() {
+        settings.save(LegacyCSharpSettings("""C:\Tools\stfu"""))
+        runtime.answer = LegacyCSharpCheck.Missing(LegacyCSharpRequirement.PROGRAM, "STFU.AutoUploader.exe")
+
+        val first = port.requirements(caller)
+        runtime.answer = LegacyCSharpCheck.Met
+        val second = port.requirements(caller)
+
+        assertEquals(UseCaseResult.Success(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.PROGRAM, "STFU.AutoUploader.exe")), first)
+        assertEquals(UseCaseResult.Success(LegacyCSharpCheck.Met), second)
+        assertEquals(listOf("""C:\Tools\stfu""", """C:\Tools\stfu"""), runtime.checked)
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))), port.requirements(nobody))
     }
 }
