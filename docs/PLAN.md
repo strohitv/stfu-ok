@@ -628,7 +628,7 @@ can easily be removed later (DEC "The legacy C# mode", "Answers to the CS1 quest
 before phase TI; CS1 refines it.
 
 - [x] **CS1 Requirements** Depends: AC5 (started before AC5 at the owner's request, 2026-12-28) | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
-  - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
+  - [x] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
         globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
         .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
         from the user's installation, talking over standard input and output, never in the JVM), the mapping of
@@ -643,8 +643,8 @@ before phase TI; CS1 refines it.
   - [x] throw-away, never committed: a host loads Roslyn 1.3.2 from a folder laid out like an old installation and
         runs a preparation script, a block and a cleanup script on the Windows CI runner; the findings go to
         analysis/17
-- [ ] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
-  - [ ] the template's Legacy C# Support flag, the setting for the folder, the requirements check (P3); a template
+- [x] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
+  - [x] the template's Legacy C# Support flag, the setting for the folder, the requirements check (P3); a template
         whose requirements are missing stays usable, every `<<< >>>` gives "" (P5)
 - [ ] **CS4 The .NET host** Depends: CS2, Q369 | Read: docs/analysis/17 | Gate: test list
   - [ ] the host program and its tests in CI (P2), the protocol over standard input and output

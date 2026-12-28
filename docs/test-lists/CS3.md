@@ -81,5 +81,5 @@
       (existing tests stay green, one new test with the C# fake present but unused).
 - [x] 11 Architecture: the new module follows the adapter rules; the core has no file system access for the check
       (ArchitectureTest).
-- [ ] 12 Done: full build green, CI green on every job, README (Legacy C# Support: what CS3 brings), PLAN CS3 ticked
+- [x] 12 Done: full build green, CI green on every job, README (Legacy C# Support: what CS3 brings), PLAN CS3 ticked
       (also the unticked analysis/17 line of CS1, which is done).
