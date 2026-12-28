@@ -98,6 +98,6 @@
       (PalettesTest).
 - [x] 10 Texts: every new key is in German and English (the bundle test); "veraltet" is in none of them (DEC
       naming).
-- [ ] 11 Done:
+- [x] 11 Done:
   - full build green, CI green on every job;
   - README (the controls), PLAN (the note for G1, CS6 ticked).

@@ -651,8 +651,8 @@ before phase TI; CS1 refines it.
 - [x] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
   - [x] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract
         tests for both adapters
-- [ ] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
-  - [ ] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
+- [x] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list
+  - [x] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
         C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
         package (a note for G1)
 - [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
