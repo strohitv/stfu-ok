@@ -1690,6 +1690,10 @@
   the JavaFX thread, the close hint and question as JavaFX dialogs, no Swing
   in production code (architecture rule noSwing).
 
+## Answers before AC4b and AC6 (owner 2026-12-28)
+- The AC4b test list and the AC6 outline are accepted as proposed
+  (docs/test-lists/AC4b.md, AC6.md).
+
 ## Order of AC5 and AC6 (owner 2026-12-28)
 - AC6 (the accessibility documents) comes before AC5 (the owner's check by
   hand) and depends on AC4b only, assuming the check finds no issues; what

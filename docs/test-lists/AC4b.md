@@ -55,5 +55,7 @@
        Modena's base colours black and white.
 - [x] 8 Every palette names the same colours (no colour missing in one of them), and ColourLiteralsTest still passes.
 - [x] 9 The new texts in German and English (I18nQualityTest).
-- [ ] 10 Done: full build green, architecture tests green, README and docs/analysis/16-accessibility.md updated,
-        PLAN AC4b ticked, CI green.
+- [x] 10 Done: full build green, architecture tests green, README and docs/analysis/16-accessibility.md updated,
+        PLAN AC4b ticked, CI green. Full build: 2665 tests, 0 failures (8 Windows-only skipped). CI run 52190365773
+        green on all four jobs. A deliberately bad field border in the dark palette was caught by the view audits
+        (checked, then restored). Not checked by hand yet: the four choices on real systems (AC5).
