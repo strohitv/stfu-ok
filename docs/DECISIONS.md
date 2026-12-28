@@ -1803,6 +1803,8 @@
 ## Order of CS, YT and G (owner 2026-12-28)
 - After phase AC (AC5 stays where it is) comes phase CS (DEC X12); CS1
   depends on AC5, and this order is the owner's go for it.
+- BUG1 (the tray icon does nothing on KDE Plasma) is fixed right after
+  AC5 (owner 2026-12-28).
 - Then phase TI, the import of the old templates (owner 2026-12-28,
   Q360), then phase MG, the migration assistant (X14), then phase YT
   without YT4: YT1 (after phase MG), YT2, YT3, YT5.

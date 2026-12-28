@@ -600,7 +600,9 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 
 ## Open bugs (found by the owner; when each is fixed is the owner's call)
 
-- [ ] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: none | Read: DEC X8, Q271, Q345,
+BUG1 comes right after AC5 (owner 2026-12-28).
+
+- [ ] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: AC5 | Read: DEC X8, Q271, Q345,
       docs/test-lists/KB4.md | Gate: test list
   - [ ] seen by the owner: KDE Plasma 6.8.3, Wayland session; the stfu-ok tray icon is shown, but a right click
         opens no menu and a double click does not show the window again
