@@ -648,7 +648,7 @@ before phase TI; CS1 refines it.
         whose requirements are missing stays usable, every `<<< >>>` gives "" (P5)
 - [x] **CS4 The .NET host** Depends: CS2, Q369 | Read: docs/analysis/17 | Gate: test list
   - [x] the host program and its tests in CI (P2), the protocol over standard input and output
-- [!] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
+- [ ] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
   - [ ] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract
         tests for both adapters
 - [ ] **CS6 UI** Depends: CS5 | Read: docs/analysis/17, docs/analysis/16-accessibility.md | Gate: test list

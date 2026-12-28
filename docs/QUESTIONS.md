@@ -2717,7 +2717,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from CS5 (docs/test-lists/CS5.md)
 
-- [ ] Q372 (CS5) Where the real app gets the built host from. CS4 builds the host only in the tests (CS4 P3: Maven
+- [x] Q372 (CS5, answered: DEC "Answer during CS5") Where the real app gets the built host from. CS4 builds the host only in the tests (CS4 P3: Maven
   builds no C#), so a packaged or started stfu-ok has no host exe yet. Options:
   - (a) stfu-ok carries the host's C# source as a resource of `stfu-adapter-legacy-csharp` and compiles it on the
     user's machine the first time it is needed, with the `csc.exe` that comes with .NET Framework (the same compiler
