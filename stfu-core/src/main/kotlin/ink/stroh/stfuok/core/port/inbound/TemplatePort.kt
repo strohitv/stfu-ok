@@ -59,7 +59,7 @@ data class UpdateTemplateScripts(
     val cleanupScript: String,
     val extraJars: String,
     /** Legacy C# Support (DEC X12, CS3 P3); it decides which code runs, so it changes only here. */
-    val legacyCSharp: Boolean = false,
+    val legacyCSharp: Boolean,
 )
 
 data class TemplateSummary(val id: TemplateId, val name: String)

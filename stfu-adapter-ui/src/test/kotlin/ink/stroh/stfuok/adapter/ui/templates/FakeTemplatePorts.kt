@@ -56,12 +56,17 @@ class FakeTemplatePort(private val inCore: () -> Boolean = { true }) : TemplateP
 
     override fun update(caller: CallerContext, template: Template) = changing("update ${template.name}") {
         val old = stored(template.id)
-        template.copy(preparationScript = old.preparationScript, cleanupScript = old.cleanupScript, extraJars = old.extraJars)
+        template.copy(
+            preparationScript = old.preparationScript, cleanupScript = old.cleanupScript, extraJars = old.extraJars, legacyCSharp = old.legacyCSharp,
+        )
             .also { templates[templates.indexOf(old)] = it }
     }
 
     override fun updateScripts(caller: CallerContext, command: UpdateTemplateScripts) = changing("updateScripts ${command.id.value}") {
-        stored(command.id).copy(preparationScript = command.preparationScript, cleanupScript = command.cleanupScript, extraJars = command.extraJars)
+        stored(command.id).copy(
+            preparationScript = command.preparationScript, cleanupScript = command.cleanupScript, extraJars = command.extraJars,
+            legacyCSharp = command.legacyCSharp,
+        )
             .also { templates[templates.indexOfFirst { t -> t.id == command.id }] = it }
     }
 

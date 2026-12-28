@@ -156,9 +156,9 @@ class TemplateServiceTest {
             setOf(ink.stroh.stfuok.core.port.inbound.Permission.READ, ink.stroh.stfuok.core.port.inbound.Permission.CHANGE_CONFIGURATION),
         )
 
-        val updated = port.updateScripts(caller, UpdateTemplateScripts(stored.id, "prepare()", "cleanup()", "/jars/a.jar")).orFail()
-        val denied = port.updateScripts(configurer, UpdateTemplateScripts(stored.id, "", "", ""))
-        val inBin = port.updateScripts(caller, UpdateTemplateScripts(binned.id, "x()", "", ""))
+        val updated = port.updateScripts(caller, UpdateTemplateScripts(stored.id, "prepare()", "cleanup()", "/jars/a.jar", legacyCSharp = false)).orFail()
+        val denied = port.updateScripts(configurer, UpdateTemplateScripts(stored.id, "", "", "", legacyCSharp = false))
+        val inBin = port.updateScripts(caller, UpdateTemplateScripts(binned.id, "x()", "", "", legacyCSharp = false))
 
         assertEquals(stored.copy(preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar"), updated)
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))), denied)

@@ -209,7 +209,10 @@ class TemplateEditModel(
         core.execute {
             val result = templates.update(caller, changed).let { updated ->
                 if (updated is UseCaseResult.Success && scriptsChanged) {
-                    templates.updateScripts(caller, UpdateTemplateScripts(stored.id, changed.preparationScript, changed.cleanupScript, changed.extraJars))
+                    templates.updateScripts(
+                        caller,
+                        UpdateTemplateScripts(stored.id, changed.preparationScript, changed.cleanupScript, changed.extraJars, stored.legacyCSharp),
+                    )
                 } else {
                     updated
                 }
@@ -289,7 +292,7 @@ class TemplateEditModel(
             templates.create(caller, CreateTemplate(account, chosen)).then { created ->
                 val headers = UpdateTemplateScripts(
                     created.id, messages.text("templates.header.preparation"), messages.text("templates.header.cleanup"),
-                    messages.text("templates.header.jars"),
+                    messages.text("templates.header.jars"), legacyCSharp = false,
                 )
                 templates.updateScripts(caller, headers).then { UseCaseResult.Success(Selection.Of(created.id)) }
             }
