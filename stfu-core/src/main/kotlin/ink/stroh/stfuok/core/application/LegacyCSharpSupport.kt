@@ -22,8 +22,10 @@ class LegacyCSharpSupport(
         return folder(caller)
     }
 
-    override fun requirements(caller: CallerContext): UseCaseResult<LegacyCSharpCheck> =
-        UseCaseResult.Success(runtime.check(settings.load().folder))
+    override fun requirements(caller: CallerContext): UseCaseResult<LegacyCSharpCheck> = UseCaseResult.Success(check())
+
+    /** CS3 P8: the requirements of the saved folder, checked now. */
+    fun check(): LegacyCSharpCheck = runtime.check(settings.load().folder)
 
     /** CS3 P8: a C# session for the saved folder; P4: [context] carries the template's referenced assemblies only. */
     fun open(context: ScriptContext): ScriptSession = runtime.open(settings.load().folder, context)

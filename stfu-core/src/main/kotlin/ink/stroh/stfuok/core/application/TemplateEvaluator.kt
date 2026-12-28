@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.domain.PathRules
 import ink.stroh.stfuok.core.domain.ScriptConstants
 import ink.stroh.stfuok.core.domain.Template
@@ -23,7 +24,7 @@ class TemplateEvaluator(
     fun evaluate(template: Template, videoFile: String): EvaluatedVideo {
         val constants = ScriptConstants.of(videoFile, template.name, rules)
         val session = if (template.legacyCSharp) {
-            legacyCSharp!!.open(ScriptContext(constants, jarList(template.extraJars)))
+            legacySession(template, ScriptContext(constants, jarList(template.extraJars)))
         } else {
             scripts.open(ScriptContext(constants, jarList(globalExtraJars) + jarList(template.extraJars)))
         }
@@ -65,6 +66,29 @@ class TemplateEvaluator(
     /** Runs the cleanup script of [template] on [session] (ADD 1, SC13); a problem is only logged (DEC QL14). */
     fun cleanup(template: Template, session: ScriptSession) {
         if (template.cleanupScript.isNotBlank()) problem(template, "cleanup script", safely(session, template.cleanupScript))
+    }
+
+    /**
+     * CS3 P8, P9: a C# session when the requirements are met; otherwise one warning and a session that runs nothing,
+     * so every block gives "" and the template stays usable.
+     */
+    private fun legacySession(template: Template, context: ScriptContext): ScriptSession {
+        val check = legacyCSharp!!.check()
+        if (check is LegacyCSharpCheck.Missing) {
+            log.log(
+                System.Logger.Level.WARNING, "Template {0}, Legacy C# Support: requirement not met: {1} ({2})",
+                template.name, check.requirement, check.detail,
+            )
+            return NothingRuns
+        }
+        return legacyCSharp.open(context)
+    }
+
+    /** CS3 P9: the session of a template whose requirements are missing; nothing runs, every result is "". */
+    private object NothingRuns : ScriptSession {
+        override fun run(code: String): ScriptOutcome = ScriptOutcome.Value("")
+
+        override fun close() = Unit
     }
 
     /** One entry per line; empty lines and lines starting with // are ignored (analysis/06 1.6). */

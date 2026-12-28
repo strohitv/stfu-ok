@@ -195,6 +195,32 @@ class TemplateEvaluatorTest {
         assertEquals(listOf("WARNING Template LP, title, block 2: compile error: CS0103"), log.entries)
     }
 
+    /**
+     * CS3 P9: with a requirement missing, the template stays usable: no session runs code, every block gives "", the
+     * placeholders and the other values are filled, and one warning names the template and the point, without code.
+     */
+    @Test
+    fun aLegacyCSharpTemplateWithAMissingRequirementGivesEmptyBlocksAndOneWarning() {
+        val csharp = FakeLegacyCSharpRuntime()
+        csharp.answer = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.ROSLYN, "Microsoft.CodeAnalysis.dll")
+        val withCSharp = TemplateEvaluator(
+            scripts, PathRules.LINUX, log,
+            legacyCSharp = ink.stroh.stfuok.core.application.LegacyCSharpSupport(InMemoryLegacyCSharpSettingsRepository(), csharp),
+        )
+        val flagged = template.copy(
+            legacyCSharp = true, preparationScript = "prepare", cleanupScript = "cleanup", title = "Folge <episode>: <<<secret()>>>",
+            tags = "lp, <<<tags>>>", privacy = Privacy.PUBLIC, plannedVideos = listOf(PlannedVideo("a.mp4", mapOf("episode" to "12"))),
+        )
+
+        val evaluated = withCSharp.evaluate(flagged, "/videos/a.mp4")
+        withCSharp.cleanup(flagged, evaluated.session)
+
+        assertEquals(emptyList(), csharp.opened)
+        assertEquals(emptyList(), scripts.sessions)
+        assertEquals(listOf("Folge 12: ", listOf("lp"), Privacy.PUBLIC), listOf(evaluated.details.title, evaluated.details.tags, evaluated.details.privacy))
+        assertEquals(listOf("WARNING Template LP, Legacy C# Support: requirement not met: ROSLYN (Microsoft.CodeAnalysis.dll)"), log.entries)
+    }
+
     /** spec/06 rule 10, DEC Q7: scripts get the constants and the JAR list only; no account, no planned values. */
     @Test
     fun scriptsReceiveOnlyTheDefinedInformation() {
