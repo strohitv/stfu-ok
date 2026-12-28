@@ -39,4 +39,4 @@
       still opens the window. Open for the owner. Opus checked 2026-12-28 on Plasma 6.8.3 Wayland with a throw-away
       program (never committed): busctl reads the item's Menu ("/MenuBar") and the layout with the signature
       u(ia{sv}av), and an Event "clicked" from busctl runs the entry (D-Bus calls, not a real right click).
-- [ ] 8 Done: full build green, CI green on every job, README (the menu on Linux), PLAN BUG1b ticked.
+- [x] 8 Done: full build green, CI green on every job, README (the menu on Linux), PLAN BUG1b ticked.
