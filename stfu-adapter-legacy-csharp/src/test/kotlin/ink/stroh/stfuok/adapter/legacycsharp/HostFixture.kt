@@ -63,6 +63,14 @@ object HostFixture {
         return root
     }
 
+    /** The host processes started by this JVM that still run. */
+    private fun hosts() = ProcessHandle.current().children().filter { it.info().command().orElse("").endsWith(HOST_NAME) }
+
+    fun hostsLeft(): Long = hosts().count()
+
+    /** A host that hangs blocks a test's read, which a timeout cannot interrupt; ending it ends the read. */
+    fun endLeftoverHosts() = hosts().forEach { it.destroyForcibly() }
+
     /** Compiles the C# [source] into the library [out], for the stand-ins of single tests. */
     fun compileLibrary(source: String, out: Path): Path {
         val file = Files.createTempFile("stand-in", ".cs")

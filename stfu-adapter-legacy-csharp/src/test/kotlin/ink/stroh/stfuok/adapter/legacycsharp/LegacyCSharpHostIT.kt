@@ -26,14 +26,10 @@ class LegacyCSharpHostIT {
     private val host = LegacyCSharpHost(HostFixture.hostExe)
     private val context = ScriptContext(emptyMap(), emptyList())
 
-    /** The host processes of this test still running. */
-    private fun hosts() = ProcessHandle.current().children().filter { it.info().command().orElse("").endsWith(HostFixture.HOST_NAME) }
+    private fun hostsLeft() = HostFixture.hostsLeft()
 
-    private fun hostsLeft() = hosts().count()
-
-    /** A host that hangs blocks the test's read, which a timeout cannot interrupt; ending it ends the read. */
     @AfterEach
-    fun endLeftoverHosts() = hosts().forEach { it.destroyForcibly() }
+    fun endLeftoverHosts() = HostFixture.endLeftoverHosts()
 
     /** CS4 test 2. */
     @Test
