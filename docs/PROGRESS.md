@@ -6,7 +6,7 @@ Windows 11; each finding gets a failing test and a fix, then the accessibility g
 CS2: the spike (branch spike/CS2-roslyn, never merged, deleted with the owner's OK; DEC Q368) loaded Roslyn 1.3.2 from an old-style lib
 folder with an AssemblyResolve handler, no App.config; all checks green (analysis/17 section 6).
 Next: CS3 (core and settings, Gate: test list). Q369 answered (a): the host is built with the Framework's csc.exe.
-BUG1 recorded in PLAN ("Open bugs"): the tray icon does nothing on KDE Plasma 6.8.3 (Wayland); when is open.
+BUG1 in PLAN ("Open bugs"): the tray icon does nothing on KDE Plasma 6.8.3 (Wayland); fixed right after AC5.
 Test JARs (rebuilt after K1): stfu-app/target/stfu-ok-windows-test.jar and
 stfu-ok-playlistservice-control/target/stfu-ok-playlistservice-control-windows-test.jar (a clean build deletes them;
 swap the Windows JavaFX JARs into the boot JARs).
