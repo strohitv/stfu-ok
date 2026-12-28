@@ -2698,3 +2698,19 @@ per template, a red message when a requirement is missing, the template stays us
   channel, fixes its findings with tests and updates the AC6 texts; BUG1 comes next as planned; (b) AC5 stays open
   (merged, no tag) until the owner's second run after phase YT, and BUG1, CS3 and the rest go on meanwhile.
   Recommendation: (a): the plan then shows what is open, and AC5's done-when holds for what could be checked.
+
+## Open questions from BUG1 (docs/test-lists/BUG1.md)
+
+- [ ] Q371 (BUG1) How the tray works on KDE Plasma. Plasma shows AWT's XEmbed icon only through xembedsniproxy, and
+  under Wayland no click reaches AWT (BUG1.md); the app's code never sees it. Options: (a) an own tray on Linux as a
+  StatusNotifierItem with its menu (com.canonical.dbusmenu) on the session bus, through the dbus-java 5.2.2 the app
+  already uses (no new dependency, but a new D-Bus protocol), in stfu-desktop-tray for both programs; used where a
+  StatusNotifierWatcher has a registered host (Plasma on Wayland and X11; GNOME with its AppIndicator extension, as on
+  Ubuntu; Xfce, Cinnamon, MATE and LXQt with their StatusNotifier support), so the check for a visible tray (Q271)
+  becomes "a host is registered" on Linux; AWT stays on Windows and macOS, and on Linux where no host is registered
+  but SystemTray.isSupported is true; probably split into two steps (icon and click, then the menu); (b) no new
+  protocol: in a Plasma Wayland session (XDG_SESSION_TYPE wayland, XDG_CURRENT_DESKTOP with KDE) the tray counts as
+  not visible: no icon, closing asks (KB4 P4); small, but Plasma's default session has no tray; (c) only a README
+  note that Plasma users on Wayland turn on "Kein Tray-Symbol sichtbar" (not recommended: the default stays broken).
+  Recommendation: (a): the only way to a tray that works on Plasma, and it also gives GNOME with the extension a
+  tray. For (b) it would help to know whether a Plasma X11 session works with AWT (not checked here).
