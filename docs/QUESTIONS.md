@@ -2701,7 +2701,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from BUG1 (docs/test-lists/BUG1.md)
 
-- [ ] Q371 (BUG1) How the tray works on KDE Plasma. Plasma shows AWT's XEmbed icon only through xembedsniproxy, and
+- [x] Q371 (BUG1, answered: DEC "Answer during BUG1") How the tray works on KDE Plasma. Plasma shows AWT's XEmbed icon only through xembedsniproxy, and
   under Wayland no click reaches AWT (BUG1.md); the app's code never sees it. Options: (a) an own tray on Linux as a
   StatusNotifierItem with its menu (com.canonical.dbusmenu) on the session bus, through the dbus-java 5.2.2 the app
   already uses (no new dependency, but a new D-Bus protocol), in stfu-desktop-tray for both programs; used where a

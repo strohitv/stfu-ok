@@ -1742,6 +1742,14 @@
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
 
+## Answer during BUG1 (owner 2026-12-28)
+- Q371 (a): on Linux the tray is an own StatusNotifierItem with its menu
+  (com.canonical.dbusmenu) on the session bus, through the app's dbus-java
+  5.2.2, in stfu-desktop-tray for both programs; used where a
+  StatusNotifierWatcher has a registered host, which is then the check for
+  a visible tray (Q271) on Linux; AWT stays on Windows and macOS and on
+  Linux without a host. Split into BUG1a (icon and click) and BUG1b (menu).
+
 ## Answer during AC5 (owner 2026-12-28)
 - Q370 (a): AC5 is done with the owner's first run (K2 fixed) and tagged
   step-AC5. A new step AC5b at the end of phase YT (before phase G) runs
