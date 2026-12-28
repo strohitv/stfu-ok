@@ -41,7 +41,7 @@
                 <properties shortcut="Delete"/>
                 <tooltip><Tooltip text="%paths.dialog.remove"/></tooltip>
             </Button>
-            <Button fx:id="removeAllButton" text="%paths.dialog.removeAll.symbol" onAction="#removeAll">
+            <Button fx:id="removeAllButton" accessibleText="%a11y.removeAllPaths" text="%paths.dialog.removeAll.symbol" onAction="#removeAll">
                 <properties shortcut="Shortcut+L"/>
                 <tooltip><Tooltip text="%paths.dialog.removeAll"/></tooltip>
             </Button>

@@ -14,6 +14,8 @@
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       style="-fx-background-color: white; -fx-text-box-border: #767676; -fx-outer-border: #767676; -fx-focus-color: #0b6aa2;">
     <Button fx:id="symbol" text="+" minWidth="32"/>
+    <!-- AC5 K1: a single letter ("x", "T") is a symbol too, not a name. -->
+    <Button fx:id="letter" text="x" minWidth="32"/>
     <Button fx:id="namedSymbol" text="+" minWidth="32" accessibleText="Hinzufügen"/>
     <Button fx:id="save" text="Speichern"/>
     <ImageView fx:id="picture"/>

@@ -43,7 +43,10 @@ Points 1-9 that hold need no note; tick the window.
 - K1 (4.1.2, 1.1.1): seven buttons have no spoken name, a screen reader reads only their letter, because the
   audit takes "x" and "T" for words: "x" in the queue (Warteschlange leeren), in "Videos hinzufügen", in "Pfade"
   and three times in "Templates" (all templates, start times, planned videos); "T" in "Videos hinzufügen"
-  (Template einspielen). No need to report them; listen for any other control read as a single letter.
+  (Template einspielen). Fixed 2026-12-28 (the audit counts a single letter as no name; the seven buttons are
+  named "Warteschlange leeren", "Alle Videos entfernen", "Template einspielen", "Alle Pfade löschen", "Alle
+  Templates in den Papierkorb", "Alle Startzeiten löschen", "Alle geplanten Videos löschen"); check that they are
+  read so, and listen for any other control read as a single letter.
 
 ## 2 The windows
 
