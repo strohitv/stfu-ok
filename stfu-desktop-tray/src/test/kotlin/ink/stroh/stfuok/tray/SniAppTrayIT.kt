@@ -5,6 +5,7 @@ import org.freedesktop.dbus.bin.EmbeddedDBusDaemon
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.connections.transports.TransportBuilder
 import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import org.freedesktop.dbus.interfaces.DBus
 import org.junit.jupiter.api.AfterEach
@@ -215,6 +216,20 @@ class SniAppTrayIT {
 
         val item = { id: Int, label: String, enabled: Boolean -> listOf(id, sortedMapOf<String, Any?>("enabled" to enabled, "label" to label, "visible" to true), emptyList<Any?>()) }
         assertEquals(listOf(0, sortedMapOf<String, Any?>("children-display" to "submenu"), listOf(item(1, "Fenster anzeigen", true), item(2, "Alles__starten", false))), layout)
+    }
+
+    private val chosen = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val twoEntries = listOf(TrayEntry("Fenster anzeigen", true) { chosen += "open" }, TrayEntry("Beenden", true) { chosen += "quit" })
+
+    @Test
+    fun aClickOnAnEntryRunsItsAction() {
+        tray.install("stfu-ok", { twoEntries }, {})
+        val menu = menu(watcher.nextRegistration()!!)
+        menu.GetLayout(0, -1, emptyList())
+
+        menu.Event(2, "clicked", Variant(0), UInt32(0))
+
+        assertEquals(listOf("quit"), chosen)
     }
 
     private companion object {
