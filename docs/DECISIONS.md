@@ -1442,7 +1442,7 @@
   through Roslyn, as in the old app, instead of the Kotlin scripting. A
   placeholder phase CS in docs/PLAN.md; its requirements step (CS1) decides
   the details with the owner, and its place in the order is decided when it
-  is refined. It touches the fixed decision "Scripts: Kotlin scripting host
+  is refined (decided: "Order of CS, YT and G"). It touches the fixed decision "Scripts: Kotlin scripting host
   API" in CLAUDE.md, which CS1 brings to the owner.
 - X11 (owner request 2026-12-27) A light and a dark mode for both
   programs (stfu-ok and the control program), added with the high contrast
@@ -1708,6 +1708,14 @@
   hand) and depends on AC4b only, assuming the check finds no issues; what
   it finds is added to AC6's texts in AC5. Both AC4b and AC6 are prepared
   together for review (test lists docs/test-lists/AC4b.md and AC6.md).
+
+## Order of CS, YT and G (owner 2026-12-28)
+- After phase AC (AC5 stays where it is) comes phase CS (DEC X12); CS1
+  depends on AC5, and this order is the owner's go for it.
+- Then phase YT without YT4: YT1 (after phase CS), YT2, YT3, YT5.
+- Then phase G (G1-G6, E13b). YT4 (client and submission) comes after G6,
+  so that Google's demo video and the YouTube audit show the released
+  build with the real client id from CI; then LR and H as before.
 
 ## Answers before AC4 (owner 2026-12-27)
 - The AC4 test list is accepted as recommended (docs/test-lists/AC4.md),

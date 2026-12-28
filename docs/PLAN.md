@@ -598,11 +598,28 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
 
-## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
+## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
+
+A template can run its scripts as C# through Roslyn, using the user's own installation of the original C# stfu, as
+the old app did, instead of the Kotlin scripting. It comes after phase AC and before phase YT; CS1 refines it.
+
+- [ ] **CS1 Requirements** Depends: AC5 | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
+  - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
+        globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
+        .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
+        from the user's installation, talking over standard input and output, never in the JVM), the mapping of
+        stfu-ok's script functions and template data to the old API, what happens when the requirements are not
+        met (the template falls back to Kotlin, or stops with a clear error), security (the user's own
+        installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
+        decision "Scripts: Kotlin scripting host API" changes
+  - [ ] the open questions to the owner (docs/QUESTIONS.md), the steps after CS1 added to this phase
+
+## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7; order: owner 2026-12-28)
 
 So that the app is a verified Google OAuth client without the "unverified app" warning and may upload publicly.
+YT4 (the submission) comes after phase G, so that the demo video and the audit show the released build.
 
-- [ ] **YT1 Requirements** Depends: AC6 | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
+- [ ] **YT1 Requirements** Depends: phase CS | Read: DEC X7, Q264-Q266, Q279-Q280 | Gate: stop
   - [ ] docs/analysis/13-google-verification.md: current Google and YouTube requirements, each with its source:
         OAuth consent screen and brand verification, the scopes (youtube is sensitive; gmail.send is restricted and
         needs a yearly third-party security assessment), the YouTube API Services audit (uploads of unaudited
@@ -613,29 +630,9 @@ So that the app is a verified Google OAuth client without the "unverified app" w
 - [ ] **YT3 App changes for the policies** Depends: YT1 | Read: docs/analysis/13 | Gate: test list
   - [ ] what YT1 shows the app must do: links to the privacy policy and YouTube's terms, revoking access and
         deleting stored Google data, the scopes reduced to what is needed, the client id shipped by the build
-- [ ] **YT4 Client and submission** Depends: YT2, YT3 | Read: docs/analysis/13 | Gate: stop
-  - [ ] step-by-step guide for the owner: Google Cloud project, OAuth client id and secret, consent screen,
-        verification and audit forms, demo video; the client id reaches the release build through a CI secret
 - [ ] **YT5 Mail notifications without a paid assessment** Depends: YT1 | Read: DEC X8, Q264 | Gate: stop
   - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
         (for example SMTP with the user's own mail server) and plan it here
-
-## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; placeholder, not started)
-
-A template can run its scripts as C# through Roslyn, using the user's own installation of the original C# stfu, as
-the old app did, instead of the Kotlin scripting. Only prepared: the phase is refined, and placed in the order, when
-the owner starts it.
-
-- [ ] **CS1 Requirements** Depends: owner's go | Read: DEC X12, docs/analysis/00-legacy-findings.md (scripting) | Gate: stop
-  - [ ] docs/analysis/17-csharp-compatibility.md: how the old app ran C# scripts (Roslyn, its script API and
-        globals, read in legacy-csharp/), what "the requirements are met" means (the old app's version and files, a
-        .NET runtime, Windows only), how stfu-ok would call it (for example a small .NET host started as a process
-        from the user's installation, talking over standard input and output, never in the JVM), the mapping of
-        stfu-ok's script functions and template data to the old API, what happens when the requirements are not
-        met (the template falls back to Kotlin, or stops with a clear error), security (the user's own
-        installation only; no download, no copying of the old app's code into stfu-ok), and what of the fixed
-        decision "Scripts: Kotlin scripting host API" changes
-  - [ ] the open questions to the owner (docs/QUESTIONS.md), the steps after CS1 added to this phase
 
 ## Phase G: Packaging and wrap-up
 
@@ -662,6 +659,12 @@ the owner starts it.
   - [ ] the whole update (check, download, verification, install, restart, release notes) verified in the packaged builds on Windows, macOS and Linux, fixes for what that shows
   - [ ] the control program uses the Automatic Update as stfu-ok does; the playlist service only reports its
         version, and stfu-ok and the control program show when a newer one exists (DEC Q294, Q331 a)
+
+## Phase YT, submission (after phase G, owner 2026-12-28)
+
+- [ ] **YT4 Client and submission** Depends: YT2, YT3, G6 | Read: docs/analysis/13 | Gate: stop
+  - [ ] step-by-step guide for the owner: Google Cloud project, OAuth client id and secret, consent screen,
+        verification and audit forms, demo video; the client id reaches the release build through a CI secret
 
 ## Phase LR: Linux package repositories (owner request 2026-12-19, DEC X7)
 
