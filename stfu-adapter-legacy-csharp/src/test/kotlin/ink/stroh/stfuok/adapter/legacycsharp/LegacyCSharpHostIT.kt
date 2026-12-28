@@ -131,4 +131,12 @@ class LegacyCSharpHostIT {
         assertEquals(listOf("Nicht.Da.dll"), warnings)
         assertEquals(listOf("12345678901234567890", "XmlDocument", "&lt;b&gt;").map { ScriptOutcome.Value(it) }, outcomes)
     }
+
+    /** CS4 test 9, P9: a script's console output goes to standard error and cannot break the protocol. */
+    @Test
+    fun aScriptsConsoleOutputDoesNotReachTheProtocol() {
+        val outcome = session { session -> session.run("System.Console.WriteLine(\"x\");\n5") }
+
+        assertEquals(ScriptOutcome.Value("5"), outcome)
+    }
 }

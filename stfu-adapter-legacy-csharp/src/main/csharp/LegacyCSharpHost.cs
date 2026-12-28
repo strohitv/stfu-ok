@@ -29,6 +29,8 @@ namespace StfuOk.LegacyCSharp
             output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
             output.NewLine = "\n";
             ((StreamWriter) output).AutoFlush = true;
+            // A script's Console.WriteLine must not reach the protocol (CS4 P9).
+            Console.SetOut(Console.Error);
             var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             lib = Path.Combine(args[1], "lib");
             AppDomain.CurrentDomain.AssemblyResolve += FromLib;
