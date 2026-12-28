@@ -106,7 +106,24 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
      * The exported menu (BUG1b): built from the entries each time a host asks for it, so it shows the current state;
      * the ids 1, 2, ... of the last layout are the entries a click refers to.
      */
-    private class Menu(private val entries: () -> List<TrayEntry>) : DBusMenuBus {
+    private class Menu(private val entries: () -> List<TrayEntry>) : DBusMenuBus, Properties {
+        /** The menu's own properties (protocol version 3, left to right, normal status, no icon themes). */
+        private val own: Map<String, Variant<*>> = mapOf(
+            "Version" to Variant(UInt32(3)),
+            "TextDirection" to Variant("ltr"),
+            "Status" to Variant("normal"),
+            "IconThemePath" to Variant(emptyList<String>(), "as"),
+        )
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <A : Any?> Get(interfaceName: String, propertyName: String): A =
+            (own[propertyName] ?: throw IllegalArgumentException("no property $propertyName")) as A
+
+        override fun <A : Any?> Set(interfaceName: String, propertyName: String, value: A) =
+            throw UnsupportedOperationException("the menu's properties are read-only")
+
+        override fun GetAll(interfaceName: String): Map<String, Variant<*>> = own
+
         @Volatile private var shown: List<TrayEntry> = emptyList()
         private val revision = AtomicLong()
 

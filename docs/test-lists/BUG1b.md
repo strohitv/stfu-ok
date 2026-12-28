@@ -32,7 +32,7 @@
       revision and the new labels and enabling; a click then runs the new entry's action.
 - [x] 5 `AboutToShow(0)` is false, `AboutToShowGroup` gives empty lists; `GetGroupProperties` and `GetProperty` give
       the same properties as the layout.
-- [ ] 6 The menu object's properties: Version 3, TextDirection "ltr", Status "normal", IconThemePath empty (Get and
+- [x] 6 The menu object's properties: Version 3, TextDirection "ltr", Status "normal", IconThemePath empty (Get and
       GetAll).
 - [ ] 7 By hand (owner, Plasma 6.8 Wayland): in both programs a right click on the icon shows the menu with the
       entries of P1; the start and stop entries follow the run state; each entry does what it says; one left click

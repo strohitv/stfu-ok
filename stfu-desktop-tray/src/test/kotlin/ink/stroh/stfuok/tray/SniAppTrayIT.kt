@@ -301,7 +301,21 @@ class SniAppTrayIT {
         assertEquals(listOf<Any?>(false, emptyList<Int>(), emptyList<Int>()), listOf(menu.AboutToShow(0), group.updatesNeeded, group.idErrors))
     }
 
+    @Test
+    fun theMenuSaysItsVersionDirectionAndStatus() {
+        tray.install("stfu-ok", { twoEntries }, {})
+        val menu = host.getRemoteObject(watcher.nextRegistration()!!, "/MenuBar", Properties::class.java)
+
+        val names = listOf("Version", "TextDirection", "Status", "IconThemePath")
+        val one = names.map { menu.Get<Any?>(MENU, it).let { value -> if (value is UInt32) value.toLong() else value } }
+        val all = menu.GetAll(MENU).mapValues { (_, value) -> value.value.let { if (it is UInt32) it.toLong() else it } }
+
+        val expected = listOf<Any?>(3L, "ltr", "normal", emptyList<String>())
+        assertEquals(listOf(expected, expected), listOf(one, names.map { all[it] }))
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
+        const val MENU = "com.canonical.dbusmenu"
     }
 }
