@@ -1444,6 +1444,14 @@
   they do or not. The old YouTube connection cannot be taken over: stfu-ok
   has its own OAuth client, and tokens are never imported (D3). MG1 decides
   the details with the owner.
+  Owner's direction for MG1 and TI1 (2026-12-28, details confirmed there):
+  when the old app has several accounts, the user picks one; a flag in the
+  database says whether the start dialog was already answered (existing
+  databases need it set); a menu entry starts the assistant, shown only
+  while the database is empty; the user picks the old stfu's root folder
+  (the one with STFU.AutoUploader.exe), and the app finds `settings` (and
+  `lib`) itself where it can. Still open: what happens when the user then
+  signs in with another channel than the imported one.
 - X13 (owner request 2026-12-28, withdrawn by the owner the same day)
   Several YouTube accounts at the same time: not needed, because the old
   connection cannot be taken over anyway (X14); version 1 keeps one
