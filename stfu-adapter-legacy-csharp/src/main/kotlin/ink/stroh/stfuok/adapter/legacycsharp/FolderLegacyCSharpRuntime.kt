@@ -18,7 +18,7 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
         val lib = Path.of(root, "lib")
         absent(lib, ROSLYN).takeIf { it.isNotEmpty() }?.let { return missing(LegacyCSharpRequirement.ROSLYN, it.joinToString(", ")) }
         if (absent(lib, listOf(STANDARD_FUNCTIONS)).isNotEmpty()) return missing(LegacyCSharpRequirement.STANDARD_FUNCTIONS, STANDARD_FUNCTIONS)
-        return LegacyCSharpCheck.Met
+        return missing(LegacyCSharpRequirement.DOTNET, NO_HOST)
     }
 
     /** The [names] that are not in [directory], compared without case as on Windows. */
@@ -29,10 +29,14 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
 
     private fun missing(requirement: LegacyCSharpRequirement, detail: String) = LegacyCSharpCheck.Missing(requirement, detail)
 
-    override fun open(folder: String, context: ScriptContext): ScriptSession = TODO("CS3 test 7")
+    /** CS3 P7: never called, since [check] is never met before CS5 brings the host. */
+    override fun open(folder: String, context: ScriptContext): ScriptSession = error(NO_HOST)
 }
 
 private const val PROGRAM = "STFU.AutoUploader.exe"
+
+/** CS3 P7: the host (CS4) and the C# ScriptPort (CS5) are not built yet. */
+private const val NO_HOST = "no host in this build"
 
 /** The old library whose StandardFunctions.GlobalFunctions the host reads (DEC Q357). */
 private const val STANDARD_FUNCTIONS = "STFU.Lib.Youtube.Automation.dll"

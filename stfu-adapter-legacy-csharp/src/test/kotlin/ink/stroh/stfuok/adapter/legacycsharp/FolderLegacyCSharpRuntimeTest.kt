@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.legacycsharp
 
 import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.domain.LegacyCSharpRequirement
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -75,6 +76,18 @@ class FolderLegacyCSharpRuntimeTest {
 
         assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.STANDARD_FUNCTIONS, "STFU.Lib.Youtube.Automation.dll"), without)
         assertEquals(false, (with as? LegacyCSharpCheck.Missing)?.requirement == LegacyCSharpRequirement.STANDARD_FUNCTIONS)
+    }
+
+    /** CS3 P7: with every file there, the host is still missing until CS5; no session can be opened. */
+    @Test
+    fun withEveryFileThereTheHostIsStillMissingInThisBuild() {
+        Files.createFile(installation().resolve("STFU.Lib.Youtube.Automation.dll"))
+
+        val check = windows.check(folder.toString())
+        val open = runCatching { windows.open(folder.toString(), ScriptContext(emptyMap(), emptyList())) }
+
+        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.DOTNET, "no host in this build"), check)
+        assertEquals("no host in this build", (open.exceptionOrNull() as? IllegalStateException)?.message)
     }
 
     /** The old program and the Roslyn DLLs; gives the lib folder. */
