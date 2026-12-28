@@ -43,4 +43,31 @@ class FolderLegacyCSharpRuntimeTest {
         assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.PROGRAM, "STFU.AutoUploader.exe"), without)
         assertEquals(false, (with as? LegacyCSharpCheck.Missing)?.requirement == LegacyCSharpRequirement.PROGRAM)
     }
+
+    /** CS3 P5 point 4: the Roslyn DLLs and their support DLLs in lib, every missing one named. */
+    @Test
+    fun withoutTheRoslynDllsTheFourthRequirementIsNotMetAndNamesEachMissingOne() {
+        Files.createFile(folder.resolve("STFU.AutoUploader.exe"))
+        val withoutLib = windows.check(folder.toString())
+        val lib = Files.createDirectory(folder.resolve("lib"))
+        listOf("microsoft.codeanalysis.DLL", "Microsoft.CodeAnalysis.Scripting.dll", "System.Collections.Immutable.dll")
+            .forEach { Files.createFile(lib.resolve(it)) }
+        val partly = windows.check(folder.toString())
+
+        assertEquals(LegacyCSharpCheck.Missing(LegacyCSharpRequirement.ROSLYN, ROSLYN.joinToString(", ")), withoutLib)
+        assertEquals(
+            LegacyCSharpCheck.Missing(
+                LegacyCSharpRequirement.ROSLYN,
+                "Microsoft.CodeAnalysis.CSharp.dll, Microsoft.CodeAnalysis.CSharp.Scripting.dll, System.Reflection.Metadata.dll",
+            ),
+            partly,
+        )
+    }
+
+    private companion object {
+        val ROSLYN = listOf(
+            "Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.Scripting.dll",
+            "Microsoft.CodeAnalysis.CSharp.Scripting.dll", "System.Collections.Immutable.dll", "System.Reflection.Metadata.dll",
+        )
+    }
 }

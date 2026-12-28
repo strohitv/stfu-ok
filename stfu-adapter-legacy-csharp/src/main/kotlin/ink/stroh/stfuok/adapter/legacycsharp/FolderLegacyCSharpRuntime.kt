@@ -15,6 +15,8 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
         val root = folder.trim()
         if (root.isEmpty() || !Files.isDirectory(Path.of(root))) return missing(LegacyCSharpRequirement.FOLDER, root)
         if (absent(Path.of(root), listOf(PROGRAM)).isNotEmpty()) return missing(LegacyCSharpRequirement.PROGRAM, PROGRAM)
+        val lib = Path.of(root, "lib")
+        absent(lib, ROSLYN).takeIf { it.isNotEmpty() }?.let { return missing(LegacyCSharpRequirement.ROSLYN, it.joinToString(", ")) }
         return LegacyCSharpCheck.Met
     }
 
@@ -30,3 +32,9 @@ class FolderLegacyCSharpRuntime(private val osName: String = System.getProperty(
 }
 
 private const val PROGRAM = "STFU.AutoUploader.exe"
+
+/** Roslyn 1.3.2 and the two support DLLs it loads (analysis/17 1.1, section 6). */
+private val ROSLYN = listOf(
+    "Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.Scripting.dll",
+    "Microsoft.CodeAnalysis.CSharp.Scripting.dll", "System.Collections.Immutable.dll", "System.Reflection.Metadata.dll",
+)
