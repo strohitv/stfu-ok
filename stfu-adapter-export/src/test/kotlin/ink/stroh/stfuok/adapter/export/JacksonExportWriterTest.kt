@@ -120,7 +120,7 @@ class JacksonExportWriterTest {
         publishTimes = listOf(PublishTime(DayOfWeek.WEDNESDAY, LocalTime.of(18, 0), 0)),
         nextUploadSuggestion = LocalDateTime.parse("2026-12-14T18:00"), addToPlaylist = true, playlistId = "PL1",
         plannedVideos = listOf(PlannedVideo("Teil 2", linkedMapOf("Titel" to "Boss", "Ort" to "Höhle"))),
-        expertMode = true, preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar",
+        expertMode = true, preparationScript = "prepare()", cleanupScript = "cleanup()", extraJars = "/jars/a.jar", legacyCSharp = true,
         notifications = NotificationSettings(
             desktop = setOf(NotificationEvent.UPLOAD_FAILED, NotificationEvent.VIDEO_FOUND),
             mail = setOf(NotificationEvent.UPLOAD_FINISHED),

@@ -114,6 +114,7 @@ class JacksonExportWriter(private val move: (Path, Path) -> Unit = ::replace) : 
         put("preparationScript", template.preparationScript)
         put("cleanupScript", template.cleanupScript)
         put("extraJars", template.extraJars)
+        put("legacyCSharp", template.legacyCSharp)
         set("notifications", notifications(template.notifications))
         put("removedAt", template.removedAt?.toString())
     }
