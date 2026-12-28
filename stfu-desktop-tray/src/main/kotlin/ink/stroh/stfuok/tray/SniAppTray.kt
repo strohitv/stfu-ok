@@ -22,6 +22,7 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
         val builder = if (address == null) DBusConnectionBuilder.forSessionBus() else DBusConnectionBuilder.forAddress(address)
         val opened = builder.withShared(false).build()
         try {
+            check(hostRegistered(opened)) { "no host shows status notifier items" }
             val name = "$NAME_PREFIX-${ProcessHandle.current().pid()}-${numbers.incrementAndGet()}"
             opened.requestBusName(name)
             opened.exportObject(OBJECT_PATH, Item(tooltip, onOpen))
@@ -36,6 +37,11 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             throw e
         }
     }.isSuccess
+
+    /** Whether a host (a panel that shows the items) is registered at the watcher; fails without a watcher. */
+    private fun hostRegistered(connection: DBusConnection): Boolean =
+        connection.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, Properties::class.java)
+            .Get<Boolean>(StatusNotifierWatcherBus.BUS_NAME, "IsStatusNotifierHostRegistered")
 
     private fun register(connection: DBusConnection, name: String) =
         connection.getRemoteObject(StatusNotifierWatcherBus.BUS_NAME, StatusNotifierWatcherBus.OBJECT_PATH, StatusNotifierWatcherBus::class.java)

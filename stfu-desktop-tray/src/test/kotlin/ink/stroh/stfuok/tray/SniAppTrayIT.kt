@@ -142,6 +142,19 @@ class SniAppTrayIT {
         assertEquals(name, registeredAgain)
     }
 
+    /** The names of tray items on the bus. */
+    private fun itemsOnTheBus() = host.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus::class.java)
+        .ListNames().filter { it.startsWith("org.kde.StatusNotifierItem") }
+
+    /** A watcher without a host (no panel shows the items): no icon would be seen, so the closing must ask. */
+    @Test
+    fun installAnswersFalseWhenNoHostIsRegistered() {
+        watcher.close()
+        FakeWatcher(address, hostRegistered = false).use {
+            assertEquals(listOf<Any>(false, emptyList<String>()), listOf(tray.install("stfu-ok", { emptyList() }, {}), itemsOnTheBus()))
+        }
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }
