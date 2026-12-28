@@ -594,8 +594,9 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [ ] a checklist per window for NVDA or Narrator (Windows) and VoiceOver (macOS), with focus order and "on focus /
         on input" (WCAG 2.4.3, 3.2.1, 3.2.2); the owner runs it; the findings fixed with tests
   - [ ] the texts of AC6 updated with what the check finds (AC6 comes first, owner 2026-12-28)
-- [ ] **AC6 Accessibility documents** Depends: AC4b | Read: docs/analysis/16-accessibility.md | Gate: test list
-  - [ ] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348)
+- [x] **AC6 Accessibility documents** Depends: AC4b | Read: docs/analysis/16-accessibility.md | Gate: test list
+  - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
+        README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
 
 ## Phase YT: Official YouTube client (owner request 2026-12-19, DEC X7)
 
