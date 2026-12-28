@@ -9,11 +9,22 @@ import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.IOException
 import java.nio.file.Path
+import java.time.Duration
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** CS4 P11: starts the host at [hostExe] for the old installation in a folder and talks to it over its standard streams. */
-class LegacyCSharpHost(private val hostExe: () -> Path) : CSharpHost {
-    constructor(hostExe: Path) : this({ hostExe })
+class LegacyCSharpHost(
+    private val hostExe: () -> Path,
+    runTimeout: Duration = Duration.ofSeconds(10),
+    startTimeout: Duration = Duration.ofSeconds(30),
+) : CSharpHost {
+    /** DEC Q84: each run waits at most the script timeout, at least 1 s, as for Kotlin. */
+    private val runTimeout = maxOf(runTimeout, Duration.ofSeconds(1))
+
+    constructor(hostExe: Path, runTimeout: Duration = Duration.ofSeconds(10), startTimeout: Duration = Duration.ofSeconds(30)) :
+        this({ hostExe }, runTimeout, startTimeout)
 
 
     /** CS4 P10: the requirements the host checks for the old installation in [folder]; a host that cannot start is DOTNET. */
@@ -52,7 +63,7 @@ class LegacyCSharpHost(private val hostExe: () -> Path) : CSharpHost {
     /** A session with the constants and referenced assemblies of [context]; a host that fails is ended and named. */
     override fun start(folder: String, context: ScriptContext, warn: (String) -> Unit): HostSession {
         val process = ProcessBuilder(builtHost().toString(), "session", folder).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-        val session = HostSession(process)
+        val session = HostSession(process, runTimeout)
         context.constants.forEach { (name, value) -> session.send(HostLines.command("CONSTANT", name, value)) }
         context.extraJars.forEach { session.send(HostLines.command("ASSEMBLY", it)) }
         session.send(HostLines.command("START"))
@@ -75,9 +86,13 @@ class LegacyCSharpHost(private val hostExe: () -> Path) : CSharpHost {
 }
 
 /** One host process (CS4 P7): its warnings from the start, then the runs, until [close]. */
-class HostSession internal constructor(private val process: Process) : ScriptSession {
+class HostSession internal constructor(private val process: Process, private val runTimeout: Duration) : ScriptSession {
     private val input: BufferedWriter = process.outputStream.bufferedWriter(Charsets.UTF_8)
     private val output: BufferedReader = process.inputStream.bufferedReader(Charsets.UTF_8)
+
+    /** Reads the host's answers, so that a run can wait at most its timeout. */
+    private val reader = Executors.newSingleThreadExecutor { task -> Thread(task, "legacy-csharp-host").apply { isDaemon = true } }
+    private var timedOut = false
 
     /** The referenced assemblies that could not be loaded (CS4 P8). */
     val warnings = mutableListOf<String>()
@@ -90,10 +105,23 @@ class HostSession internal constructor(private val process: Process) : ScriptSes
 
     internal fun read(): HostAnswer = HostLines.answer(output.readLine() ?: throw IllegalStateException("the host ended without an answer"))
 
-    /** Runs [code] on the session's state (CS4 P9). */
+    /** The next line, or null when [timeout] is up first; then the host is ended (CS5 P5). */
+    private fun lineWithin(timeout: Duration): String? {
+        val pending = reader.submit<String?> { output.readLine() }
+        return try {
+            pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS) ?: throw IllegalStateException("the host ended without an answer")
+        } catch (_: TimeoutException) {
+            process.destroyForcibly().waitFor()
+            null
+        }
+    }
+
+    /** Runs [code] on the session's state (CS4 P9); a run over its timeout ends the host and spoils the session (Q84). */
     override fun run(code: String): ScriptOutcome {
+        if (timedOut) return ScriptOutcome.RuntimeError("an earlier script of this video timed out")
         send(HostLines.command("RUN", code))
-        return when (val answer = read()) {
+        val line = lineWithin(runTimeout) ?: return ScriptOutcome.TimedOut.also { timedOut = true }
+        return when (val answer = HostLines.answer(line)) {
             is HostAnswer.Value -> ScriptOutcome.Value(answer.text)
             is HostAnswer.CompileError -> ScriptOutcome.CompileError(answer.text)
             is HostAnswer.RuntimeError -> ScriptOutcome.RuntimeError(answer.text)
@@ -105,6 +133,7 @@ class HostSession internal constructor(private val process: Process) : ScriptSes
     override fun close() {
         runCatching { input.close() }
         if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
+        reader.shutdownNow()
     }
 
     private companion object {

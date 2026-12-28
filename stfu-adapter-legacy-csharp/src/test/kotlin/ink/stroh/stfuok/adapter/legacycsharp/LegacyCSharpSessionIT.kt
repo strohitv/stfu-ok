@@ -1,0 +1,43 @@
+package ink.stroh.stfuok.adapter.legacycsharp
+
+import ink.stroh.stfuok.core.port.outbound.ScriptContext
+import ink.stroh.stfuok.core.port.outbound.ScriptOutcome
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Duration
+import kotlin.test.assertEquals
+
+/** CS5 P5: the timeouts and the end of a host, by the Kotlin rules of DEC Q84 (Windows only). */
+@EnabledOnOs(OS.WINDOWS)
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+class LegacyCSharpSessionIT {
+
+    @TempDir
+    lateinit var folder: Path
+
+    @AfterEach
+    fun endLeftoverHosts() = HostFixture.endLeftoverHosts()
+
+    private val context = ScriptContext(emptyMap(), emptyList())
+
+    /** CS5 test 5: a run over its timeout is TimedOut, its host is ended, and later runs are refused. */
+    @Test
+    fun aRunOverItsTimeoutEndsTheHostAndLaterRunsAreRefused() {
+        val session = LegacyCSharpHost(HostFixture.hostExe, runTimeout = Duration.ofSeconds(1)).start(HostFixture.installation(folder).toString(), context)
+
+        val timedOut = session.run("while (true) { }")
+        val left = HostFixture.hostsLeft()
+        val next = session.run("1 + 1")
+        session.close()
+
+        assertEquals(ScriptOutcome.TimedOut, timedOut)
+        assertEquals(0, left)
+        assertEquals(ScriptOutcome.RuntimeError("an earlier script of this video timed out"), next)
+    }
+}
