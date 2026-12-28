@@ -42,8 +42,7 @@ namespace StfuOk.LegacyCSharp
                 }
                 else if (line.StartsWith("RUN "))
                 {
-                    state = Continue(Decode(line.Substring(4)));
-                    Answer("VALUE", ReturnText(state));
+                    Run(Decode(line.Substring(4)));
                 }
             }
             return 0;
@@ -72,6 +71,35 @@ namespace StfuOk.LegacyCSharp
             {
                 return Scripting + ": " + e.Message;
             }
+        }
+
+        /// Runs [code] and answers its value or its error; after an error the state stays as it was (DEC Q364 a).
+        private static void Run(string code)
+        {
+            try
+            {
+                state = Continue(code);
+                Answer("VALUE", ReturnText(state));
+            }
+            catch (Exception e)
+            {
+                Exception error = Unwrap(e);
+                if (error.GetType().FullName == "Microsoft.CodeAnalysis.Scripting.CompilationErrorException")
+                {
+                    Answer("COMPILE_ERROR", error.Message);
+                }
+                else
+                {
+                    Answer("RUNTIME_ERROR", error.GetType().FullName + ": " + error.Message);
+                }
+            }
+        }
+
+        /// The script's own exception inside the reflection and task wrappers.
+        private static Exception Unwrap(Exception e)
+        {
+            while ((e is TargetInvocationException || e is AggregateException) && e.InnerException != null) e = e.InnerException;
+            return e;
         }
 
         /// The state after [code]: the first code starts it, later code continues it.

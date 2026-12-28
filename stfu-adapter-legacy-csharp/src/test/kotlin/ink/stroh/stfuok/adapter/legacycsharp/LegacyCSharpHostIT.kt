@@ -80,4 +80,18 @@ class LegacyCSharpHostIT {
 
         assertEquals(listOf("", "", "Folge 12", "13").map { ScriptOutcome.Value(it) }, outcomes)
     }
+
+    /** CS4 test 5, P9, DEC Q364 (a): errors are told apart and named; the state before them still works. */
+    @Test
+    fun errorsAreNamedAndTheStateBeforeThemStays() {
+        val outcomes = session { session ->
+            listOf("var episode = 12;", "undefinedName", "int.Parse(\"zwölf\")", "episode").map(session::run)
+        }
+
+        val compile = outcomes[1] as ScriptOutcome.CompileError
+        val runtime = outcomes[2] as ScriptOutcome.RuntimeError
+        assertTrue("CS0103" in compile.reason && "undefinedName" in compile.reason, compile.reason)
+        assertTrue("FormatException" in runtime.reason, runtime.reason)
+        assertEquals(ScriptOutcome.Value("12"), outcomes[3])
+    }
 }
