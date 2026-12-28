@@ -64,6 +64,9 @@ jobs:
       - name: taskbar integration tests (Windows taskbar interface on real native windows)
         if: runner.os == 'Windows'
         run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-desktop -am "-Dit.test=Windows*IT" "-Dfailsafe.failIfNoSpecifiedTests=false"
+      - name: legacy c# host integration tests (.NET Framework csc, Roslyn 1.3.2 from NuGet)
+        if: runner.os == 'Windows'
+        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-legacy-csharp -am
 
   integration-tests:
     name: unit and integration tests (ubuntu-latest, PostgreSQL via Testcontainers)
