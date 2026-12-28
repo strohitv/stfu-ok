@@ -60,6 +60,17 @@ class SniAppTrayIT {
         assertEquals(listOf(16, 22, 24, 32, 48).map { listOf(it, it, it * it * 4, corner) }, pixmaps)
     }
 
+    /** The tooltip of install is the item's title and its tooltip (no icon of its own, no description). */
+    @Test
+    fun theTooltipIsTheTitleAndTheToolTip() {
+        tray.install("stfu-ok läuft", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        val toolTip = (item(name).Get<Any?>(ITEM, "ToolTip") as Array<*>).toList()
+
+        assertEquals(listOf<Any?>("stfu-ok läuft", listOf("", emptyList<Any>(), "stfu-ok läuft", "")), listOf(item(name).Get<Any?>(ITEM, "Title"), toolTip))
+    }
+
     private companion object {
         const val ITEM = "org.kde.StatusNotifierItem"
     }

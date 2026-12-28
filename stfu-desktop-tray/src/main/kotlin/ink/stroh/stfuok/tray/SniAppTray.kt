@@ -50,6 +50,7 @@ class SniAppTray(private val id: String, private val address: String? = null, ic
             "ItemIsMenu" to Variant(false),
             "IconName" to Variant(""),
             "IconPixmap" to Variant(pixmaps, "a(iiay)"),
+            "ToolTip" to Variant(ToolTip("", emptyList(), title, ""), "(sa(iiay)ss)"),
         )
 
         /** The typed variant itself: dbus-java cannot wrap a list or a struct without its D-Bus type. */
