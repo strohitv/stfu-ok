@@ -1,14 +1,14 @@
 # Progress
-Last session: 2026-12-27/28: AC2b, AC2c, AC3, AC4 done (tags step-AC2b .. step-AC4). Q353 b, Q354 a, Q355 a, X11.
-AC4: every colour named in the palettes of stfu-ui-keys (ui/palette/light.css, high-contrast.css), put on every window
-by Palettes.install, following Windows' high contrast live (Palettes.forSystem); ColourLiteralsTest. Borders, boxes,
-focus ring 3:1; buttons 24 wide; Reflow puts every window's content in a ScrollPane (no cut text at 200 %, checked at
-640 x 512 in the system font and DejaVu Sans) and keeps the focus in view (FocusInView); tooltips stay, Esc closes.
-X11 changed: "Darstellung" also offers "Hoher Kontrast" on every system (AC4b). High contrast follows the system
-only on Windows (macOS, Linux do not report it).
-Not checked by hand yet (owner, Windows 11): Narrator on both windows, the taskbar bar, tray and closing, Windows'
-high contrast; test JARs as in AC2c (rebuild after a clean build: swap the Windows JavaFX JARs into the app JARs).
-Next: AC4b (test list docs/test-lists/AC4b.md on branch step/ac4b-light-dark, waiting for the owner's OK), then
-AC6 (outline docs/test-lists/AC6.md, waiting too; AC6 now before AC5, owner 2026-12-28).
+Last session: 2026-12-27/28: AC2b, AC2c, AC3, AC4, AC4b, AC6 done (tags step-AC2b .. step-AC6). AC6 came before AC5
+(owner 2026-12-28): AC5's findings are added to AC6's texts later.
+AC4b: "Darstellung" ("Wie das System", "Hell", "Dunkel", "Hoher Kontrast") in both programs' settings, stored as
+ui.appearance; Palettes.forChoice picks the palette (Windows' high contrast wins) live; dark.css and
+high-contrast-own.css pass the view audits. AC6: README "Accessibility (Barrierefreiheit)" and
+docs/accessibility-guide.md (keys, screen readers, seeing, limits).
+X12 (owner 2026-12-28): a C# script compatibility mode on Windows (Roslyn, the user's own C# stfu), only prepared:
+placeholder phase CS in PLAN, nothing built.
+Not checked by hand yet (owner, Windows 11): Narrator on both windows, taskbar bar, tray and closing, Windows' high
+contrast, the four "Darstellung" choices. Test JARs: rebuild (clean builds delete them; swap the Windows JavaFX JARs).
+Next: AC5 (the owner's check by hand, checklist per window; Gate: stop), then YT1.
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
