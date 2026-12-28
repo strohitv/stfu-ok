@@ -1,7 +1,11 @@
 package ink.stroh.stfuok.keys
 
+import javafx.scene.AccessibleAttribute
+import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.Label
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuBar
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
 import javafx.scene.control.TextField
@@ -73,5 +77,21 @@ class AccessibleViewsTest {
         }
 
         assertEquals("Hinzufügen", help)
+    }
+
+    /**
+     * AC5 K2: JavaFX's button for a menu in the menu bar does not give its text to a screen reader, so F10 read only
+     * "Menu item". The menu bar's skin comes after the view is prepared, when the window is shown.
+     */
+    @Test
+    fun aMenuInTheMenuBarIsReadByItsText() {
+        val names = FxThread.run {
+            val bar = MenuBar(Menu("Datei"), Menu("Hilfe / Support"))
+            val root = VBox(bar).also(AccessibleViews::prepare)
+            Scene(root).also { root.applyCss() }
+            bar.lookupAll(".menu").map { it.queryAccessibleAttribute(AccessibleAttribute.TEXT) }
+        }
+
+        assertEquals(listOf<Any?>("Datei", "Hilfe / Support"), names)
     }
 }
