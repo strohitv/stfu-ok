@@ -1,0 +1,182 @@
+package ink.stroh.stfuok.tray
+
+import org.freedesktop.dbus.bin.EmbeddedDBusDaemon
+import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
+import org.freedesktop.dbus.connections.transports.TransportBuilder
+import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.interfaces.DBus
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * DEC Q371 (a), BUG1a: the tray icon as a StatusNotifierItem on a real bus: a private embedded daemon with a fake
+ * watcher and a host that reads the item as Plasma's panel does, so nothing reaches the desktop that runs the tests.
+ * Linux only, as the StatusNotifierItem itself (SystemAppTray) and the other D-Bus tests in CI: on the Windows runner
+ * the embedded daemon's Unix socket dropped connections.
+ */
+@EnabledOnOs(OS.LINUX)
+class SniAppTrayIT {
+    private val listenAddress = TransportBuilder.createDynamicSession("UNIX", true)
+    private val address = listenAddress.replace(",listen=true", "")
+    private val daemon = EmbeddedDBusDaemon(listenAddress).also { it.startInBackgroundAndWait(10_000) }
+    private val watcher = FakeWatcher(address)
+    private val host = DBusConnectionBuilder.forAddress(address).withShared(false).build()
+    private val tray = SniAppTray("stfu-ok", address)
+
+    @AfterEach
+    fun close() {
+        tray.remove()
+        host.close()
+        watcher.close()
+        daemon.close()
+    }
+
+    /** The item as the host sees it, at the bus name it registered with. */
+    private fun item(name: String) = host.getRemoteObject(name, "/StatusNotifierItem", Properties::class.java)
+
+    @Test
+    fun installRegistersTheItemAtTheWatcherWithItsNameAndProperties() {
+        assertTrue(tray.install("stfu-ok", { emptyList() }, {}))
+        val name = watcher.nextRegistration()
+
+        assertTrue(Regex("org\\.kde\\.StatusNotifierItem-${ProcessHandle.current().pid()}-\\d+").matches(name.orEmpty()), name)
+        assertEquals(
+            listOf<Any?>("ApplicationStatus", "stfu-ok", "stfu-ok", "Active", false),
+            listOf("Category", "Id", "Title", "Status", "ItemIsMenu").map { item(name!!).Get<Any?>(ITEM, it) },
+        )
+    }
+
+    /** The icon of AwtTray.icon() (red, opaque at its corner) in the sizes a panel picks from, ARGB in network order. */
+    @Test
+    fun theIconComesInFiveSizesAsArgbInNetworkByteOrder() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        @Suppress("UNCHECKED_CAST")
+        val pixmaps = (item(name).Get<Any?>(ITEM, "IconPixmap") as List<Array<Any?>>).map { (width, height, data) ->
+            val bytes = (data as List<Byte>) // dbus-java hands a byte array inside a struct of a variant over as a list
+            listOf(width, height, bytes.size, bytes.take(4).map { it.toInt() and 0xFF })
+        }
+
+        val corner = listOf(0xFF, 0xB0, 0x20, 0x20)
+        assertEquals(listOf(16, 22, 24, 32, 48).map { listOf(it, it, it * it * 4, corner) }, pixmaps)
+    }
+
+    /** The tooltip of install is the item's title and its tooltip (no icon of its own, no description). */
+    @Test
+    fun theTooltipIsTheTitleAndTheToolTip() {
+        tray.install("stfu-ok läuft", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        val toolTip = (item(name).Get<Any?>(ITEM, "ToolTip") as Array<*>).toList()
+
+        assertEquals(listOf<Any?>("stfu-ok läuft", listOf("", emptyList<Any>(), "stfu-ok läuft", "")), listOf(item(name).Get<Any?>(ITEM, "Title"), toolTip))
+    }
+
+    /** A host may read every property at once (Plasma does). */
+    @Test
+    fun getAllGivesEveryPropertyAsGetDoes() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()!!
+
+        val all = item(name).GetAll(ITEM)
+
+        val names = listOf("Category", "Id", "Title", "Status", "ItemIsMenu", "IconName", "IconPixmap", "ToolTip")
+        assertEquals(names.sorted(), all.keys.sorted())
+        assertEquals(listOf<Any?>("ApplicationStatus", "stfu-ok", "stfu-ok", "Active", false, ""), names.take(6).map { all.getValue(it).value })
+        assertEquals(5, (all.getValue("IconPixmap").value as List<*>).size)
+    }
+
+    @Test
+    fun aLeftClickOpensTheWindowOnce() {
+        val opened = AtomicInteger()
+        tray.install("stfu-ok", { emptyList() }, { opened.incrementAndGet() })
+        val name = watcher.nextRegistration()!!
+
+        host.getRemoteObject(name, "/StatusNotifierItem", StatusNotifierItemBus::class.java).Activate(100, 200)
+
+        assertEquals(1, opened.get())
+    }
+
+    /** Middle click, right click (no menu before BUG1b) and scrolling do nothing, and the host gets no error. */
+    @Test
+    fun theOtherClicksAndScrollingDoNothing() {
+        val opened = AtomicInteger()
+        tray.install("stfu-ok", { emptyList() }, { opened.incrementAndGet() })
+        val item = host.getRemoteObject(watcher.nextRegistration()!!, "/StatusNotifierItem", StatusNotifierItemBus::class.java)
+
+        item.SecondaryActivate(100, 200)
+        item.ContextMenu(100, 200)
+        item.Scroll(120, "vertical")
+
+        assertEquals(0, opened.get())
+    }
+
+    /**
+     * "Kein Tray-Symbol sichtbar" switched on and off again: the item goes from the bus and comes back. (The embedded
+     * daemon announces a name that is taken, not one that is given up, so the test asks the bus.)
+     */
+    @Test
+    fun removeGivesUpTheNameAndInstallRegistersAgain() {
+        val bus = host.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus::class.java)
+        tray.install("stfu-ok", { emptyList() }, {})
+        val first = watcher.nextRegistration()!!
+
+        tray.remove()
+        val ownedAfterRemove = bus.NameHasOwner(first)
+        val installedAgain = tray.install("stfu-ok", { emptyList() }, {})
+        val second = watcher.nextRegistration()!!
+
+        assertEquals(listOf(false, true, true), listOf(ownedAfterRemove, installedAgain, bus.NameHasOwner(second)))
+    }
+
+    /** Plasma's panel restarts: the watcher leaves the bus and a new one takes its name. */
+    @Test
+    fun theItemRegistersAgainAtANewWatcher() {
+        tray.install("stfu-ok", { emptyList() }, {})
+        val name = watcher.nextRegistration()
+
+        watcher.close()
+        val registeredAgain = FakeWatcher(address).use { it.nextRegistration() }
+
+        assertEquals(name, registeredAgain)
+    }
+
+    /** The names of tray items on the bus. */
+    private fun itemsOnTheBus() = host.getRemoteObject("org.freedesktop.DBus", "/org/freedesktop/DBus", DBus::class.java)
+        .ListNames().filter { it.startsWith("org.kde.StatusNotifierItem") }
+
+    /** A watcher without a host (no panel shows the items): no icon would be seen, so the closing must ask. */
+    @Test
+    fun installAnswersFalseWhenNoHostIsRegistered() {
+        watcher.close()
+        FakeWatcher(address, hostRegistered = false).use {
+            assertEquals(listOf<Any>(false, emptyList<String>()), listOf(tray.install("stfu-ok", { emptyList() }, {}), itemsOnTheBus()))
+        }
+    }
+
+    @Test
+    fun installAnswersFalseWithoutAWatcher() {
+        watcher.close()
+
+        assertEquals(listOf<Any>(false, emptyList<String>()), listOf(tray.install("stfu-ok", { emptyList() }, {}), itemsOnTheBus()))
+    }
+
+    @Test
+    fun installAnswersFalseWithoutASessionBus(@TempDir folder: Path) {
+        val nowhere = SniAppTray("stfu-ok", "unix:path=${folder.resolve("no-bus")}")
+
+        assertEquals(false, nowhere.install("stfu-ok", { emptyList() }, {}))
+    }
+
+    private companion object {
+        const val ITEM = "org.kde.StatusNotifierItem"
+    }
+}

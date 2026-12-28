@@ -17,8 +17,12 @@ class ControlShell(
     private val close: CloseBehaviour,
     private val quit: () -> Unit,
 ) {
+    /** Whether the tray icon could be shown (BUG1a P7); without it closing the window asks. */
+    var trayShown = false
+        private set
+
     fun start(hidden: Boolean) {
-        tray.install(texts.text("window.title"), { menu.entries(texts, localActions()) }, ::open)
+        trayShown = tray.install(texts.text("window.title"), { menu.entries(texts, localActions()) }, ::open)
         if (!hidden) open()
     }
 

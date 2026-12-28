@@ -1,6 +1,8 @@
 package ink.stroh.stfuok.playlistservice.control
 
 import ink.stroh.stfuok.tray.AwtAppTray
+import ink.stroh.stfuok.tray.SniAppTray
+import ink.stroh.stfuok.tray.SystemAppTray
 import ink.stroh.stfuok.keys.FxStart
 import ink.stroh.stfuok.tray.CloseBehaviour
 
@@ -87,10 +89,11 @@ class ControlUiStart(
         }
         val host = StageWindowHost(stage)
         val dialogs = ControlCloseDialogs(texts)
-        val tray = AwtAppTray()
+        val awtTray = AwtAppTray()
+        val tray = SystemAppTray(osName.startsWith("Linux"), SniAppTray("stfu-ok-playlistservice-control"), awtTray)
         lateinit var shell: ControlShell
         val menu = TrayMenu(TrayMenu.Actions({ shell.open() }, model::start, model::stop, model::openLogs, { shell.quitProgram() }))
-        val close = CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { SystemTray.isSupported() && !settings.load().noTray }, dialogs::tell, dialogs::ask)
+        val close = CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { shell.trayShown && !settings.load().noTray }, dialogs::tell, dialogs::ask)
         shell = ControlShell(host, tray, menu, texts, { model.localActions.get() }, close) {
             context.close()
             exitProcess(0)
@@ -103,7 +106,7 @@ class ControlUiStart(
         showView(stage)
         ControlWindow(host, ShowRequests.PROCESS)
         shell.start(hidden)
-        FailureNotices(texts, errors, folder, clock, { targets().connection() }, clients, enabled = { !settings.load().noticesOff }, show = notifier(tray))
+        FailureNotices(texts, errors, folder, clock, { targets().connection() }, clients, enabled = { !settings.load().noticesOff }, show = notifier(awtTray))
             .start(ticker)
     }
 
