@@ -617,14 +617,14 @@ before phase TI; CS1 refines it.
   - [x] the open questions to the owner (docs/QUESTIONS.md Q356-Q364), the steps after CS1 added to this phase
 - The steps below are proposals of CS1 (analysis/17 section 5); Q356-Q367 are answered (DEC "Answers to the CS1
   questions").
-- [ ] **CS2 Spike: Roslyn from an old installation** Depends: CS1, Q356-Q367 | Read: docs/analysis/17 | Gate: stop
-  - [ ] throw-away, never committed: a host loads Roslyn 1.3.2 from a folder laid out like an old installation and
+- [x] **CS2 Spike: Roslyn from an old installation** Depends: CS1, Q356-Q367 | Read: docs/analysis/17 | Gate: stop
+  - [x] throw-away, never committed: a host loads Roslyn 1.3.2 from a folder laid out like an old installation and
         runs a preparation script, a block and a cleanup script on the Windows CI runner; the findings go to
         analysis/17
 - [ ] **CS3 Core and settings** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
   - [ ] the template's Legacy C# Support flag, the setting for the folder, the requirements check (P3); a template
         whose requirements are missing stays usable, every `<<< >>>` gives "" (P5)
-- [ ] **CS4 The .NET host** Depends: CS2 | Read: docs/analysis/17 | Gate: test list
+- [ ] **CS4 The .NET host** Depends: CS2, Q369 | Read: docs/analysis/17 | Gate: test list
   - [ ] the host program and its tests in CI (P2), the protocol over standard input and output
 - [ ] **CS5 The C# adapter** Depends: CS3, CS4 | Read: docs/analysis/17 | Gate: test list
   - [ ] a second ScriptPort that starts one host per video and talks to it, timeouts, the ScriptPort contract

@@ -22,8 +22,9 @@ per video (Q361) and ask for as few connections to the rest of the app as possib
 - .NET Framework 4.6.1, Windows Forms (STFU.Executable.AutoUploader/*.csproj `TargetFrameworkVersion`); the readme
   asks for ".NET Framework 4.6.1 or higher" (readme.md:4).
 - Layout of an installation: the program STFU.AutoUploader.exe in the folder itself, the libraries in its
-  subfolder `lib` (OutputPath `..\bin\` and `..\bin\lib\`), found through `<probing privatePath="lib"/>` and nine
-  binding redirects (STFU.Executable.AutoUploader/App.config:5-40). The app's version is 0.7.0
+  subfolder `lib` (OutputPath `..\bin\` and `..\bin\lib\`), found through `<probing privatePath="lib"/>` and 14
+  binding redirects (only two of them, System.Collections.Immutable and System.Reflection.Metadata, matter for Roslyn;
+  corrected in CS2) (STFU.Executable.AutoUploader/App.config:5-40). The app's version is 0.7.0
   (STFU.Executable.AutoUploader/Properties/AssemblyInfo.cs).
 - Distribution: a download folder (readme.md:3) and the old Updater; no installer, so "the location" is a folder the
   user chooses.
@@ -139,8 +140,8 @@ Roslyn DLLs of the user's own C# stfu installation; the core sees only the Scrip
 CLAUDE.md (Q363).
 
 ## 4 Risks to try first
-- Loading Roslyn 1.3.2 from another folder without the old app's App.config (binding redirects) is not tried yet;
-  CS2 is a throw-away spike on Windows CI that does exactly this.
+- Loading Roslyn 1.3.2 from another folder without the old app's App.config (binding redirects): tried in CS2, it
+  works (section 6).
 - Roslyn 1.3 knows C# 6 only; scripts the old app ran are C# 6, so this is no change for them.
 - The host's culture decides number formats in `ToString()` and `FindNumber`, as in the old app; it runs with the
   user's culture.
@@ -156,3 +157,37 @@ CLAUDE.md (Q363).
   "Systemfunktionen (read-only)"; the host in the Windows package (a note for G1). Gate: test list.
 - CS7 Check by hand with the owner's own old installation on Windows, README and accessibility of the new controls.
   Gate: stop.
+
+## 6 Findings of the CS2 spike (2026-12-28)
+Throw-away spike on the branch spike/CS2-roslyn (DEC Q368, never merged), CI run 52310079745 on windows-latest
+(.NET Framework release key 533509, 4.8.1; CLR 4.0.30319.42000, 64-bit). Two folders laid out like an old
+installation (`STFU.AutoUploader.exe` and `lib`), filled from the NuGet packages of the old packages.config: "minimal"
+with the four Roslyn 1.3.2 packages, System.Collections.Immutable 1.3.1 and System.Reflection.Metadata 1.4.1 (6 DLLs),
+"full" with all System.* packages of the old app too. A stand-in STFU.Lib.Youtube.Automation.dll with our own
+`StandardFunctions.GlobalFunctions` texts. The host ran from another folder, three times (minimal; full; full with
+de-DE). All three runs gave the same results:
+- Loading works without App.config: the host loads `lib\Microsoft.CodeAnalysis.CSharp.Scripting.dll` and answers
+  `AppDomain.AssemblyResolve` by simple name from `lib`. That handler replaces the probing path and the binding
+  redirects: Roslyn asked for System.Collections.Immutable 1.1.37.0 and 1.2.0.0 (got 1.2.1.0) and
+  System.Reflection.Metadata 1.2.0.0 (got 1.4.1.0). It also asked for System.Runtime.Loader, which is in no layout and
+  is not needed. Only the six DLLs of "minimal" are used; the System.* packages of "full" change nothing.
+- The host was compiled with the C# 5 compiler that comes with .NET Framework (`csc.exe`), with no .NET SDK and no
+  compile-time reference to Roslyn: it calls `CSharpScript.RunAsync` and `ScriptState.ContinueWithAsync` by
+  reflection. Pitfall: `ScriptState<T>.ReturnValue` hides `ScriptState.ReturnValue`, so `GetProperty("ReturnValue")`
+  throws AmbiguousMatchException (the first run failed on that); the property of the most derived type is needed.
+- Standard functions: reading `GlobalFunctions` by reflection from the DLL in `lib` and running its parts first works
+  (Q357 a). The real DLL (with its own references to Roslyn, log4net and others) is not tried; that is CS7.
+- One state per video works as in the old app: variables and functions of the preparation script are seen by later
+  blocks and by the cleanup script.
+- Errors: a compile error is `Microsoft.CodeAnalysis.Scripting.CompilationErrorException` with Roslyn's message
+  ("(1,1): error CS0103: The name 'undefinedName' does not exist in the current context"); an exception of the script
+  comes as itself (System.FormatException). After either, the previous state still works (Q364 a needs no extra work).
+- Constants: `const string template = @"Let's Play ""Zelda""";` works, so a `"` is escaped by doubling it.
+- Language: C# 6 (string interpolation) works, C# 7 (tuples) gives a compile error, as expected.
+- `#r "System.Xml"` (an assembly by name) works.
+- Culture: `(1.5).ToString()` gives "1.5" in en-US and "1,5" in de-DE; the host's thread culture decides.
+- Time and memory (one run, not a benchmark): first script after 2.2-3.8 s (cold start), all 13 steps after
+  2.6-4.5 s; working set 56 MB after the first script, 73 MB after all. Each run adds a dynamic assembly that stays
+  in the process; with one host per video (Q361 b) it ends with the process.
+- Not tried: the stdin/stdout protocol, ending the process on a timeout, a real old installation, 32-bit.
+- For CS4: Q369 asks whether the host is built with the .NET Framework's own compiler, as in the spike.
