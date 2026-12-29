@@ -7,6 +7,7 @@ import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
+import javafx.scene.input.KeyCode
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -46,6 +47,30 @@ class FirstMenuTest {
             val focused = FxThread.run { focusedEntry() }
 
             assertEquals("Gesperrt", focused)
+        } finally {
+            FxThread.run {
+                bar.menus.forEach(Menu::hide)
+                stage.close()
+            }
+        }
+    }
+
+    /**
+     * BUG3a, DEC Q383 a (Windows test 10): the arrow key right opens the next menu with no entry focused, so Windows
+     * was told nothing; one pulse later its first entry has the focus.
+     */
+    @Test
+    fun theArrowKeyRightLeadsIntoTheNextMenu() {
+        val bar = FxThread.run {
+            MenuBar(Menu("Datei", null, MenuItem("Einstellungen...")), Menu("Kanal", null, MenuItem("Kanal öffnen")))
+        }
+        val stage = FxThread.run { Stage().apply { scene = Scene(VBox(bar).also(AccessibleViews::prepare)); show() } }
+        try {
+            FxThread.run { FirstMenu.open(bar) }
+            FxThread.run { Keys.press(stage.scene.root, KeyCode.RIGHT) }
+            val shown = FxThread.run { bar.menus.filter { it.isShowing }.map { it.text } to focusedEntry() }
+
+            assertEquals(listOf("Kanal") to "Kanal öffnen", shown)
         } finally {
             FxThread.run {
                 bar.menus.forEach(Menu::hide)

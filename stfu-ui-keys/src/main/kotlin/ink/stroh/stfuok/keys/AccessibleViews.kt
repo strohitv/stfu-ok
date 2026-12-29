@@ -1,12 +1,19 @@
 package ink.stroh.stfuok.keys
 
+import javafx.application.Platform
 import javafx.collections.ListChangeListener
+import javafx.event.Event
+import javafx.event.EventHandler
 import javafx.scene.AccessibleRole
 import javafx.scene.Node
+import javafx.scene.Scene
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuButton
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
+import javafx.scene.input.MouseEvent
 import javafx.stage.Window
 import javafx.stage.WindowEvent
 
@@ -19,6 +26,7 @@ import javafx.stage.WindowEvent
 object AccessibleViews {
     private const val PREPARED = "stfu.a11y.prepared"
     private const val WATCHED = "stfu.a11y.popupWatched"
+    private const val INPUT_WATCHED = "stfu.a11y.inputWatched"
 
     fun prepare(root: Node) {
         val nodes = scope(root).toList()
@@ -42,7 +50,26 @@ object AccessibleViews {
             .forEach { button -> if (!button.accessibleTextProperty().isBound) button.accessibleTextProperty().bind(button.textProperty()) }
         name()
         bar.skinProperty().addListener { _, _, _ -> name() }
+        watchInput(bar.scene)
+        bar.sceneProperty().addListener { _, _, scene -> watchInput(scene) }
         popups
+    }
+
+    /** DEC Q383 a: whether the last press in a window with a menu bar or in a popup was a key, not the mouse. */
+    private var keyboard = false
+    private val keyPressed = EventHandler<KeyEvent> { keyboard = true }
+    private val mousePressed = EventHandler<MouseEvent> { keyboard = false }
+
+    /** For F10 ([FirstMenu]), whose own key may come after the menu opened. */
+    internal fun openingByKeyboard() {
+        popups
+        keyboard = true
+    }
+
+    private fun watchInput(scene: Scene?) {
+        if (scene == null || scene.properties.put(INPUT_WATCHED, true) != null) return
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, keyPressed)
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, mousePressed)
     }
 
     /**
@@ -58,7 +85,28 @@ object AccessibleViews {
 
     private fun watch(popup: ContextMenu) {
         if (popup.properties.put(WATCHED, true) != null) return
-        popup.addEventHandler(WindowEvent.WINDOW_SHOWN) { name(popup) }
+        popup.addEventFilter(KeyEvent.KEY_PRESSED, keyPressed)
+        popup.addEventFilter(MouseEvent.MOUSE_PRESSED, mousePressed)
+        popup.addEventHandler(WindowEvent.WINDOW_SHOWN) {
+            name(popup)
+            if (keyboard && ofAMenuBar(popup)) Platform.runLater { leadIn(popup) }
+        }
+    }
+
+    /** A popup of a menu bar's menu, or of a sub menu in it (not of a context menu: its top menu has a popup). */
+    private fun ofAMenuBar(popup: ContextMenu): Boolean {
+        val menu = popup.items.firstOrNull()?.parentMenu ?: return false
+        return generateSequence(menu) { it.parentMenu }.last().parentPopup == null
+    }
+
+    /**
+     * BUG3a (DEC Q382 b, Q383 a): a focus change in the pulse a popup opens never reaches Windows, so one pulse later
+     * the focus goes to the entry the arrow key Down reaches, as JavaFX's next menu (arrow key right) and F10 focus none.
+     */
+    private fun leadIn(popup: ContextMenu) {
+        if (!popup.isShowing) return
+        val node = popup.skin?.node ?: return
+        Event.fireEvent(node, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false))
     }
 
     private fun name(popup: ContextMenu) {
