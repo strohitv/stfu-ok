@@ -4,6 +4,7 @@ import ink.stroh.stfuok.keys.Questions
 import ink.stroh.stfuok.adapter.ui.account.AccountModel
 import ink.stroh.stfuok.adapter.ui.account.Browser
 import ink.stroh.stfuok.keys.EscapeLeavesTextFields
+import ink.stroh.stfuok.keys.FirstMenu
 import ink.stroh.stfuok.keys.MenuKeys
 import ink.stroh.stfuok.adapter.ui.run.UploadsMenu
 import ink.stroh.stfuok.core.domain.SignInKind
@@ -124,10 +125,13 @@ class MainController(
         started()
     }
 
-    /** DEC Q262 a: F10 opens the first menu on every system (JavaFX itself only marks it, and not on macOS). */
+    /**
+     * DEC Q262 a: F10 opens the first menu on every system (JavaFX itself only marks it, and not on macOS), with the
+     * focus on its first entry for screen readers (BUG3a, DEC Q382 b).
+     */
     private val openFirstMenu = EventHandler<KeyEvent> { event ->
         if (event.code == KeyCode.F10 && !event.isShiftDown && !event.isControlDown && !event.isAltDown && !event.isMetaDown) {
-            menuBar.menus.firstOrNull()?.show()
+            FirstMenu.open(menuBar)
             event.consume()
         }
     }
