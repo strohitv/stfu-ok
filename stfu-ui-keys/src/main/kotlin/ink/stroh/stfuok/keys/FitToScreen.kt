@@ -1,0 +1,30 @@
+package ink.stroh.stfuok.keys
+
+import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
+import javafx.geometry.Rectangle2D
+import javafx.stage.Stage
+import javafx.stage.Window
+import javafx.stage.WindowEvent
+
+/**
+ * BUG5a (docs/test-lists/BUG5.md P1): a window opens at its content's preferred size, which can be larger than the
+ * screen (the settings at 100 %, the keyboard shortcuts at 200 %), with its title bar and buttons out of reach. When a
+ * window of the program is shown, it is made no larger than the usable [area] of its screen; its content scrolls
+ * ([Reflow]). JavaFX thread only.
+ */
+object FitToScreen {
+    fun install(windows: ObservableList<Window>, area: (Window) -> Rectangle2D) {
+        fun follow(window: Window) {
+            if (window !is Stage) return
+            window.addEventHandler(WindowEvent.WINDOW_SHOWN) { fit(window, area(window)) }
+        }
+        windows.forEach(::follow)
+        windows.addListener(ListChangeListener { change -> while (change.next()) change.addedSubList.forEach(::follow) })
+    }
+
+    private fun fit(stage: Stage, area: Rectangle2D) {
+        if (stage.width > area.width) stage.width = area.width
+        if (stage.height > area.height) stage.height = area.height
+    }
+}
