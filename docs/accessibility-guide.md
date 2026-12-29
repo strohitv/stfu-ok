@@ -14,7 +14,8 @@ formal conformance report.
   shortcuts"), shows all keys of the window you are in.
 - F10 opens the menu bar ("Menü öffnen", "Open the menu"); the arrow keys move through it. In the main window F10
   opens the first menu with the focus on its first entry; in the other windows F10 marks the first menu and Down
-  opens it.
+  opens it. Opened with the keys, every menu, also the next one (arrow key right) and a sub menu, puts the focus on
+  an entry, and a screen reader reads it with the menu's name.
 - Tab and Shift+Tab move through a window; Strg+Bild ab and Strg+Bild auf (Ctrl+Page Down, Ctrl+Page Up) switch
   its tabs. On macOS, Cmd takes the place of Strg (Ctrl).
 - Enter starts a window's main button ("Speichern", "OK"); Esc cancels or closes the window. In a text field the

@@ -69,6 +69,11 @@ Integration tests, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real wind
   it focuses the first entry in the same pulse (both in JavaFX 27.0.1.1's sources: MenuBarSkin.moveToMenu,
   ContextMenuContent.showMenu). Q383. Test 7 contradicts P4 (JavaFX's Down does not skip disabled entries): Q384.
 
+- After DEC Q383 a and Q384 a, CI run 52622105945, every job green: Windows tests 9-12 green, e.g. after the arrow key
+  right `'YouTube account' in 'Channel'`, into the sub menu `'Mail sending' (Menu)` then `'Sign in' in 'Mail
+  sending'`. Test 7 passed at once (JavaFX's Down focuses a disabled entry and skips a separator). Extra unit tests
+  for P4a: the next menu, the sub menu (a focus change one pulse after it opens), a menu opened with the mouse.
+
 ## Findings of version 1
 ### Result of P6 (2026-12-29): the cause of BUG3.md is not shown; BUG3a is stopped
 - Throw-away branch `spike/BUG3a-red-on-windows` (never merged): the Windows test alone, before any fix, CI run
