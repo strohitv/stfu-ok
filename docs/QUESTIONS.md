@@ -2737,7 +2737,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from PS11 (docs/test-lists/PS11.md)
 
-- [ ] Q373 (PS11; owner 2026-12-29: no automatic start by default, but the "Starten" button and a checkbox to always
+- [x] Q373 (PS11, answered: DEC "Answers before PS11"; owner 2026-12-29: no automatic start by default, but the "Starten" button and a checkbox to always
   start it when the window opens) When the checkbox starts the service (only the service on this computer, only
   while its state is "läuft nicht", the same way as "Starten"). Options:
   - (a) once per program start, the first time the window is shown; a service stopped with "Stoppen" stays stopped
@@ -2746,14 +2746,14 @@ per template, a red message when a requirement is missing, the template stays us
   - (b) every time the window is shown, also when it is opened again from the tray (a service stopped with
     "Stoppen" starts again the next time the window opens).
   Recommendation: (a): the checkbox does what it says at the window's start, and "Stoppen" is respected.
-- [ ] Q374 (PS11) Where the checkbox is and its default. Proposal: in the settings dialog, group "Playlistservice",
+- [x] Q374 (PS11, answered: DEC "Answers before PS11") Where the checkbox is and its default. Proposal: in the settings dialog, group "Playlistservice",
   under the folder and the JAR of "Der Playlistservice auf diesem Computer": "Beim Öffnen des Fensters starten,
   wenn er nicht läuft" / "Start it when the window opens if it is not running", off by default, stored in
   control.properties; disabled while "Ein anderer Playlistservice" is chosen. Option (b): beside "Starten" in the
   main window.
   Recommendation: the proposal: it is a setting like "Mit der Anmeldung starten", and the main window keeps its
   buttons.
-- [ ] Q375 (PS11) The Google client data of a started service. The control program starts the service without
+- [x] Q375 (PS11, answered: DEC "Answers before PS11") The Google client data of a started service. The control program starts the service without
   `--stfu.playlistservice.google.client-file`; a release builds the client in (phase G), but a run from
   target/release refuses to start unless `STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET` are in the
   environment (the service inherits the control program's). Options:

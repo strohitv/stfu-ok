@@ -1756,6 +1756,17 @@
   the same list (docs/test-lists/AC5.md) with a signed-in channel, fixes
   its findings with tests and updates the AC6 texts. BUG1 comes next.
 
+## Answers before PS11 (owner 2026-12-29)
+- Owner request: no automatic start by default; the control program keeps "Starten" and gets a checkbox that starts
+  the service when the window opens. It never stops the service when the window closes.
+- Q373 (a): with the box ticked, once per program start, the first time the window is shown; only the service on
+  this computer, only while "läuft nicht"; opening the window again from the tray starts nothing.
+- Q374 (proposal): the checkbox is in the settings dialog, group "Playlistservice", under folder and JAR, off by
+  default, stored in control.properties, disabled for "Ein anderer Playlistservice".
+- Q375 (b): the control program hands its start argument `--stfu.playlistservice.google.client-file=<file>` on to a
+  service it starts with `java -jar` (never to a service manager).
+- The PS11 test list is accepted (docs/test-lists/PS11.md).
+
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
   machine the first time it is needed, with the csc.exe of .NET Framework, into the app data folder
