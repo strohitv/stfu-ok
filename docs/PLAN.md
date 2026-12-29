@@ -632,6 +632,21 @@ BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 i
         `copy`) skips a snapshot unless it is newer, and every JAR carries the fixed date 1980-02-01
   - [x] both ReleaseJarITs check that the release JAR has the same bytes as the `-exec.jar`; the copy always
         overwrites; README
+- [ ] **BUG3 The menu bar names are still not read on Windows** (owner 2026-12-29, K2) Depends: — | Read:
+      docs/test-lists/CS7.md (F1), docs/test-lists/AC5.md (K2) | Gate: stop
+  - [ ] seen by the owner: English Windows 11, Narrator, F10 in the main window: only "Menu", not "Datei", "Kanal",
+        ...; the K2 fix of AC5 did not help there
+  - [ ] the cause, and the ways to fix it as questions to the owner; a check by hand only with the fix (no sign-in
+        needed)
+- [ ] **BUG4 The Legacy C# Support check is not run again after a new folder** (owner 2026-12-29) Depends: CS6 |
+      Read: docs/test-lists/CS7.md (F2), docs/analysis/17 | Gate: test list
+  - [ ] the check runs again when the folder changes (the owner's choice); a "check again" button only if that is
+        not possible, then as a question first
+- [ ] **BUG5 Windows taller than the screen** (owner 2026-12-29, 200 %) Depends: — | Read: docs/test-lists/CS7.md
+      (F3), docs/analysis/16-accessibility.md | Gate: test list
+  - [ ] the settings window (its save button out of reach), the keyboard shortcuts window and the "new features"
+        window (their title bar out of reach) fit the screen; the main window's list shrinks; with or without the
+        new settings layout (Q377)
 
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
@@ -668,8 +683,10 @@ before phase TI; CS1 refines it.
   - [x] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
         C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
         package (a note for G1)
-- [ ] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
+- [!] **CS7 Check by hand** Depends: CS6 | Read: docs/analysis/17 | Gate: stop
   - [ ] the owner runs a C# template with their own old installation on Windows; README and the user guide
+  - [!] first run 2026-12-29 (docs/test-lists/CS7.md): the settings part held; the templates window needs a signed-in
+        channel, which does not exist before phase YT, so A3-A7 could not be run (Q376); findings BUG3-BUG5
 
 ## Phase RN: The name stfu-ok everywhere (owner 2026-12-29)
 

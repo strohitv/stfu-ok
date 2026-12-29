@@ -1,15 +1,13 @@
 # Progress
-Last session: 2026-12-29: CS3-CS6, BUG2, PS11 done (tags up to step-PS11); phase RN planned; DEC X15.
-PS11: control settings checkbox starts the stopped service at the first window showing; client file handed on.
-CS6: templates window (Windows): checkbox "Legacy C# Support" as the last item of the scripting tab, its note, the
-red "⚠" message per requirement (LegacyCSharpChoice, LegacyCSharpTexts; check once per window, off the FX thread),
-the tab "C#-Standardfunktionen (read-only)" and "Referenzierte Assemblies" (*.dll) while ticked; on macOS/Linux only
-the message. Settings (Windows): last group "Legacy C# Support" with folder, "Durchsuchen..." and the check's answer
-(LegacyCSharpGroup, saveFolder after the other settings). Palette colour -stfu-warning-text; G1 note in PLAN.
-OWNER: BUG1b item 7 and BUG1a item 9 by hand (Plasma).
-Next: CS7 (check by hand: the owner runs a C# template with their own old installation on Windows; README and the
-user guide; Gate: stop).
+Last session: 2026-12-29: CS7 first run by the owner on Windows; CS7 is [!] (tags up to step-PS11).
+CS7 results: docs/test-lists/CS7.md. A1, A2, B2, B3 ok. A3-A7, B5 and most of B4 were impossible: the templates
+window (and template bin, paths, playlists) needs a signed-in channel, and there is none before phase YT
+(MainController.kt:95-98). Never again a check by hand with items that need a sign-in.
+New bugs in PLAN: BUG3 (K2 still open: Narrator says only "Menu"), BUG4 (Legacy C# check not rerun after a new
+folder), BUG5 (settings, shortcuts and "new features" windows taller than the screen at 200 %; main list).
+Open: Q376 (where the rest of CS7 goes), Q377 (new settings layout: list left, group right). Wait for the owner.
 Order (owner 2026-12-28): CS, RN, TI, MG, YT without YT4 (AC5b at its end), G, YT4, LR, H.
-Test JARs for Windows are from before K2; rebuild them for AC5b (swap the Windows JavaFX JARs into the boot JARs).
+Test JARs for Windows: rebuild for the next Windows check (swap the Windows JavaFX JARs into the boot JARs).
+OWNER: BUG1b item 7 and BUG1a item 9 by hand (Plasma).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
 Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
