@@ -7,7 +7,10 @@ import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
+import javafx.event.Event
 import javafx.scene.input.KeyCode
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -109,6 +112,34 @@ class FirstMenuTest {
             }
         }
     }
+
+    /** BUG3a, DEC Q383 a: a menu opened with the mouse is not changed: no entry gets the focus. */
+    @Test
+    fun aMenuOpenedWithTheMouseGetsNoFocusedEntry() {
+        val bar = FxThread.run { MenuBar(Menu("Datei", null, MenuItem("Einstellungen..."))) }
+        val stage = FxThread.run { Stage().apply { scene = Scene(VBox(bar).also(AccessibleViews::prepare)); show() } }
+        try {
+            FxThread.run { Keys.press(stage.scene.root, KeyCode.A) }
+            FxThread.run {
+                val button = bar.lookup(".menu")
+                Event.fireEvent(button, mouse(MouseEvent.MOUSE_PRESSED))
+                Event.fireEvent(button, mouse(MouseEvent.MOUSE_RELEASED))
+            }
+            val shown = FxThread.run { bar.menus.filter { it.isShowing }.map { it.text } to focusedEntry() }
+
+            assertEquals(listOf("Datei") to null, shown)
+        } finally {
+            FxThread.run {
+                bar.menus.forEach(Menu::hide)
+                stage.close()
+            }
+        }
+    }
+
+    private fun mouse(type: javafx.event.EventType<MouseEvent>) = MouseEvent(
+        type, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1,
+        false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null,
+    )
 
     private fun openPopup(): ContextMenu = Window.getWindows().filterIsInstance<ContextMenu>().last { it.isShowing }
 
