@@ -5,7 +5,7 @@ window (and template bin, paths, playlists) needs a signed-in channel, and there
 (MainController.kt:95-98). Never again a check by hand with items that need a sign-in.
 New bugs in PLAN: BUG3 (K2 still open: Narrator says only "Menu"), BUG4 (Legacy C# check not rerun after a new
 folder), BUG5 (windows taller than the screen, settings at 100 % too; main list does not shrink).
-DEC "Answers after CS7": Q376 (c), new step CS7a (Windows test JAR with a mocked YouTube account, not today);
+DEC "Answers after CS7": Q376 (c); CS7a: a mock JAR (fake YouTube) next to every snapshot JAR, regular JAR kept;
 BUG5 is general (any scaling). Open: Q377 (settings layout), Q378 (AC5b with the mock JAR). Next: owner's call.
 Order (owner 2026-12-28): CS, RN, TI, MG, YT without YT4 (AC5b at its end), G, YT4, LR, H.
 Test JARs for Windows: rebuild for the next Windows check (swap the Windows JavaFX JARs into the boot JARs).

@@ -1779,6 +1779,9 @@
   a release. The owner does not run it on 2026-12-29. Whether AC5b moves to it: Q378.
 - BUG5 is not a 200 % problem: windows can grow taller than the screen at any scaling (the settings window at
   100 % too, now that it holds so many settings). It is fixed for every window.
+- Owner request (widens Q376): for now, the build offers a mock JAR besides the regular snapshot JAR, in general and
+  not only for Windows, so that the owner can test the whole app at any time. The regular JAR stays as it is (with
+  the real YouTube adapter) and is never replaced by the mock JAR. Step CS7a builds it.
 
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
