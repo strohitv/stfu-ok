@@ -652,10 +652,11 @@ BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7")
         inside a Menu named by its menu after F10, the arrow key right and into a sub menu (MenuNamesWindowsIT)
   - [x] README / docs/accessibility-guide.md if they say what F10 reads; the owner's check by hand is part of the big
         Windows check (CS7), no Windows start just for BUG3
-- [ ] **BUG4 The Legacy C# Support check is not run again after a new folder** (owner 2026-12-29) Depends: CS6 |
+- [!] **BUG4 The Legacy C# Support check is not run again after a new folder** (owner 2026-12-29) Depends: CS6 |
       Read: docs/test-lists/CS7.md (F2), docs/analysis/17 | Gate: test list
-  - [ ] the check runs again when the folder changes (the owner's choice); a "check again" button only if that is
-        not possible, then as a question first
+  - [x] the check runs again when the folder changes (the owner's choice): chosen at once, typed when the field is
+        left (docs/test-lists/BUG4.md, tests 1-9)
+  - [!] Enter in the folder field saves the dialog, as Enter does everywhere: Q385
 - [ ] **BUG5 Windows taller than the screen, new settings layout** (owner 2026-12-29, at any scaling, DEC "Answers
       after CS7", Q377) Depends: — | Read: docs/test-lists/CS7.md (F3, F4), docs/analysis/16-accessibility.md |
       Gate: test list
