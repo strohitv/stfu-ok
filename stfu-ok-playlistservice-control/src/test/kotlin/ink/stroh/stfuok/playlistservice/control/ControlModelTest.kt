@@ -70,6 +70,21 @@ class ControlModelTest {
         )
     }
 
+    /** PS11 test 2 (DEC Q373 a): with the box ticked, the first showing starts the stopped service once; never again. */
+    @Test
+    fun theFirstShowingStartsTheStoppedServiceOnceWhenTheBoxIsTicked() {
+        val starting = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, starter = starter, startWithWindow = { true },
+        ) { state }
+        starting.shown()
+        val first = launched.size
+        starting.hidden()
+
+        starting.shown()
+
+        assertEquals(1 to 1, first to launched.size)
+    }
+
     @Test
     fun stoppingAsksFirstThenStopsTheServiceAndShowsItsNewState(@org.junit.jupiter.api.io.TempDir folder: java.nio.file.Path) {
         val service = ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient(version = "1.2.3")

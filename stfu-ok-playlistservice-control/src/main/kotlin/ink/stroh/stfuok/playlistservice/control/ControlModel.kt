@@ -37,6 +37,8 @@ class ControlModel(
     private val setup: ServiceSetup? = null,
     /** PS9 item 34: what the service manager runs (the service JAR as for "Starten"); null: it cannot be set up. */
     private val command: () -> ServiceCommand? = { null },
+    /** PS11 (DEC Q373 a): the settings' "Beim Öffnen des Fensters starten", read when the window opens. */
+    private val startWithWindow: () -> Boolean = { false },
     private val check: (ServiceTarget) -> LocalServiceState,
 ) {
     val state: StringProperty = SimpleStringProperty("")
@@ -71,7 +73,13 @@ class ControlModel(
         refresh()
     }
 
+    private var shownBefore = false
+
     fun shown() {
+        if (!shownBefore) {
+            shownBefore = true
+            if (startWithWindow()) start()
+        }
         refresh()
         ticking = ticker.every(PERIOD) { refresh() }
     }
