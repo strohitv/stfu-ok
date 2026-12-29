@@ -285,6 +285,68 @@ class SettingsControllerTest {
         assertEquals(listOf("Ordner der alten STFU-Installation wählen | C:\\stfu"), chosen)
     }
 
+    private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort().apply { folder = "C:\\stfu" }
+    private val withLegacy by lazy {
+        SettingsModel(
+            port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), FakePlaylistServiceConnectionPort(), messages, now, now,
+            legacyCSharpSupport = legacy, windows = true,
+        )
+    }
+
+    private fun missingProgram(folder: String) =
+        ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.PROGRAM, folder)
+
+    /** BUG4 test 8: a folder chosen with "Durchsuchen..." is checked at once, and its answer shown. */
+    @Test
+    fun aFolderChosenWithBrowseIsCheckedAtOnce() {
+        legacy.answers["D:\\alt"] = missingProgram("D:\\alt")
+        val views = FxmlViews(messages) { SettingsController(folders = { _, _, _ -> "D:\\alt" }) }
+
+        val shown = FxThread.run {
+            withLegacy.open()
+            val (_, controller) = views.loadWithController<SettingsController>("settings")
+            controller.bind(withLegacy)
+            legacy.calls.clear()
+            controller.chooseLegacyCSharpFolder()
+            controller.legacyCSharpResult.text
+        }
+
+        assertEquals(listOf("check D:\\alt"), legacy.calls)
+        assertEquals(ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.message(missingProgram("D:\\alt"), messages), shown)
+    }
+
+    /**
+     * BUG4 test 9, P1: a typed folder is not checked on every character, but when the field is left. (Enter saves the
+     * dialog, as before: Q385.)
+     */
+    @Test
+    fun aTypedFolderIsCheckedWhenTheFieldIsLeft() {
+        val views = FxmlViews(messages) { SettingsController() }
+
+        val calls = FxThread.run {
+            withLegacy.open()
+            val (root, controller) = views.loadWithController<SettingsController>("settings")
+            controller.bind(withLegacy)
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                legacy.calls.clear()
+                val field = controller.legacyCSharpFolder
+                field.requestFocus()
+                listOf("D", "D:", "D:\\a").forEach { field.text = it }
+                val typing = legacy.calls.toList()
+                controller.appearance.requestFocus()
+                val left = legacy.calls.toList()
+                field.requestFocus()
+                controller.appearance.requestFocus()
+                listOf(typing, left, legacy.calls.toList())
+            } finally {
+                stage.close()
+            }
+        }
+
+        assertEquals(listOf(emptyList(), listOf("check D:\\a"), listOf("check D:\\a")), calls)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux the group is not shown and takes no room. */
     @Test
     fun onOtherSystemsTheGroupIsNotThere() {

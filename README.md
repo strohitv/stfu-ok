@@ -868,7 +868,10 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   On macOS and Linux there is no box; a template that has the flag shows only the message.
 - Settings dialog, on Windows only: the last group "Legacy C# Support" holds the folder of the old installation, with
   "Durchsuchen..." and the answer of the check. "Speichern" stores the folder after the other settings
-  (`saveFolder`, EDIT_SCRIPTS).
+  (`saveFolder`, EDIT_SCRIPTS). BUG4 (docs/test-lists/BUG4.md): a folder chosen with "Durchsuchen..." is checked at
+  once, a typed one when the field is left (not on every character), before it is saved
+  (`LegacyCSharpSupportPort.check(caller, folder)`, EDIT_SCRIPTS: it runs that folder's DLLs); a folder checked last
+  is not checked again, and an answer for an older folder that comes late is dropped.
 - The package needs nothing extra for it (DEC Q372 a); see the note at G1 in docs/PLAN.md.
 
 ## AutoUploader scan

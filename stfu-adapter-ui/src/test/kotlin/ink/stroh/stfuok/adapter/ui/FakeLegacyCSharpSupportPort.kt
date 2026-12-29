@@ -30,6 +30,13 @@ class FakeLegacyCSharpSupportPort(private val inCore: () -> Boolean = { true }) 
         UseCaseResult.Success(answer)
     }
 
+    /** BUG4: the answer for a given folder, else [answer]. */
+    val answers = mutableMapOf<String, LegacyCSharpCheck>()
+
+    override fun check(caller: CallerContext, folder: String): UseCaseResult<LegacyCSharpCheck> = call("check $folder") {
+        UseCaseResult.Success(answers[folder] ?: answer)
+    }
+
     private fun <T> call(name: String, answer: () -> T): T {
         check(inCore()) { "$name ran off the core executor" }
         calls += name

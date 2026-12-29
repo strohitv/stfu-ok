@@ -142,8 +142,8 @@ class SettingsModelTest {
     private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort { where == "core" }
 
     /** CS6: a settings dialog with Legacy C# Support, on Windows or not. */
-    private fun legacyModel(windows: Boolean) = SettingsModel(
-        port, updates, FakePlaylistServiceConnectionPort { where == "core" }, messages, marking("core"), marking("fx"),
+    private fun legacyModel(windows: Boolean, core: Executor = marking("core")) = SettingsModel(
+        port, updates, FakePlaylistServiceConnectionPort { where == "core" }, messages, core, marking("fx"),
         legacyCSharpSupport = legacy, windows = windows,
     ).apply {
         onError = { reported += "$where $it" }
@@ -186,6 +186,78 @@ class SettingsModelTest {
         assertEquals(messages.text("legacyCSharp.met"), met)
         assertEquals(listOf("folder", "requirements"), afterRefusedSettings)
         assertEquals(listOf("fx " + messages.text(legacy.refusal!!.message)), reported)
+    }
+
+    private fun missing(folder: String) =
+        ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.PROGRAM, folder)
+
+    private fun answerText(check: ink.stroh.stfuok.core.domain.LegacyCSharpCheck) =
+        ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.message(check, messages).ifEmpty { messages.text("legacyCSharp.met") }
+
+    /** BUG4 test 4: a folder entered in the group is checked at once (not only when the dialog opens). */
+    @Test
+    fun anEnteredFolderIsCheckedAndItsAnswerShown() {
+        legacy.folder = "C:\\stfu"
+        val model = legacyModel(windows = true)
+        model.open()
+        legacy.calls.clear()
+        legacy.answers["D:\\alt stfu"] = missing("D:\\alt stfu")
+        val shown = mutableListOf<String>()
+        model.legacyCSharp.result.addListener { _, _, text -> shown += text }
+
+        model.legacyCSharp.enter("D:\\alt stfu")
+
+        assertEquals(listOf("check D:\\alt stfu"), legacy.calls)
+        assertEquals(listOf(messages.text("legacyCSharp.checking"), answerText(missing("D:\\alt stfu"))), shown)
+        assertEquals("D:\\alt stfu", model.legacyCSharp.folder.get())
+    }
+
+    /** BUG4 test 5, P4: the folder checked last (also the saved one, checked when the dialog opens) is not checked again. */
+    @Test
+    fun theFolderCheckedLastIsNotCheckedAgain() {
+        legacy.folder = "C:\\stfu"
+        val model = legacyModel(windows = true)
+        model.open()
+        legacy.calls.clear()
+
+        model.legacyCSharp.enter("C:\\stfu")
+        model.legacyCSharp.enter("D:\\alt stfu")
+        model.legacyCSharp.enter("D:\\alt stfu")
+
+        assertEquals(listOf("check D:\\alt stfu"), legacy.calls)
+    }
+
+    /** BUG4 test 6, P3: only the answer for the folder in the field now is shown; an older answer that comes late is dropped. */
+    @Test
+    fun anAnswerForAnOlderFolderThatComesLateIsDropped() {
+        val pending = mutableListOf<Runnable>()
+        val model = legacyModel(windows = true, core = Executor { pending += it })
+        fun runPending(order: (List<Runnable>) -> List<Runnable> = { it }) {
+            val now = order(pending.toList())
+            pending.clear()
+            now.forEach { marking("core").execute(it) }
+        }
+        model.open()
+        while (pending.isNotEmpty()) runPending()
+        legacy.answers["D:\\erst"] = missing("D:\\erst")
+        legacy.answers["E:\\dann"] = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Met
+
+        model.legacyCSharp.enter("D:\\erst")
+        model.legacyCSharp.enter("E:\\dann")
+        runPending { it.reversed() }
+
+        assertEquals(answerText(ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Met), model.legacyCSharp.result.get())
+    }
+
+    /** BUG4 test 7: where the group is not available (not Windows), an entered folder is not checked. */
+    @Test
+    fun withoutTheGroupAnEnteredFolderIsNotChecked() {
+        val model = legacyModel(windows = false)
+        model.open()
+
+        model.legacyCSharp.enter("D:\\alt stfu")
+
+        assertEquals(emptyList(), legacy.calls)
     }
 
     /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
