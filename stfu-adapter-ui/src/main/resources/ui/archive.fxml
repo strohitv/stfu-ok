@@ -14,7 +14,8 @@
       fx:controller="ink.stroh.stfuok.adapter.ui.archive.ArchiveController" spacing="8.0">
     <Label fx:id="explanation" text="%archive.explanation" wrapText="true"/>
     <Label fx:id="notSignedIn" text="%archive.notSignedIn"/>
-    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+    <!-- BUG5a (DEC Q388 a): room for 5 rows and the header, it grows with the window and shrinks to that. -->
+    <TableView fx:id="table" VBox.vgrow="ALWAYS" prefHeight="160.0">
         <columns>
             <TableColumn fx:id="videoColumn" text="%archive.column.video" prefWidth="320.0"/>
             <TableColumn fx:id="pathColumn" text="%archive.column.path" prefWidth="480.0"/>
