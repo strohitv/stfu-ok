@@ -136,6 +136,8 @@
                                     <version>${project.version}</version>
                                     <classifier>exec</classifier>
                                     <destFileName>stfu-ok-playlistservice-control.jar</destFileName>
+                                    <!-- BUG2: both JARs carry the fixed date of a reproducible build, so "newer" never fires. -->
+                                    <overWrite>true</overWrite>
                                 </artifactItem>
                             </artifactItems>
                             <outputDirectory>${project.build.directory}/release</outputDirectory>
