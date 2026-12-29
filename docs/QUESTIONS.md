@@ -2766,7 +2766,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from CS7 (docs/test-lists/CS7.md)
 
-- [ ] Q376 (CS7) Where the rest of CS7 goes. A3-A7 (the templates window with C# scripts), B5 (the taskbar) and
+- [x] Q376 (CS7, answered: DEC "Answers after CS7": a test JAR with a mocked YouTube account) Where the rest of CS7 goes. A3-A7 (the templates window with C# scripts), B5 (the taskbar) and
   most windows of B4 (200 %) need a signed-in channel: "Templates", the template bin, "Pfade" and "Playlists" are
   disabled until one is signed in (MainController.kt:95-98), and there is none before phase YT. Options:
   - (a) CS7 is done with what was checked; the rest moves into AC5b (after YT3), one Windows session with a
@@ -2782,3 +2782,10 @@ per template, a red message when a requirement is missing, the template stays us
   - when: (a) together with BUG5 (the list layout makes the window short enough, so the height fix is done once),
     (b) a step of its own after BUG5.
   Recommendation: both programs, together with BUG5.
+- [ ] Q378 (CS7, DEC Q376) When AC5b runs. DEC Q370 puts it at the end of phase YT, because it needs a signed-in
+  channel; the mock JAR of CS7a gives one earlier. Options:
+  - (a) AC5b runs with the mock JAR in the same Windows session as the rest of CS7, right after CS7a; phase YT
+    keeps only what needs the real Google sign-in (the consent screen and its texts);
+  - (b) AC5b stays after YT3 (DEC Q370), the mock JAR is only for CS7.
+  Recommendation: (a): one Windows session instead of two, and the findings come before phases TI and MG build more
+  windows on top.
