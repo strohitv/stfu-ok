@@ -52,6 +52,27 @@ class ControlSettingsPaneTest {
         assertEquals(listOf("close"), closed)
     }
 
+    /** PS11 tests 1 and 7 (DEC Q374): the checkbox is in group "Playlistservice" under the local fields, bound and disabled for another service. */
+    @Test
+    fun theStartWithTheWindowIsUnderTheLocalFieldsAndOnlyForThisComputer() {
+        val states = FxThread.run {
+            val pane = pane()
+            val box = pane.startWithWindow
+            val group = pane.lookupAll(".titled-pane").filterIsInstance<javafx.scene.control.TitledPane>()
+                .first { generateSequence(box as javafx.scene.Node) { it.parent }.any { node -> node === it.content } }.text
+            val local = box.isDisabled
+            pane.other.isSelected = true
+            val other = box.isDisabled
+            pane.local.isSelected = true
+            box.isSelected = true
+            pane.save()
+            listOf(group, box.text, local, other)
+        }
+
+        assertEquals(listOf<Any>("Playlistservice", "Beim Öffnen des Fensters starten, wenn er nicht läuft", false, true), states)
+        assertEquals(true, ControlSettingsFile(folder).load().startWithWindow)
+    }
+
     /** KB3 test 40: Strg+T "Verbindung testen" (with another service chosen), Enter and Strg+S "Speichern", Esc "Abbrechen"; "Vergessen" has no key. */
     @Test
     fun theKeysOfTheSettings() {

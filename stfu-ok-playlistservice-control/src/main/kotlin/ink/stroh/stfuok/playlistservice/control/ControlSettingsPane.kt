@@ -30,6 +30,7 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
     @FXML lateinit var noTray: javafx.scene.control.CheckBox
     @FXML lateinit var notices: javafx.scene.control.CheckBox
     @FXML lateinit var startWithLogin: javafx.scene.control.CheckBox
+    @FXML lateinit var startWithWindow: javafx.scene.control.CheckBox
 
     var onClose: () -> Unit = {}
 
@@ -55,7 +56,8 @@ class ControlSettingsPane(private val texts: ControlTexts, private val model: Co
         certificate.textProperty().bind(model.otherService.certificate)
         testResult.textProperty().bind(model.otherService.testResult)
         val othersOnly = other.selectedProperty().not()
-        listOf(serviceFolder, serviceJar).forEach { it.disableProperty().bind(other.selectedProperty()) }
+        startWithWindow.selectedProperty().bindBidirectional(model.startWithWindow)
+        listOf(serviceFolder, serviceJar, startWithWindow).forEach { it.disableProperty().bind(other.selectedProperty()) }
         listOf(address, accessKey, test).forEach { it.disableProperty().bind(othersOnly) }
         forget.disableProperty().bind(othersOnly.or(model.otherService.fingerprint.isNull))
         language.items.setAll("", "de", "en")
