@@ -1,6 +1,6 @@
-# BUG3a Name the menus' popups: test list (DEC Q379 a, Q380 a, Q381 a, Q382 b; cause: the findings below)
+# BUG3a Name the menus' popups: test list (DEC Q379 a, Q380 a, Q381 a, Q382 b, Q383 a, Q384 a; cause: the findings below)
 
-Version 2 (after DEC Q382 b). Version 1 (the owner's OK, 2026-12-29) was stopped by its P6; the findings are below.
+Version 2 (after DEC Q382 b; P4a, tests 7, 10 and 12 as DEC Q383 a and Q384 a say). Version 1 (the owner's OK, 2026-12-29) was stopped by its P6; the findings are below.
 
 ## Proposals
 - P1 One place for all three windows: `AccessibleViews.prepare` (stfu-ui-keys), which already names the bar's
@@ -15,6 +15,9 @@ Version 2 (after DEC Q382 b). Version 1 (the owner's OK, 2026-12-29) was stopped
   one the arrow key Down reaches (disabled entries and separators skipped, as JavaFX's Down does), so Windows gets a
   focus event (DEC Q382 b). It lives in stfu-ui-keys next to the menu keys, and MainController's F10 calls it. The
   templates window and the control program keep JavaFX's own F10 (mark the first menu, Down opens it).
+- P4a (DEC Q383 a) Every popup of a menu bar that opens with the keyboard (F10, the arrow keys to the next menu or
+  into a sub menu) gets the focus on its entry one pulse after it opens: the entry JavaFX focused (a sub menu's
+  first), else the entry Down reaches. A menu opened with the mouse is not changed.
 - P5 Nothing else changes: no other popup (a context menu of a list, a combo box's list) gets a name from this.
 - P6 The Windows tests (Q380 a, Q381 a) are `MenuNamesWindowsIT` in stfu-adapter-ui, in the CI step that already runs
   real JavaFX windows (Windows and macOS; skipped on every system but Windows). They record the UI Automation events
@@ -39,7 +42,7 @@ Unit tests, stfu-ui-keys (headless JavaFX, a shown window with a prepared menu b
 5. A context menu that does not belong to a menu bar (shown on a button) keeps its item list without a name.
 6. Opening the first menu the way our F10 does puts the focus on its first entry: the popup's focus owner is the
    entry "Einstellungen...".
-7. A first entry that is disabled (or a separator) is skipped: the focus is on the next enabled entry.
+7. As Down (DEC Q384 a): a separator first is skipped; a disabled first entry is not skipped.
 
 Unit test, stfu-adapter-ui `MainControllerTest` (KB2 test 9 extended):
 8. F10 in the main window opens "Datei" with the focus on "Einstellungen...".
