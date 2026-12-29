@@ -33,6 +33,7 @@
                 </Label>
                 <TextField fx:id="serviceJar" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
             </GridPane>
+            <CheckBox fx:id="startWithWindow" text="%settings.startWithWindow"/>
             <RadioButton fx:id="other" text="%settings.other" toggleGroup="$serviceChoice"/>
             <GridPane hgap="8.0" vgap="8.0">
                 <Label text="%settings.address" GridPane.rowIndex="0" GridPane.columnIndex="0">

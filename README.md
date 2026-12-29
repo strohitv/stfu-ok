@@ -2974,6 +2974,23 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   own process; the JAR is the one in the settings, else
   `stfu-ok-playlistservice.jar` next to the program's JAR. "Stoppen" asks,
   then `POST /stop`. "Logverzeichnis öffnen" opens the service's `logs/`.
+- "Beim Öffnen des Fensters starten, wenn er nicht läuft" (step PS11, DEC
+  "Answers before PS11"; settings group "Playlistservice", off by default,
+  `service.startWithWindow` in control.properties, disabled for "anderer
+  Dienst"): the first time the window is shown after the program starts, a
+  stopped service on this computer is started as by "Starten" (through the
+  service manager when one is set up), a failure told the same way. Opening
+  the window again from the tray starts nothing, so "Stoppen" holds; the
+  hidden start with the login starts nothing until the window opens. Closing
+  the window and "Beenden" never stop the service.
+- A start argument `--stfu.playlistservice.google.client-file=<file>` of the
+  control program is handed on to a service it starts with `java -jar`
+  (Q375 b), never to a service manager. Until phase G builds the client in,
+  one command starts both from `target/release` (with the box ticked):
+  `java -jar stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar --stfu.playlistservice.google.client-file=<client JSON>`;
+  the control program finds the service JAR through its settings
+  ("Programm des Playlistservice (JAR)"), as the two `target/release`
+  folders differ.
 - Tray (X8, Q271 a): icon with "Fenster öffnen", "Starten", "Stoppen",
   "Logverzeichnis öffnen", "Beenden". Closing the window keeps the program
   in the tray (said once); without a visible tray, or with "Kein

@@ -42,6 +42,23 @@ class ControlShellTest {
         assertEquals(listOf("tray STFU-OK Playlistservice", "show", "toFront", "told", "hide"), calls)
     }
 
+    /** PS11 test 8 (P7): closing the window, in the background or quitting, and "Beenden" never stop the service. */
+    @Test
+    fun closingTheWindowAndBeendenNeverStopTheService() {
+        val stops = mutableListOf<String>()
+        fun stopping(trayVisible: Boolean, choice: ink.stroh.stfuok.tray.CloseBehaviour.Choice) = ControlShell(
+            host, tray, TrayMenu(TrayMenu.Actions({}, {}, { stops += "stop" }, {}, {})), texts, { true },
+            ink.stroh.stfuok.tray.CloseBehaviour(folder, { texts.text("close.hint") }, { texts.text("close.question") }, { trayVisible }, {}) { choice },
+        ) { calls += "quit" }
+
+        stopping(true, ink.stroh.stfuok.tray.CloseBehaviour.Choice.QUIT).apply { start(hidden = false); closeRequested() }
+        stopping(false, ink.stroh.stfuok.tray.CloseBehaviour.Choice.QUIT).apply { start(hidden = false); closeRequested() }
+        stopping(true, ink.stroh.stfuok.tray.CloseBehaviour.Choice.QUIT).apply { start(hidden = false); quitProgram() }
+
+        assertEquals(emptyList(), stops)
+        assertEquals(2, calls.count { it == "quit" })
+    }
+
     @Test
     fun startedHiddenTheWindowStaysClosedAndQuittingRemovesTheTrayIcon() {
         val shell = shell(trayVisible = false)

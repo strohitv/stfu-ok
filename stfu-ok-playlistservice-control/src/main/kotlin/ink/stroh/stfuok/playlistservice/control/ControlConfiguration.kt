@@ -67,12 +67,18 @@ class ControlConfiguration {
         clients: ClientFactory,
         settings: ControlSettingsFile,
         setups: ServiceSetups,
+        /** PS11 (DEC Q375 b): the control program's start argument, handed on to a service started with java -jar. */
+        @Value("\${stfu.playlistservice.google.client-file:}") clientFile: String,
     ) = ControlModel(
         texts, worker, FxExecutor, ticker, targets,
-        starter = ServiceStarter(jar = { ServiceJar.find(settings.load().serviceJar, ServiceJar.own()) }),
+        starter = ServiceStarter(
+            jar = { ServiceJar.find(settings.load().serviceJar, ServiceJar.own()) },
+            clientFile = clientFile.takeIf { it.isNotBlank() }?.let(Path::of),
+        ),
         clients = clients,
         setup = setups.forThisComputer(),
         command = { LocalService.setupCommand(settings.load(), osName) },
+        startWithWindow = { settings.load().startWithWindow },
     ) { ServiceTarget.state(it, clients) }
 
     @Bean
