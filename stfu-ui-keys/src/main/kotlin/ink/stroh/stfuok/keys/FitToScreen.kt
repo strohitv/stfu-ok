@@ -19,6 +19,9 @@ object FitToScreen {
     fun install(windows: ObservableList<Window> = Window.getWindows(), area: (Window) -> Rectangle2D = ::usableArea) {
         fun follow(window: Window) {
             if (window !is Stage) return
+            // Before it is shown, from its content's size: on X11 a size set only after showing can be lost to the
+            // window system's late answer (CI run 52638145576); after it is shown again, now with its frame.
+            window.addEventHandler(WindowEvent.WINDOW_SHOWING) { fitBefore(window, area(window)) }
             window.addEventHandler(WindowEvent.WINDOW_SHOWN) { fit(window, area(window)) }
         }
         windows.forEach(::follow)
@@ -30,10 +33,25 @@ object FitToScreen {
         (Screen.getScreensForRectangle(window.x, window.y, window.width.coerceAtLeast(1.0), window.height.coerceAtLeast(1.0)).firstOrNull()
             ?: Screen.getPrimary()).visualBounds
 
-    private fun fit(stage: Stage, area: Rectangle2D) {
+    private fun dialog(stage: Stage): Boolean {
         // A dialog's pane sizes itself (as in Reflow).
         val root = stage.scene?.root
-        if (root is DialogPane || root?.lookup(".dialog-pane") != null) return
+        return root is DialogPane || root?.lookup(".dialog-pane") != null
+    }
+
+    /** A content larger than [area] gets the size of the area before the window exists, so it opens so. */
+    private fun fitBefore(stage: Stage, area: Rectangle2D) {
+        val root = stage.scene?.root ?: return
+        if (dialog(stage)) return
+        root.applyCss()
+        val width = if (stage.width.isNaN()) root.prefWidth(-1.0) else stage.width
+        val height = if (stage.height.isNaN()) root.prefHeight(width) else stage.height
+        if (width > area.width) stage.width = area.width
+        if (height > area.height) stage.height = area.height
+    }
+
+    private fun fit(stage: Stage, area: Rectangle2D) {
+        if (dialog(stage)) return
         if (stage.width > area.width) stage.width = area.width
         if (stage.height > area.height) stage.height = area.height
         // Inside the area, the title bar included: not left of or above it, and not out past its right or bottom edge.
