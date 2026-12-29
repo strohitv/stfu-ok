@@ -1792,6 +1792,10 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answer during BUG4 (owner 2026-12-30)
+- Q385 (a): Enter in the Legacy C# folder field saves the dialog, as Enter does in every dialog; the folder is checked
+  when it is chosen with "Durchsuchen..." or when the field is left. The Enter part of BUG4 test 9 is dropped.
+
 ## Answer during BUG3 (owner 2026-12-29)
 - Q380 (a): the BUG3 fix is shown to work on the Windows CI runner before the owner checks it: a test opens a
   window with a menu bar, presses F10 and reads the name of the focused element over Windows' UI Automation

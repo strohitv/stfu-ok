@@ -41,5 +41,5 @@ UI model, stfu-adapter-ui `SettingsModelTest` (fake port, manual executors):
 UI view, stfu-adapter-ui `SettingsControllerTest` (the loaded settings view):
 8. A folder chosen with "Durchsuchen..." (fake chooser) is checked at once.
 9. A typed folder is not checked while typing; it is checked once when the field loses the focus, and on Enter.
-   Found while writing it: Enter saves the dialog (Enter starts the main button), so the Enter part is open (Q385);
-   the test checks the focus part.
+   Found while writing it: Enter saves the dialog (Enter starts the main button); DEC Q385 a: it stays so, and the
+   Enter part is dropped.

@@ -2856,7 +2856,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from BUG4 (docs/test-lists/BUG4.md)
 
-- [ ] Q385 (BUG4, test 9) Enter in the folder field. P1 says a typed folder is checked "on Enter", but in the settings
+- [x] Q385 (BUG4, test 9; answered: DEC "Answer during BUG4": (a)) Enter in the folder field. P1 says a typed folder is checked "on Enter", but in the settings
   dialog Enter already saves and closes it (Enter starts the main button, KB): test 9 saw `saveFolder` on Enter. The
   saved folder is checked when the dialog opens again and in the templates window. Options:
   - (a) Enter stays "Speichern" as in every dialog; the Enter part of test 9 is dropped (the check when the field is
