@@ -16,6 +16,7 @@ import javafx.scene.control.TabPane
 import javafx.scene.control.TextField
 import javafx.scene.control.TitledPane
 import javafx.scene.control.Tooltip
+import javafx.scene.input.KeyCode
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -119,6 +120,72 @@ class AccessibleViewsTest {
         assertEquals(listOf<Any?>("Datei"), names)
     }
 
+    /** BUG3a test 2: the arrow key right opens the next menu, which names its own popup. */
+    @Test
+    fun theNextMenuOpenedNamesItsOwnPopup() {
+        val names = FxThread.run {
+            val bar = menuBar()
+            withShown(bar) {
+                bar.menus[0].show()
+                bar.menus[1].show()
+                openPopupNames()
+            }
+        }
+
+        assertEquals(listOf<Any?>("Kanal"), names)
+    }
+
+    /** BUG3a test 3: JavaFX shows the same popup again; it keeps its name. */
+    @Test
+    fun aMenuOpenedASecondTimeIsStillNamed() {
+        val names = FxThread.run {
+            val bar = menuBar()
+            withShown(bar) {
+                bar.menus[0].show()
+                bar.menus[0].hide()
+                bar.menus[0].show()
+                openPopupNames()
+            }
+        }
+
+        assertEquals(listOf<Any?>("Datei"), names)
+    }
+
+    /** BUG3a test 4: a sub menu's popup gets the sub menu's text; opened as a user does (JavaFX opens it only so). */
+    @Test
+    fun anOpenedSubMenuNamesItsPopup() {
+        val names = FxThread.run {
+            val bar = menuBar()
+            withShown(bar) {
+                bar.menus[0].show()
+                listOf(KeyCode.DOWN, KeyCode.DOWN, KeyCode.RIGHT).forEach { Keys.press(openPopup().skin.node, it) }
+                openPopupNames()
+            }
+        }
+
+        assertEquals(listOf<Any?>("Datei", "Mailversand"), names)
+    }
+
+    /** BUG3a test 5: only the popups of a menu are named, not a context menu of a control. */
+    @Test
+    fun aContextMenuOfAControlGetsNoName() {
+        val names = FxThread.run {
+            val button = Button("Mehr")
+            val menu = ContextMenu(MenuItem("Kopieren"))
+            val root = VBox(menuBar(), button).also(AccessibleViews::prepare)
+            val stage = Stage().apply { scene = Scene(root); show() }
+            try {
+                menu.show(button, javafx.geometry.Side.BOTTOM, 0.0, 0.0)
+                openPopupNames()
+            } finally {
+                menu.hide()
+                stage.close()
+            }
+        }
+
+        assertEquals(listOf<Any?>(null), names)
+    }
+
     private fun menuBar() = MenuBar(
         Menu("Datei", null, MenuItem("Einstellungen..."), Menu("Mailversand", null, MenuItem("Abmelden"))),
         Menu("Kanal", null, MenuItem("Kanal öffnen")),
@@ -135,6 +202,9 @@ class AccessibleViewsTest {
             stage.close()
         }
     }
+
+    /** The popup opened last. */
+    private fun openPopup(): ContextMenu = Window.getWindows().filterIsInstance<ContextMenu>().last { it.isShowing }
 
     /** What a screen reader gets as the name of each open popup's item list (the node with the role CONTEXT_MENU). */
     private fun openPopupNames(): List<Any?> =
