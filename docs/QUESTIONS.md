@@ -2876,7 +2876,7 @@ per template, a red message when a requirement is missing, the template stays us
   - (c) the lists shrink down to 1 row, so the window scrolls only on very small screens.
   Recommendation: (a): at 200 % on a 1920 x 1080 or 1280 x 1024 screen nothing scrolls, and the queue still shows
   several entries.
-- [ ] Q387 (BUG5a, DEC Q386 a) The watched paths. Measured (headless): a queue entry is 89 px, a watched path entry
+- [x] Q387 (BUG5a, DEC Q386 a; answered: DEC "Answer during BUG5a": (a)) The watched paths. Measured (headless): a queue entry is 89 px, a watched path entry
   91 px (five lines of text), a row of the videos not to upload 24 px (header 26 px); at 640 x 512 the lists have
   about 343 px (the rest of the window 153 px, a horizontal scroll bar 16 px: the archive's columns are wider than
   640 px, as before). The tab area is as high as its highest tab, so the paths list counts even while the queue is

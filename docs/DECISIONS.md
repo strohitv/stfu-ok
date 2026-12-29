@@ -1795,6 +1795,8 @@
 ## Answer during BUG5a (owner 2026-12-30)
 - Q386 (a): the main window's queue keeps room for 3 entries, the watched paths and the videos not to upload for 5
   rows; they shrink to that before the window scrolls, so at 640 x 512 (a 1280 x 1024 screen at 200 %) it does not.
+- Q387 (a): the watched paths keep room for 3 entries like the queue (an entry is about 90 px in both); the videos not
+  to upload 5 rows.
 
 ## Answer during BUG4 (owner 2026-12-30)
 - Q385 (a): Enter in the Legacy C# folder field saves the dialog, as Enter does in every dialog; the folder is checked

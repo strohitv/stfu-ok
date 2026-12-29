@@ -23,7 +23,7 @@ as tall as all its seven groups together.
   window that fits keeps its size and place. Alerts and other JavaFX dialogs (DialogPane) are not changed: they are
   small and size themselves.
 - P2 The main window: its view no longer asks for a height of 720 px, and the lists of its tabs ask for room for 5
-  rows (the queue for 3 entries, DEC Q386 a: an entry is about 90 px) and grow with the window. So in a short window
+  rows (the queue and the watched paths for 3 entries, DEC Q386 a, Q387 a: an entry is about 90 px) and grow with the window. So in a short window
   (200 %, a small screen) the lists get shorter first, and the window scrolls only when 5 rows do not fit.
 - P3 The keyboard shortcuts window and the "Neue Funktionen" window keep their preferred size where it fits; P1
   makes them fit the screen, and their list or text scrolls.
