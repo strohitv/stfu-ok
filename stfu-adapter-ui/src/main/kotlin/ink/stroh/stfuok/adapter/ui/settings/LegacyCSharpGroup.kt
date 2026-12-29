@@ -45,7 +45,7 @@ class LegacyCSharpGroup(
                 result.set(messages.text("legacyCSharp.checking"))
             }
             val check = (support.requirements(caller) as? UseCaseResult.Success)?.value ?: return@execute
-            fx.execute { result.set(text(check)) }
+            fx.execute { show(saved, check) }
         }
     }
 
@@ -61,8 +61,13 @@ class LegacyCSharpGroup(
         result.set(messages.text("legacyCSharp.checking"))
         core.execute {
             val check = (support.check(caller, entered) as? UseCaseResult.Success)?.value ?: return@execute
-            fx.execute { result.set(text(check)) }
+            fx.execute { show(entered, check) }
         }
+    }
+
+    /** P3: only the answer for the folder checked last; an older one that comes late is dropped. JavaFX thread. */
+    private fun show(folder: String, check: LegacyCSharpCheck) {
+        if (folder == checked) result.set(text(check))
     }
 
     private fun text(check: LegacyCSharpCheck) = LegacyCSharpTexts.message(check, messages).ifEmpty { messages.text("legacyCSharp.met") }

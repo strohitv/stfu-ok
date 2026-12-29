@@ -142,8 +142,8 @@ class SettingsModelTest {
     private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort { where == "core" }
 
     /** CS6: a settings dialog with Legacy C# Support, on Windows or not. */
-    private fun legacyModel(windows: Boolean) = SettingsModel(
-        port, updates, FakePlaylistServiceConnectionPort { where == "core" }, messages, marking("core"), marking("fx"),
+    private fun legacyModel(windows: Boolean, core: Executor = marking("core")) = SettingsModel(
+        port, updates, FakePlaylistServiceConnectionPort { where == "core" }, messages, core, marking("fx"),
         legacyCSharpSupport = legacy, windows = windows,
     ).apply {
         onError = { reported += "$where $it" }
@@ -225,6 +225,28 @@ class SettingsModelTest {
         model.legacyCSharp.enter("D:\\alt stfu")
 
         assertEquals(listOf("check D:\\alt stfu"), legacy.calls)
+    }
+
+    /** BUG4 test 6, P3: only the answer for the folder in the field now is shown; an older answer that comes late is dropped. */
+    @Test
+    fun anAnswerForAnOlderFolderThatComesLateIsDropped() {
+        val pending = mutableListOf<Runnable>()
+        val model = legacyModel(windows = true, core = Executor { pending += it })
+        fun runPending(order: (List<Runnable>) -> List<Runnable> = { it }) {
+            val now = order(pending.toList())
+            pending.clear()
+            now.forEach { marking("core").execute(it) }
+        }
+        model.open()
+        while (pending.isNotEmpty()) runPending()
+        legacy.answers["D:\\erst"] = missing("D:\\erst")
+        legacy.answers["E:\\dann"] = ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Met
+
+        model.legacyCSharp.enter("D:\\erst")
+        model.legacyCSharp.enter("E:\\dann")
+        runPending { it.reversed() }
+
+        assertEquals(answerText(ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Met), model.legacyCSharp.result.get())
     }
 
     /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
