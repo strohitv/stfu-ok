@@ -61,3 +61,14 @@ Integration test, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real windo
   German ones (JVM de_DE), the focused element after F10 is the named bar button (`'File' (ControlType.MenuItem)`,
   `'Datei' ...`), the arrow key right gives "Channel" / "Kanal". English does not change it. Again no element of type
   Menu was found in the process's windows while a menu was open.
+- Event recording (DEC Q381 a), CI run 52595705688, all jobs green; a recorder of UI Automation's focus-changed,
+  name-changed, window-opened and menu-opened events of the test process (throw-away branch). JavaFX 27.0.1.1 never
+  raises menu-opened or menu-mode events on Windows (WinAccessible defines them, but no code raises them); it sends
+  only focus-changed and property-changed events.
+  - Our F10 (`menu.show()`), then the arrow key right, then Esc: no event at all. Windows is not told that the
+    focus moved into the menu; the only new thing is the popup.
+  - JavaFX's own F10 (the templates window, the control program), then Down: one event,
+    `focus 'Einstellungen...' (ControlType.MenuItem) in '' (ControlType.Menu)`: the first entry, inside a Menu element
+    WITHOUT a name. That Menu element is the popup's item list (unit test 1: its TEXT is null).
+  - So two things are missing: the popup's Menu element has no name (Q379 a fixes that), and our F10 sends no focus
+    event, so a screen reader is not led into the opened menu (Q382).
