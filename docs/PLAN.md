@@ -657,14 +657,15 @@ BUG3, BUG4 and BUG5 (BUG5a, BUG5b) come before CS7a (owner 2026-12-29, DEC "Answ
   - [x] the check runs again when the folder changes (the owner's choice): chosen at once, typed when the field is
         left (docs/test-lists/BUG4.md, tests 1-9)
   - [x] Enter in the folder field saves the dialog, as Enter does everywhere (DEC Q385 a)
-- [ ] **BUG5a Every window fits the screen** (owner 2026-12-29, at any scaling, DEC "Answers after CS7"; split from BUG5,
+- [x] **BUG5a Every window fits the screen** (owner 2026-12-29, at any scaling, DEC "Answers after CS7"; split from BUG5,
       docs/test-lists/BUG5.md P0) Depends: — | Read: docs/test-lists/BUG5.md, docs/analysis/16-accessibility.md |
       Gate: test list (BUG5.md, accepted 2026-12-30)
-  - [ ] seen by the owner: the settings window is taller than the screen at 100 % too (its save button out of
+  - [x] seen by the owner: the settings window is taller than the screen at 100 % too (its save button out of
         reach); at 200 % the keyboard shortcuts window and the "new features" window (title bar out of reach); the
         main window's list does not shrink
-  - [ ] no window of either program opens taller or wider than the screen's usable area (FitToScreen, P1); the main
-        window's lists shrink to 5 rows before the window scrolls (P2); tests 1-8
+  - [x] no window of either program opens taller or wider than the screen's usable area (FitToScreen, P1); the main
+        window's lists shrink to 2 entries (queue, watched paths) and 5 rows before the window scrolls (P2, DEC
+        Q388 a); tests 1-8
 - [ ] **BUG5b The new settings layout** (DEC Q377; split from BUG5) Depends: BUG5a | Read: docs/test-lists/BUG5.md,
       docs/analysis/16-accessibility.md | Gate: test list (BUG5.md, accepted 2026-12-30)
   - [ ] the settings window of both programs: the group headings as a list on the left, the chosen group on the
