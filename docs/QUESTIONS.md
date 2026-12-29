@@ -2802,7 +2802,7 @@ per template, a red message when a requirement is missing, the template stays us
   - (c) both: F10 as in (b) on Windows, and the popups named as in (a) for the arrow keys and every system.
   Recommendation: (a): it keeps F10 the same on every system and names every menu, also one opened with the mouse or
   the arrow keys.
-- [ ] Q380 (BUG3) How the fix is shown to work before the owner checks it (DEC Q378: nothing goes to the owner that
+- [x] Q380 (BUG3, answered: DEC "Answer during BUG3": (a)) How the fix is shown to work before the owner checks it (DEC Q378: nothing goes to the owner that
   is not ensured). Options:
   - (a) a test on the Windows CI runner: start a window with a menu bar, press F10, and read the name of the focused
     element over Windows' UI Automation (PowerShell); this proves what Narrator gets, without a sign-in;
