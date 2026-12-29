@@ -93,6 +93,8 @@ class SettingsController(
     /** CS6 P9: the group only on Windows (DEC Q362); a missing requirement in the warning style (P6). */
     private fun bindLegacyCSharp(group: LegacyCSharpGroup) {
         legacyCSharp = group
+        // BUG4 P1: a typed folder is checked when the field is left, not on every character.
+        legacyCSharpFolder.focusedProperty().addListener { _, _, focused -> if (!focused) group.enter(legacyCSharpFolder.text) }
         legacyCSharpGroup.visibleProperty().bind(group.available)
         legacyCSharpGroup.managedProperty().bind(group.available)
         legacyCSharpFolder.textProperty().bindBidirectional(group.folder)

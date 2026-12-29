@@ -315,6 +315,38 @@ class SettingsControllerTest {
         assertEquals(ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.message(missingProgram("D:\\alt"), messages), shown)
     }
 
+    /**
+     * BUG4 test 9, P1: a typed folder is not checked on every character, but when the field is left. (Enter saves the
+     * dialog, as before: Q385.)
+     */
+    @Test
+    fun aTypedFolderIsCheckedWhenTheFieldIsLeft() {
+        val views = FxmlViews(messages) { SettingsController() }
+
+        val calls = FxThread.run {
+            withLegacy.open()
+            val (root, controller) = views.loadWithController<SettingsController>("settings")
+            controller.bind(withLegacy)
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                legacy.calls.clear()
+                val field = controller.legacyCSharpFolder
+                field.requestFocus()
+                listOf("D", "D:", "D:\\a").forEach { field.text = it }
+                val typing = legacy.calls.toList()
+                controller.appearance.requestFocus()
+                val left = legacy.calls.toList()
+                field.requestFocus()
+                controller.appearance.requestFocus()
+                listOf(typing, left, legacy.calls.toList())
+            } finally {
+                stage.close()
+            }
+        }
+
+        assertEquals(listOf(emptyList(), listOf("check D:\\a"), listOf("check D:\\a")), calls)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux the group is not shown and takes no room. */
     @Test
     fun onOtherSystemsTheGroupIsNotThere() {
