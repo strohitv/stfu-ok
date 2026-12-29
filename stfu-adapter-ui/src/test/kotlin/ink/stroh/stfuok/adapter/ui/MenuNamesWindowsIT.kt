@@ -91,6 +91,61 @@ class MenuNamesWindowsIT {
         assertFalse(openMenus().any { it == "File" || it == "Channel" }, "after Esc: ${openMenus()}")
     }
 
+    /** BUG3a investigation (Q381 a): every event a screen reader gets while our F10 opens the first menu. */
+    @Test
+    fun recordTheEventsWhileOurF10OpensTheFirstMenu() {
+        show(english, Locale.US)
+        val events = record {
+            openFirstMenu()
+            pause()
+            press(KeyCode.RIGHT)
+            pause()
+            press(KeyCode.ESCAPE)
+            pause()
+        }
+        println("BUG3a events, our F10 (menu.show()), then right, then Esc:\n" + events.joinToString("\n"))
+    }
+
+    /** BUG3a investigation (Q381 a): the same with JavaFX's own F10 (the templates window, the control program). */
+    @Test
+    fun recordTheEventsWhileJavaFxsF10MarksTheFirstMenu() {
+        show(english, Locale.US)
+        val events = record {
+            press(KeyCode.F10)
+            pause()
+            press(KeyCode.DOWN)
+            pause()
+            press(KeyCode.ESCAPE)
+            pause()
+            press(KeyCode.ESCAPE)
+            pause()
+        }
+        println("BUG3a events, JavaFX's F10, then down, then Esc twice:\n" + events.joinToString("\n"))
+    }
+
+    private fun record(actions: () -> Unit): List<String> {
+        val script = Path.of(javaClass.getResource("/uia/record.ps1")!!.toURI()).toString()
+        val process = ProcessBuilder(
+            "powershell", "-NoProfile", "-NonInteractive", "-File", script,
+            "-ProcId", ProcessHandle.current().pid().toString(),
+        ).redirectErrorStream(true).start()
+        val out = process.inputStream.bufferedReader()
+        val before = generateSequence { out.readLine() }.takeWhile { it != "ready" }.toList()
+        println("BUG3a recorder start: $before")
+        pause()
+        actions()
+        process.outputStream.bufferedWriter().use { it.write("stop\n") }
+        val rest = out.readText()
+        check(process.waitFor(30, TimeUnit.SECONDS)) { "PowerShell did not end: $rest" }
+        return rest.lines().filter { it.isNotBlank() }
+    }
+
+    /** Throw-away investigation only: lets the asynchronous UI Automation events arrive. */
+    private fun pause() {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(1500)
+        while (System.nanoTime() < deadline) Thread.onSpinWait()
+    }
+
     private fun firstMenu(texts: List<String>, locale: Locale) {
         show(texts, locale)
         openFirstMenu()
