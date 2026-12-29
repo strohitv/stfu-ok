@@ -56,3 +56,8 @@ Integration test, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real windo
   throw-away branch. The headless platform can show the popup (P7 not needed).
 - What is still unknown: what Narrator speaks "Menu" for. Narrator also reacts to events (focus changed, menu
   opened), not only to the focused element; the unnamed popup is a likely candidate, but that is not shown. Q381.
+- Second run in English (owner 2026-12-29: "maybe that's it"), CI run 52591308684, all jobs green: the runner's
+  Windows is English (culture and UI culture en-US). With English menus ("File", "Channel", JVM en_US) and with
+  German ones (JVM de_DE), the focused element after F10 is the named bar button (`'File' (ControlType.MenuItem)`,
+  `'Datei' ...`), the arrow key right gives "Channel" / "Kanal". English does not change it. Again no element of type
+  Menu was found in the process's windows while a menu was open.
