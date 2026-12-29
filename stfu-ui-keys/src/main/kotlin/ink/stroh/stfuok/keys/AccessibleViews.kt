@@ -27,6 +27,7 @@ object AccessibleViews {
     private const val PREPARED = "stfu.a11y.prepared"
     private const val WATCHED = "stfu.a11y.popupWatched"
     private const val INPUT_WATCHED = "stfu.a11y.inputWatched"
+    private val ENTRIES = setOf(AccessibleRole.MENU_ITEM, AccessibleRole.MENU, AccessibleRole.CHECK_MENU_ITEM, AccessibleRole.RADIO_MENU_ITEM)
 
     fun prepare(root: Node) {
         val nodes = scope(root).toList()
@@ -101,17 +102,27 @@ object AccessibleViews {
 
     /**
      * BUG3a (DEC Q382 b, Q383 a): a focus change in the pulse a popup opens never reaches Windows, so one pulse later
-     * the focus goes to the entry the arrow key Down reaches, as JavaFX's next menu (arrow key right) and F10 focus none.
+     * the focus goes to the entry JavaFX focused (a sub menu's first) through the named item list, else (F10, the next
+     * menu with the arrow key right) to the entry the arrow key Down reaches.
      */
     private fun leadIn(popup: ContextMenu) {
         if (!popup.isShowing) return
+        val entry = popup.scene.focusOwner?.takeIf { it.accessibleRole in ENTRIES }
+        if (entry != null) {
+            itemList(popup)?.requestFocus()
+            entry.requestFocus()
+            return
+        }
         val node = popup.skin?.node ?: return
         Event.fireEvent(node, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false))
     }
 
+    private fun itemList(popup: ContextMenu): Node? =
+        viewNodes(popup.scene.root).firstOrNull { it.accessibleRole == AccessibleRole.CONTEXT_MENU }
+
     private fun name(popup: ContextMenu) {
         val menu = popup.items.firstOrNull()?.parentMenu ?: return
-        val list = viewNodes(popup.scene.root).firstOrNull { it.accessibleRole == AccessibleRole.CONTEXT_MENU } ?: return
+        val list = itemList(popup) ?: return
         list.accessibleTextProperty().unbind()
         list.accessibleTextProperty().bind(menu.textProperty())
     }

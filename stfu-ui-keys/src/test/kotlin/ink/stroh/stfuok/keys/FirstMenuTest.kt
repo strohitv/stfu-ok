@@ -79,6 +79,39 @@ class FirstMenuTest {
         }
     }
 
+    /**
+     * BUG3a, DEC Q383 a (Windows test 12): the arrow key right on a sub menu focuses its first entry in the pulse it
+     * opens, which never reached Windows; one pulse later the focus moves to that entry again.
+     */
+    @Test
+    fun aSubMenuOpenedByTheArrowKeyRightGetsItsFocusAgainOnePulseLater() {
+        val bar = FxThread.run {
+            MenuBar(Menu("Datei", null, MenuItem("Einstellungen..."), Menu("Mailversand", null, MenuItem("Anmelden"), MenuItem("Abmelden"))))
+        }
+        val stage = FxThread.run { Stage().apply { scene = Scene(VBox(bar).also(AccessibleViews::prepare)); show() } }
+        val later = mutableListOf<Any?>()
+        try {
+            FxThread.run { FirstMenu.open(bar) }
+            FxThread.run {
+                listOf(KeyCode.DOWN, KeyCode.RIGHT).forEach { Keys.press(openPopup().skin.node, it) }
+                openPopup().scene.focusOwnerProperty().addListener { _, _, owner ->
+                    later += owner?.queryAccessibleAttribute(AccessibleAttribute.TEXT)
+                }
+            }
+            val focused = FxThread.run { focusedEntry() }
+
+            assertEquals("Anmelden", focused)
+            assertEquals("Anmelden", later.lastOrNull(), "focus changes after the opening pulse: $later")
+        } finally {
+            FxThread.run {
+                bar.menus.forEach(Menu::hide)
+                stage.close()
+            }
+        }
+    }
+
+    private fun openPopup(): ContextMenu = Window.getWindows().filterIsInstance<ContextMenu>().last { it.isShowing }
+
     /** What a screen reader gets as the text of the focused node of the open popup. */
     private fun focusedEntry(): Any? = Window.getWindows().filterIsInstance<ContextMenu>().last { it.isShowing }
         .scene.focusOwner?.queryAccessibleAttribute(AccessibleAttribute.TEXT)
