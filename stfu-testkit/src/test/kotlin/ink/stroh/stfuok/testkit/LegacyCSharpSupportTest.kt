@@ -67,4 +67,23 @@ class LegacyCSharpSupportTest {
         assertEquals(UseCaseResult.Success(LegacyCSharpCheck.Met), checked)
         assertEquals(listOf("""D:\alt stfu"""), runtime.checked)
     }
+
+    /** BUG4 test 2: checking does not save; the saved folder stays until "Speichern". */
+    @Test
+    fun checkingAFolderDoesNotSaveIt() {
+        settings.save(LegacyCSharpSettings("""C:\Tools\stfu"""))
+
+        port.check(caller, """D:\alt stfu""")
+
+        assertEquals(UseCaseResult.Success("""C:\Tools\stfu"""), port.folder(caller))
+    }
+
+    /** BUG4 test 3: the check runs the folder's DLLs, so it needs EDIT_SCRIPTS like saving the folder (CS3 P4). */
+    @Test
+    fun checkingAGivenFolderNeedsTheScriptPermission() {
+        val denied = port.check(configurer, """D:\alt stfu""")
+
+        assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))), denied)
+        assertEquals(emptyList(), runtime.checked)
+    }
 }

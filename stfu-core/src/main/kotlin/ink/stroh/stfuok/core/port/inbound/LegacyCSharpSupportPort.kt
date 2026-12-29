@@ -16,7 +16,10 @@ interface LegacyCSharpSupportPort {
     @RequiresPermission(Permission.READ)
     fun requirements(caller: CallerContext): UseCaseResult<LegacyCSharpCheck>
 
-    /** BUG4: checks the requirements for [folder] now, without saving it (a folder entered in the settings). */
-    @RequiresPermission(Permission.READ)
+    /**
+     * BUG4: checks the requirements for [folder] now, without saving it (a folder entered in the settings). It runs that
+     * folder's DLLs, so EDIT_SCRIPTS, as [saveFolder].
+     */
+    @RequiresPermission(Permission.EDIT_SCRIPTS)
     fun check(caller: CallerContext, folder: String): UseCaseResult<LegacyCSharpCheck>
 }
