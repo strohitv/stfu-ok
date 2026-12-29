@@ -92,6 +92,7 @@ class SettingsController(
 
     /** CS6 P9: the group only on Windows (DEC Q362); a missing requirement in the warning style (P6). */
     private fun bindLegacyCSharp(group: LegacyCSharpGroup) {
+        legacyCSharp = group
         legacyCSharpGroup.visibleProperty().bind(group.available)
         legacyCSharpGroup.managedProperty().bind(group.available)
         legacyCSharpFolder.textProperty().bindBidirectional(group.folder)
@@ -102,10 +103,12 @@ class SettingsController(
         }
     }
 
-    /** "Durchsuchen..." (CS6 P9): chooses the folder of the old installation, starting at the current one. */
+    private var legacyCSharp: LegacyCSharpGroup? = null
+
+    /** "Durchsuchen..." (CS6 P9): chooses the folder of the old installation, starting at the current one; BUG4: checks it. */
     @FXML fun chooseLegacyCSharpFolder() {
         folders.choose(legacyCSharpFolder.scene?.window, resources.getString("settings.legacyCSharp.choose"), legacyCSharpFolder.text)
-            ?.let { legacyCSharpFolder.text = it }
+            ?.let { chosen -> legacyCSharp?.enter(chosen) ?: run { legacyCSharpFolder.text = chosen } }
     }
 
     /** PS7b P5, P6: the fields work only while the service is used; "Vergessen" only with a remembered certificate. */

@@ -285,6 +285,36 @@ class SettingsControllerTest {
         assertEquals(listOf("Ordner der alten STFU-Installation wählen | C:\\stfu"), chosen)
     }
 
+    private val legacy = ink.stroh.stfuok.adapter.ui.FakeLegacyCSharpSupportPort().apply { folder = "C:\\stfu" }
+    private val withLegacy by lazy {
+        SettingsModel(
+            port, ink.stroh.stfuok.adapter.ui.update.FakeUpdatePort(), FakePlaylistServiceConnectionPort(), messages, now, now,
+            legacyCSharpSupport = legacy, windows = true,
+        )
+    }
+
+    private fun missingProgram(folder: String) =
+        ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.PROGRAM, folder)
+
+    /** BUG4 test 8: a folder chosen with "Durchsuchen..." is checked at once, and its answer shown. */
+    @Test
+    fun aFolderChosenWithBrowseIsCheckedAtOnce() {
+        legacy.answers["D:\\alt"] = missingProgram("D:\\alt")
+        val views = FxmlViews(messages) { SettingsController(folders = { _, _, _ -> "D:\\alt" }) }
+
+        val shown = FxThread.run {
+            withLegacy.open()
+            val (_, controller) = views.loadWithController<SettingsController>("settings")
+            controller.bind(withLegacy)
+            legacy.calls.clear()
+            controller.chooseLegacyCSharpFolder()
+            controller.legacyCSharpResult.text
+        }
+
+        assertEquals(listOf("check D:\\alt"), legacy.calls)
+        assertEquals(ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.message(missingProgram("D:\\alt"), messages), shown)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux the group is not shown and takes no room. */
     @Test
     fun onOtherSystemsTheGroupIsNotThere() {
