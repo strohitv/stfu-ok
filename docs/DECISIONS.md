@@ -1792,6 +1792,11 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answer during BUG3 (owner 2026-12-29)
+- Q380 (a): the BUG3 fix is shown to work on the Windows CI runner before the owner checks it: a test opens a
+  window with a menu bar, presses F10 and reads the name of the focused element over Windows' UI Automation
+  (PowerShell), without a sign-in. The owner's check stays part of the big Windows check (CS7). Q379 is still open.
+
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
   machine the first time it is needed, with the csc.exe of .NET Framework, into the app data folder
