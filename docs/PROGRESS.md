@@ -5,10 +5,11 @@ window (and template bin, paths, playlists) needs a signed-in channel, and there
 (MainController.kt:95-98). Never again a check by hand with items that need a sign-in.
 New bugs in PLAN: BUG3 (K2 still open: Narrator says only "Menu"), BUG4 (Legacy C# check not rerun after a new
 folder), BUG5 (windows taller than the screen, settings at 100 % too; main list does not shrink).
-DEC "Answers after CS7": Q376 (c); CS7a: a mock JAR (fake YouTube) next to every snapshot JAR, regular JAR kept;
-BUG5 is general (any scaling). Open: Q377 (settings layout), Q378 (AC5b with the mock JAR). Next: owner's call.
-Order (owner 2026-12-28): CS, RN, TI, MG, YT without YT4 (AC5b at its end), G, YT4, LR, H.
+DEC "Answers after CS7": CS7a mock JAR (fake YouTube) next to every snapshot JAR, regular JAR kept;
+CS7b makes sure ONE big Windows check (rest of CS7 + AC5.md, AC5b moved there) works before the owner
+runs it in CS7; Q264 (b) SMTP, YT5 planned; Q377: new settings layout in both programs within BUG5.
+Order (owner 2026-12-28): CS, RN, TI, MG, YT without YT4, G, YT4, LR, H. Next: owner's call.
 Test JARs for Windows: rebuild for the next Windows check (swap the Windows JavaFX JARs into the boot JARs).
 OWNER: BUG1b item 7 and BUG1a item 9 by hand (Plasma).
 OWNER: revoke the Google API key in legacy-playlistservice/.../utils/ServiceUpdater.java:28.
-Still open: Q264. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.
+No open questions. Owner tasks: E13a release key (Q124), English notes (Q245). Main and tags not pushed.

@@ -642,13 +642,16 @@ BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 i
       Read: docs/test-lists/CS7.md (F2), docs/analysis/17 | Gate: test list
   - [ ] the check runs again when the folder changes (the owner's choice); a "check again" button only if that is
         not possible, then as a question first
-- [ ] **BUG5 Windows taller than the screen** (owner 2026-12-29, at any scaling, DEC "Answers after CS7") Depends: —
-      | Read: docs/test-lists/CS7.md (F3), docs/analysis/16-accessibility.md | Gate: test list
+- [ ] **BUG5 Windows taller than the screen, new settings layout** (owner 2026-12-29, at any scaling, DEC "Answers
+      after CS7", Q377) Depends: — | Read: docs/test-lists/CS7.md (F3, F4), docs/analysis/16-accessibility.md |
+      Gate: test list
   - [ ] seen by the owner: the settings window is taller than the screen at 100 % too (its save button out of
         reach); at 200 % the keyboard shortcuts window and the "new features" window (title bar out of reach); the
         main window's list does not shrink
   - [ ] no window of either program opens taller or wider than the screen's usable area; content that does not fit
-        scrolls; with or without the new settings layout (Q377)
+        scrolls
+  - [ ] the settings window of both programs: the group headings as a list on the left, the chosen group on the
+        right (the owner's example https://i.sstatic.net/Dh4n8.png); keyboard and screen reader as in phase AC
 
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
@@ -693,10 +696,21 @@ before phase TI; CS1 refines it.
         progress); the regular JAR stays unchanged; never part of a release
   - [ ] the open points as questions to the owner first: how it is built and named, what the fake does, whether
         the control program gets one too (its playlist service also talks to Google)
-  - [ ] README: which JAR is which; the checklist for the rest of CS7 (and AC5b, Q378), every item traced from a
-        fresh start of the mock JAR
-- [!] **CS7 Check by hand** Depends: CS7a | Read: docs/analysis/17 | Gate: stop
-  - [ ] the owner runs a C# template with their own old installation on Windows; README and the user guide
+  - [ ] README: which JAR is which
+- [ ] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a | Read: docs/test-lists/CS7.md,
+      docs/test-lists/AC5.md, DEC "Answers after CS7" | Gate: test list
+  - [ ] one checklist in docs/test-lists/CS7b.md: the rest of CS7 (A3-A7, B5, the rest of B4), the whole AC5.md
+        list, and the checks by hand of every bug fixed by then
+  - [ ] every item is run before the owner gets the list: automated on the Windows CI runner with the mock JAR where
+        that is possible, the rest traced in the code from a fresh start of the mock JAR without any sign-in; an item
+        that is not shown to work is fixed first (with a test) or left out with its reason; how the run is automated
+        as questions to the owner first
+- [!] **CS7 The big Windows check by hand** (DEC Q378) Depends: CS7b | Read: docs/analysis/17,
+      docs/test-lists/CS7b.md | Gate: stop
+  - [ ] the owner runs the list of CS7b in one Windows session with the mock JAR (fresh Windows test JARs), a C#
+        template with their own old installation included; the findings fixed with tests
+  - [ ] README and the user guide; the texts of AC6 (README, docs/accessibility-guide.md) updated with what the
+        check finds (from AC5b)
   - [!] first run 2026-12-29 (docs/test-lists/CS7.md): the settings part held; the templates window needs a signed-in
         channel, which does not exist before phase YT, so A3-A7 could not be run; the rest runs with the JAR of CS7a
         (DEC Q376); findings BUG3-BUG5
@@ -770,14 +784,13 @@ YT4 (the submission) comes after phase G, so that the demo video and the audit s
 - [ ] **YT3 App changes for the policies** Depends: YT1 | Read: docs/analysis/13 | Gate: test list
   - [ ] what YT1 shows the app must do: links to the privacy policy and YouTube's terms, revoking access and
         deleting stored Google data, the scopes reduced to what is needed, the client id shipped by the build
-- [ ] **YT5 Mail notifications without a paid assessment** Depends: YT1 | Read: DEC X8, Q264 | Gate: stop
-  - [ ] placeholder: only if YT1 shows that gmail.send costs money; then the owner and Opus choose another way
-        (for example SMTP with the user's own mail server) and plan it here
-- [ ] **AC5b Screen reader check after phase YT** (DEC Q370) Depends: YT3 | Read: docs/test-lists/AC5.md,
-      docs/analysis/16-accessibility.md | Gate: stop
-  - [ ] the owner runs docs/test-lists/AC5.md again with a signed-in channel (fresh Windows test JARs); the findings
-        fixed with tests
-  - [ ] the texts of AC6 (README, docs/accessibility-guide.md) updated with what the check finds
+- [ ] **YT5 Mail notifications over SMTP** (DEC Q264 b) Depends: — | Read: DEC X8, "Answers after CS7" | Gate:
+      test list
+  - [ ] mail notifications go over SMTP with the user's own mail server instead of gmail.send; the gmail.send scope
+        is dropped; the open points as questions to the owner first (the settings, the encryption, where the password
+        is kept, what replaces the mail sign-in in the main window); README
+- AC5b (the screen reader check with a signed-in channel) is no longer here: it is part of the big Windows check CS7
+  with the mock JAR (DEC Q378)
 
 ## Phase G: Packaging and wrap-up
 
