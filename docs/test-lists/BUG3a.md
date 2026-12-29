@@ -40,3 +40,19 @@ Integration test, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real windo
    of type Menu above it, is named "Datei". RED on CI before the fix (P6).
 7. After the arrow key right (JavaFX's Robot): the same answer is "Kanal".
 8. After the menu is closed with Esc: no element of type Menu named "Datei" or "Kanal" is left open.
+
+## Result of P6 (2026-12-29): the cause of BUG3.md is not shown; BUG3a is stopped
+- Throw-away branch `spike/BUG3a-red-on-windows` (never merged): the Windows test alone, before any fix, CI run
+  52583804443, Windows job, step "desktop ui integration tests".
+- Tests 6 and 7 passed without the fix. UI Automation's focused element after the first menu opened (as F10 opens it)
+  was `'Datei' (ControlType.MenuItem)`, after the arrow key right `'Kanal' (ControlType.MenuItem)`: the bar's buttons,
+  named by K2. So the K2 fix reaches Windows, and the focused element is not what is unnamed.
+- Test 8 failed in its first check: no element of type Menu was found in the test process's windows while the menu
+  was open (`while open: []`). The popup's item list (unnamed in JavaFX, unit test 1) was not found in the window tree
+  that way.
+- The owner's test JAR (stfu-app/target/stfu-ok-windows-test.jar, 2026-12-29 13:39) holds the K2 fix
+  (AccessibleViews.nameMenuButtons in its stfu-ui-keys).
+- Unit test 1 (headless) is red as expected (the popup's CONTEXT_MENU node answers TEXT with null); kept on the
+  throw-away branch. The headless platform can show the popup (P7 not needed).
+- What is still unknown: what Narrator speaks "Menu" for. Narrator also reacts to events (focus changed, menu
+  opened), not only to the focused element; the unnamed popup is a likely candidate, but that is not shown. Q381.

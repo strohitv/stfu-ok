@@ -22,3 +22,7 @@ were built after that fix.
 ## Options
 
 Q379 (the fix) and Q380 (how it is shown to work before the owner checks it).
+
+## Later (BUG3a, 2026-12-29)
+The Windows CI test of BUG3a did not confirm this cause: after F10 the focused element is the named bar button
+("Datei"). What Narrator speaks "Menu" for is still open (docs/test-lists/BUG3a.md, Q381).
