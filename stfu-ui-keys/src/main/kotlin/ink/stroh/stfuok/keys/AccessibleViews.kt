@@ -1,9 +1,14 @@
 package ink.stroh.stfuok.keys
 
+import javafx.collections.ListChangeListener
+import javafx.scene.AccessibleRole
 import javafx.scene.Node
+import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuButton
+import javafx.stage.Window
+import javafx.stage.WindowEvent
 
 /**
  * Prepares a loaded view for screen readers (AC3 P4, P5): a Label with the property labelFor="<id>" is tied to the node
@@ -13,6 +18,7 @@ import javafx.scene.control.MenuButton
  */
 object AccessibleViews {
     private const val PREPARED = "stfu.a11y.prepared"
+    private const val WATCHED = "stfu.a11y.popupWatched"
 
     fun prepare(root: Node) {
         val nodes = scope(root).toList()
@@ -36,6 +42,30 @@ object AccessibleViews {
             .forEach { button -> if (!button.accessibleTextProperty().isBound) button.accessibleTextProperty().bind(button.textProperty()) }
         name()
         bar.skinProperty().addListener { _, _, _ -> name() }
+        popups
+    }
+
+    /**
+     * BUG3a (DEC Q379 a): a menu's popup is a "Menu" for Windows, and JavaFX gives its item list no name, so Narrator
+     * said only "Menu". When a popup is shown, its item list (the node with the role CONTEXT_MENU) gets the text of the
+     * menu its entries belong to. Watches every popup window once.
+     */
+    private val popups: Unit by lazy {
+        Window.getWindows().addListener(ListChangeListener { change ->
+            while (change.next()) change.addedSubList.filterIsInstance<ContextMenu>().forEach(::watch)
+        })
+    }
+
+    private fun watch(popup: ContextMenu) {
+        if (popup.properties.put(WATCHED, true) != null) return
+        popup.addEventHandler(WindowEvent.WINDOW_SHOWN) { name(popup) }
+    }
+
+    private fun name(popup: ContextMenu) {
+        val menu = popup.items.firstOrNull()?.parentMenu ?: return
+        val list = viewNodes(popup.scene.root).firstOrNull { it.accessibleRole == AccessibleRole.CONTEXT_MENU } ?: return
+        list.accessibleTextProperty().unbind()
+        list.accessibleTextProperty().bind(menu.textProperty())
     }
 
     /** [root]'s nodes; of a component inside it that was prepared already only the component itself. */

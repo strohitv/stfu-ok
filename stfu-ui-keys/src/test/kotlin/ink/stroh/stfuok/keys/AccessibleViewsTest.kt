@@ -1,17 +1,24 @@
 package ink.stroh.stfuok.keys
 
 import javafx.scene.AccessibleAttribute
+import javafx.scene.AccessibleRole
+import javafx.scene.Node
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
+import javafx.scene.control.MenuItem
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
 import javafx.scene.control.TextField
 import javafx.scene.control.TitledPane
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.VBox
+import javafx.stage.Stage
+import javafx.stage.Window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -94,4 +101,48 @@ class AccessibleViewsTest {
 
         assertEquals(listOf<Any?>("Datei", "Hilfe / Support"), names)
     }
+
+    /**
+     * BUG3a test 1 (DEC Q379 a): F10 in the main window opens the first menu at once; the popup's item list is what
+     * Windows reads first, and it had no name ("Menu", BUG3).
+     */
+    @Test
+    fun anOpenedMenuOfTheBarNamesItsPopup() {
+        val names = FxThread.run {
+            val bar = menuBar()
+            withShown(bar) {
+                bar.menus[0].show()
+                openPopupNames()
+            }
+        }
+
+        assertEquals(listOf<Any?>("Datei"), names)
+    }
+
+    private fun menuBar() = MenuBar(
+        Menu("Datei", null, MenuItem("Einstellungen..."), Menu("Mailversand", null, MenuItem("Abmelden"))),
+        Menu("Kanal", null, MenuItem("Kanal öffnen")),
+    )
+
+    /** Shows [bar] prepared in a window, runs [block], closes every menu and the window. */
+    private fun <T> withShown(bar: MenuBar, block: () -> T): T {
+        val root = VBox(bar).also(AccessibleViews::prepare)
+        val stage = Stage().apply { scene = Scene(root); show() }
+        try {
+            return block()
+        } finally {
+            bar.menus.forEach(Menu::hide)
+            stage.close()
+        }
+    }
+
+    /** What a screen reader gets as the name of each open popup's item list (the node with the role CONTEXT_MENU). */
+    private fun openPopupNames(): List<Any?> =
+        Window.getWindows().filterIsInstance<ContextMenu>().filter { it.isShowing }
+            .flatMap { descendants(it.scene.root) }
+            .filter { it.accessibleRole == AccessibleRole.CONTEXT_MENU }
+            .map { it.queryAccessibleAttribute(AccessibleAttribute.TEXT) }
+
+    private fun descendants(node: Node): List<Node> =
+        listOf(node) + ((node as? Parent)?.childrenUnmodifiable.orEmpty()).flatMap(::descendants)
 }
