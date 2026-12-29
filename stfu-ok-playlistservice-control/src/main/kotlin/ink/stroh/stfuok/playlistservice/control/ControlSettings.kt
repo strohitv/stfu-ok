@@ -26,6 +26,8 @@ data class ControlSettings(
     val noticesOff: Boolean = false,
     /** AC4b P1 (DEC X11): "Darstellung". */
     val appearance: ink.stroh.stfuok.keys.Palettes.Choice = ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM,
+    /** PS11 (DEC Q373 a, Q374): start the service on this computer when the window opens; off by default. */
+    val startWithWindow: Boolean = false,
 )
 
 /** The settings in control.properties in the program's folder; written to a temporary file first, then moved. */
@@ -46,6 +48,7 @@ class ControlSettingsFile(private val folder: Path) {
             noticesOff = properties.text(NOTICES_OFF).toBoolean(),
             appearance = properties.text(APPEARANCE)?.let { value -> ink.stroh.stfuok.keys.Palettes.Choice.entries.firstOrNull { it.name == value } }
                 ?: ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM,
+            startWithWindow = properties.text(START_WITH_WINDOW).toBoolean(),
         )
     }
 
@@ -60,6 +63,7 @@ class ControlSettingsFile(private val folder: Path) {
         properties.setProperty(NO_TRAY, settings.noTray.toString())
         properties.setProperty(NOTICES_OFF, settings.noticesOff.toString())
         properties.setProperty(APPEARANCE, settings.appearance.name)
+        properties.setProperty(START_WITH_WINDOW, settings.startWithWindow.toString())
         Files.createDirectories(folder)
         val temporary = Files.createTempFile(folder, FILE_NAME, ".tmp")
         Files.newBufferedWriter(temporary).use { properties.store(it, "STFU-OK Playlistservice") }
@@ -79,5 +83,6 @@ class ControlSettingsFile(private val folder: Path) {
         private const val NO_TRAY = "noTrayIcon"
         private const val NOTICES_OFF = "noFailureNotices"
         private const val APPEARANCE = "ui.appearance"
+        private const val START_WITH_WINDOW = "service.startWithWindow"
     }
 }

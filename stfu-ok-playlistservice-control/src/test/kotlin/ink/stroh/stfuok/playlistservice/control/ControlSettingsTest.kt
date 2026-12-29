@@ -36,4 +36,16 @@ class ControlSettingsTest {
 
         assertEquals(listOf(ink.stroh.stfuok.keys.Palettes.Choice.SYSTEM, ink.stroh.stfuok.keys.Palettes.Choice.DARK), listOf(old, file.load().appearance))
     }
+
+    /** PS11 test 1 (DEC Q374): "Beim Öffnen des Fensters starten" is kept in the file; off when the key is missing. */
+    @Test
+    fun theStartWithTheWindowIsKeptAndOffByDefault() {
+        val file = ControlSettingsFile(folder)
+        Files.writeString(folder.resolve("control.properties"), "language=de\n")
+        val old = file.load().startWithWindow
+
+        file.save(ControlSettings(startWithWindow = true))
+
+        assertEquals(listOf(false, true), listOf(old, file.load().startWithWindow))
+    }
 }
