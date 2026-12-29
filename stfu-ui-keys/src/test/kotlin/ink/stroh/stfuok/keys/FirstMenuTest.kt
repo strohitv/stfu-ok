@@ -17,24 +17,19 @@ class FirstMenuTest {
     /** BUG3a test 6: without a focused entry Windows got no focus event, so Narrator could not read into the menu. */
     @Test
     fun theFirstMenuOpensWithTheFocusOnItsFirstEntry() {
-        val focused = FxThread.run {
-            val bar = MenuBar(Menu("Datei", null, MenuItem("Einstellungen..."), MenuItem("Beenden")), Menu("Kanal"))
-            withShown(bar) {
-                FirstMenu.open(bar)
-                focusedEntry()
-            }
-        }
-
-        assertEquals("Einstellungen...", focused)
-    }
-
-    private fun <T> withShown(bar: MenuBar, block: () -> T): T {
-        val stage = Stage().apply { scene = Scene(VBox(bar)); show() }
+        val bar = FxThread.run { MenuBar(Menu("Datei", null, MenuItem("Einstellungen..."), MenuItem("Beenden")), Menu("Kanal")) }
+        val stage = FxThread.run { Stage().apply { scene = Scene(VBox(bar)); show() } }
         try {
-            return block()
+            FxThread.run { FirstMenu.open(bar) }
+            // The focus comes one pulse later (on Windows a focus change in the same pulse is lost); the next run waits for it.
+            val focused = FxThread.run { focusedEntry() }
+
+            assertEquals("Einstellungen...", focused)
         } finally {
-            bar.menus.forEach(Menu::hide)
-            stage.close()
+            FxThread.run {
+                bar.menus.forEach(Menu::hide)
+                stage.close()
+            }
         }
     }
 
