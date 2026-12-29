@@ -633,12 +633,13 @@ BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7")
         `copy`) skips a snapshot unless it is newer, and every JAR carries the fixed date 1980-02-01
   - [x] both ReleaseJarITs check that the release JAR has the same bytes as the `-exec.jar`; the copy always
         overwrites; README
-- [ ] **BUG3 The menu bar names are still not read on Windows** (owner 2026-12-29, K2) Depends: — | Read:
+- [!] **BUG3 The menu bar names are still not read on Windows** (owner 2026-12-29, K2) Depends: — | Read:
       docs/test-lists/CS7.md (F1), docs/test-lists/AC5.md (K2) | Gate: stop
   - [ ] seen by the owner: English Windows 11, Narrator, F10 in the main window: only "Menu", not "Datei", "Kanal",
         ...; the K2 fix of AC5 did not help there
-  - [ ] the cause, and the ways to fix it as questions to the owner; a check by hand only with the fix (no sign-in
-        needed)
+  - [!] the likely cause (JavaFX sources, not seen on Windows): docs/test-lists/BUG3.md (our F10 opens the first
+        menu's popup, which has no name); the ways to fix it and to show it works: Q379, Q380
+  - [ ] the owner's check by hand is part of the big Windows check (CS7), no Windows start just for BUG3
 - [ ] **BUG4 The Legacy C# Support check is not run again after a new folder** (owner 2026-12-29) Depends: CS6 |
       Read: docs/test-lists/CS7.md (F2), docs/analysis/17 | Gate: test list
   - [ ] the check runs again when the folder changes (the owner's choice); a "check again" button only if that is
