@@ -3165,7 +3165,16 @@ choice and the system's light or dark live; `dark.css` and `high-contrast-own.cs
 AC5 (docs/test-lists/AC5.md): the screen reader check by hand. K1: a button showing only one letter counts as unnamed
 in the audit. K2 (owner's first run, Windows 11): JavaFX's button for a menu of the menu bar gives no text to a screen
 reader, so `AccessibleViews.prepare` binds each one's accessible text to its menu's text. The full run with a signed-in
-channel is step AC5b after phase YT (DEC Q370).
+channel is part of the big Windows check CS7 with the mock JAR (DEC Q378).
+BUG3a (docs/test-lists/BUG3a.md; BUG3 found F10 still read as "Menu"): a menu's popup is a Menu element for Windows,
+and JavaFX gives it no name; `AccessibleViews.prepare` also names every shown popup whose entries belong to a menu
+(sub menus too) with that menu's text (DEC Q379 a). The main window's F10 (`FirstMenu.open`, stfu-ui-keys) opens the
+first menu and puts the focus on the entry Down reaches, so Windows gets a focus event (DEC Q382 b); before, it got
+none. `MenuNamesWindowsIT` (stfu-adapter-ui, Windows CI only) records the UI Automation focus events with
+`uia/record.ps1` (PowerShell compiles a small C# recorder, `Add-Type`) and checks where they land: after F10 (ours,
+and JavaFX's own F10 with Down) on "Settings..." inside a Menu named "File" (DEC Q380 a, Q381 a). JavaFX 27 raises no
+menu-opened events on Windows, and a focus change in the same pulse as a popup opens never reaches Windows, so
+`FirstMenu` moves the focus one pulse later. The arrow keys into the next menu and into a sub menu: Q383.
 
 ## Run modes
 

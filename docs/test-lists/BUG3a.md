@@ -51,6 +51,21 @@ Integration tests, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real wind
 12. Our F10, then Down to "Mail sending" and the arrow key right: a focus event arrives inside a Menu named
     "Mail sending".
 
+## Findings of version 2 (2026-12-29)
+- Tests 1-6 and 8 green (2-5 passed with the fix of test 1 at once: the menu an entry belongs to covers the next, a
+  reopened and a sub menu). Test 4 opens the sub menu with the keys: JavaFX opens a sub menu only so, not by
+  `Menu.show()`.
+- Windows, CI run 52608261725 (fix attempt 1, the Down in the same pulse as `show()`): test 11 green (`'Settings...'
+  in 'File'`: the popups are named); tests 9, 10, 12 red: after our F10 no focus event at all.
+- Timing, throw-away branch, CI run 52610549616: the Down in the same pulse as the popup opens never reaches Windows;
+  one pulse later, or 150 ms later, it does; telling Windows about the focus again (`notifyAccessibleAttributeChanged`)
+  does not help.
+- CI run 52614286664 (fix attempt 2, the Down one pulse later): tests 9 and 11 green (`'Settings...' in 'File'` after
+  our F10); every other job green.
+- Tests 10 and 12 stay red: JavaFX's arrow key right to the next menu focuses no entry on purpose, and into a sub menu
+  it focuses the first entry in the same pulse (both in JavaFX 27.0.1.1's sources: MenuBarSkin.moveToMenu,
+  ContextMenuContent.showMenu). Q383. Test 7 contradicts P4 (JavaFX's Down does not skip disabled entries): Q384.
+
 ## Findings of version 1
 ### Result of P6 (2026-12-29): the cause of BUG3.md is not shown; BUG3a is stopped
 - Throw-away branch `spike/BUG3a-red-on-windows` (never merged): the Windows test alone, before any fix, CI run

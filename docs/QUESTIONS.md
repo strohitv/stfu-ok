@@ -2834,3 +2834,22 @@ per template, a red message when a requirement is missing, the template stays us
   tests: the event recorder on the Windows CI runner sees, after our F10, a focus event on the first entry inside a
   Menu named "File" (today: no event), and after JavaFX's F10 and Down a Menu named "File" around the entry (today:
   no name).
+- [ ] Q383 (BUG3a, tests 10 and 12) What Windows gets when the arrow keys open another menu. Seen on the Windows CI
+  runner (docs/test-lists/BUG3a.md): a focus change in the same pulse as the popup opens never reaches Windows, one
+  pulse later it does. JavaFX's arrow key right in an open menu opens the next menu of the bar and on purpose focuses
+  no entry ("selection should be reset"), so Windows gets no event at all (test 10). The arrow key right on a sub menu
+  entry opens the sub menu and focuses its first entry in the same pulse, so Windows misses it too (test 12). Options:
+  - (a) every popup of a menu bar that opens with the keyboard gets the focus on its entry one pulse later: the next
+    menu (right, left) on the entry Down reaches, a sub menu on its first entry as JavaFX already chooses; Narrator is
+    led into each menu as in Windows' own programs; a menu opened with the mouse is not changed;
+  - (b) as (a), but also a menu opened with the mouse gets the focus on its first entry (simpler: no telling apart);
+  - (c) only F10 (Q382 b); tests 10 and 12 are dropped as beyond BUG3a, with the owner's OK (a test may not be
+    deleted without it).
+  Recommendation: (a): the arrow keys are how a screen reader user moves through the menus, and it matches Windows.
+- [ ] Q384 (BUG3a, test 7) A disabled first entry. Test 7 says our F10 skips a disabled first entry, but P4 says
+  "the entry Down reaches", and JavaFX's Down skips separators and hidden entries, not disabled ones (a screen reader
+  then reads the entry as unavailable, as in Windows' own menus). Today no first menu starts with a disabled entry
+  ("Einstellungen..." is always enabled). Options:
+  - (a) as Down: a separator or a hidden entry is skipped, a disabled one gets the focus; test 7 changed to that;
+  - (b) a disabled entry is skipped too, as test 7 says (own code instead of JavaFX's Down).
+  Recommendation: (a): the same as the arrow keys and as Windows' own menus.

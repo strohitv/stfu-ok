@@ -644,6 +644,8 @@ BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7")
       DEC "Answer during BUG3", docs/test-lists/AC5.md (K2) | Gate: test list
   - [!] stopped by P6 (docs/test-lists/BUG3a.md): without a fix, UI Automation's focused element is already the
         named bar button; what Narrator says "Menu" for is not known yet (Q381)
+  - [!] version 2 (DEC Q382 b): popups named and F10 leads into the first menu, green on Windows; the arrow keys into
+        the next menu and a sub menu (tests 10, 12): Q383; a disabled first entry (test 7): Q384
   - [ ] every opened menu of a menu bar (both programs, all three windows with a bar) names its popup's item list
         with the menu's text; a JavaFX test
   - [ ] a test on the Windows CI runner: F10 in a window with a menu bar, the focused element's name read over UI

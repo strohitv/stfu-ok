@@ -12,7 +12,9 @@ formal conformance report.
 
 - Every command has a key or a menu entry. F1, or "Hilfe / Support > Tastenkürzel" ("Help / support > Keyboard
   shortcuts"), shows all keys of the window you are in.
-- F10 opens the menu bar ("Menü öffnen", "Open the menu"); the arrow keys move through it.
+- F10 opens the menu bar ("Menü öffnen", "Open the menu"); the arrow keys move through it. In the main window F10
+  opens the first menu with the focus on its first entry; in the other windows F10 marks the first menu and Down
+  opens it.
 - Tab and Shift+Tab move through a window; Strg+Bild ab and Strg+Bild auf (Ctrl+Page Down, Ctrl+Page Up) switch
   its tabs. On macOS, Cmd takes the place of Strg (Ctrl).
 - Enter starts a window's main button ("Speichern", "OK"); Esc cancels or closes the window. In a text field the
