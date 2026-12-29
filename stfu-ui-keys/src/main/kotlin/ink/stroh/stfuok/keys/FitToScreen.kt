@@ -10,8 +10,8 @@ import javafx.stage.WindowEvent
 /**
  * BUG5a (docs/test-lists/BUG5.md P1): a window opens at its content's preferred size, which can be larger than the
  * screen (the settings at 100 %, the keyboard shortcuts at 200 %), with its title bar and buttons out of reach. When a
- * window of the program is shown, it is made no larger than the usable [area] of its screen; its content scrolls
- * ([Reflow]). JavaFX thread only.
+ * window of the program is shown, it is made no larger than the usable [area] of its screen and moved onto it; its
+ * content scrolls ([Reflow]). JavaFX thread only.
  */
 object FitToScreen {
     fun install(windows: ObservableList<Window>, area: (Window) -> Rectangle2D) {
@@ -26,5 +26,8 @@ object FitToScreen {
     private fun fit(stage: Stage, area: Rectangle2D) {
         if (stage.width > area.width) stage.width = area.width
         if (stage.height > area.height) stage.height = area.height
+        // Inside the area, the title bar included: not left of or above it, and not out past its right or bottom edge.
+        stage.x = stage.x.coerceIn(area.minX, area.maxX - stage.width)
+        stage.y = stage.y.coerceIn(area.minY, area.maxY - stage.height)
     }
 }

@@ -34,4 +34,25 @@ class FitToScreenTest {
 
         assertEquals(640.0 to 512.0, size)
     }
+
+    /** BUG5 test 2: the title bar of the shortcuts window was above the screen and could not be reached. */
+    @Test
+    fun aWindowPartlyOffTheAreaIsMovedOntoIt() {
+        val shifted = Rectangle2D(100.0, 50.0, 640.0, 512.0)
+        val place = FxThread.run {
+            val windows = FXCollections.observableArrayList<Window>()
+            FitToScreen.install(windows) { shifted }
+            val above = Stage().apply { scene = Scene(content(300.0, 200.0)); x = 20.0; y = -30.0 }
+            val below = Stage().apply { scene = Scene(content(300.0, 200.0)); x = 600.0; y = 500.0 }
+            windows += listOf(above, below)
+            listOf(above, below).forEach(Stage::show)
+            try {
+                listOf(above, below).map { listOf(it.x, it.y) }
+            } finally {
+                listOf(above, below).forEach(Stage::close)
+            }
+        }
+
+        assertEquals(listOf(listOf(100.0, 50.0), listOf(440.0, 362.0)), place)
+    }
 }
