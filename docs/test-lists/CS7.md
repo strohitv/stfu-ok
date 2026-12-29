@@ -30,7 +30,7 @@ mistake: the checklist should have been checked against this before the owner ha
 - F2 (A1) The Legacy C# Support requirements are not checked again after a new folder is chosen. The answer changes
   only when the settings window is opened again. The owner: reopening is a no-go; an automatic check after a changed
   folder is preferred, a "check again" button only if that is not possible.
-- F3 (B4, 200 %) Windows taller than the screen:
+- F3 (B4) Windows taller than the screen (at any scaling: the settings window at 100 % too, owner 2026-12-29):
   - the settings window: its height is not limited, it does not fit the screen, and the save button can only be
     reached after resizing it by hand;
   - the keyboard shortcuts window and the "new features" window are taller than the screen, and their title bar
@@ -41,4 +41,5 @@ mistake: the checklist should have been checked against this before the owner ha
 
 ## What is left of CS7
 
-A3-A7 (and B5, the rest of B4) need a signed-in channel. Where they go: Q376.
+A3-A7 (and B5, the rest of B4) need a signed-in channel. They run with a Windows test JAR with a mocked YouTube
+account (step CS7a, DEC Q376).

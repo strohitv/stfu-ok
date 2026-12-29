@@ -1773,6 +1773,13 @@
   service it starts with `java -jar` (never to a service manager).
 - The PS11 test list is accepted (docs/test-lists/PS11.md).
 
+## Answers after CS7 (owner 2026-12-29)
+- Q376 (c), in the owner's words: the checks by hand that need a channel (the rest of CS7, C# and accessibility)
+  need a Windows test JAR with a mocked YouTube account. New step CS7a builds it; it is test tooling, never part of
+  a release. The owner does not run it on 2026-12-29. Whether AC5b moves to it: Q378.
+- BUG5 is not a 200 % problem: windows can grow taller than the screen at any scaling (the settings window at
+  100 % too, now that it holds so many settings). It is fixed for every window.
+
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
   machine the first time it is needed, with the csc.exe of .NET Framework, into the app data folder
