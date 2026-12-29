@@ -607,7 +607,7 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 ## Open bugs (found by the owner; when each is fixed is the owner's call)
 
 BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 is next.
-BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7").
+BUG3, BUG4 and BUG5 (BUG5a, BUG5b) come before CS7a (owner 2026-12-29, DEC "Answers after CS7").
 
 - [x] **BUG1 The tray icon does nothing on KDE Plasma** (owner 2026-12-28) Depends: AC5 | Read: DEC X8, Q271, Q345,
       docs/test-lists/KB4.md | Gate: stop
@@ -657,17 +657,19 @@ BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7")
   - [x] the check runs again when the folder changes (the owner's choice): chosen at once, typed when the field is
         left (docs/test-lists/BUG4.md, tests 1-9)
   - [x] Enter in the folder field saves the dialog, as Enter does everywhere (DEC Q385 a)
-- [ ] **BUG5 Windows taller than the screen, new settings layout** (owner 2026-12-29, at any scaling, DEC "Answers
-      after CS7", Q377) Depends: — | Read: docs/test-lists/CS7.md (F3, F4), docs/analysis/16-accessibility.md |
-      Gate: test list
+- [ ] **BUG5a Every window fits the screen** (owner 2026-12-29, at any scaling, DEC "Answers after CS7"; split from BUG5,
+      docs/test-lists/BUG5.md P0) Depends: — | Read: docs/test-lists/BUG5.md, docs/analysis/16-accessibility.md |
+      Gate: test list (BUG5.md, accepted 2026-12-30)
   - [ ] seen by the owner: the settings window is taller than the screen at 100 % too (its save button out of
         reach); at 200 % the keyboard shortcuts window and the "new features" window (title bar out of reach); the
         main window's list does not shrink
-  - [ ] no window of either program opens taller or wider than the screen's usable area; content that does not fit
-        scrolls
+  - [ ] no window of either program opens taller or wider than the screen's usable area (FitToScreen, P1); the main
+        window's lists shrink to 5 rows before the window scrolls (P2); tests 1-8
+- [ ] **BUG5b The new settings layout** (DEC Q377; split from BUG5) Depends: BUG5a | Read: docs/test-lists/BUG5.md,
+      docs/analysis/16-accessibility.md | Gate: test list (BUG5.md, accepted 2026-12-30)
   - [ ] the settings window of both programs: the group headings as a list on the left, the chosen group on the
         right (the owner's example https://i.sstatic.net/Dh4n8.png); keyboard and screen reader as in phase AC
-
+        (SettingsPages, P4-P9); tests 9-19
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
 "Legacy C# Support": a template can run its scripts as C# through Roslyn, using the user's own installation of the
