@@ -212,6 +212,21 @@ class SettingsModelTest {
         assertEquals("D:\\alt stfu", model.legacyCSharp.folder.get())
     }
 
+    /** BUG4 test 5, P4: the folder checked last (also the saved one, checked when the dialog opens) is not checked again. */
+    @Test
+    fun theFolderCheckedLastIsNotCheckedAgain() {
+        legacy.folder = "C:\\stfu"
+        val model = legacyModel(windows = true)
+        model.open()
+        legacy.calls.clear()
+
+        model.legacyCSharp.enter("C:\\stfu")
+        model.legacyCSharp.enter("D:\\alt stfu")
+        model.legacyCSharp.enter("D:\\alt stfu")
+
+        assertEquals(listOf("check D:\\alt stfu"), legacy.calls)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
     @Test
     fun onOtherSystemsThereIsNoGroupAndNoFolderIsSaved() {

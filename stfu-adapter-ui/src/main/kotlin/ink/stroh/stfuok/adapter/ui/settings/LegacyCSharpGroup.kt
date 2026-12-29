@@ -31,6 +31,9 @@ class LegacyCSharpGroup(
     /** The check of the saved folder: its message, or that the requirements are met. */
     val result: StringProperty = SimpleStringProperty("")
 
+    /** The folder whose check was asked last (P4: not checked again). JavaFX thread. */
+    private var checked: String? = null
+
     /** Reads the saved folder, then checks it; the check may take seconds (CS5 P3), so it does not hold the dialog. */
     fun read() {
         val support = support?.takeIf { available.get() } ?: return
@@ -38,6 +41,7 @@ class LegacyCSharpGroup(
             val saved = (support.folder(caller) as? UseCaseResult.Success)?.value ?: return@execute
             fx.execute {
                 folder.set(saved)
+                checked = saved
                 result.set(messages.text("legacyCSharp.checking"))
             }
             val check = (support.requirements(caller) as? UseCaseResult.Success)?.value ?: return@execute
@@ -52,6 +56,8 @@ class LegacyCSharpGroup(
     fun enter(entered: String) {
         val support = support?.takeIf { available.get() } ?: return
         folder.set(entered)
+        if (entered == checked) return
+        checked = entered
         result.set(messages.text("legacyCSharp.checking"))
         core.execute {
             val check = (support.check(caller, entered) as? UseCaseResult.Success)?.value ?: return@execute
