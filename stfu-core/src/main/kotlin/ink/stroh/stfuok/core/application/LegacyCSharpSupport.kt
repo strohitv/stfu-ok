@@ -24,6 +24,9 @@ class LegacyCSharpSupport(
 
     override fun requirements(caller: CallerContext): UseCaseResult<LegacyCSharpCheck> = UseCaseResult.Success(check())
 
+    override fun check(caller: CallerContext, folder: String): UseCaseResult<LegacyCSharpCheck> =
+        UseCaseResult.Success(runtime.check(folder))
+
     /** CS3 P8: the requirements of the saved folder, checked now. */
     fun check(): LegacyCSharpCheck = runtime.check(settings.load().folder)
 

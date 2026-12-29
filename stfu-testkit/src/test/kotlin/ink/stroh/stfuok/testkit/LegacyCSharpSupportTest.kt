@@ -55,4 +55,16 @@ class LegacyCSharpSupportTest {
         assertEquals(listOf("""C:\Tools\stfu""", """C:\Tools\stfu"""), runtime.checked)
         assertEquals(UseCaseResult.Failure(UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("READ"))), port.requirements(nobody))
     }
+
+    /** BUG4 test 1: a folder entered in the settings is checked before it is saved, not the saved one. */
+    @Test
+    fun aGivenFolderIsCheckedNotTheSavedOne() {
+        settings.save(LegacyCSharpSettings("""C:\Tools\stfu"""))
+        runtime.answer = LegacyCSharpCheck.Met
+
+        val checked = port.check(caller, """D:\alt stfu""")
+
+        assertEquals(UseCaseResult.Success(LegacyCSharpCheck.Met), checked)
+        assertEquals(listOf("""D:\alt stfu"""), runtime.checked)
+    }
 }

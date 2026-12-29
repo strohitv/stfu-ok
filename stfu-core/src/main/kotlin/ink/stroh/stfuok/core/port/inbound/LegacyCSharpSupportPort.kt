@@ -15,4 +15,8 @@ interface LegacyCSharpSupportPort {
     /** Checks the requirements for the saved folder now, without a cache (CS3 P5). */
     @RequiresPermission(Permission.READ)
     fun requirements(caller: CallerContext): UseCaseResult<LegacyCSharpCheck>
+
+    /** BUG4: checks the requirements for [folder] now, without saving it (a folder entered in the settings). */
+    @RequiresPermission(Permission.READ)
+    fun check(caller: CallerContext, folder: String): UseCaseResult<LegacyCSharpCheck>
 }
