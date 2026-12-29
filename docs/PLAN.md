@@ -535,9 +535,9 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
         reverse proxies (Q307), a Dockerfile (Q305)
   - [x] updates: the control program uses the Automatic Update, the service only reports a new version (Q294);
         both come with E13b (Q331 a), the guide describes updating the service by hand
-- [ ] **PS11 The control program starts the service** (owner request 2026-12-29) Depends: PS10 | Read: DEC Q313-Q320,
+- [x] **PS11 The control program starts the service** (owner request 2026-12-29) Depends: PS10 | Read: DEC Q313-Q320,
       docs/test-lists/PS7c.md, docs/test-lists/PS11.md | Gate: test list
-  - [ ] a checkbox in the control program's settings (off by default): when the window opens, it checks whether
+  - [x] a checkbox in the control program's settings (off by default): when the window opens, it checks whether
         the service on this computer runs and starts it if not, as "Starten" does; closing the window or "Beenden"
         never stops the service; README (DEC "Answers before PS11")
 
