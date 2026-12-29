@@ -620,13 +620,14 @@ BUG1 comes right after AC5 (owner 2026-12-28); AC5 is done (DEC Q370), so BUG1 i
       docs/test-lists/BUG1a.md | Gate: test list
   - [x] the menu of both programs on the StatusNotifierItem: its entries, enabling following the state, a click runs
         the entry, the menu updated when the state changes; README
-- [ ] **BUG2 The release JARs are never replaced** (owner 2026-12-29) Depends: PS10 | Read: the poms of
+- [x] **BUG2 The release JARs are never replaced** (owner 2026-12-29) Depends: PS10 | Read: the poms of
       stfu-ok-playlistservice-app and stfu-ok-playlistservice-control, both ReleaseJarIT | Gate: stop
-  - [ ] seen by the owner: target/release/stfu-ok-playlistservice-control.jar was the first build's copy (the old
+  - [x] seen by the owner: target/release/stfu-ok-playlistservice-control.jar was the first build's copy (the old
         AWT tray, no click on Plasma); the `-exec.jar` next to it was current. The copy (maven-dependency-plugin
         `copy`) skips a snapshot unless it is newer, and every JAR carries the fixed date 1980-02-01
-  - [ ] both ReleaseJarITs check that the release JAR has the same bytes as the `-exec.jar`; the copy always
+  - [x] both ReleaseJarITs check that the release JAR has the same bytes as the `-exec.jar`; the copy always
         overwrites; README
+
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)
 
 "Legacy C# Support": a template can run its scripts as C# through Roslyn, using the user's own installation of the
