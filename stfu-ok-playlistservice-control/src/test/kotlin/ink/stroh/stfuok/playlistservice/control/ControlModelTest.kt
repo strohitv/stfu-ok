@@ -85,6 +85,49 @@ class ControlModelTest {
         assertEquals(1 to 1, first to launched.size)
     }
 
+    /** PS11 test 3 (DEC Q373 a): nothing starts unticked, while it runs or is unreachable, or for another service. */
+    @Test
+    fun theWindowStartsNothingUntickedRunningUnreachableOrForAnotherService() {
+        fun showFirstTime(ticked: Boolean, current: LocalServiceState, shown: ServiceTarget) = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { shown }, starter = starter, startWithWindow = { ticked },
+        ) { current }.shown()
+        val other = ServiceTarget.Other("playlists.example.org", null, OtherServiceKey { error("not used") })
+
+        showFirstTime(false, LocalServiceState.Stopped, target)
+        showFirstTime(true, LocalServiceState.Running("1.2.3"), target)
+        showFirstTime(true, LocalServiceState.Unreachable, target)
+        showFirstTime(true, LocalServiceState.Stopped, other)
+
+        assertEquals(emptyList(), launched)
+    }
+
+    /** PS11 tests 4 and 5 (P4, P6): the window's start goes through the manager, and its failure is told as by "Starten". */
+    @Test
+    fun theWindowsStartUsesTheManagerAndTellsAFailureLikeStarten() {
+        val managed = mutableListOf<String>()
+        val setup = object : ink.stroh.stfuok.playlistservice.setup.ServiceSetup {
+            override fun state() = ink.stroh.stfuok.playlistservice.setup.SetupState(ink.stroh.stfuok.playlistservice.setup.SetupKind.USER)
+            override fun setUpUser(command: ink.stroh.stfuok.playlistservice.setup.ServiceCommand) = Result.success(Unit)
+            override fun removeUser() = Result.success(Unit)
+            override fun start() = Result.failure<Unit>(IllegalStateException("refused")).also { managed += "start" }
+            override fun stop() = Result.success(Unit)
+        }
+        val managedModel = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, starter = starter, setup = setup, startWithWindow = { true },
+        ) { LocalServiceState.Stopped }.apply { tell = { told += it } }
+        serviceJar = null
+        val withoutJar = ControlModel(
+            ControlTexts(Locale.GERMAN), direct, direct, ticker, { target }, starter = starter, startWithWindow = { true },
+        ) { LocalServiceState.Stopped }.apply { tell = { told += it } }
+
+        managedModel.shown()
+        withoutJar.shown()
+
+        assertEquals(listOf("start"), managed)
+        assertEquals(emptyList(), launched)
+        assertEquals(listOf("refused", ControlTexts(Locale.GERMAN).text("start.noJar")), told)
+    }
+
     @Test
     fun stoppingAsksFirstThenStopsTheServiceAndShowsItsNewState(@org.junit.jupiter.api.io.TempDir folder: java.nio.file.Path) {
         val service = ink.stroh.stfuok.playlistservice.testkit.FakePlaylistServiceClient(version = "1.2.3")
