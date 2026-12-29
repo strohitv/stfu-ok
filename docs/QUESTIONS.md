@@ -2734,3 +2734,31 @@ per template, a red message when a requirement is missing, the template stays us
   Recommendation: (a): the fewest connections to the rest of the app and the build (Q358: easy to remove later),
   the same compiler as the tested one, and nothing extra to package or sign. It reads Q358's "built in the Windows CI
   job" as "built and tested there for the tests, and built on the user's machine for use".
+
+## Open questions from PS11 (docs/test-lists/PS11.md)
+
+- [ ] Q373 (PS11) When the control program starts the service by itself (only the service on this computer, only
+  while its state is "läuft nicht", the same way as "Starten": through the service manager when PS9 set one up,
+  else `java -jar`). Options:
+  - (a) once per program start, also at the hidden start with the login (Q320); after "Stoppen" the service stays
+    stopped until the program starts again;
+  - (b) once per program start, but only when the window is shown (the hidden start at login starts nothing; the
+    first time the window opens, it does);
+  - (c) every time the window is shown, also when it is opened again from the tray (a service stopped with
+    "Stoppen" starts again the next time the window opens).
+  Recommendation: (a): with the login start the service comes up with the user, and "Stoppen" is respected.
+- [ ] Q374 (PS11) Whether it can be turned off. Options: (a) always on, no setting; (b) a checkbox in the control
+  program's settings, "Dienst beim Start des Programms starten" / "Start the service when the program starts",
+  on by default.
+  Recommendation: (a): the owner asked for it without a switch, and a service set up with the system (PS9b) is
+  started by its manager anyway, so the check finds it running.
+- [ ] Q375 (PS11) The Google client data of a started service. The control program starts the service without
+  `--stfu.playlistservice.google.client-file`; a release builds the client in (phase G), but a run from
+  target/release refuses to start unless `STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET` are in the
+  environment (the service inherits the control program's). Options:
+  - (a) nothing changes; the README says so;
+  - (b) the control program hands its own start argument `--stfu.playlistservice.google.client-file=<file>` on to
+    the service it starts with `java -jar` (not through a service manager); so one command starts both until
+    phase G builds the client in.
+  Recommendation: (b): small, and it makes the owner's one-command start work now; the path is no secret.
+
