@@ -4,6 +4,7 @@ import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
 import javafx.geometry.Rectangle2D
 import javafx.scene.control.DialogPane
+import javafx.stage.Screen
 import javafx.stage.Stage
 import javafx.stage.Window
 import javafx.stage.WindowEvent
@@ -15,7 +16,7 @@ import javafx.stage.WindowEvent
  * content scrolls ([Reflow]). JavaFX thread only.
  */
 object FitToScreen {
-    fun install(windows: ObservableList<Window>, area: (Window) -> Rectangle2D) {
+    fun install(windows: ObservableList<Window> = Window.getWindows(), area: (Window) -> Rectangle2D = ::usableArea) {
         fun follow(window: Window) {
             if (window !is Stage) return
             window.addEventHandler(WindowEvent.WINDOW_SHOWN) { fit(window, area(window)) }
@@ -23,6 +24,11 @@ object FitToScreen {
         windows.forEach(::follow)
         windows.addListener(ListChangeListener { change -> while (change.next()) change.addedSubList.forEach(::follow) })
     }
+
+    /** The usable area (without the taskbar) of the screen the window opens on, else of the primary screen. */
+    fun usableArea(window: Window): Rectangle2D =
+        (Screen.getScreensForRectangle(window.x, window.y, window.width.coerceAtLeast(1.0), window.height.coerceAtLeast(1.0)).firstOrNull()
+            ?: Screen.getPrimary()).visualBounds
 
     private fun fit(stage: Stage, area: Rectangle2D) {
         // A dialog's pane sizes itself (as in Reflow).

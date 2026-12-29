@@ -98,4 +98,34 @@ class StageHostIT {
         /** The most a title bar adds to a window's height (KWin: 28). */
         const val TITLE_BAR = 40.0
     }
+
+    /**
+     * BUG5 test 6 (BUG5a P1): a window taller than the screen (the settings at 100 %) opens inside the usable area of
+     * its screen, its title bar included, on a real window system.
+     */
+    @Test
+    fun aWindowTallerThanTheScreenOpensInsideItsUsableArea() {
+        val windows = javafx.collections.FXCollections.observableArrayList<javafx.stage.Window>()
+        val usable = FxThread.run { Screen.getPrimary().visualBounds }
+        val stage = FxThread.run {
+            ink.stroh.stfuok.keys.FitToScreen.install(windows)
+            Stage().apply {
+                scene = javafx.scene.Scene(javafx.scene.layout.Region().apply { setPrefSize(usable.width / 2, usable.height + 300.0) })
+                x = usable.minX + 20.0
+                y = usable.minY + 20.0
+                windows += this
+                show()
+            }
+        }
+        try {
+            waitUntil { stage.height <= usable.height + 1 }
+            // A window manager may add its frame a moment later (DEC R2), so up to 40 pixels are allowed.
+            val bounds = FxThread.run { listOf(stage.x, stage.y, stage.height) }
+
+            assertTrue(bounds[1] >= usable.minY - 1, "top ${bounds[1]} above the usable area $usable")
+            assertTrue(bounds[2] <= usable.height + 40, "height ${bounds[2]} taller than the usable area $usable")
+        } finally {
+            FxThread.run { stage.close() }
+        }
+    }
 }
