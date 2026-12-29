@@ -33,4 +33,15 @@ class ReleaseJarIT {
         assertEquals(1, process.exitValue(), output)
         assertTrue("STFU_GOOGLE_CLIENT_ID" in output, output)
     }
+
+    /** BUG2: every build replaces the release JAR, though both carry the fixed date of a reproducible build. */
+    @Test
+    fun theReleaseJarIsThisBuildsJar() {
+        val release = Path.of("target", "release", "stfu-ok-playlistservice.jar")
+        val exec = Files.list(Path.of("target")).use { files ->
+            files.filter { it.fileName.toString().endsWith("-exec.jar") }.toList().single()
+        }
+
+        assertEquals(-1L, Files.mismatch(release, exec), "$release differs from $exec")
+    }
 }
