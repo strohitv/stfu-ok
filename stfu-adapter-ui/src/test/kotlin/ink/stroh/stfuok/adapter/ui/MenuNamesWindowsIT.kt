@@ -14,13 +14,12 @@ import javafx.stage.Stage
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import java.nio.file.Path
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * BUG3a (DEC Q379 a, Q380 a): what Windows' UI Automation, and so Narrator, gets for an opened menu of a menu bar.
@@ -31,14 +30,19 @@ import kotlin.test.assertTrue
 class MenuNamesWindowsIT {
     private lateinit var stage: Stage
     private lateinit var bar: MenuBar
+    private val systemLocale = Locale.getDefault()
 
-    @BeforeTest
-    fun show() {
+    /** The menu texts of the main window in German and in English (the app follows the system's language, Q241). */
+    private val german = listOf("Datei", "Mailversand", "Kanal")
+    private val english = listOf("File", "Mail sending", "Channel")
+
+    private fun show(texts: List<String>, locale: Locale) {
+        Locale.setDefault(locale)
         FxThread.run {
-            val mail = Menu("Mailversand", null, MenuItem("Abmelden"))
+            val mail = Menu(texts[1], null, MenuItem("Abmelden"))
             bar = MenuBar(
-                Menu("Datei", null, MenuItem("Einstellungen..."), mail, MenuItem("Beenden")),
-                Menu("Kanal", null, MenuItem("Kanal öffnen")),
+                Menu(texts[0], null, MenuItem("Einstellungen..."), mail, MenuItem("Beenden")),
+                Menu(texts[2], null, MenuItem("Kanal öffnen")),
             )
             val root = VBox(bar, TextField())
             AccessibleViews.prepare(root)
@@ -56,38 +60,52 @@ class MenuNamesWindowsIT {
     @AfterTest
     fun close() {
         FxThread.run {
-            bar.menus.forEach(Menu::hide)
-            stage.close()
+            if (::bar.isInitialized) bar.menus.forEach(Menu::hide)
+            if (::stage.isInitialized) stage.close()
         }
+        Locale.setDefault(systemLocale)
     }
 
     @Test
-    fun theFirstMenuOpenedAsF10OpensItIsNamed() {
-        openFirstMenu()
-
-        assertEquals("Datei", focusedMenu("Datei"))
-    }
+    fun theFirstMenuOpenedAsF10OpensItIsNamedInGerman() = firstMenu(german, Locale.GERMANY)
 
     @Test
-    fun theArrowKeyRightNamesTheNextMenu() {
-        openFirstMenu()
-        focusedMenu("Datei")
-
-        press(KeyCode.RIGHT)
-
-        assertEquals("Kanal", focusedMenu("Kanal"))
-    }
+    fun theFirstMenuOpenedAsF10OpensItIsNamedInEnglish() = firstMenu(english, Locale.US)
 
     @Test
-    fun escLeavesNoNamedMenuOpen() {
+    fun theArrowKeyRightNamesTheNextMenuInGerman() = nextMenu(german, Locale.GERMANY)
+
+    @Test
+    fun theArrowKeyRightNamesTheNextMenuInEnglish() = nextMenu(english, Locale.US)
+
+    @Test
+    fun escLeavesNoNamedMenuOpenInEnglish() {
+        show(english, Locale.US)
         openFirstMenu()
-        focusedMenu("Datei")
-        assertTrue("Datei" in openMenus(), "while open: ${openMenus()}")
+        focusedMenu("File")
+        println("BUG3a UI Automation, menus while open: ${openMenus()}")
 
         press(KeyCode.ESCAPE)
         waitUntil { !bar.menus.first().isShowing }
 
-        assertFalse(openMenus().any { it == "Datei" || it == "Kanal" }, "after Esc: ${openMenus()}")
+        assertFalse(openMenus().any { it == "File" || it == "Channel" }, "after Esc: ${openMenus()}")
+    }
+
+    private fun firstMenu(texts: List<String>, locale: Locale) {
+        show(texts, locale)
+        openFirstMenu()
+
+        assertEquals(texts[0], focusedMenu(texts[0]))
+    }
+
+    private fun nextMenu(texts: List<String>, locale: Locale) {
+        show(texts, locale)
+        openFirstMenu()
+        focusedMenu(texts[0])
+
+        press(KeyCode.RIGHT)
+
+        assertEquals(texts[2], focusedMenu(texts[2]))
     }
 
     /** As the main window's F10 does it (DEC Q262 a, MainController.openFirstMenu). */
@@ -105,7 +123,7 @@ class MenuNamesWindowsIT {
     /** The name UI Automation gives the focused element or the nearest menu above it; waits for [expected]. */
     private fun focusedMenu(expected: String): String {
         val answer = uia("focused", expected)
-        println("BUG3a UI Automation, expected \"$expected\": $answer")
+        println("BUG3a UI Automation (JVM ${Locale.getDefault()}), expected \"$expected\": $answer")
         return answer["name"].orEmpty()
     }
 

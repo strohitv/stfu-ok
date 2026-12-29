@@ -28,6 +28,7 @@ if ($Mode -eq 'focused') {
         Start-Sleep -Milliseconds 200
     } while ((Get-Date) -lt $deadline)
     Write-Output ("name=" + $seen)
+    Write-Output ("culture=" + (Get-Culture).Name + "/" + (Get-UICulture).Name)
     Write-Output ("info=" + $info)
 } elseif ($Mode -eq 'menus') {
     $byProcess = New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, $ProcId)
