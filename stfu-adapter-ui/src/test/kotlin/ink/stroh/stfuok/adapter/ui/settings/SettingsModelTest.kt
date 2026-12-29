@@ -249,6 +249,17 @@ class SettingsModelTest {
         assertEquals(answerText(ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Met), model.legacyCSharp.result.get())
     }
 
+    /** BUG4 test 7: where the group is not available (not Windows), an entered folder is not checked. */
+    @Test
+    fun withoutTheGroupAnEnteredFolderIsNotChecked() {
+        val model = legacyModel(windows = false)
+        model.open()
+
+        model.legacyCSharp.enter("D:\\alt stfu")
+
+        assertEquals(emptyList(), legacy.calls)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
     @Test
     fun onOtherSystemsThereIsNoGroupAndNoFolderIsSaved() {
