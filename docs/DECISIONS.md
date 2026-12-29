@@ -1435,6 +1435,12 @@
 - X2 The app keeps running when the main window is closed; starting it
   again connects to the running app and shows its window (ADD section 11).
   Details are asked in Q229-Q232.
+- X15 (owner 2026-12-29) The playlist service is a part of stfu-ok, used only
+  by stfu-ok and its control program, not a general service for other apps.
+  Replaces any earlier idea of a separate part for different apps. Planning
+  keeps its security just as complex as working with stfu-ok needs (today one
+  access key as a Bearer token, TLS); no extra token kinds, scopes or client
+  registration for other apps. X9 (any machine) stays.
 - X14 (owner request 2026-12-28) A migration assistant, a phase of its
   own (MG) after phase TI. On start, when the database is empty: a dialog
   asks whether to import; no closes it and shows the empty app; yes lets
