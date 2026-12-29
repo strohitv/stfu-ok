@@ -1804,6 +1804,10 @@
   CI test records what Narrator reacts to (UI Automation's focus-changed and menu-opened events, with each element's
   name and type) while F10 opens the first menu; the unnamed element it finds is fixed with that test as RED. Until
   then the Q379 a fix is not made.
+- Q382 (b) (the event recording found the popup's Menu element unnamed and no focus event after our F10): BUG3a does
+  Q379 a, and our F10 also puts the focus on the first entry of the opened menu (the one Down reaches), so Windows
+  gets a focus event. F10 still opens the first menu (DEC Q262 a). The RED tests are the event recorder on the
+  Windows CI runner.
 
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's

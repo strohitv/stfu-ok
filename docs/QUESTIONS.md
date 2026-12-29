@@ -2821,7 +2821,7 @@ per template, a red message when a requirement is missing, the template stays us
   - (c) the owner tells exactly what Narrator says from F10 on (window, keys, every word), in the big Windows check,
     and BUG3a waits for it.
   Recommendation: (a): it finds the real cause on the CI runner, without a Windows start for the owner.
-- [ ] Q382 (BUG3a) Our F10 sends Windows no focus event (event recording, docs/test-lists/BUG3a.md): the first menu's
+- [x] Q382 (BUG3a, answered: DEC "Answer during BUG3": (b)) Our F10 sends Windows no focus event (event recording, docs/test-lists/BUG3a.md): the first menu's
   popup opens, but Windows is not told where the focus is, so Narrator can only say the popup's type ("Menu").
   JavaFX's own F10 plus Down sends a focus event for the first entry. Options:
   - (a) Q379 a only (the popup's Menu element gets the menu's name); our F10 stays as it is;

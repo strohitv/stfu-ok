@@ -1,47 +1,58 @@
-# BUG3a Name the menus' popups: test list (DEC Q379 a, Q380 a; cause: BUG3.md)
+# BUG3a Name the menus' popups: test list (DEC Q379 a, Q380 a, Q381 a, Q382 b; cause: the findings below)
+
+Version 2 (after DEC Q382 b). Version 1 (the owner's OK, 2026-12-29) was stopped by its P6; the findings are below.
 
 ## Proposals
 - P1 One place for all three windows: `AccessibleViews.prepare` (stfu-ui-keys), which already names the bar's
-  buttons (K2) and which the main window, the templates window and the control program's window all run. No change
-  in the FXML or in the controllers.
+  buttons (K2) and which the main window, the templates window and the control program's window all run.
 - P2 What gets the name: when a menu of a prepared menu bar opens, the node with the role CONTEXT_MENU in its popup
-  gets the menu's text as its accessible text (bound, so it follows the text). Found with public API only: the open
-  popup windows (`Window.getWindows()`), the popup whose owner is that menu's button in the bar, the node with
-  `accessibleRole == CONTEXT_MENU` in its scene.
+  (the Menu element Windows sees, unnamed today) gets the menu's text as its accessible text (bound, so it follows
+  the text). Public API only: the open popup windows (`Window.getWindows()`), the menu an entry of the popup belongs
+  to (`MenuItem.parentMenu`), the node with `accessibleRole == CONTEXT_MENU` in the popup's scene.
 - P3 Sub menus too (main window: "Mailversand", "Youtube-Account", the end action menu): a sub menu's popup gets the
-  sub menu's text. AC5 W1 asks for the sub menus to be read.
-- P4 Nothing else changes: no other popup (a context menu of a list, a combo box's list) gets a name from this; F10
-  stays as DEC Q262 a says (the main window opens the first menu; the templates window and the control program keep
-  JavaFX's own F10, where the bar's buttons already carry their names from K2).
-- P5 The Windows test (Q380 a) is `MenuNamesWindowsIT` in stfu-adapter-ui, in the CI step that already runs real
-  JavaFX windows ("desktop ui integration tests", Windows and macOS); it is skipped on every system but Windows. It
-  asks Windows over UI Automation with PowerShell (`System.Windows.Automation`, part of Windows, nothing to install)
-  and starts nothing outside the test. A test window with a menu bar like the main window's ("Datei" with the sub
-  menu "Mailversand", "Kanal"), prepared by `AccessibleViews.prepare`.
-- P6 RED on CI first (the red CI run counts as the failing test, CLAUDE.md Git): the Windows test is pushed before
-  the fix and must fail there because the name is empty. If it passes without the fix, the cause of BUG3.md is wrong:
-  then I stop and report, no fix is guessed.
-- P7 If JavaFX's headless platform (the unit tests) cannot show a menu's popup, tests 1-5 run as real-window tests in
-  the same CI step instead (Windows and macOS; Linux has no display there); I would say so before moving them.
-- P8 Docs: docs/accessibility-guide.md line 15 gets what F10 reads ("Datei, Menü"); README's accessibility section
-  if it describes the menu bar. The owner's check by hand is part of the big Windows check (CS7).
+  sub menu's text.
+- P4 Our F10 (main window, DEC Q262 a) opens the first menu as today and then puts the focus on its first entry, the
+  one the arrow key Down reaches (disabled entries and separators skipped, as JavaFX's Down does), so Windows gets a
+  focus event (DEC Q382 b). It lives in stfu-ui-keys next to the menu keys, and MainController's F10 calls it. The
+  templates window and the control program keep JavaFX's own F10 (mark the first menu, Down opens it).
+- P5 Nothing else changes: no other popup (a context menu of a list, a combo box's list) gets a name from this.
+- P6 The Windows tests (Q380 a, Q381 a) are `MenuNamesWindowsIT` in stfu-adapter-ui, in the CI step that already runs
+  real JavaFX windows (Windows and macOS; skipped on every system but Windows). They record the UI Automation events
+  of the test process (focus changed with the element's parent, name changed) with a small C# class that PowerShell
+  compiles itself (`Add-Type`, .NET Framework, nothing installed), while a test window with a menu bar like the main
+  window's, in English ("File" with "Settings..." and the sub menu "Mail sending", "Channel"), is used with the keys.
+  The tests of version 1 that ask for the focused element (6-8) are dropped: they passed without a fix.
+- P7 RED on CI first: the final Windows tests run on the throw-away branch `spike/BUG3a-red-on-windows` before the
+  fix and must fail there (no event after our F10; an unnamed Menu after JavaFX's F10 and Down). The step branch
+  then gets each test with its fix in one commit (one red-green cycle). If a test passes without the fix, I stop and
+  report.
+- P8 Docs: docs/accessibility-guide.md line 15 says what F10 reads; README's accessibility section if it describes the
+  menu bar. The owner's check by hand is part of the big Windows check (CS7).
 
 ## Tests
-Unit tests, stfu-ui-keys `AccessibleViewsTest` (headless JavaFX, a shown window with a prepared menu bar):
-1. A menu of the bar that is opened (`show()`, as the main window's F10 does) names its popup's item list with its
-   text: the CONTEXT_MENU node in the popup answers TEXT with "Datei".
+Unit tests, stfu-ui-keys (headless JavaFX, a shown window with a prepared menu bar):
+1. A menu of the bar that is opened (`show()`) names its popup's item list with its text: the CONTEXT_MENU node in
+   the popup answers TEXT with "Datei".
 2. The next menu opened (as the arrow key right does) names its own popup: "Kanal", not "Datei".
 3. A menu opened a second time (after it was closed) is still named.
 4. A sub menu opened inside a menu names its popup with the sub menu's text: "Mailversand".
 5. A context menu that does not belong to a menu bar (shown on a button) keeps its item list without a name.
+6. Opening the first menu the way our F10 does puts the focus on its first entry: the popup's focus owner is the
+   entry "Einstellungen...".
+7. A first entry that is disabled (or a separator) is skipped: the focus is on the next enabled entry.
 
-Integration test, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real window, UI Automation):
-6. The first menu opened as F10 opens it: the element that UI Automation reports as focused, or the nearest element
-   of type Menu above it, is named "Datei". RED on CI before the fix (P6).
-7. After the arrow key right (JavaFX's Robot): the same answer is "Kanal".
-8. After the menu is closed with Esc: no element of type Menu named "Datei" or "Kanal" is left open.
+Unit test, stfu-adapter-ui `MainControllerTest` (KB2 test 9 extended):
+8. F10 in the main window opens "Datei" with the focus on "Einstellungen...".
 
-## Result of P6 (2026-12-29): the cause of BUG3.md is not shown; BUG3a is stopped
+Integration tests, stfu-adapter-ui `MenuNamesWindowsIT` (Windows only, real window, UI Automation events):
+9. Our F10: a focus event arrives on "Settings..." inside a Menu named "File" (today: no event).
+10. Our F10, then the arrow key right: a focus event arrives inside a Menu named "Channel".
+11. JavaFX's own F10, then Down: the focus event on "Settings..." is inside a Menu named "File" (today: '').
+12. Our F10, then Down to "Mail sending" and the arrow key right: a focus event arrives inside a Menu named
+    "Mail sending".
+
+## Findings of version 1
+### Result of P6 (2026-12-29): the cause of BUG3.md is not shown; BUG3a is stopped
 - Throw-away branch `spike/BUG3a-red-on-windows` (never merged): the Windows test alone, before any fix, CI run
   52583804443, Windows job, step "desktop ui integration tests".
 - Tests 6 and 7 passed without the fix. UI Automation's focused element after the first menu opened (as F10 opens it)
