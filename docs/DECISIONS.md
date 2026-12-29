@@ -1790,6 +1790,7 @@
   and every other open check by hand) with the mock JAR, and only after it is ensured to work from start to finish.
   So AC5b leaves phase YT (replaces where Q370 put it) and joins CS7; new step CS7b makes sure the list works before
   the owner gets it.
+- Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's

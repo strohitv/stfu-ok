@@ -2789,3 +2789,22 @@ per template, a red message when a requirement is missing, the template stays us
   - (b) AC5b stays after YT3 (DEC Q370), the mock JAR is only for CS7.
   Recommendation: (a): one Windows session instead of two, and the findings come before phases TI and MG build more
   windows on top.
+
+## Open questions from BUG3 (docs/test-lists/BUG3.md)
+
+- [ ] Q379 (BUG3) How a menu of the bar gets its name read on Windows. Likely cause: our F10 (DEC Q262 a) opens the
+  first menu's popup at once; the popup's item list is a "Menu" without a name, and the named buttons of the bar
+  (K2) never get the reader's focus. Options:
+  - (a) the popup of each menu of the bar gets its menu's text as its accessible text ("Datei, Menu"); F10 stays as
+    DEC Q262 a says; it reaches into JavaFX's skin (the popup's item list), which a JavaFX update may change;
+  - (b) F10 enters JavaFX's own menu-bar mode instead (the first menu marked and read, "Datei"; Down or Enter opens
+    it), like F10 in Windows' own programs; changes DEC Q262 a, and on macOS JavaFX has no such mode;
+  - (c) both: F10 as in (b) on Windows, and the popups named as in (a) for the arrow keys and every system.
+  Recommendation: (a): it keeps F10 the same on every system and names every menu, also one opened with the mouse or
+  the arrow keys.
+- [ ] Q380 (BUG3) How the fix is shown to work before the owner checks it (DEC Q378: nothing goes to the owner that
+  is not ensured). Options:
+  - (a) a test on the Windows CI runner: start a window with a menu bar, press F10, and read the name of the focused
+    element over Windows' UI Automation (PowerShell); this proves what Narrator gets, without a sign-in;
+  - (b) only the JavaFX test (the popup's accessible text), and the owner hears it in the big Windows check (CS7).
+  Recommendation: (a), and the owner's check stays part of the big Windows check (no Windows start just for BUG3).
