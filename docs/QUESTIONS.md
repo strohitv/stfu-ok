@@ -2792,7 +2792,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from BUG3 (docs/test-lists/BUG3.md)
 
-- [ ] Q379 (BUG3) How a menu of the bar gets its name read on Windows. Likely cause: our F10 (DEC Q262 a) opens the
+- [x] Q379 (BUG3, answered: DEC "Answer during BUG3": (a)) How a menu of the bar gets its name read on Windows. Likely cause: our F10 (DEC Q262 a) opens the
   first menu's popup at once; the popup's item list is a "Menu" without a name, and the named buttons of the bar
   (K2) never get the reader's focus. Options:
   - (a) the popup of each menu of the bar gets its menu's text as its accessible text ("Datei, Menu"); F10 stays as
