@@ -108,6 +108,54 @@ class MenuNamesWindowsIT {
         assertTrue(events.any { it.parentName == "Mail sending" && it.parentType == MENU }, "events: $events")
     }
 
+    /** Investigation: which way of focusing the first entry after F10 reaches Windows as a focus event. */
+    @Test
+    fun whichTimingIsAnnounced() {
+        val variants = linkedMapOf<String, () -> Unit>(
+            "A down in the same pulse" to { FxThread.run { bar.menus.first().show(); down() } },
+            "B down one pulse later" to { FxThread.run { bar.menus.first().show(); javafx.application.Platform.runLater { down() } } },
+            "C down 150 ms later" to {
+                FxThread.run { bar.menus.first().show() }
+                settleMillis(150)
+                FxThread.run { down() }
+            },
+            "D down at once, then notify the focus 150 ms later" to {
+                FxThread.run { bar.menus.first().show(); down() }
+                settleMillis(150)
+                FxThread.run { openPopup().scene.focusOwner?.notifyAccessibleAttributeChanged(javafx.scene.AccessibleAttribute.FOCUS_NODE) }
+            },
+            "E down at once, then notify the focus one pulse later" to {
+                FxThread.run {
+                    bar.menus.first().show(); down()
+                    javafx.application.Platform.runLater { openPopup().scene.focusOwner?.notifyAccessibleAttributeChanged(javafx.scene.AccessibleAttribute.FOCUS_NODE) }
+                }
+            },
+            "F as A, then the arrow key right" to {
+                FxThread.run { bar.menus.first().show(); down() }
+                settle()
+                press(KeyCode.RIGHT)
+            },
+        )
+        variants.forEach { (name, action) ->
+            val events = record { action(); settle() }
+            println("BUG3a timing $name: $events")
+            FxThread.run { bar.menus.forEach(Menu::hide) }
+            settle()
+        }
+    }
+
+    private fun openPopup() = javafx.stage.Window.getWindows().filterIsInstance<javafx.scene.control.ContextMenu>().last { it.isShowing }
+
+    private fun down() {
+        val node = openPopup().skin.node
+        javafx.event.Event.fireEvent(node, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false))
+    }
+
+    private fun settleMillis(millis: Long) {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
+        while (System.nanoTime() < deadline) Thread.onSpinWait()
+    }
+
     /** What the main window's F10 does (DEC Q262 a, MainController.openFirstMenu). */
     private fun openAsOurF10() {
         FxThread.run { bar.menus.first().show() }
