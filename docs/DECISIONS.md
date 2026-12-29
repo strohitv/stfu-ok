@@ -1800,6 +1800,10 @@
   the role CONTEXT_MENU) gets the menu's text as its accessible text. F10 stays as DEC Q262 a says. Only public
   JavaFX API; that the popup has one such node is JavaFX's internal layout, so a JavaFX test and the Windows CI test
   (Q380) fail if an update changes it. The fix is step BUG3a.
+- Q381 (a) (after BUG3a's Windows test showed the focused element already named, in German and English): a Windows
+  CI test records what Narrator reacts to (UI Automation's focus-changed and menu-opened events, with each element's
+  name and type) while F10 opens the first menu; the unnamed element it finds is fixed with that test as RED. Until
+  then the Q379 a fix is not made.
 
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
