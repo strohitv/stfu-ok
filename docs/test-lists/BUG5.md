@@ -23,7 +23,7 @@ as tall as all its seven groups together.
   window that fits keeps its size and place. Alerts and other JavaFX dialogs (DialogPane) are not changed: they are
   small and size themselves.
 - P2 The main window: its view no longer asks for a height of 720 px, and the lists of its tabs ask for room for 5
-  rows (the queue and the watched paths for 3 entries, DEC Q386 a, Q387 a: an entry is about 90 px) and grow with the window. So in a short window
+  rows (the queue and the watched paths for 2 entries, DEC Q388 a: an entry is about 90 px) and grow with the window. So in a short window
   (200 %, a small screen) the lists get shorter first, and the window scrolls only when 5 rows do not fit.
 - P3 The keyboard shortcuts window and the "Neue Funktionen" window keep their preferred size where it fits; P1
   makes them fit the screen, and their list or text scrolls.
@@ -56,9 +56,9 @@ BUG5a, stfu-ui-keys `FitToScreenTest` (headless JavaFX, the usable area given by
 BUG5a, stfu-adapter-ui:
 6. `StageHostIT` (real window, Windows and macOS CI): a window taller than the screen opens inside the screen's
    usable area.
-7. `MainControllerTest`: the main view shown in a short window (640 x 512, a 1280 x 1024 screen at 200 %): the queue
-   list is shorter than in a tall one and shows at least 3 entries (DEC Q386 a); the window's content does not
-   scroll vertically.
+7. `MainControllerTest`: the main view shown in a short window (960 x 485, a maximized window on a 1920 x 1080 screen
+   at 200 %, DEC Q388 a): the queue list is shorter than in a tall one and has room for at least 2 entries; the
+   window's content does not scroll vertically.
 8. The shortcuts window and the "Neue Funktionen" window, given a usable area of 640 x 512, open inside it.
 
 BUG5b, stfu-ui-keys `SettingsPagesTest`:

@@ -2886,7 +2886,7 @@ per template, a red message when a requirement is missing, the template stays us
   - (b) 5 path entries as DEC Q386 a says; then at 640 x 512 the window scrolls by about 110 px.
   Recommendation: (a): it is what Q386 a was for (nothing scrolls at 200 %), and the two lists have entries of the
   same size.
-- [ ] Q388 (BUG5a, replaces the numbers behind Q386 a and Q387 a) How far the main window's lists shrink, measured again.
+- [x] Q388 (BUG5a, replaces the numbers behind Q386 a and Q387 a; answered: DEC "Answer during BUG5a": (a)) How far the main window's lists shrink, measured again.
   Q386 and Q387 were answered on a wrong number: the rest of the main window is not 153 px but about 238 px (menu bar
   27, tab header and padding 72, run controls 69, speed row 23, spacing 16, status bar 31; measured part by part,
   headless; the 153 px came from a list measured in a stretched window). A queue entry is 89 px, a watched path entry
