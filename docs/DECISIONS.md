@@ -1795,7 +1795,11 @@
 ## Answer during BUG3 (owner 2026-12-29)
 - Q380 (a): the BUG3 fix is shown to work on the Windows CI runner before the owner checks it: a test opens a
   window with a menu bar, presses F10 and reads the name of the focused element over Windows' UI Automation
-  (PowerShell), without a sign-in. The owner's check stays part of the big Windows check (CS7). Q379 is still open.
+  (PowerShell), without a sign-in. The owner's check stays part of the big Windows check (CS7).
+- Q379 (a): when a menu of a menu bar opens (F10, a click or the arrow keys), its popup's item list (the node with
+  the role CONTEXT_MENU) gets the menu's text as its accessible text. F10 stays as DEC Q262 a says. Only public
+  JavaFX API; that the popup has one such node is JavaFX's internal layout, so a JavaFX test and the Windows CI test
+  (Q380) fail if an update changes it. The fix is step BUG3a.
 
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's
