@@ -22,8 +22,8 @@ as tall as all its seven groups together.
   taskbar), and moved so that it lies on that area, its title bar included. Its content then scrolls (Reflow). A
   window that fits keeps its size and place. Alerts and other JavaFX dialogs (DialogPane) are not changed: they are
   small and size themselves.
-- P2 The main window: its view no longer asks for a height of 720 px, and the lists of its tabs (the queue, the
-  watched paths, the videos not to upload) ask for room for 5 rows and grow with the window. So in a short window
+- P2 The main window: its view no longer asks for a height of 720 px, and the lists of its tabs ask for room for 5
+  rows (the queue for 3 entries, DEC Q386 a: an entry is about 90 px) and grow with the window. So in a short window
   (200 %, a small screen) the lists get shorter first, and the window scrolls only when 5 rows do not fit.
 - P3 The keyboard shortcuts window and the "Neue Funktionen" window keep their preferred size where it fits; P1
   makes them fit the screen, and their list or text scrolls.
@@ -57,7 +57,8 @@ BUG5a, stfu-adapter-ui:
 6. `StageHostIT` (real window, Windows and macOS CI): a window taller than the screen opens inside the screen's
    usable area.
 7. `MainControllerTest`: the main view shown in a short window (640 x 512, a 1280 x 1024 screen at 200 %): the queue
-   list is shorter than in a tall one and shows at least 5 rows; the window's content does not scroll vertically.
+   list is shorter than in a tall one and shows at least 3 entries (DEC Q386 a); the window's content does not
+   scroll vertically.
 8. The shortcuts window and the "Neue Funktionen" window, given a usable area of 640 x 512, open inside it.
 
 BUG5b, stfu-ui-keys `SettingsPagesTest`:

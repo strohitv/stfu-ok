@@ -1792,6 +1792,10 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answer during BUG5a (owner 2026-12-30)
+- Q386 (a): the main window's queue keeps room for 3 entries, the watched paths and the videos not to upload for 5
+  rows; they shrink to that before the window scrolls, so at 640 x 512 (a 1280 x 1024 screen at 200 %) it does not.
+
 ## Answer during BUG4 (owner 2026-12-30)
 - Q385 (a): Enter in the Legacy C# folder field saves the dialog, as Enter does in every dialog; the folder is checked
   when it is chosen with "Durchsuchen..." or when the field is left. The Enter part of BUG4 test 9 is dropped.

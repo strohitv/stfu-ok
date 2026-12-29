@@ -2866,7 +2866,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from BUG5a (docs/test-lists/BUG5.md)
 
-- [ ] Q386 (BUG5a, P2, test 7) How far the main window's lists shrink. Measured (headless, the main view at 640 x 512,
+- [x] Q386 (BUG5a, P2, test 7; answered: DEC "Answer during BUG5a": (a)) How far the main window's lists shrink. Measured (headless, the main view at 640 x 512,
   a 1280 x 1024 screen at 200 %): everything but the list (menu, tabs, run controls, speed row, status bar) takes
   about 153 px, a queue entry about 90 px (its 72 px picture and padding), so about 4 entries fit; P2's "room for 5
   rows" and test 7's "no vertical scrolling at 640 x 512" cannot both hold for the queue. Options:
