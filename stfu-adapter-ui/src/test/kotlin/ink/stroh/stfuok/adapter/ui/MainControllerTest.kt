@@ -220,21 +220,31 @@ class MainControllerTest {
         assertEquals(emptyList(), actions)
     }
 
-    /** KB2 test 9, DEC Q262 a: F10 opens the first menu, on every system (the CI runs this on Linux, Windows and macOS). */
+    /**
+     * KB2 test 9, DEC Q262 a: F10 opens the first menu, on every system (the CI runs this on Linux, Windows and macOS).
+     * BUG3a test 8 (DEC Q382 b): with the focus on its first entry, so that a screen reader is led into the menu.
+     */
     @Test
-    fun f10OpensTheFileMenu() {
-        val shown = FxThread.run {
-            val root = views.load("main")
-            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
-            try {
-                ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.F10)
-                (root.lookup(".menu-bar") as MenuBar).menus.map { it.text to it.isShowing }.filter { it.second }
-            } finally {
+    fun f10OpensTheFileMenuWithTheFocusOnItsFirstEntry() {
+        val root = FxThread.run { views.load("main") }
+        val stage = FxThread.run { javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() } }
+        val shown = try {
+            FxThread.run { ink.stroh.stfuok.keys.Keys.press(root, javafx.scene.input.KeyCode.F10) }
+            // The focus on the first entry comes one pulse later (FirstMenu); this run comes after it.
+            FxThread.run {
+                val open = (root.lookup(".menu-bar") as MenuBar).menus.filter { it.isShowing }.map { it.text }
+                val focused = javafx.stage.Window.getWindows().filterIsInstance<javafx.scene.control.ContextMenu>()
+                    .last { it.isShowing }.scene.focusOwner?.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT)
+                open to focused
+            }
+        } finally {
+            FxThread.run {
+                (root.lookup(".menu-bar") as MenuBar).menus.forEach { it.hide() }
                 stage.hide()
             }
         }
 
-        assertEquals(listOf("Datei" to true), shown)
+        assertEquals(listOf("Datei") to "Einstellungen...", shown)
     }
 
     private fun shutdownWaits() {

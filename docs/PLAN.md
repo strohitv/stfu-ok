@@ -640,15 +640,17 @@ BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7")
   - [x] the likely cause (JavaFX sources, not seen on Windows): docs/test-lists/BUG3.md (our F10 opens the first
         menu's popup, which has no name); the ways to fix it and to show it works: Q379 (a), Q380 (a); the fix is
         BUG3a
-- [!] **BUG3a Name the menus' popups** (DEC Q379 a, Q380 a) Depends: BUG3 | Read: docs/test-lists/BUG3.md,
+- [x] **BUG3a Name the menus' popups** (DEC Q379 a, Q380 a, Q381 a-Q384 a) Depends: BUG3 | Read: docs/test-lists/BUG3.md,
       DEC "Answer during BUG3", docs/test-lists/AC5.md (K2) | Gate: test list
-  - [!] stopped by P6 (docs/test-lists/BUG3a.md): without a fix, UI Automation's focused element is already the
+  - [x] stopped by P6 (docs/test-lists/BUG3a.md): without a fix, UI Automation's focused element is already the
         named bar button; what Narrator says "Menu" for is not known yet (Q381)
-  - [ ] every opened menu of a menu bar (both programs, all three windows with a bar) names its popup's item list
+  - [x] version 2 (DEC Q382 b): popups named and F10 leads into the first menu, green on Windows; the arrow keys into
+        the next menu and a sub menu (tests 10, 12): Q383 a; a disabled first entry (test 7): Q384 a; all green on CI
+  - [x] every opened menu of a menu bar (both programs, all three windows with a bar) names its popup's item list
         with the menu's text; a JavaFX test
-  - [ ] a test on the Windows CI runner: F10 in a window with a menu bar, the focused element's name read over UI
-        Automation (PowerShell) is the first menu's text; the arrow key right gives the next menu's
-  - [ ] README / docs/accessibility-guide.md if they say what F10 reads; the owner's check by hand is part of the big
+  - [x] a test on the Windows CI runner (DEC Q381 a): the UI Automation focus events, recorded over PowerShell, land
+        inside a Menu named by its menu after F10, the arrow key right and into a sub menu (MenuNamesWindowsIT)
+  - [x] README / docs/accessibility-guide.md if they say what F10 reads; the owner's check by hand is part of the big
         Windows check (CS7), no Windows start just for BUG3
 - [ ] **BUG4 The Legacy C# Support check is not run again after a new folder** (owner 2026-12-29) Depends: CS6 |
       Read: docs/test-lists/CS7.md (F2), docs/analysis/17 | Gate: test list
