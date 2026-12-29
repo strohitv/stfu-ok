@@ -2912,7 +2912,10 @@ DEC Q293-Q295, Q304, Q305, Q311, Q330-Q332, test list docs/test-lists/PS10.md.
   and `stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar`
   (copies of the `-exec` JARs; `ReleaseJarIT` starts the service JAR, which
   refuses to run without Google client data, and checks the control
-  program's main class). The control program finds the service JAR next to
+  program's main class). Every build replaces both copies (BUG2: the copy
+  skipped them before, as every JAR carries the fixed date 1980-02-01 of a
+  reproducible build); both `ReleaseJarIT`s check that a copy has the bytes
+  of its `-exec` JAR. The control program finds the service JAR next to
   its own JAR. Releasing them with stfu-ok, the start entry in the desktop
   packages and the Automatic Update follow in G1-G3, G6 and E13b.
 - [docs/server-guide.md](docs/server-guide.md) (English): Java 25, running by
