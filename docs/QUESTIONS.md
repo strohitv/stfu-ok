@@ -2863,3 +2863,16 @@ per template, a red message when a requirement is missing, the template stays us
     left stays);
   - (b) Enter in the folder field only checks and does not save (the one field where Enter does not save).
   Recommendation: (a): Enter means the same in every dialog, and the check on leaving the field covers typing.
+
+## Open questions from BUG5a (docs/test-lists/BUG5.md)
+
+- [ ] Q386 (BUG5a, P2, test 7) How far the main window's lists shrink. Measured (headless, the main view at 640 x 512,
+  a 1280 x 1024 screen at 200 %): everything but the list (menu, tabs, run controls, speed row, status bar) takes
+  about 153 px, a queue entry about 90 px (its 72 px picture and padding), so about 4 entries fit; P2's "room for 5
+  rows" and test 7's "no vertical scrolling at 640 x 512" cannot both hold for the queue. Options:
+  - (a) the queue keeps room for 3 entries, the watched paths and the videos not to upload 5 rows; at 640 x 512 the
+    window does not scroll (test 7 as written, with 3 for the queue);
+  - (b) 5 rows for every list; below that the window scrolls (at 640 x 512 a little, test 7 changed to that);
+  - (c) the lists shrink down to 1 row, so the window scrolls only on very small screens.
+  Recommendation: (a): at 200 % on a 1920 x 1080 or 1280 x 1024 screen nothing scrolls, and the queue still shows
+  several entries.
