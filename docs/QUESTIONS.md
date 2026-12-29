@@ -2811,7 +2811,7 @@ per template, a red message when a requirement is missing, the template stays us
 
 ## Open questions from BUG3a (docs/test-lists/BUG3a.md)
 
-- [ ] Q381 (BUG3a) How to go on: the Windows test showed that UI Automation's focused element is the named bar button
+- [x] Q381 (BUG3a, answered: DEC "Answer during BUG3": (a)) How to go on: the Windows test showed that UI Automation's focused element is the named bar button
   ("Datei", "Kanal"), so the fix of Q379 a would be a guess. Options:
   - (a) a Windows CI test that records what Narrator reacts to: UI Automation's focus-changed and menu-opened events
     while the first menu opens (F10), with each element's name and type, by a small listener (PowerShell, or C#

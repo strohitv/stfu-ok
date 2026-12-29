@@ -5,7 +5,8 @@ without YT4, G, YT4, LR, H. AC5b is part of the big Windows check CS7 (DEC Q378)
 BUG3: docs/test-lists/BUG3.md. Likely cause (JavaFX 27.0.1.1 sources, not seen on Windows): our F10 (DEC Q262 a)
 opens the first menu's popup, whose item list is a UIA "Menu" without a name; the K2-named bar buttons never get
 the reader's focus. BUG3a [!] (docs/test-lists/BUG3a.md): the Windows CI test without a fix shows the focused element is the named bar
-button, in German and English (run 52591308684); the cause is unknown; Q381. Red tests kept on spike/BUG3a-red-on-windows (never merged).
+button, in German and English (run 52591308684); the cause is unknown; Q381 (a): record
+Narrator's UI Automation events on CI first. Red tests kept on spike/BUG3a-red-on-windows (never merged).
 CS7 results: docs/test-lists/CS7.md. Items that need a sign-in run with the mock JAR of CS7a; never again a check
 by hand that is not ensured to work from start to finish.
 Next: Q381; BUG4, BUG5 do not wait for it (both programs' settings get the list layout, DEC Q377).
