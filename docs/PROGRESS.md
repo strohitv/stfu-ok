@@ -1,6 +1,6 @@
 # Progress
-Last session: 2026-12-29: CS3-CS6 and BUG2 done (tags step-CS6, step-BUG2); phase RN (stfu-ok naming) planned.
-BUG2: target/release JARs are replaced on every build (overWrite; ReleaseJarITs compare with -exec.jar).
+Last session: 2026-12-29: CS3-CS6, BUG2, PS11 done (tags up to step-PS11); phase RN planned; DEC X15.
+PS11: control settings checkbox starts the stopped service at the first window showing; client file handed on.
 CS6: templates window (Windows): checkbox "Legacy C# Support" as the last item of the scripting tab, its note, the
 red "⚠" message per requirement (LegacyCSharpChoice, LegacyCSharpTexts; check once per window, off the FX thread),
 the tab "C#-Standardfunktionen (read-only)" and "Referenzierte Assemblies" (*.dll) while ticked; on macOS/Linux only
