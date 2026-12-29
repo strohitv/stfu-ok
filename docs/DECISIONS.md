@@ -1782,6 +1782,14 @@
 - Owner request (widens Q376): for now, the build offers a mock JAR besides the regular snapshot JAR, in general and
   not only for Windows, so that the owner can test the whole app at any time. The regular JAR stays as it is (with
   the real YouTube adapter) and is never replaced by the mock JAR. Step CS7a builds it.
+- Q264 (b): mail notifications go over SMTP with the user's own mail server; the gmail.send scope is dropped.
+  YT5 is no longer a placeholder and no longer waits for YT1's cost; its details are questions to the owner first.
+- Q377: both programs (stfu-ok and the control program) get the new settings layout, the group headings as a list on
+  the left and the chosen group on the right, as part of BUG5.
+- Q378: the owner does not mind where AC5b goes, but wants ONE big Windows check (the rest of CS7, the AC5.md list
+  and every other open check by hand) with the mock JAR, and only after it is ensured to work from start to finish.
+  So AC5b leaves phase YT (replaces where Q370 put it) and joins CS7; new step CS7b makes sure the list works before
+  the owner gets it.
 
 ## Answer during CS5 (owner 2026-12-28)
 - Q372 (a): stfu-ok carries the host's C# source in `stfu-adapter-legacy-csharp` and compiles it on the user's

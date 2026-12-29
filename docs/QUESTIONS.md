@@ -2036,7 +2036,7 @@ take a language tag. A change of language needs a restart (Q137).
   (b) only isSupported. Recommendation: (a); KB4 checks first whether a
   better test exists on Linux (for example the StatusNotifierWatcher on
   D-Bus).
-- [ ] Q264 (YT1, see also YT5) Mail notifications use gmail.send, a restricted scope:
+- [x] Q264 (YT1, see also YT5; answered: DEC "Answers after CS7": (b) SMTP) Mail notifications use gmail.send, a restricted scope:
   verification then needs a yearly paid security assessment. Options:
   (a) keep Gmail and do the assessment; (b) send the mails over SMTP with
   the user's own mail server instead and drop the scope; (c) drop mail
@@ -2776,13 +2776,13 @@ per template, a red message when a requirement is missing, the template stays us
     new test tooling that the spec does not have.
   Recommendation: (a): it is what the owner asked for (hands-on checks only when they are possible), and it puts
   every check that needs YouTube into one Windows session.
-- [ ] Q377 (CS7, owner request) The new layout of the settings window: the group headings as a list on the left, the
+- [x] Q377 (CS7, owner request; answered: DEC "Answers after CS7": both programs, with BUG5) The new layout of the settings window: the group headings as a list on the left, the
   chosen group on the right (the owner's example https://i.sstatic.net/Dh4n8.png). Open points:
   - which programs: (a) stfu-ok only, (b) also the control program's settings (same style for both);
   - when: (a) together with BUG5 (the list layout makes the window short enough, so the height fix is done once),
     (b) a step of its own after BUG5.
   Recommendation: both programs, together with BUG5.
-- [ ] Q378 (CS7, DEC Q376) When AC5b runs. DEC Q370 puts it at the end of phase YT, because it needs a signed-in
+- [x] Q378 (CS7, DEC Q376; answered: DEC "Answers after CS7": one big Windows check, ensured first) When AC5b runs. DEC Q370 puts it at the end of phase YT, because it needs a signed-in
   channel; the mock JAR of CS7a gives one earlier. Options:
   - (a) AC5b runs with the mock JAR in the same Windows session as the rest of CS7, right after CS7a; phase YT
     keeps only what needs the real Google sign-in (the consent screen and its texts);
