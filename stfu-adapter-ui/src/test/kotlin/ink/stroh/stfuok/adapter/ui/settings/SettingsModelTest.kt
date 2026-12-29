@@ -188,6 +188,30 @@ class SettingsModelTest {
         assertEquals(listOf("fx " + messages.text(legacy.refusal!!.message)), reported)
     }
 
+    private fun missing(folder: String) =
+        ink.stroh.stfuok.core.domain.LegacyCSharpCheck.Missing(ink.stroh.stfuok.core.domain.LegacyCSharpRequirement.PROGRAM, folder)
+
+    private fun answerText(check: ink.stroh.stfuok.core.domain.LegacyCSharpCheck) =
+        ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts.message(check, messages).ifEmpty { messages.text("legacyCSharp.met") }
+
+    /** BUG4 test 4: a folder entered in the group is checked at once (not only when the dialog opens). */
+    @Test
+    fun anEnteredFolderIsCheckedAndItsAnswerShown() {
+        legacy.folder = "C:\\stfu"
+        val model = legacyModel(windows = true)
+        model.open()
+        legacy.calls.clear()
+        legacy.answers["D:\\alt stfu"] = missing("D:\\alt stfu")
+        val shown = mutableListOf<String>()
+        model.legacyCSharp.result.addListener { _, _, text -> shown += text }
+
+        model.legacyCSharp.enter("D:\\alt stfu")
+
+        assertEquals(listOf("check D:\\alt stfu"), legacy.calls)
+        assertEquals(listOf(messages.text("legacyCSharp.checking"), answerText(missing("D:\\alt stfu"))), shown)
+        assertEquals("D:\\alt stfu", model.legacyCSharp.folder.get())
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
     @Test
     fun onOtherSystemsThereIsNoGroupAndNoFolderIsSaved() {

@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.settings
 
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
+import ink.stroh.stfuok.core.domain.LegacyCSharpCheck
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.adapter.ui.templates.LegacyCSharpTexts
 import ink.stroh.stfuok.core.port.inbound.LegacyCSharpSupportPort
@@ -40,9 +41,25 @@ class LegacyCSharpGroup(
                 result.set(messages.text("legacyCSharp.checking"))
             }
             val check = (support.requirements(caller) as? UseCaseResult.Success)?.value ?: return@execute
-            fx.execute { result.set(LegacyCSharpTexts.message(check, messages).ifEmpty { messages.text("legacyCSharp.met") }) }
+            fx.execute { result.set(text(check)) }
         }
     }
+
+    /**
+     * BUG4: a folder entered in the group (chosen or typed) is checked at once, before it is saved; the check may take
+     * seconds, so it runs on the core executor.
+     */
+    fun enter(entered: String) {
+        val support = support?.takeIf { available.get() } ?: return
+        folder.set(entered)
+        result.set(messages.text("legacyCSharp.checking"))
+        core.execute {
+            val check = (support.check(caller, entered) as? UseCaseResult.Success)?.value ?: return@execute
+            fx.execute { result.set(text(check)) }
+        }
+    }
+
+    private fun text(check: LegacyCSharpCheck) = LegacyCSharpTexts.message(check, messages).ifEmpty { messages.text("legacyCSharp.met") }
 
     /** On the core executor, after the other settings: saves [folder] as given; gives the refusal, or null. */
     fun save(folder: String): UseCaseError? {
