@@ -37,6 +37,9 @@ class ControlSettingsModel(
     /** DEC Q318: notices of failed tasks (on by default). */
     val notices: BooleanProperty = SimpleBooleanProperty(true)
 
+    /** PS11 (DEC Q373 a, Q374): start the service on this computer when the window opens. */
+    val startWithWindow: BooleanProperty = SimpleBooleanProperty()
+
     /** "anderer Dienst" instead of the service on this computer. */
     val other: BooleanProperty = SimpleBooleanProperty()
 
@@ -54,6 +57,7 @@ class ControlSettingsModel(
         other.set(stored.service == ServiceMode.OTHER)
         noTray.set(stored.noTray)
         notices.set(!stored.noticesOff)
+        startWithWindow.set(stored.startWithWindow)
         otherService.address.set(stored.otherAddress)
         otherService.fingerprint.set(stored.otherFingerprint)
         otherService.accessKey.set("")
@@ -71,6 +75,7 @@ class ControlSettingsModel(
             noTray = noTray.get(),
             noticesOff = !notices.get(),
             appearance = appearance.get(),
+            startWithWindow = startWithWindow.get(),
         )
         otherService.accessKey.get().takeIf { it.isNotEmpty() }?.let { typed ->
             key.save(typed).onFailure { return onError(it.message.orEmpty()) }

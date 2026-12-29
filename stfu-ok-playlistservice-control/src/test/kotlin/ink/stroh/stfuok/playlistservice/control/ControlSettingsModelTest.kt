@@ -62,6 +62,19 @@ class ControlSettingsModelTest {
         assertEquals(listOf(expected, expected), saved)
     }
 
+    /** PS11 test 1 (DEC Q374): the checkbox shows the stored value and is saved with the other settings. */
+    @Test
+    fun theStartWithTheWindowIsShownAndSaved() {
+        file.save(ControlSettings(startWithWindow = true))
+        val model = model().apply { load() }
+        val shown = model.startWithWindow.get()
+
+        model.startWithWindow.set(false)
+        model.save()
+
+        assertEquals(true to false, shown to file.load().startWithWindow)
+    }
+
     @Test
     fun emptyFieldsMeanTheDefaults() {
         val model = model().apply { load() }
