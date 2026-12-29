@@ -2808,3 +2808,16 @@ per template, a red message when a requirement is missing, the template stays us
     element over Windows' UI Automation (PowerShell); this proves what Narrator gets, without a sign-in;
   - (b) only the JavaFX test (the popup's accessible text), and the owner hears it in the big Windows check (CS7).
   Recommendation: (a), and the owner's check stays part of the big Windows check (no Windows start just for BUG3).
+
+## Open questions from BUG3a (docs/test-lists/BUG3a.md)
+
+- [ ] Q381 (BUG3a) How to go on: the Windows test showed that UI Automation's focused element is the named bar button
+  ("Datei", "Kanal"), so the fix of Q379 a would be a guess. Options:
+  - (a) a Windows CI test that records what Narrator reacts to: UI Automation's focus-changed and menu-opened events
+    while the first menu opens (F10), with each element's name and type, by a small listener (PowerShell, or C#
+    compiled with the .NET Framework's csc as the legacy C# host tests already do); it shows which element is
+    announced without a name; then Q379 a (or another fix) is made with that test as RED;
+  - (b) Q379 a as decided, without proof; the owner hears it in the big Windows check;
+  - (c) the owner tells exactly what Narrator says from F10 on (window, keys, every word), in the big Windows check,
+    and BUG3a waits for it.
+  Recommendation: (a): it finds the real cause on the CI runner, without a Windows start for the owner.

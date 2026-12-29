@@ -640,8 +640,10 @@ BUG3, BUG4 and BUG5 come before CS7a (owner 2026-12-29, DEC "Answers after CS7")
   - [x] the likely cause (JavaFX sources, not seen on Windows): docs/test-lists/BUG3.md (our F10 opens the first
         menu's popup, which has no name); the ways to fix it and to show it works: Q379 (a), Q380 (a); the fix is
         BUG3a
-- [ ] **BUG3a Name the menus' popups** (DEC Q379 a, Q380 a) Depends: BUG3 | Read: docs/test-lists/BUG3.md,
+- [!] **BUG3a Name the menus' popups** (DEC Q379 a, Q380 a) Depends: BUG3 | Read: docs/test-lists/BUG3.md,
       DEC "Answer during BUG3", docs/test-lists/AC5.md (K2) | Gate: test list
+  - [!] stopped by P6 (docs/test-lists/BUG3a.md): without a fix, UI Automation's focused element is already the
+        named bar button; what Narrator says "Menu" for is not known yet (Q381)
   - [ ] every opened menu of a menu bar (both programs, all three windows with a bar) names its popup's item list
         with the menu's text; a JavaFX test
   - [ ] a test on the Windows CI runner: F10 in a window with a menu bar, the focused element's name read over UI
