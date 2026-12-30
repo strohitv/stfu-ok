@@ -124,12 +124,31 @@
                     <!-- CS7a2: the Windows test JAR's check runs only in scripts/windows-test-jars.sh (it.test). -->
                     <excludes>
                         <exclude>**/WindowsTestJarIT.java</exclude>
+                        <exclude>**/*WindowsSmokeIT.java</exclude>
                     </excludes>
                     <systemPropertyVariables>
                         <glass.platform>headless</glass.platform>
                         <prism.order>sw</prism.order>
                     </systemPropertyVariables>
                 </configuration>
+                <executions>
+                    <!--
+                        CS7b (DEC Q393 c): the Windows smoke tests run alone, with real windows (not JavaFX's headless
+                        platform) in their own JVM; only the Windows CI step "windows smoke" calls this run.
+                    -->
+                    <execution>
+                        <id>windows-smoke</id>
+                        <configuration>
+                            <includes combine.self="override">
+                                <include>**/*WindowsSmokeIT.java</include>
+                            </includes>
+                            <excludes combine.self="override"/>
+                            <systemPropertyVariables combine.self="override"/>
+                            <reportsDirectory>${project.build.directory}/failsafe-reports-smoke</reportsDirectory>
+                            <summaryFile>${project.build.directory}/failsafe-reports-smoke/failsafe-summary.xml</summaryFile>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
