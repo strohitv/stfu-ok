@@ -74,9 +74,15 @@ class SettingsPages : BorderPane() {
     }
 
     private fun refresh() {
-        stack.children.setAll(pages.map { page -> holders.getOrPut(page) { StackPane(page).apply { isVisible = false } } })
-        sections.items.setAll(pages)
-        if (sections.selectionModel.isEmpty) sections.selectionModel.selectFirst()
+        stack.children.setAll(pages.map { page -> holders.getOrPut(page) { holder(page) } })
+        // P7: a page the program does not show (Legacy C# Support off Windows) is not listed.
+        sections.items.setAll(pages.filter { it.isVisible })
+        if (sections.selectionModel.selectedItem !in sections.items) sections.selectionModel.selectFirst()
+    }
+
+    private fun holder(page: SettingsPage): StackPane {
+        page.visibleProperty().addListener { _, _, _ -> refresh() }
+        return StackPane(page).apply { isVisible = false }
     }
 
     private fun show(page: SettingsPage) {

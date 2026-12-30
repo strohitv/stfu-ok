@@ -2,6 +2,7 @@ package ink.stroh.stfuok.keys
 
 import javafx.scene.Scene
 import javafx.scene.control.Label
+import javafx.scene.input.KeyCode
 import javafx.stage.Stage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,5 +32,32 @@ class SettingsPagesTest {
         }
 
         assertEquals(listOf(listOf("Ordnerüberwachung", "Templates", "Oberfläche"), "Ordnerüberwachung", true), state)
+    }
+
+    /** BUG5 test 10: the arrow keys in the list show the chosen page at once, and only that page. */
+    @Test
+    fun theArrowKeysShowTheChosenPageAndOnlyIt() {
+        val view = FxThread.run { view("Ordnerüberwachung", "Templates", "Oberfläche") }
+
+        val state = shown(view) {
+            Keys.press(view.sections, KeyCode.DOWN)
+            listOf<Any?>(view.shownPage?.text) + view.pages.map { it.parent.isVisible }
+        }
+
+        assertEquals(listOf<Any?>("Templates", false, true, false), state)
+    }
+
+    /** BUG5 test 11, P7: a page that is not shown (Legacy C# Support off Windows) has no entry, also when it goes later. */
+    @Test
+    fun aPageThatIsNotVisibleHasNoEntry() {
+        val view = FxThread.run { view("Ordnerüberwachung", "Oberfläche", "Legacy C# Support").apply { pages[2].isVisible = false } }
+
+        val listed = shown(view) {
+            val before = view.sections.items.map { it.text }
+            view.pages[1].isVisible = false
+            before to view.sections.items.map { it.text }
+        }
+
+        assertEquals(listOf("Ordnerüberwachung", "Oberfläche") to listOf("Ordnerüberwachung"), listed)
     }
 }
