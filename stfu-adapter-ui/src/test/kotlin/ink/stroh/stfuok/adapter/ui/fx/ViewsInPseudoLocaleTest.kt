@@ -92,6 +92,8 @@ class ViewsInPseudoLocaleTest {
         .plus((node as? TabPane)?.tabs?.flatMap { tab -> listOf(tab.text) + (tab.content?.let(::texts) ?: emptyList()) } ?: emptyList())
         .plus((node as? MenuBar)?.menus?.flatMap(::menuTexts) ?: emptyList())
         .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
+        // BUG5b: the settings' sections, whose pages are inside a ScrollPane that has no children yet.
+        .plus((node as? ink.stroh.stfuok.keys.SettingsPages)?.pages?.flatMap { listOf(it.text) + texts(it) } ?: emptyList())
         .filter { it.isNotEmpty() } + ((node as? Parent)?.childrenUnmodifiable?.flatMap { texts(it) } ?: emptyList())
 
     /** The items of a combo box as it shows them. */
@@ -152,6 +154,7 @@ class ViewsInPseudoLocaleTest {
         listOfNotNull(node as? javafx.scene.layout.GridPane) +
             ((node as? TabPane)?.tabs?.mapNotNull { it.content }?.flatMap(::grids) ?: emptyList()) +
             ((node as? TitledPane)?.content?.let(::grids) ?: emptyList()) +
+            ((node as? ink.stroh.stfuok.keys.SettingsPages)?.pages?.flatMap(::grids) ?: emptyList()) +
             ((node as? Parent)?.childrenUnmodifiable?.flatMap(::grids) ?: emptyList())
 
     /** DEC Q256: every form grid has 10 px between its rows and columns. */

@@ -116,18 +116,24 @@ class SettingsDialogsTest {
         assertEquals("ask Der Playlistservice zeigt ein unbekanntes Zertifikat.", reported.first())
     }
 
-    /** KB3 tests 11 and 16: Strg+O "...", Strg+T "Verbindung testen", Enter and Strg+S "Speichern", Esc "Abbrechen"; "Vergessen" has none. */
+    /**
+     * KB3 tests 11 and 16: Strg+O "...", Strg+T "Verbindung testen", Enter and Strg+S "Speichern", Esc "Abbrechen";
+     * "Vergessen" has none. BUG5b: a button's key works on the page that holds it, as on a tab (DEC Q337 a).
+     */
     @Test
     fun theKeysOfTheDialog() {
         val fired = FxThread.run {
             dialogs.open(null)
+            val scene = stages.single().scene
+            val pages = scene.lookup(".settings-pages") as ink.stroh.stfuok.keys.SettingsPages
             // "Verbindung testen" is enabled only with the playlist service switched on.
-            (stages.single().scene.lookup("#playlistServiceOn") as javafx.scene.control.CheckBox).isSelected = true
+            (scene.lookup("#playlistServiceOn") as javafx.scene.control.CheckBox).isSelected = true
             ink.stroh.stfuok.keys.KeyProbe.run {
-                fired(
-                    stages.single().scene, shortcut(javafx.scene.input.KeyCode.O), shortcut(javafx.scene.input.KeyCode.T),
-                    key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE),
-                )
+                pages.showPageOf(scene.lookup("#chooseScriptButton"))
+                fired(scene, shortcut(javafx.scene.input.KeyCode.O)) +
+                    pages.showPageOf(scene.lookup("#testConnectionButton")).let { fired(scene, shortcut(javafx.scene.input.KeyCode.T)) } +
+                    // As when the dialog opens: the list of the sections has the focus (P5).
+                    pages.sections.requestFocus().let { fired(scene, key(javafx.scene.input.KeyCode.ENTER), shortcut(javafx.scene.input.KeyCode.S), key(javafx.scene.input.KeyCode.ESCAPE)) }
             }.also { stages.single().hide() }
         }
 
