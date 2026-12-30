@@ -40,3 +40,14 @@ and so on. Of our own poms only stfu-adapter-updater has an OS profile (it only 
 4. The normal build is unchanged: the existing `ReleaseJarIT`s of the three modules pass, and it writes no
    `*-windows-test.jar`.
 5. CI (P4): the script's step ends green and lists the three JARs.
+
+## Findings while building (2026-12-30)
+- With the Windows OS name, Maven's test plugins start the test JVM through `cmd.exe`, which Linux has not: the script
+  packages without tests and then runs `failsafe:integration-test failsafe:verify` for `WindowsTestJarIT` in a normal
+  Maven run (direct goals, so the JARs are not built again).
+- The control program's Start-Class differs between Maven runs on this machine (`ControlApplication` or
+  `ControlApplicationKt`; CI's Maven 3.9 writes the latter); Spring Boot's launcher starts `ControlApplicationKt.main`
+  from either (seen in a headless start). Its `WindowsTestJarIT` takes both.
+- Test 4: the normal build's `ReleaseJarIT`s pass after a Windows build; a check that no `*-windows-test.jar` exists
+  would fail after any earlier Windows build in the same folder, so it was left out.
+
