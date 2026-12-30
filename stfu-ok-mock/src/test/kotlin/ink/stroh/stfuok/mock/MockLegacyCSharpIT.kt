@@ -10,7 +10,7 @@ import ink.stroh.stfuok.core.port.inbound.QueuePort
 import ink.stroh.stfuok.core.port.inbound.TemplatePort
 import ink.stroh.stfuok.core.port.inbound.UpdateTemplateScripts
 import ink.stroh.stfuok.core.port.inbound.UseCaseResult
-import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
@@ -56,9 +56,7 @@ class MockLegacyCSharpIT {
         assertEquals("FOLGE 1", value(queue.entry(caller, entry.id)).details.title, "${value(legacyCSharp.requirements(caller))}")
     }
 
-    companion object {
-        @JvmStatic
-        @AfterAll
-        fun endHosts() = HostFixture.endLeftoverHosts()
-    }
+    /** Before the temp folder is deleted: a running host keeps the installation's DLLs open on Windows. */
+    @AfterEach
+    fun endHosts() = HostFixture.endLeftoverHosts()
 }
