@@ -14,8 +14,7 @@
 
 <!-- The main window's content (DEC Q144, Q146): the menu bar (regrouped in KB2, DEC Q262 a, Q338 a), the tabs "Warteschlange", "Zu überwachende Pfade" (DEC Q161) and the archive (DEC Q198). -->
 <BorderPane styleClass="main-view" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="ink.stroh.stfuok.adapter.ui.MainController"
-            prefHeight="720.0">
+            fx:controller="ink.stroh.stfuok.adapter.ui.MainController">
     <top>
         <MenuBar fx:id="menuBar">
             <Menu text="%menu.file">

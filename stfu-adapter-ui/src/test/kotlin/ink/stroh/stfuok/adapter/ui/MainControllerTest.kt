@@ -34,6 +34,7 @@ import javafx.scene.control.SeparatorMenuItem
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The main view's menu bar and status bar (DEC Q146, Q148, O1, O7). */
 class MainControllerTest {
@@ -245,6 +246,38 @@ class MainControllerTest {
         }
 
         assertEquals(listOf("Datei") to "Einstellungen...", shown)
+    }
+
+    /**
+     * BUG5 test 7 (BUG5a P2, DEC Q388 a): the main window's list did not shrink at all. In a short window (960 x 485, a
+     * maximized window on a 1920 x 1080 screen at 200 %) the queue is shorter than in a tall one, keeps room for 2
+     * entries, and the window's content does not scroll vertically.
+     */
+    @Test
+    fun inAShortWindowTheQueueShrinksAndTheWindowDoesNotScroll() {
+        fun shown(height: Double): List<Double> {
+            val root = views.load("main") as javafx.scene.layout.Region
+            val scroll = ink.stroh.stfuok.keys.Reflow.wrap(root)
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(scroll, 960.0, height); show() }
+            try {
+                scroll.applyCss()
+                scroll.layout()
+                val list = root.lookup("#list") as javafx.scene.control.ListView<*>
+                return listOf(list.height, root.height, scroll.viewportBounds.height)
+            } finally {
+                stage.close()
+            }
+        }
+        val (short, tall, entry) = FxThread.run {
+            val item = ink.stroh.stfuok.adapter.ui.queue.UploadItem(messages.bundle)
+            javafx.scene.Scene(javafx.scene.layout.StackPane(item))
+            item.applyCss()
+            Triple(shown(485.0), shown(900.0), item.prefHeight(-1.0))
+        }
+
+        assertTrue(short[0] < tall[0], "the queue is ${short[0]} high in the short window and ${tall[0]} in the tall one")
+        assertTrue(short[0] >= 2 * entry, "the queue (${short[0]}) has no room for 2 entries of $entry")
+        assertTrue(short[1] <= short[2] + 0.5, "the content (${short[1]}) is higher than the window (${short[2]}): it scrolls")
     }
 
     private fun shutdownWaits() {

@@ -73,4 +73,23 @@ class ReleaseNotesDialogsTest {
         fun javaFx(key: String) = javafx.scene.input.KeyCombination.valueOf(key).displayText
         assertEquals(listOf("closeButton", "closeButton", if (mac) "${javaFx("Enter")}, ${javaFx("Esc")}" else "Enter, Esc"), shown)
     }
+
+    /** BUG5 test 8 (BUG5a P1, P3): at 200 % "Neue Funktionen" was taller than the screen, its title bar out of reach. */
+    @Test
+    fun theNotesOpenInsideTheUsableArea() {
+        val area = javafx.geometry.Rectangle2D(0.0, 0.0, 640.0, 512.0)
+        val windows = javafx.collections.FXCollections.observableArrayList<javafx.stage.Window>()
+        val fitted = ReleaseNotesDialogs(
+            FxmlViews(messages) { ReleaseNotesController() }, messages, { ReleaseNotesModel(updates, messages, now, now) },
+            browser = {}, stages = { Stage().also { windows += it } },
+        )
+        val bounds = FxThread.run {
+            ink.stroh.stfuok.keys.FitToScreen.install(windows) { area }
+            fitted.onDemand(null)
+            val stage = windows.last() as Stage
+            listOf(stage.x, stage.y, stage.width, stage.height).also { stage.hide() }
+        }
+
+        kotlin.test.assertTrue(bounds[0] >= 0.0 && bounds[1] >= 0.0 && bounds[2] <= 640.0 && bounds[3] <= 512.0, "$bounds")
+    }
 }

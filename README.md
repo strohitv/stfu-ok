@@ -3179,6 +3179,14 @@ menu again on the first entry JavaFX chose, through its named list. A menu opene
 last press in the window or a popup decides). `MenuNamesWindowsIT` (stfu-adapter-ui, Windows CI only) records the UI
 Automation focus events with `uia/record.ps1` (PowerShell compiles a small C# recorder, `Add-Type`) and checks that
 they land inside a Menu named "File", "Channel" or "Mail sending" (DEC Q380 a, Q381 a).
+BUG5a (docs/test-lists/BUG5.md; CS7 found the settings taller than the screen at 100 %, the shortcuts and "Neue
+Funktionen" at 200 %): `FitToScreen.install` (stfu-ui-keys, next to Reflow in both programs) makes every window no
+larger than the usable area of its screen when it is shown (`Screen.getScreensForRectangle`, `visualBounds`) and
+moves it onto that area, title bar included; dialogs (DialogPane) size themselves and are left alone. The main view no
+longer asks for 720 px: the queue and the watched paths keep room for 2 entries, the videos not to upload for 5 rows,
+and they shrink to that before the window scrolls, so a maximized window at 200 % on a 1920 x 1080 screen does not
+scroll vertically (DEC Q388 a; at 640 px wide the run controls and the archive table still need a horizontal scroll
+bar, as before).
 
 ## Run modes
 

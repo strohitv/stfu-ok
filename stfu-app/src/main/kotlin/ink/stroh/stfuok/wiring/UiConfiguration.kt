@@ -600,6 +600,8 @@ class UiConfiguration {
                 ink.stroh.stfuok.keys.Palettes.install(ink.stroh.stfuok.keys.Palettes.forChoice(appearanceChoice))
                 // AC4 P4: at 200 % a window's content scrolls instead of being cut.
                 ink.stroh.stfuok.keys.Reflow.install()
+                // BUG5a: no window opens larger than the usable area of its screen.
+                ink.stroh.stfuok.keys.FitToScreen.install()
             }
             // KB4 P3: the tray icon from the start, unless "Kein Tray-Symbol sichtbar" is on.
             val noTray = (settings.settings(CallerContext.LOCAL_DESKTOP) as? UseCaseResult.Success)?.value?.noVisibleTray == true

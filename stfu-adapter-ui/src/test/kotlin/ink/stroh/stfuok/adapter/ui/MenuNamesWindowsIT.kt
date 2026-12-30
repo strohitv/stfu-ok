@@ -117,6 +117,14 @@ class MenuNamesWindowsIT {
     }
 
     private fun press(key: KeyCode) {
+        // The robot's keys go to the window that has the focus; another test's window may still hold it (CI run
+        // 52638145576: the arrow key right reached nothing).
+        FxThread.run {
+            stage.toFront()
+            stage.requestFocus()
+        }
+        waitUntil { stage.isFocused }
+        check(FxThread.run { stage.isFocused }) { "the test window has no focus, so the robot's $key would go elsewhere" }
         FxThread.run {
             val robot = Robot()
             robot.keyPress(key)

@@ -59,4 +59,21 @@ class ShortcutsDialogsTest {
 
         assertEquals(listOf("-", "Hauptfenster", "-", "Alle Fenster", "closeButton", "closeButton"), steps)
     }
+
+    /** BUG5 test 8 (BUG5a P1, P3): at 200 % the overview was taller than the screen, its title bar out of reach. */
+    @Test
+    fun theOverviewOpensInsideTheUsableArea() {
+        val area = javafx.geometry.Rectangle2D(0.0, 0.0, 640.0, 512.0)
+        val windows = javafx.collections.FXCollections.observableArrayList<javafx.stage.Window>()
+        val bounds = FxThread.run {
+            ink.stroh.stfuok.keys.FitToScreen.install(windows) { area }
+            val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
+            ShortcutsDialogs(FxmlViews(messages) { ShortcutsController() }, messages, os = "Linux", stages = { Stage().also { windows += it } })
+                .open(null)
+            val stage = windows.last() as Stage
+            listOf(stage.x, stage.y, stage.width, stage.height).also { stage.hide() }
+        }
+
+        assertTrue(bounds[0] >= 0.0 && bounds[1] >= 0.0 && bounds[2] <= 640.0 && bounds[3] <= 512.0, "$bounds")
+    }
 }

@@ -2863,3 +2863,42 @@ per template, a red message when a requirement is missing, the template stays us
     left stays);
   - (b) Enter in the folder field only checks and does not save (the one field where Enter does not save).
   Recommendation: (a): Enter means the same in every dialog, and the check on leaving the field covers typing.
+
+## Open questions from BUG5a (docs/test-lists/BUG5.md)
+
+- [x] Q386 (BUG5a, P2, test 7; answered: DEC "Answer during BUG5a": (a)) How far the main window's lists shrink. Measured (headless, the main view at 640 x 512,
+  a 1280 x 1024 screen at 200 %): everything but the list (menu, tabs, run controls, speed row, status bar) takes
+  about 153 px, a queue entry about 90 px (its 72 px picture and padding), so about 4 entries fit; P2's "room for 5
+  rows" and test 7's "no vertical scrolling at 640 x 512" cannot both hold for the queue. Options:
+  - (a) the queue keeps room for 3 entries, the watched paths and the videos not to upload 5 rows; at 640 x 512 the
+    window does not scroll (test 7 as written, with 3 for the queue);
+  - (b) 5 rows for every list; below that the window scrolls (at 640 x 512 a little, test 7 changed to that);
+  - (c) the lists shrink down to 1 row, so the window scrolls only on very small screens.
+  Recommendation: (a): at 200 % on a 1920 x 1080 or 1280 x 1024 screen nothing scrolls, and the queue still shows
+  several entries.
+- [x] Q387 (BUG5a, DEC Q386 a; answered: DEC "Answer during BUG5a": (a)) The watched paths. Measured (headless): a queue entry is 89 px, a watched path entry
+  91 px (five lines of text), a row of the videos not to upload 24 px (header 26 px); at 640 x 512 the lists have
+  about 343 px (the rest of the window 153 px, a horizontal scroll bar 16 px: the archive's columns are wider than
+  640 px, as before). The tab area is as high as its highest tab, so the paths list counts even while the queue is
+  shown. 5 path entries need about 455 px. Options:
+  - (a) the watched paths keep room for 3 entries like the queue (the same size); the videos not to upload 5 rows;
+    at 640 x 512 nothing scrolls vertically;
+  - (b) 5 path entries as DEC Q386 a says; then at 640 x 512 the window scrolls by about 110 px.
+  Recommendation: (a): it is what Q386 a was for (nothing scrolls at 200 %), and the two lists have entries of the
+  same size.
+- [x] Q388 (BUG5a, replaces the numbers behind Q386 a and Q387 a; answered: DEC "Answer during BUG5a": (a)) How far the main window's lists shrink, measured again.
+  Q386 and Q387 were answered on a wrong number: the rest of the main window is not 153 px but about 238 px (menu bar
+  27, tab header and padding 72, run controls 69, speed row 23, spacing 16, status bar 31; measured part by part,
+  headless; the 153 px came from a list measured in a stretched window). A queue entry is 89 px, a watched path entry
+  91 px. At 200 %: a 1920 x 1080 screen is 960 x 540, minus the taskbar and the maximized window's title bar the
+  content has about 485 px, so the lists have about 247 px; a 1280 x 1024 screen (640 x 512) also needs a horizontal
+  scroll bar (16 px: the run control buttons are 915 px wide, the archive table 942 px, as before), about 230 px.
+  Options:
+  - (a) the queue and the watched paths keep room for 2 entries (about 180 px), the videos not to upload 5 rows; at
+    200 % on both screens nothing scrolls vertically; test 7 measures a 960 x 485 window;
+  - (b) 3 entries as decided; at 200 % the window scrolls vertically by about 25 px (1920 x 1080) to 40 px
+    (1280 x 1024);
+  - (c) (a), and also no sideways scrolling at 640 px (the run control buttons wrap onto two rows, the archive table
+    scrolls inside itself); the extra button row takes about 30 px, so at 640 x 512 only 1 entry fits without
+    vertical scrolling: a bigger change, better as its own step.
+  Recommendation: (a): it keeps what Q386 a was for (nothing scrolls at 200 %), and 2 entries still show the queue.
