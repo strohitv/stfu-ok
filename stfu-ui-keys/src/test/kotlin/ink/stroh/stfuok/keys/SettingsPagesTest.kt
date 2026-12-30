@@ -132,4 +132,23 @@ class SettingsPagesTest {
 
         assertEquals(listOf("Bereiche der Einstellungen", listOf("Ordnerüberwachung", "Templates"), listOf("Ordnerüberwachung", "Templates")), read)
     }
+
+    /** BUG5 test 15, P8: a refused field on another page: its page is shown and the field focused. */
+    @Test
+    fun showPageOfShowsThePageThatHoldsTheNodeAndFocusesIt() {
+        val field = FxThread.run { javafx.scene.control.TextField() }
+        val view = FxThread.run {
+            SettingsPages().apply {
+                pages += SettingsPage("Ordnerüberwachung", Label("x"))
+                pages += SettingsPage("Legacy C# Support", javafx.scene.layout.HBox(field))
+            }
+        }
+
+        val state = shown(view) { stage ->
+            view.showPageOf(field)
+            listOf(view.shownPage?.text, view.sections.selectionModel.selectedItem?.text, stage.scene.focusOwner === field)
+        }
+
+        assertEquals(listOf<Any?>("Legacy C# Support", "Legacy C# Support", true), state)
+    }
 }

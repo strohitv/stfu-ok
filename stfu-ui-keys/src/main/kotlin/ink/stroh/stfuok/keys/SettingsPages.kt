@@ -100,6 +100,13 @@ class SettingsPages : BorderPane() {
         event.consume()
     }
 
+    /** P8: shows the page that holds [node] and focuses it. */
+    fun showPageOf(node: Node) {
+        val page = generateSequence(node) { it.parent }.filterIsInstance<SettingsPage>().firstOrNull { it in pages } ?: return
+        sections.selectionModel.select(page)
+        node.requestFocus()
+    }
+
     private fun refresh() {
         stack.children.setAll(pages.map { page -> holders.getOrPut(page) { holder(page) } })
         // P7: a page the program does not show (Legacy C# Support off Windows) is not listed.
