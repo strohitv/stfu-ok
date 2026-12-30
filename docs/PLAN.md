@@ -603,6 +603,13 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **AC6 Accessibility documents** Depends: AC4b | Read: docs/analysis/16-accessibility.md | Gate: test list
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
+- [ ] **AC7 The release notes as Markdown** (DEC Q397, owner 2026-12-31; when: the owner's call) Depends: CS7b |
+      Read: DEC "Answer to Q397", Q224, Q243, Q245, docs/test-lists/CS7b.md (the item left out) | Gate: test list
+  - [ ] one Markdown file per language in the repository, part of the build and of the release assets instead of
+        release-notes-<language>.html; read with commonmark-java
+  - [ ] "Neue Funktionen" and the update window show them in a read-only RichTextFX area; links by click and by
+        Enter with the caret inside; a button opens the same file on GitHub in the system browser
+  - [ ] the WebView and javafx-web removed; the item of the CS7b checklist left out for Q397 added back; README
 
 ## Open bugs (found by the owner; when each is fixed is the owner's call)
 

@@ -1792,6 +1792,16 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answer to Q397 (owner 2026-12-31)
+- Q397 (new choice, owner): the release notes become Markdown files, one per language, kept in the repository and
+  part of the build. "Neue Funktionen" and the update window show them in a read-only RichTextFX text area (headings,
+  paragraphs, lists, bold, italic, code, links); commonmark-java reads the Markdown (new dependency, accepted by the
+  owner, only inside the UI adapter). A link is a styled range of the text: a click or Enter with the caret inside it
+  opens it in the system browser (no segment type of its own). A button opens the same file on GitHub in the system
+  browser, for screen readers, which cannot read the RichTextFX area on Windows. The WebView and javafx-web go away
+  (overrides Q224). Where the files lie, their names, the button's text and the release assets: the step's test list
+  (AC7).
+
 ## Answer during CS7b (owner 2026-12-30)
 - Q396 (a): the unnamed lists, tables, table rows and the "Neue Funktionen" pane are fixed inside CS7b: the audit
   asks a name of every list and table; each gets the text of its visible label, or a new a11y text where it has
