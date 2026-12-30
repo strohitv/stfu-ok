@@ -73,6 +73,22 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <!--
+                CS7b test 4: the control program against the playlist service mock, started from its JAR as its own
+                process. Only for the build order (the mock's JAR is built first); none of its libraries on this class path.
+            -->
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-ok-playlistservice-mock</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
             <groupId>ink.stroh</groupId>
             <artifactId>stfu-ui-keys</artifactId>
             <type>test-jar</type>
