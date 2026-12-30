@@ -54,4 +54,15 @@ class TimedUploadPortTest {
 
         assertEquals(List<Any>(3) { StepOutcome.Succeeded() }, heard.toList())
     }
+
+    @Test
+    fun aCancelledVideoStepReportsNothingMore() {
+        val running = port.start(request(UploadStep.VIDEO), listener)
+        scheduler.advance(Duration.ofSeconds(3))
+        running.cancel()
+        scheduler.advance(Duration.ofSeconds(20))
+
+        assertEquals(listOf<Any>(100L, 200L, 300L), heard)
+        assertEquals(0, scheduler.pendingTasks)
+    }
 }
