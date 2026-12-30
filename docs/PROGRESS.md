@@ -1,15 +1,14 @@
 # Progress
 Last session: 2026-12-29/30: CS7 first Windows run ([!]), BUG3, BUG3a-BUG5b, CS7a1-CS7a3 done (tags up to step-CS7a3).
-Order (owner 2026-12-29): CS7b, CS7; then RN, TI, MG, YT without YT4, G, YT4, LR, H. AC5b is part of the big Windows check CS7 (DEC Q378).
-BUG3a: menu popups named, keyboard-opened menus focus an entry one pulse later; MenuNamesWindowsIT checks it on
-Windows CI; Narrator not heard yet (big Windows check). Throw-away: spike/BUG3a-red-on-windows (never merged).
+Order (owner 2026-12-29): CS7b, CS7; then RN, TI, MG, YT without YT4, G, YT4, LR, H. AC5b is part of CS7 (DEC Q378).
+CS7b [!] on branch step/CS7b-ensure-the-windows-check (pushed, not merged): test list accepted; MockWindowsIT,
+MockUploadIT, ControlWithServiceMockIT (headless), ControlWindowsSmokeIT and MockLegacyCSharpIT (Windows CI step
+"windows smoke", failsafe execution windows-smoke) green; the checklist is in docs/test-lists/CS7b.md.
+Waits for Q396: MockWindowsSmokeIT found five windows whose focused control has no name (no ListView or TableView is
+named; table rows and the "Neue Funktionen" pane neither). CI stays red on Windows until that is fixed.
+Failsafe 3.6 ignores -DskipTests (needs -DskipITs); README lines 1284 and 3224 still say only -DskipTests.
+HostFixture (stfu-adapter-legacy-csharp) is shared as a test JAR; its stand-in source is in its test resources.
 CS7 results: docs/test-lists/CS7.md. Never again a check by hand that is not ensured to work from start to finish.
-BUG4: Legacy C# folder rechecked. BUG5a: FitToScreen, lists shrink (Q388 a). BUG5b: settings on SettingsPages.
-CS7a1: stfu-ok-mock/target/release/stfu-ok-mock.jar (fakes for Google, own folder, "(Mock)"); stfu-ok's JAR moved
-to stfu-app/target/release/stfu-ok.jar.
-CS7a2: scripts/windows-test-jars.sh builds the three Windows test JARs on Linux (README, docs/test-lists/CS7a2.md).
-CS7a3: stfu-ok-playlistservice-mock.jar (test channel and playlists, tasks run at once; no "Kanal hinzufügen").
-Next: CS7b, answers in DEC "Answers before the CS7b test list" (Q393 c, Q394 a, Q395 a): write its test list (Gate).
 OWNER: BUG1b item 7 and BUG1a item 9 by hand (Plasma); revoke the Google API key in
 legacy-playlistservice/.../utils/ServiceUpdater.java:28. E13a release key (Q124), English notes (Q245).
 Main and tags not pushed.

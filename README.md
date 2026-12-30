@@ -3297,6 +3297,26 @@ and adds `MockGoogleConfiguration` (`InstantAuthorization`, `TimedUploadPort`, `
 `InMemoryCredentialStore`); `MockStart` signs in at the start, `MockData` chooses the data folder, `MockTitles` marks
 the windows. The account wiring moved from `GoogleConfiguration` to `AccountConfiguration` for it.
 
+### The big Windows check, made sure (step CS7b)
+
+The checklist of the one Windows session with the three mock and Windows test JARs is in docs/test-lists/CS7b.md
+("The checklist"); each item names the test that showed it working, or why it stays by hand. On every system:
+`MockWindowsIT` (signed in, every window opens from its menu entry with its title), `MockUploadIT` (an upload ends
+finished with the taskbar progress), `ControlWithServiceMockIT` (the control program with the service mock's JAR as its
+own process: "läuft", the test channel's playlists, a task done). On the Windows CI runner only, in the step "windows
+smoke" (failsafe execution `windows-smoke`, real windows, not in the default `verify`): `MockWindowsSmokeIT` and
+`ControlWindowsSmokeIT` read each window's title and its focused control's name over UI Automation
+(`uia/focused-window.ps1`); `MockLegacyCSharpIT` runs a C# template in the mock with Roslyn 1.3.2 from NuGet
+(`HostFixture`, shared as stfu-adapter-legacy-csharp's test JAR). To run that step by hand on Windows:
+
+```bash
+mvn -B install -DskipTests -DskipITs -pl stfu-ok-mock,stfu-ok-playlistservice-control -am
+```
+
+```bash
+mvn -B failsafe:integration-test@windows-smoke failsafe:verify@windows-smoke -pl stfu-ok-mock,stfu-ok-playlistservice-control
+```
+
 Seen on this Linux machine (KDE Plasma, Wayland, 125 %): the context
 starts in about 3.5 s, the main window "Strohis Toolset For Uploads - On
 Kotlin" opens at 1024 x 720, and closing it ends the JVM with exit code 0

@@ -719,7 +719,7 @@ before phase TI; CS1 refines it.
       docs/analysis/15-playlistservice-old.md (only what the mock needs) | Gate: test list
   - [x] `stfu-ok-playlistservice-mock.jar`: the service with its Google part replaced by fakes (a test channel, its
         playlists, a task runs at once); never part of a release; README
-- [ ] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a1-CS7a3 | Read: docs/test-lists/CS7.md,
+- [!] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a1-CS7a3 | Read: docs/test-lists/CS7.md,
       docs/test-lists/AC5.md, DEC "Answers after CS7" | Gate: test list (docs/test-lists/CS7b.md, accepted 2026-12-30)
   - [ ] one checklist in docs/test-lists/CS7b.md: the rest of CS7 (A3-A7, B5, the rest of B4), the whole AC5.md
         list, and the checks by hand of every bug fixed by then
@@ -729,6 +729,8 @@ before phase TI; CS1 refines it.
         as questions to the owner first
   - [x] the questions first (2026-12-30): Q393 c (a Windows smoke pass per window, details as JavaFX tests), Q394 a
         ("by hand" items with what CI checked), Q395 a (the three mock and Windows test JARs)
+  - [!] 2026-12-30: tests 1-4, 6 and 7 green; test 5 found five windows whose focused control has no name (no list
+        or table of either program is named): Q396. The checklist is written (docs/test-lists/CS7b.md)
 - [!] **CS7 The big Windows check by hand** (DEC Q378) Depends: CS7b | Read: docs/analysis/17,
       docs/test-lists/CS7b.md | Gate: stop
   - [ ] the owner runs the list of CS7b in one Windows session with the mock JAR (fresh Windows test JARs), a C#
