@@ -6,6 +6,7 @@ import javafx.scene.input.KeyCode
 import javafx.stage.Stage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** BUG5b (docs/test-lists/BUG5.md P4-P8, DEC Q377): the settings as a list of sections and the chosen section's page. */
 class SettingsPagesTest {
@@ -85,5 +86,31 @@ class SettingsPagesTest {
         }
 
         assertEquals(listOf<String?>("Templates", "Oberfläche", "Templates"), steps)
+    }
+
+    /** BUG5 test 13, P4: in a short dialog the page scrolls, and the buttons below stay in view (with Reflow, as in the programs). */
+    @Test
+    fun theButtonsStayInViewInAShortDialog() {
+        val save = FxThread.run { javafx.scene.control.Button("Speichern") }
+        val bottom = FxThread.run {
+            val windows = javafx.collections.FXCollections.observableArrayList<javafx.stage.Window>()
+            Reflow.install(windows)
+            val view = SettingsPages().apply {
+                pages += SettingsPage("Ordnerüberwachung", javafx.scene.layout.Region().apply { setPrefSize(300.0, 1500.0) })
+                this.bottom = javafx.scene.layout.HBox(save)
+            }
+            val stage = Stage().apply { scene = Scene(view, 600.0, 300.0) }
+            windows += stage
+            stage.show()
+            try {
+                stage.scene.root.applyCss()
+                stage.scene.root.layout()
+                save.localToScene(save.layoutBounds).maxY to stage.scene.height
+            } finally {
+                stage.close()
+            }
+        }
+
+        assertTrue(bottom.first <= bottom.second, "the button ends at ${bottom.first}, below the window's ${bottom.second}")
     }
 }
