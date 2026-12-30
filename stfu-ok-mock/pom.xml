@@ -26,6 +26,14 @@
             <artifactId>stfu-testkit</artifactId>
         </dependency>
         <dependency>
+            <!-- CS7b P6: HostFixture lays out an old installation for MockLegacyCSharpIT. -->
+            <groupId>ink.stroh</groupId>
+            <artifactId>stfu-adapter-legacy-csharp</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
@@ -125,6 +133,7 @@
                     <excludes>
                         <exclude>**/WindowsTestJarIT.java</exclude>
                         <exclude>**/*WindowsSmokeIT.java</exclude>
+                        <exclude>**/MockLegacyCSharpIT.java</exclude>
                     </excludes>
                     <systemPropertyVariables>
                         <glass.platform>headless</glass.platform>
@@ -134,13 +143,15 @@
                 <executions>
                     <!--
                         CS7b (DEC Q393 c): the Windows smoke tests run alone, with real windows (not JavaFX's headless
-                        platform) in their own JVM; only the Windows CI step "windows smoke" calls this run.
+                        platform) in their own JVM, with the C# template's test (P6); only the Windows CI step "windows smoke"
+                        calls this run.
                     -->
                     <execution>
                         <id>windows-smoke</id>
                         <configuration>
                             <includes combine.self="override">
                                 <include>**/*WindowsSmokeIT.java</include>
+                                <include>**/MockLegacyCSharpIT.java</include>
                             </includes>
                             <excludes combine.self="override"/>
                             <systemPropertyVariables combine.self="override"/>
