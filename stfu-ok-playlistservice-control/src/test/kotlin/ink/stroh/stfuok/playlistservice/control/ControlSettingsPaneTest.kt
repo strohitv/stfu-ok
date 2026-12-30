@@ -127,4 +127,18 @@ class ControlSettingsPaneTest {
 
         assertEquals(listOf("Playlistservice", "Desktop", "Oberfläche"), headings)
     }
+
+    /** BUG5 test 19 (BUG5b P6): every page of the settings, each while it is shown, has no gap in any palette. */
+    @Test
+    fun everyPageHasNoAccessibilityGapWhileItIsShown() {
+        val gaps = FxThread.run {
+            val pane = pane()
+            pane.settingsPages.pages.flatMap { page ->
+                pane.settingsPages.sections.selectionModel.select(page)
+                accessibilityGaps(pane).map { "${page.text}: $it" }
+            }
+        }
+
+        assertEquals(emptyList(), gaps)
+    }
 }
