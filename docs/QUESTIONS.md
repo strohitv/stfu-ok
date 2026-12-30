@@ -2975,3 +2975,28 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
   items that must not see the mock (none known). Options: (a) the proposal; (b) also every item once with the real JAR
   where it needs no sign-in.
   Recommendation: (a): one set of JARs, one Windows session.
+- [x] Q396 (CS7b, answered: DEC "Answer during CS7b": (a), found by test 5 on the Windows CI runner, run 52778235073) Five windows open with the focus on a
+  control that has no name for UI Automation, so a screen reader says only its kind: the template list ("Templates"),
+  the path list ("Pfade"), the file list ("Videos hinzufügen"), a table row ("Programme wählen", DataItem) and a pane
+  ("Neue Funktionen"). Cause: no ListView or TableView of either program has an accessible name (JavaFX on Windows
+  takes a Label's labelFor as the name only for text fields and combo boxes), a table row has none either, and the
+  audit (AccessibilityAudit) checks names only of buttons, images and fields. The other windows passed only because
+  their focus starts elsewhere; Tab to their tables gives the same gap. Options:
+  - (a) fixed inside CS7b: the audit also asks a name of every list and table; each gets the text of its visible
+    label (labelFor), or a new a11y text where it has none; table rows are named by their cells' texts; "Neue
+    Funktionen" starts on a named control; then test 5 is green and CS7b ends;
+  - (b) a bug step of its own (BUG6, test list with every new name, Gate), CS7b waits for it;
+  - (c) left out of the check: point 1 of these windows marked as known to fail.
+  Recommendation: (b): it touches every list and table of both programs and adds texts you have not seen, as BUG3-5
+  each had their own list; (c) would hand you a check that is known to fail (Q378).
+- [ ] Q397 (CS7b, found by test 5 on the Windows CI runner, run 52789779164) The release notes ("Neue Funktionen", the
+  update window too) are a WebView (DEC Q224), and JavaFX does not hand a WebView's content to Windows' UI
+  Automation: only its scroll bar is there, so a screen reader cannot read the notes at all on Windows. CS7b opens the
+  window on "Schließen" (a named control) and leaves the item "the notes can be read line by line" out of the check.
+  Options:
+  - (a) the notes are shown as JavaFX text (the HTML's headings, paragraphs, lists and links turned into labels and
+    hyperlinks), which UI Automation reads; a step of its own;
+  - (b) the notes stay in the WebView, and a button "Im Browser öffnen" shows them in the system browser, which a
+    screen reader can read;
+  - (c) as it is.
+  Recommendation: (a): the notes are short release texts; one window that every reader can read.

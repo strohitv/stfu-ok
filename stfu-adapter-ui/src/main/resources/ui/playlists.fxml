@@ -21,7 +21,7 @@
         </Label>
     </top>
     <center>
-        <TableView fx:id="table">
+        <TableView fx:id="table" accessibleText="%a11y.playlists">
             <columns>
                 <TableColumn fx:id="titleColumn" text="%playlists.column.title" prefWidth="320.0"/>
                 <TableColumn fx:id="idColumn" text="%playlists.column.id" prefWidth="260.0"/>

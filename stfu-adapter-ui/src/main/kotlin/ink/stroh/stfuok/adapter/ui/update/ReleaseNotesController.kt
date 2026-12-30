@@ -16,6 +16,8 @@ class ReleaseNotesController {
     /** Shows the notes in [notes]; "Schließen" calls [close]. */
     fun show(model: ReleaseNotesModel, notes: NotesView, close: () -> Unit) {
         notesBox.children.setAll(notes)
+        // DEC Q396 a: the notes get the focus when the window opens; a screen reader names them by the heading.
+        notes.webView.accessibleTextProperty().bind(heading.textProperty())
         notes.show(model.notes.get())
         showAtStart.selectedProperty().bindBidirectional(model.showAtStart)
         closeButton.setOnAction { close() }

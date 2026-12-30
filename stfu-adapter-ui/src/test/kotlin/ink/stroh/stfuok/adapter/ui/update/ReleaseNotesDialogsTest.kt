@@ -43,6 +43,32 @@ class ReleaseNotesDialogsTest {
         assertEquals("changeOptions false false", updates.calls.last())
     }
 
+    /** DEC Q396 a: the notes, which get the focus when the window opens, are read by the heading's text. */
+    @Test
+    fun theNotesAreReadByTheHeading() {
+        val name = FxThread.run {
+            dialogs.atStart(null)
+            val notes = controllers.single().notesBox.children.single() as NotesView
+            notes.webView.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT).also { stages.single().close() }
+        }
+
+        assertEquals("Neue Funktionen dieser Version:", name)
+    }
+
+    /**
+     * DEC Q396 a: the notes' web view is not in Windows' UI Automation tree (only its scroll bar is), so the window
+     * starts on "Schließen", a named control, instead of on the notes (Enter on the check box would tick it).
+     */
+    @Test
+    fun theNotesOpenOnClose() {
+        val focused = FxThread.run {
+            dialogs.atStart(null)
+            (stages.single().scene.focusOwner === controllers.single().closeButton).also { stages.single().close() }
+        }
+
+        assertEquals(true, focused)
+    }
+
     /** DEC X5, Q247: a language switch closes the open notes; "Hilfe" opens them again in the new language. */
     @Test
     fun aLanguageSwitchClosesTheNotes() {

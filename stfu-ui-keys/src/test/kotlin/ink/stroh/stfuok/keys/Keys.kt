@@ -17,4 +17,9 @@ object Keys {
         )
         Event.fireEvent(target, event)
     }
+
+    /** Releases [code] on [target], as after [press] (a focused button fires on the release). */
+    fun release(target: EventTarget, code: KeyCode, shortcut: Boolean = false) {
+        Event.fireEvent(target, KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, shortcut && !mac, false, shortcut && mac))
+    }
 }

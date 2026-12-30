@@ -59,3 +59,88 @@ Windows CI only (real windows, UI Automation):
 7. `MockLegacyCSharpIT` (P6): a C# template's block gives its result in the video's title with Roslyn from NuGet.
 
 The checklist (P1) is written after tests 1-7 are green; every item names its test or why it is "by hand".
+
+## Deviations from the list (while building, 2026-12-30)
+- Test 4 creates its task through the control program's client, not through the dialog "Neu ...": the dialog is
+  covered by the window module's tests (stfu-ok-playlistservice-window). The service mock runs as its own process
+  (its JAR), as it does on Windows.
+- Test 6 is called `ControlWindowsSmokeIT` (one name pattern for the Windows-only run). Tests 5-7 run in the Windows
+  CI step "windows smoke" (failsafe execution `windows-smoke`), not in the default `verify`.
+- Test 7 uses CS4's `HostFixture` (shared as a test JAR); `MockLegacyCSharpIT` runs in the same Windows step.
+- Test 5 found five windows whose focused control had no name (DEC Q396 a, fixed here): every list and table is now
+  named (by its tied label, `AccessibleViews`, or its own a11y text) and the audit asks for it; a table row is read by
+  its cells' texts (`CellsNamedRow`), a program's tick by its row (`RowNamedCheckBoxCell`); the release notes open on
+  "Schließen". `KeyProbe` sends a whole keystroke (press and release).
+- Left out with its reason: AC5 W12 "the notes can be read line by line": the notes' WebView is not in Windows' UI
+  Automation tree, a screen reader cannot read them (Q397).
+
+## The checklist
+One Windows session, Windows 11, Java 25, keyboard only during a window's check, a screen reader (Narrator or NVDA,
+note which and its version). Findings as in AC5.md section 1: `<item> | reader + version | heard | expected`.
+
+### 0 Preparation
+- [ ] Build on Linux from one commit: `scripts/windows-test-jars.sh` (gives `stfu-ok-mock-windows-test.jar`,
+      `stfu-ok-playlistservice-control-windows-test.jar`) and `mvn package` (gives
+      `stfu-ok-playlistservice-mock/target/release/stfu-ok-playlistservice-mock.jar`, one JAR for every system).
+- [ ] Copy the three JARs, three small video files (any .mp4) and the folder of your old stfu installation.
+- [ ] Start `java --enable-native-access=ALL-UNNAMED -jar stfu-ok-mock-windows-test.jar`. It is signed in to
+      "stfu-ok Testkanal (Mock)" at once, every title ends with "(Mock)", it uses its own database (`stfu-mock.db`),
+      nothing leaves the computer. CI: `MockWindowsIT` (test 1).
+- [ ] The control program: "Einstellungen ...", "Der Playlistservice auf diesem Computer", the program
+      `stfu-ok-playlistservice-mock.jar`, a new empty folder; "Starten". CI: `ControlWithServiceMockIT` (test 4).
+
+### 1 The nine points of every window (AC5.md section 1)
+Each window of section 2: 1 opening (title, then the focused control), 2 order, 3 no trap, 4 name, 5 role and value,
+6 help, 7 on focus, 8 on input, 9 leaving. CI checked point 1 on Windows for every window of section 2 (except W7,
+W11, W14, W15, C3): the title and a named focused control reach UI Automation (`MockWindowsSmokeIT`,
+`ControlWindowsSmokeIT`, tests 5-6); points 2-9 by hand (what the reader speaks), CI: the names of every control
+(`AccessibilityReportTest`, `SymbolButtonNamesTest`, `ListEntryNamesTest`, lists, tables and rows:
+`AccessibleViewsTest`, `AccessibilityAuditTest`), the views in every locale
+(`ViewsInPseudoLocaleTest`).
+
+### 2 The windows (AC5.md section 2, its items unchanged)
+| Window | Way in | CI |
+|---|---|---|
+| W1 Main window | the start | tests 1, 3; menu names `MenuNamesWindowsIT` (BUG3a) |
+| W2 Einstellungen | Datei > Einstellungen... | tests 2, 5; pages `SettingsPagesTest` (BUG5b) |
+| W3 Templates | Templates > Templates... | tests 2, 5 |
+| W4 Template-Papierkorb | Templates > Template-Papierkorb... | tests 2, 5 |
+| W5 Pfade | Templates > Pfade... | tests 2, 5 |
+| W6 Videos hinzufügen | "+" in the queue | tests 2, 5 |
+| W7 Details bearbeiten | a queue entry, F2 | by hand: needs a queue entry; CI: `EditVideoDialogsTest`, `VideoDetailsEditorTest` |
+| W8 AutoUploader mit Startzeiten | Uploads > AutoUploader mit Startzeiten... | tests 2, 5 |
+| W9 Programme wählen | "..." next to "Programmenden abwarten" | tests 2, 5 |
+| W10 Playlists | Kanal > Playlists... | tests 2, 5; the three test playlists |
+| W11 Anmelden mit Google | Kanal > Youtube-Account | only that it opens (P9): the mock signs in at once and the window closes by itself |
+| W12 Tastenkürzel, Neue Funktionen | F1, Hilfe / Support | tests 2, 5; not the notes' text (Q397) |
+| W13 Playlistservice | Kanal > Playlistservice... | tests 2, 4, 5; "Kanal hinzufügen" not (P9: Google's real page) |
+| W14 Questions and messages | as AC5.md | by hand; CI: `CloseDialogsTest`, `ErrorTextsTest` |
+| W15 Tray | Win+B | by hand; CI: `AppTrayMenuTest`, `TrayMenuTest` |
+| C1 Control program | its start | test 6 |
+| C2 Its Einstellungen | "Einstellungen ..." | test 6 |
+| C3 Its tray and closing | as W14, W15 | by hand; CI: `TrayMenuTest` |
+
+### 3 The rest of CS7
+- [ ] A1-A2 (passed in CS7) once more with BUG4: Settings, page "Legacy C# Support", choose your old installation's
+      folder: the check runs again by itself after the folder dialog and after Enter in the field (DEC Q385 a);
+      a wrong folder gives the red "⚠" message. CI: `SettingsControllerTest`, `SettingsModelTest`.
+- [ ] A3-A7 by hand with your own installation: a template with Legacy C# Support (expert mode), C# blocks in its
+      fields, a video queued with it shows the C# results, a script that runs too long ends after the script
+      timeout with a warning, closing the app ends the C# hosts. CI: `MockLegacyCSharpIT` (test 7, a C# block's
+      result in the title with Roslyn 1.3.2 from NuGet), `LegacyCSharpScriptPortContractIT`,
+      `FolderLegacyCSharpRuntimeIT`, `LegacyCSharpSessionIT`.
+- [ ] B1 (BUG3a, English and German Windows): F10, the reader reads each menu of the bar by its name, in W1, W3,
+      W13. CI: `MenuNamesWindowsIT` (the names reach UI Automation, with the focus lead-in).
+- [ ] B4 200 % and BUG5a: every window of section 2 fits the screen (no title bar out of reach, the save buttons
+      reachable); a window that does not fit scrolls; the main window keeps room for 2 queue entries and 2 watched
+      paths, 5 rows of videos not to upload (DEC Q388 a). CI: `FitToScreenTest`, `InitialBoundsTest`,
+      `MainControllerTest`, `ShortcutsDialogsTest`, `ReleaseNotesDialogsTest`.
+- [ ] B5 by hand: queue the three videos, "Warteschlange starten": the taskbar button shows the progress (about
+      10 s per video) and it is gone when the queue ends. CI: `MockUploadIT` (test 3, the progress given to the
+      taskbar port), `WindowsTaskbarProgressTest`.
+- [ ] BUG5b: the settings of both programs, headings on the left, the chosen page on the right; Tab and the arrow
+      keys reach every page. CI: `SettingsPagesTest`.
+
+### 4 Also on Windows (AC5.md section 4)
+- [ ] "Darstellung" in both programs, Windows' high contrast (B2, B3 passed in CS7; once more with the mock):
+      by hand for the look; CI: `PalettesTest`, the contrast audit of `AccessibilityReportTest`.

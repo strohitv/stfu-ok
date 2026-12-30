@@ -82,7 +82,7 @@
     <left>
         <HBox spacing="4.0">
             <padding><Insets right="12.0"/></padding>
-            <ListView fx:id="list" prefWidth="220.0"/>
+            <ListView fx:id="list" accessibleText="%a11y.templates" prefWidth="220.0"/>
             <VBox spacing="4.0" styleClass="tool-column">
                 <Button fx:id="addButton" accessibleText="%a11y.addTemplate" text="%templates.add.symbol" onAction="#addTemplate"><properties shortcut="Shortcut+N" shortcutFor="list"/><tooltip><Tooltip text="%templates.add"/></tooltip></Button>
                 <Button fx:id="upButton" accessibleText="%a11y.moveUp" text="%templates.up.symbol" onAction="#moveUp"><properties shortcut="Shortcut+Up" shortcutFor="list"/><tooltip><Tooltip text="%templates.up"/></tooltip></Button>
@@ -138,7 +138,7 @@
                         </HBox>
                         <CheckBox fx:id="shouldPublishAt" text="%templates.publishAt"/>
                         <VBox fx:id="publishGroup" spacing="4.0" VBox.vgrow="ALWAYS">
-                            <Label text="%templates.publishTimes" style="-fx-font-weight: bold;"/>
+                            <Label text="%templates.publishTimes" style="-fx-font-weight: bold;"><properties labelFor="slotTable"/></Label>
                             <HBox spacing="4.0" VBox.vgrow="ALWAYS">
                                 <TableView fx:id="slotTable" HBox.hgrow="ALWAYS">
                                     <columns>
@@ -231,7 +231,7 @@
                     <HBox spacing="8.0">
                         <padding><Insets top="8.0"/></padding>
                         <VBox spacing="4.0">
-                            <Label text="%templates.planned.files"/>
+                            <Label text="%templates.planned.files"><properties labelFor="plannedList"/></Label>
                             <ListView fx:id="plannedList" prefWidth="260.0" VBox.vgrow="ALWAYS"/>
                             <HBox spacing="4.0">
                                 <Button fx:id="addPlannedButton" accessibleText="%a11y.planned.add" text="%templates.add.symbol" onAction="#addPlanned">
@@ -270,7 +270,7 @@
                         </Tab>
                         <Tab text="%templates.scripting.variables">
                             <VBox spacing="10.0">
-                                <TableView fx:id="variables" VBox.vgrow="ALWAYS">
+                                <TableView fx:id="variables" accessibleText="%templates.scripting.variables" VBox.vgrow="ALWAYS">
                                     <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
                                     <columns>
                                         <TableColumn text="%templates.scripting.variables.name"/>

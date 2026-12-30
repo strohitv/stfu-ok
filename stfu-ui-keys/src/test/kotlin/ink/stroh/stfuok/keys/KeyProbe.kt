@@ -18,7 +18,7 @@ object KeyProbe {
     fun shortcut(code: KeyCode, on: String? = null) = Press(code, true, on)
 
     /**
-     * Presses each key in [scene] and returns, per key, the buttons it fired (fx:id, else the text), "-" for none. The
+     * Presses and releases each key in [scene] and returns, per key, the buttons it fired (fx:id, else the text), "-" for none. The
      * buttons only record: their own actions do not run, so the window stays as it is. Can be called again on the same
      * scene, for checks between the keys.
      */
@@ -38,6 +38,8 @@ object KeyProbe {
             fired.clear()
             val target: Node = press.on?.let { id -> scene.lookup("#$id").also { it.requestFocus() } } ?: scene.focusOwner ?: scene.root
             Keys.press(target, press.code, shortcut = press.shortcut)
+            // DEC Q396 a: a whole keystroke, as a key gives; a focused button fires only on the release.
+            Keys.release(target, press.code, shortcut = press.shortcut)
             fired.joinToString("+").ifEmpty { "-" }
         }
     }

@@ -16,7 +16,7 @@
         <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
     </padding>
     <Label text="%templateBin.explanation" wrapText="true"/>
-    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+    <TableView fx:id="table" accessibleText="%templateBin.window.title" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="nameColumn" text="%templateBin.column.name" prefWidth="320.0"/>
             <TableColumn fx:id="removedColumn" text="%templateBin.column.removed" prefWidth="160.0"/>

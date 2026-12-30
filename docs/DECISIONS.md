@@ -1792,6 +1792,11 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answer during CS7b (owner 2026-12-30)
+- Q396 (a): the unnamed lists, tables, table rows and the "Neue Funktionen" pane are fixed inside CS7b: the audit
+  asks a name of every list and table; each gets the text of its visible label, or a new a11y text where it has
+  none; table rows are named by their cells' texts; "Neue Funktionen" starts on a named control.
+
 ## Answers before the CS7b test list (owner 2026-12-30)
 - Q393 (c): every window of the big check gets one smoke pass on the Windows CI runner (it opens from its menu or
   key, its title and first focused control reach UI Automation); the details are JavaFX tests on every system.

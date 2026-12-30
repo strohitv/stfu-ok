@@ -21,7 +21,7 @@
         <HBox spacing="6.0">
             <BorderPane.margin><Insets right="12.0"/></BorderPane.margin>
             <VBox spacing="4.0">
-                <Label text="%addVideos.fileName"/>
+                <Label text="%addVideos.fileName"><properties labelFor="list"/></Label>
                 <ListView fx:id="list" prefWidth="300.0" VBox.vgrow="ALWAYS"/>
             </VBox>
             <VBox fx:id="buttonColumn" spacing="4.0">

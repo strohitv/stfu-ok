@@ -17,6 +17,7 @@
     </padding>
     <top>
         <Label text="%processes.available">
+            <properties labelFor="table"/>
             <BorderPane.margin><Insets bottom="8.0"/></BorderPane.margin>
         </Label>
     </top>
