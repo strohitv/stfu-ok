@@ -2975,7 +2975,7 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
   items that must not see the mock (none known). Options: (a) the proposal; (b) also every item once with the real JAR
   where it needs no sign-in.
   Recommendation: (a): one set of JARs, one Windows session.
-- [ ] Q396 (CS7b, found by test 5 on the Windows CI runner, run 52778235073) Five windows open with the focus on a
+- [x] Q396 (CS7b, answered: DEC "Answer during CS7b": (a), found by test 5 on the Windows CI runner, run 52778235073) Five windows open with the focus on a
   control that has no name for UI Automation, so a screen reader says only its kind: the template list ("Templates"),
   the path list ("Pfade"), the file list ("Videos hinzufügen"), a table row ("Programme wählen", DataItem) and a pane
   ("Neue Funktionen"). Cause: no ListView or TableView of either program has an accessible name (JavaFX on Windows
