@@ -2944,3 +2944,34 @@ Windows JavaFX JARs swapped into the boot JAR); there is no build for them.
     sign-in (phase YT);
   - (c) as (a), but later, as a step of its own after CS7a.
   Recommendation: (a): the big Windows check then covers every window, as asked ("test the whole app").
+
+## Open questions from CS7b (DEC Q378: one big Windows check, ensured to work before the owner gets it)
+
+What the list covers (read 2026-12-30): the rest of CS7 (A3-A7: a C# template run with the owner's old installation;
+B5: the taskbar progress; the rest of B4: every window at 200 %), the whole AC5 list (W1-W15 for stfu-ok, C1-C3 for
+the control program: names, focus order, "on focus / on input", menus, questions, tray), and the checks of the fixes
+since (BUG3a menu names, BUG4 Legacy C# recheck, BUG5a windows inside the screen, BUG5b settings pages). The Windows
+CI runner can already drive a real JavaFX window with the robot and read what Windows' UI Automation gets
+(MenuNamesWindowsIT, uia/record.ps1); it has no screen reader, no high contrast theme set and no old stfu installation.
+
+- [ ] Q393 (CS7b) How the items are shown to work before the owner gets the list. Options:
+  - (a) Windows CI tests for every item that UI Automation can see: each mock JAR's window opened as the list says
+    (menu, keys), then its controls' names and types, the focus order with Tab, what a key does, read over UI
+    Automation; plus JavaFX tests (headless, every system) for the rest (texts, enabled states, which page or tab);
+  - (b) only JavaFX tests (headless): fast and on every system, but not what Windows hands to a screen reader;
+  - (c) (a) for one smoke pass per window (it opens from the menu, its title and first focused control reach UI
+    Automation) and (b) for the details.
+  Recommendation: (c): every window is seen on real Windows once, and the many details stay fast tests; (a) would be
+  a very large step.
+- [ ] Q394 (CS7b) Items no machine can check: what Narrator or NVDA speaks, how high contrast and 200 % look, the
+  taskbar's progress bar, the C# template with the owner's own old installation. Options:
+  - (a) they stay in the list, marked "by hand", each with what CI did check for it (for example the name Windows gets,
+    the window's size inside the screen, the progress the taskbar interface was given);
+  - (b) they are left out: the owner checks nothing by hand, and these points stay unchecked until a later step.
+  Recommendation: (a): the owner then checks only what a person must, and knows what is already shown.
+- [ ] Q395 (CS7b) Which JARs the check uses. Proposal: `stfu-ok-mock-windows-test.jar`,
+  `stfu-ok-playlistservice-control-windows-test.jar` and `stfu-ok-playlistservice-mock.jar`, all from
+  scripts/windows-test-jars.sh and `mvn package` of one commit; the real `stfu-ok-windows-test.jar` only for the
+  items that must not see the mock (none known). Options: (a) the proposal; (b) also every item once with the real JAR
+  where it needs no sign-in.
+  Recommendation: (a): one set of JARs, one Windows session.

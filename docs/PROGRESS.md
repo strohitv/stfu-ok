@@ -9,7 +9,7 @@ CS7a1: stfu-ok-mock/target/release/stfu-ok-mock.jar (fakes for Google, own folde
 to stfu-app/target/release/stfu-ok.jar.
 CS7a2: scripts/windows-test-jars.sh builds the three Windows test JARs on Linux (README, docs/test-lists/CS7a2.md).
 CS7a3: stfu-ok-playlistservice-mock.jar (test channel and playlists, tasks run at once; no "Kanal hinzufügen").
-Next: CS7b (make sure the big Windows check works, Gate: test list), then CS7 (the owner's Windows check).
+Next: CS7b [!]: its questions Q393-Q395 wait for the owner; then its test list (Gate), then CS7 (the Windows check).
 OWNER: BUG1b item 7 and BUG1a item 9 by hand (Plasma); revoke the Google API key in
 legacy-playlistservice/.../utils/ServiceUpdater.java:28. E13a release key (Q124), English notes (Q245).
 Main and tags not pushed.
