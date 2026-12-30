@@ -6,9 +6,13 @@ import javafx.scene.control.ButtonBase
 import javafx.scene.control.ComboBoxBase
 import javafx.scene.control.Label
 import javafx.scene.control.Labeled
+import javafx.scene.control.ListView
 import javafx.scene.control.Spinner
 import javafx.scene.control.TabPane
+import javafx.scene.control.TableView
 import javafx.scene.control.TextInputControl
+import javafx.scene.control.TreeTableView
+import javafx.scene.control.TreeView
 import javafx.scene.image.ImageView
 import javafx.scene.layout.Region
 import javafx.scene.paint.Color
@@ -20,7 +24,7 @@ import kotlin.math.pow
  * Test tool (AC2, docs/analysis/16-accessibility.md): lists what a screen reader or a weak eye would miss in a view that
  * has its skins and its layout. A finding is a control without a spoken name (WCAG 1.1.1, 4.1.2: a button whose text
  * has no letter, an image, both without `accessibleText`), a field without a label (1.3.1: no Label points to it with
- * `labelFor`), text under 4.5:1 against its background (1.4.3, text in a plain colour on a plain colour), a button
+ * `labelFor`), a list or table without `accessibleText` (DEC Q396 a), text under 4.5:1 against its background (1.4.3, text in a plain colour on a plain colour), a button
  * narrower than 24 or lower than 22 pixels (2.5.8, see below). Tooltips do not count as names: screen readers do not always read them.
  * AC3: a tooltip that is not the control's `accessibleHelp` (P5); an image with the property decorative="true" needs no name (P3).
  * AC4: a field's border, a box or a focus ring under 3:1 (1.4.11), a text cut with "..." (1.4.4, 1.4.10).
@@ -44,6 +48,9 @@ object AccessibilityAudit {
         val named = !node.accessibleText.isNullOrBlank()
         if (node is ButtonBase && !named && node.text.orEmpty().count { it.isLetter() } < 2) add(Finding(Kind.NO_NAME, name(node), "text \"${node.text.orEmpty()}\""))
         if (node is ImageView && !named && node.properties["decorative"] != "true") add(Finding(Kind.NO_NAME, name(node), "image"))
+        // DEC Q396 a: JavaFX on Windows names a list or table only by its own accessibleText, never by a tied label.
+        val list = node is ListView<*> || node is TableView<*> || node is TreeView<*> || node is TreeTableView<*>
+        if (list && !named && !insideAField(node)) add(Finding(Kind.NO_NAME, name(node), "list"))
         val field = node is TextInputControl || node is ComboBoxBase<*> || node is Spinner<*>
         if (field && !named && node !in labelled && !insideAField(node)) add(Finding(Kind.NO_LABEL, name(node)))
         // AC3 P5: the explanation a mouse user sees in the tooltip is the control's help for a screen reader.

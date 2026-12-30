@@ -21,7 +21,7 @@
         <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
     </padding>
     <Label fx:id="runNotice" text="%paths.runNotice" wrapText="true"/>
-    <Label text="%paths.dialog.list"/>
+    <Label text="%paths.dialog.list"><properties labelFor="list"/></Label>
     <HBox spacing="8.0">
         <ListView fx:id="list" prefHeight="180.0" HBox.hgrow="ALWAYS"/>
         <VBox spacing="4.0" styleClass="tool-column">

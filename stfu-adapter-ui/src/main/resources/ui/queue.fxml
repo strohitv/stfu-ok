@@ -9,6 +9,6 @@
       fx:controller="ink.stroh.stfuok.adapter.ui.queue.QueueController" spacing="8.0">
     <fx:include fx:id="runControl" source="run-control.fxml"/>
     <!-- BUG5a (DEC Q388 a): room for 2 entries (about 90 px each), it grows with the window and shrinks to that. -->
-    <ListView fx:id="list" VBox.vgrow="ALWAYS" prefHeight="200.0"/>
+    <ListView fx:id="list" accessibleText="%queue.tab" VBox.vgrow="ALWAYS" prefHeight="200.0"/>
     <fx:include source="speed-limit.fxml"/>
 </VBox>

@@ -10,5 +10,5 @@
       fx:controller="ink.stroh.stfuok.adapter.ui.paths.PathsController" spacing="8.0">
     <Label fx:id="notSignedIn" text="%paths.notSignedIn"/>
     <!-- BUG5a (DEC Q388 a): room for 2 entries (about 90 px each), it grows with the window and shrinks to that. -->
-    <ListView fx:id="list" VBox.vgrow="ALWAYS" prefHeight="200.0"/>
+    <ListView fx:id="list" accessibleText="%paths.tab" VBox.vgrow="ALWAYS" prefHeight="200.0"/>
 </VBox>
