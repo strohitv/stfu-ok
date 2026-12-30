@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+
+<!-- BUG5b (DEC Q377): the settings as sections; ink.stroh.stfuok.keys.SettingsPages. The list of the sections' headings
+     on the left, the chosen section's page on the right in its own ScrollPane; the program puts its buttons at the bottom. -->
+<fx:root type="javafx.scene.layout.BorderPane" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+         styleClass="settings-pages">
+    <left>
+        <ListView fx:id="sections" prefWidth="200.0">
+            <BorderPane.margin>
+                <Insets right="10.0"/>
+            </BorderPane.margin>
+        </ListView>
+    </left>
+    <center>
+        <ScrollPane fx:id="scroll" fitToWidth="true"/>
+    </center>
+</fx:root>

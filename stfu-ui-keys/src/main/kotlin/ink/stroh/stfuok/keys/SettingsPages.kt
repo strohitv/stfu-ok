@@ -1,0 +1,94 @@
+package ink.stroh.stfuok.keys
+
+import javafx.beans.DefaultProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
+import javafx.fxml.FXML
+import javafx.fxml.FXMLLoader
+import javafx.scene.Node
+import javafx.scene.Scene
+import javafx.scene.control.ListCell
+import javafx.scene.control.ListView
+import javafx.scene.control.ScrollPane
+import javafx.scene.layout.BorderPane
+import javafx.scene.layout.StackPane
+import javafx.scene.layout.VBox
+import javafx.stage.WindowEvent
+
+/** BUG5b: one section of [SettingsPages]: its heading ([text]) and its content (the children). */
+class SettingsPage() : VBox(8.0) {
+    private val heading: StringProperty = SimpleStringProperty(this, "text", "")
+
+    fun textProperty(): StringProperty = heading
+    var text: String
+        get() = heading.get()
+        set(value) = heading.set(value)
+
+    constructor(text: String, vararg content: Node) : this() {
+        this.text = text
+        children.addAll(content)
+    }
+}
+
+/**
+ * BUG5b (DEC Q377, docs/test-lists/BUG5.md P4-P8): the settings as a list of their sections on the left and the chosen
+ * section's page on the right, in its own ScrollPane, so that the program's buttons at the bottom stay in view. Used by
+ * both programs; the pages are written in their FXML. JavaFX thread only.
+ */
+@DefaultProperty("pages")
+class SettingsPages : BorderPane() {
+    @FXML lateinit var sections: ListView<SettingsPage>
+    @FXML lateinit var scroll: ScrollPane
+
+    val pages: ObservableList<SettingsPage> = FXCollections.observableArrayList()
+
+    /** The page shown now. */
+    var shownPage: SettingsPage? = null
+        private set
+
+    /** Every page in its holder; only the shown page's holder is visible. */
+    private val holders = mutableMapOf<SettingsPage, StackPane>()
+    private val stack = StackPane()
+
+    init {
+        FXMLLoader(SettingsPages::class.java.getResource("/ui/keys/settings-pages.fxml")).apply {
+            setRoot(this@SettingsPages)
+            setController(this@SettingsPages)
+            load()
+        }
+        scroll.content = stack
+        sections.setCellFactory {
+            object : ListCell<SettingsPage>() {
+                override fun updateItem(item: SettingsPage?, empty: Boolean) {
+                    super.updateItem(item, empty)
+                    text = if (empty) null else item?.text
+                }
+            }
+        }
+        sections.selectionModel.selectedItemProperty().addListener { _, _, page -> page?.let(::show) }
+        pages.addListener(ListChangeListener { refresh() })
+        sceneProperty().addListener { _, _, scene -> scene?.let(::focusListWhenShown) }
+    }
+
+    private fun refresh() {
+        stack.children.setAll(pages.map { page -> holders.getOrPut(page) { StackPane(page).apply { isVisible = false } } })
+        sections.items.setAll(pages)
+        if (sections.selectionModel.isEmpty) sections.selectionModel.selectFirst()
+    }
+
+    private fun show(page: SettingsPage) {
+        shownPage = page
+        holders.forEach { (each, holder) -> holder.isVisible = each === page }
+    }
+
+    /** P5: opened, the list has the focus. */
+    private fun focusListWhenShown(scene: Scene) {
+        scene.windowProperty().addListener { _, _, window ->
+            window?.addEventHandler(WindowEvent.WINDOW_SHOWN) { sections.requestFocus() }
+        }
+        scene.window?.addEventHandler(WindowEvent.WINDOW_SHOWN) { sections.requestFocus() }
+    }
+}
