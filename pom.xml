@@ -52,6 +52,7 @@
         <module>stfu-adapter-ui</module>
         <module>stfu-app</module>
         <module>stfu-ok-mock</module>
+        <module>stfu-ok-playlistservice-mock</module>
     </modules>
 
     <properties>

@@ -44,4 +44,18 @@ class ReleaseJarIT {
 
         assertEquals(-1L, Files.mismatch(release, exec), "$release differs from $exec")
     }
+
+    /** CS7a3 test 6 (P1): the service's runnable JAR holds neither the mock nor the service's testkit. */
+    @Test
+    fun theRunnableJarHoldsNoMockAndNoTestkit() {
+        val exec = Files.list(Path.of("target")).use { files ->
+            files.filter { it.fileName.toString().endsWith("-exec.jar") }.toList().single()
+        }
+        val libraries = java.util.zip.ZipFile(exec.toFile()).use { jar ->
+            jar.entries().toList().map { it.name }.filter { it.startsWith("BOOT-INF/lib/") }
+        }
+
+        assertTrue(libraries.isNotEmpty(), "no libraries in $exec")
+        assertEquals(emptyList(), libraries.filter { "stfu-ok-playlistservice-mock" in it || "stfu-ok-playlistservice-testkit" in it })
+    }
 }
