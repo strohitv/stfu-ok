@@ -706,9 +706,9 @@ before phase TI; CS1 refines it.
   - [x] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
         C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
         package (a note for G1)
-- [ ] **CS7a1 The stfu-ok mock JAR** (DEC Q376, "Answers after CS7", "Answers during CS7a": Q389 a, Q391) Depends:
+- [x] **CS7a1 The stfu-ok mock JAR** (DEC Q376, "Answers after CS7", "Answers during CS7a": Q389 a, Q391) Depends:
       CS6 | Read: docs/test-lists/CS7.md, DEC "Answers during CS7a" | Gate: test list
-  - [ ] module `stfu-ok-mock`: stfu-app with the Google adapter's beans replaced by fakes (a signed-in test channel,
+  - [x] module `stfu-ok-mock`: stfu-app with the Google adapter's beans replaced by fakes (a signed-in test channel,
         a timed upload, playlists, categories, mails to the log, its own database, "(Mock)" in the titles);
         `stfu-ok-mock.jar` from `mvn package`; never part of a release (architecture test); README: which JAR is which
 - [ ] **CS7a2 The Windows test JARs from the build** (DEC Q390 a) Depends: CS7a1 | Read: DEC "Answers during CS7a" |

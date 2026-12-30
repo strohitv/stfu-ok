@@ -3225,8 +3225,37 @@ mvn -q install -DskipTests
 ```
 
 ```bash
-java --enable-native-access=ALL-UNNAMED -jar stfu-app/target/stfu-app-0.0.1-SNAPSHOT.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
+java --enable-native-access=ALL-UNNAMED -jar stfu-app/target/release/stfu-ok.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
 ```
+
+Since CS7a1 the runnable JAR has the classifier "exec" (`stfu-app-0.0.1-SNAPSHOT-exec.jar`, the plain JAR stays the
+module's artifact) and is copied as `stfu-app/target/release/stfu-ok.jar` (as the playlist service programs, PS10).
+
+### The mock JAR (step CS7a1)
+
+`mvn package` also builds `stfu-ok-mock/target/release/stfu-ok-mock.jar` (DEC Q376, Q389 a, Q391): stfu-ok with fakes
+instead of Google, for checks by hand without a YouTube sign-in. It is never part of a release (phase G packages only
+stfu-app; `MockArchitectureTest` and stfu-app's `ReleaseJarIT` keep it and the testkit out).
+
+```bash
+java --enable-native-access=ALL-UNNAMED -jar stfu-ok-mock/target/release/stfu-ok-mock.jar
+```
+
+| | `stfu-ok.jar` | `stfu-ok-mock.jar` |
+|---|---|---|
+| YouTube and Gmail | Google's adapter | fakes: nothing leaves the computer |
+| Channel | your own, after "Anmelden" | "stfu-ok Testkanal (Mock)", signed in from the start (also the mail, "test@example.invalid"); signing out and in works without a browser |
+| Upload | to YouTube | about 10 s per video with its progress, then a made-up id ("mock-1", ...) |
+| Playlists, categories | from YouTube | "Testplaylist 1" to "3"; "Gaming", "Bildung", "Unterhaltung"; "Deutsch", "Englisch" |
+| Mail notifications | through Gmail | only written to the log |
+| Data | `stfu-ok/stfu.db` in the app data folder | `stfu-ok-mock/stfu-mock.db` beside it (its own lock, logs and extra JARs); `--stfu.database.file=` chooses another |
+| Credentials | OS secure storage | in memory only |
+| Window titles | as they are | end with " (Mock)" |
+
+`StfuOkMockApplication` scans stfu-ok as stfu-app does, without `GoogleConfiguration` and `CredentialConfiguration`,
+and adds `MockGoogleConfiguration` (`InstantAuthorization`, `TimedUploadPort`, `MockPlaylistSource`, `LoggedMail`,
+`InMemoryCredentialStore`); `MockStart` signs in at the start, `MockData` chooses the data folder, `MockTitles` marks
+the windows. The account wiring moved from `GoogleConfiguration` to `AccountConfiguration` for it.
 
 Seen on this Linux machine (KDE Plasma, Wayland, 125 %): the context
 starts in about 3.5 s, the main window "Strohis Toolset For Uploads - On
