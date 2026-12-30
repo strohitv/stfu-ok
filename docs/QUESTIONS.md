@@ -2911,7 +2911,7 @@ and the mails over Gmail (`MailNotificationPort`); the wiring is `GoogleConfigur
 a fake of each (`FakeAuthorizationPort`, `FakeUploadPort`, ...). The Windows test JARs so far were made by hand (the
 Windows JavaFX JARs swapped into the boot JAR); there is no build for them.
 
-- [ ] Q389 (CS7a) How the mock JAR is built and kept out of a release. Options:
+- [x] Q389 (CS7a, answered: DEC "Answers during CS7a") How the mock JAR is built and kept out of a release. Options:
   - (a) a module of its own, `stfu-ok-mock` (depends on stfu-app and stfu-testkit): its Spring configuration replaces
     the Google adapter's beans with fakes; `mvn package` builds `stfu-ok-mock.jar` in its target folder next to
     stfu-app's JAR; the release (phase G) packages only stfu-app, and an architecture test keeps stfu-app free of it;
@@ -2919,14 +2919,14 @@ Windows JavaFX JARs swapped into the boot JAR); there is no build for them.
   - (c) a Maven profile (`-Pmock`) that builds stfu-app with the fakes instead of the YouTube adapter; one build makes
     one of the two JARs, not both.
   Recommendation: (a): both JARs from one build, the regular one unchanged, and nothing of the mock in a release.
-- [ ] Q390 (CS7a) The Windows test JARs. Options:
+- [x] Q390 (CS7a, answered: DEC "Answers during CS7a") The Windows test JARs. Options:
   - (a) the build makes the Windows variants too when asked (`mvn package -Pwindows-test`, JavaFX for Windows chosen
     by its classifier): `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and the control program's, on
     Linux, without swapping JARs by hand;
   - (b) the Windows CI job builds them and keeps them as a workflow artifact for download;
   - (c) by hand as before.
   Recommendation: (a): one command on this machine, and the JARs are the same every time.
-- [ ] Q391 (CS7a) What the mock does. Proposal, each point open:
+- [x] Q391 (CS7a, answered: DEC "Answers during CS7a") What the mock does. Proposal, each point open:
   - signed in from the start to a test channel "stfu-ok Testkanal (Mock)"; "Verbindung lösen" and "Anmelden" work
     without a browser; the mail sign-in likewise ("test@example.invalid");
   - an upload runs about 10 s per video with its progress (taskbar included) and then succeeds; the video gets a
@@ -2935,7 +2935,7 @@ Windows JavaFX JARs swapped into the boot JAR); there is no build for them.
   - a mail notification is only written to the log;
   - its own database and log by default (`stfu-mock.db` in the app data folder), so a real setup is never touched;
   - the window titles say "(Mock)", so the two JARs are never mixed up.
-- [ ] Q392 (CS7a) The playlist service and the control program. W13 of the check (the playlist service window with
+- [x] Q392 (CS7a, answered: DEC "Answers during CS7a") The playlist service and the control program. W13 of the check (the playlist service window with
   channels and tasks) and the control program's channels need a running playlist service with a signed-in channel,
   and the service talks to Google itself. Options:
   - (a) a mock JAR of the playlist service too (`stfu-ok-playlistservice-mock.jar`): a test channel, its playlists, a

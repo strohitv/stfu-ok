@@ -1792,6 +1792,22 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answers during CS7a (owner 2026-12-30)
+- Q389 (a): the mock is a module of its own, `stfu-ok-mock` (depends on stfu-app and stfu-testkit); its Spring
+  configuration replaces the Google adapter's beans with fakes; `mvn package` builds `stfu-ok-mock.jar` next to
+  stfu-app's JAR; the release packages only stfu-app, and an architecture test keeps stfu-app free of the mock.
+- Q390 (a): `mvn package -Pwindows-test` builds the Windows variants (JavaFX for Windows by its classifier) on Linux:
+  `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and the control program's.
+- Q391 (the proposal): signed in from the start to the test channel "stfu-ok Testkanal (Mock)"; "Verbindung lösen"
+  and "Anmelden" work without a browser, the mail sign-in likewise ("test@example.invalid"); an upload runs about
+  10 s per video with its progress and then succeeds with a made-up id, nothing leaves the computer; three playlists
+  "Testplaylist 1" to "3"; categories and languages the fixed list of the fake; a mail notification only goes to the
+  log; its own database and log by default (`stfu-mock.db` in the app data folder); the window titles say "(Mock)".
+- Q392 (a): the playlist service gets a mock JAR too (`stfu-ok-playlistservice-mock.jar`): a test channel, its
+  playlists, a task runs at once; the control program needs no mock of its own.
+- CS7a is split (as the plan allows): CS7a1 the stfu-ok mock (Q389, Q391), CS7a2 the Windows test JARs (Q390), CS7a3
+  the playlist service mock (Q392).
+
 ## Answer during BUG5a (owner 2026-12-30)
 - Q386 (a): the main window's queue keeps room for 3 entries, the watched paths and the videos not to upload for 5
   rows; they shrink to that before the window scrolls, so at 640 x 512 (a 1280 x 1024 screen at 200 %) it does not.
