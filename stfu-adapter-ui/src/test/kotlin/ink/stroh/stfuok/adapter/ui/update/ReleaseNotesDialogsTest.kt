@@ -43,6 +43,18 @@ class ReleaseNotesDialogsTest {
         assertEquals("changeOptions false false", updates.calls.last())
     }
 
+    /** DEC Q396 a: the notes, which get the focus when the window opens, are read by the heading's text. */
+    @Test
+    fun theNotesAreReadByTheHeading() {
+        val name = FxThread.run {
+            dialogs.atStart(null)
+            val notes = controllers.single().notesBox.children.single() as NotesView
+            notes.webView.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT).also { stages.single().close() }
+        }
+
+        assertEquals("Neue Funktionen dieser Version:", name)
+    }
+
     /** DEC X5, Q247: a language switch closes the open notes; "Hilfe" opens them again in the new language. */
     @Test
     fun aLanguageSwitchClosesTheNotes() {
