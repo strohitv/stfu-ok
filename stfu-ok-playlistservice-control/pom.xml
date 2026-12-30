@@ -135,7 +135,7 @@
                                     <artifactId>${project.artifactId}</artifactId>
                                     <version>${project.version}</version>
                                     <classifier>exec</classifier>
-                                    <destFileName>stfu-ok-playlistservice-control.jar</destFileName>
+                                    <destFileName>stfu-ok-playlistservice-control${release.suffix}.jar</destFileName>
                                     <!-- BUG2: both JARs carry the fixed date of a reproducible build, so "newer" never fires. -->
                                     <overWrite>true</overWrite>
                                 </artifactItem>
@@ -176,6 +176,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
+                    <!-- CS7a2: the Windows test JAR's check runs only in scripts/windows-test-jars.sh (it.test). -->
+                    <excludes>
+                        <exclude>**/WindowsTestJarIT.java</exclude>
+                    </excludes>
                     <systemPropertyVariables>
                         <glass.platform>headless</glass.platform>
                         <prism.order>sw</prism.order>
