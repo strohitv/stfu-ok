@@ -113,4 +113,23 @@ class SettingsPagesTest {
 
         assertTrue(bottom.first <= bottom.second, "the button ends at ${bottom.first}, below the window's ${bottom.second}")
     }
+
+    /** BUG5 test 14, P6: the list has a name, each entry reads its heading, and the page reads its heading as its name. */
+    @Test
+    fun aScreenReaderGetsTheListsNameTheHeadingsAndThePagesName() {
+        val view = FxThread.run { view("Ordnerüberwachung", "Templates").apply { sectionsName = "Bereiche der Einstellungen" } }
+
+        val read = shown(view) {
+            view.applyCss()
+            view.layout()
+            val cells = view.sections.lookupAll(".list-cell").filter { (it as javafx.scene.control.ListCell<*>).item != null }
+            listOf(
+                view.sections.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT),
+                cells.map { it.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT) },
+                view.pages.map { it.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT) },
+            )
+        }
+
+        assertEquals(listOf("Bereiche der Einstellungen", listOf("Ordnerüberwachung", "Templates"), listOf("Ordnerüberwachung", "Templates")), read)
+    }
 }

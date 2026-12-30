@@ -29,6 +29,11 @@ class SettingsPage() : VBox(8.0) {
         get() = heading.get()
         set(value) = heading.set(value)
 
+    init {
+        // P6: the page reads its heading as its name.
+        accessibleTextProperty().bind(heading)
+    }
+
     constructor(text: String, vararg content: Node) : this() {
         this.text = text
         children.addAll(content)
@@ -46,6 +51,13 @@ class SettingsPages : BorderPane() {
     @FXML lateinit var scroll: ScrollPane
 
     val pages: ObservableList<SettingsPage> = FXCollections.observableArrayList()
+
+    /** P6: the list's spoken name, written in the program's FXML from its bundle. */
+    var sectionsName: String
+        get() = sections.accessibleText.orEmpty()
+        set(value) {
+            sections.accessibleText = value
+        }
 
     /** The page shown now. */
     var shownPage: SettingsPage? = null
