@@ -706,16 +706,20 @@ before phase TI; CS1 refines it.
   - [x] the checkbox in the template's expert mode with the red message, the folder in the settings group "Legacy
         C# Support", the C# standard functions (for example on a tab of their own); the host in the Windows
         package (a note for G1)
-- [ ] **CS7a A mock JAR next to the snapshot JAR** (DEC Q376, "Answers after CS7") Depends: CS6 | Read:
-      docs/test-lists/CS7.md, DEC "Answers after CS7" | Gate: test list
-  - [ ] the build makes a mock JAR besides the regular snapshot JAR (every platform, the Windows test JAR
-        included), whose YouTube adapter is a fake: a signed-in test channel that never talks to Google, so
-        templates, template bin, paths and playlists open, videos can be queued and a fake upload runs (taskbar
-        progress); the regular JAR stays unchanged; never part of a release
-  - [ ] the open points as questions to the owner first: how it is built and named, what the fake does, whether
-        the control program gets one too (its playlist service also talks to Google)
-  - [ ] README: which JAR is which
-- [ ] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a | Read: docs/test-lists/CS7.md,
+- [x] **CS7a1 The stfu-ok mock JAR** (DEC Q376, "Answers after CS7", "Answers during CS7a": Q389 a, Q391) Depends:
+      CS6 | Read: docs/test-lists/CS7.md, DEC "Answers during CS7a" | Gate: test list
+  - [x] module `stfu-ok-mock`: stfu-app with the Google adapter's beans replaced by fakes (a signed-in test channel,
+        a timed upload, playlists, categories, mails to the log, its own database, "(Mock)" in the titles);
+        `stfu-ok-mock.jar` from `mvn package`; never part of a release (architecture test); README: which JAR is which
+- [ ] **CS7a2 The Windows test JARs from the build** (DEC Q390 a) Depends: CS7a1 | Read: DEC "Answers during CS7a" |
+      Gate: test list
+  - [ ] `mvn package -Pwindows-test` on Linux builds `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and
+        the control program's, with JavaFX for Windows; README
+- [ ] **CS7a3 The playlist service mock JAR** (DEC Q392 a) Depends: CS7a1 | Read: DEC "Answers during CS7a",
+      docs/analysis/15-playlistservice-old.md (only what the mock needs) | Gate: test list
+  - [ ] `stfu-ok-playlistservice-mock.jar`: the service with its Google part replaced by fakes (a test channel, its
+        playlists, a task runs at once); never part of a release; README
+- [ ] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a1-CS7a3 | Read: docs/test-lists/CS7.md,
       docs/test-lists/AC5.md, DEC "Answers after CS7" | Gate: test list
   - [ ] one checklist in docs/test-lists/CS7b.md: the rest of CS7 (A3-A7, B5, the rest of B4), the whole AC5.md
         list, and the checks by hand of every bug fixed by then

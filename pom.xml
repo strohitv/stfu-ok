@@ -51,6 +51,7 @@
         <module>stfu-adapter-updater</module>
         <module>stfu-adapter-ui</module>
         <module>stfu-app</module>
+        <module>stfu-ok-mock</module>
     </modules>
 
     <properties>
