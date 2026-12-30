@@ -720,7 +720,7 @@ before phase TI; CS1 refines it.
   - [x] `stfu-ok-playlistservice-mock.jar`: the service with its Google part replaced by fakes (a test channel, its
         playlists, a task runs at once); never part of a release; README
 - [ ] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a1-CS7a3 | Read: docs/test-lists/CS7.md,
-      docs/test-lists/AC5.md, DEC "Answers after CS7" | Gate: test list
+      docs/test-lists/AC5.md, DEC "Answers after CS7" | Gate: test list (docs/test-lists/CS7b.md, accepted 2026-12-30)
   - [ ] one checklist in docs/test-lists/CS7b.md: the rest of CS7 (A3-A7, B5, the rest of B4), the whole AC5.md
         list, and the checks by hand of every bug fixed by then
   - [ ] every item is run before the owner gets the list: automated on the Windows CI runner with the mock JAR where
