@@ -23,9 +23,9 @@
             <artifactId>javafx-controls</artifactId>
         </dependency>
         <dependency>
+            <!-- BUG5b: the settings pages are an fx:root component (CLAUDE.md), shared by both programs. -->
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
     <build>
