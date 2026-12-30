@@ -2902,3 +2902,45 @@ per template, a red message when a requirement is missing, the template stays us
     scrolls inside itself); the extra button row takes about 30 px, so at 640 x 512 only 1 entry fits without
     vertical scrolling: a bigger change, better as its own step.
   Recommendation: (a): it keeps what Q386 a was for (nothing scrolls at 200 %), and 2 entries still show the queue.
+
+## Open questions from CS7a (DEC "Answers after CS7": a mock JAR next to the snapshot JAR)
+
+Read in the code (2026-12-30): stfu-ok's YouTube adapter gives five ports: the sign-in (`AuthorizationPort`), the
+upload (`UploadPort`), the playlists (`PlaylistSourcePort`), categories and languages (`CategoryLanguageSourcePort`)
+and the mails over Gmail (`MailNotificationPort`); the wiring is `GoogleConfiguration` in stfu-app. stfu-testkit has
+a fake of each (`FakeAuthorizationPort`, `FakeUploadPort`, ...). The Windows test JARs so far were made by hand (the
+Windows JavaFX JARs swapped into the boot JAR); there is no build for them.
+
+- [ ] Q389 (CS7a) How the mock JAR is built and kept out of a release. Options:
+  - (a) a module of its own, `stfu-ok-mock` (depends on stfu-app and stfu-testkit): its Spring configuration replaces
+    the Google adapter's beans with fakes; `mvn package` builds `stfu-ok-mock.jar` in its target folder next to
+    stfu-app's JAR; the release (phase G) packages only stfu-app, and an architecture test keeps stfu-app free of it;
+  - (b) one JAR with a start switch (`--stfu.youtube=mock`): simpler, but the fakes would be in the release JAR;
+  - (c) a Maven profile (`-Pmock`) that builds stfu-app with the fakes instead of the YouTube adapter; one build makes
+    one of the two JARs, not both.
+  Recommendation: (a): both JARs from one build, the regular one unchanged, and nothing of the mock in a release.
+- [ ] Q390 (CS7a) The Windows test JARs. Options:
+  - (a) the build makes the Windows variants too when asked (`mvn package -Pwindows-test`, JavaFX for Windows chosen
+    by its classifier): `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and the control program's, on
+    Linux, without swapping JARs by hand;
+  - (b) the Windows CI job builds them and keeps them as a workflow artifact for download;
+  - (c) by hand as before.
+  Recommendation: (a): one command on this machine, and the JARs are the same every time.
+- [ ] Q391 (CS7a) What the mock does. Proposal, each point open:
+  - signed in from the start to a test channel "stfu-ok Testkanal (Mock)"; "Verbindung lösen" and "Anmelden" work
+    without a browser; the mail sign-in likewise ("test@example.invalid");
+  - an upload runs about 10 s per video with its progress (taskbar included) and then succeeds; the video gets a
+    made-up id; nothing leaves the computer;
+  - playlists: three made-up ones ("Testplaylist 1" to "3"); categories and languages: the fixed list of the fake;
+  - a mail notification is only written to the log;
+  - its own database and log by default (`stfu-mock.db` in the app data folder), so a real setup is never touched;
+  - the window titles say "(Mock)", so the two JARs are never mixed up.
+- [ ] Q392 (CS7a) The playlist service and the control program. W13 of the check (the playlist service window with
+  channels and tasks) and the control program's channels need a running playlist service with a signed-in channel,
+  and the service talks to Google itself. Options:
+  - (a) a mock JAR of the playlist service too (`stfu-ok-playlistservice-mock.jar`): a test channel, its playlists, a
+    task runs at once; the control program needs no mock of its own (it only talks to the service);
+  - (b) no mock for the service now: W13 and the control program's channel lists stay for a check with a real Google
+    sign-in (phase YT);
+  - (c) as (a), but later, as a step of its own after CS7a.
+  Recommendation: (a): the big Windows check then covers every window, as asked ("test the whole app").
