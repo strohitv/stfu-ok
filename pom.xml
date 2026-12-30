@@ -87,6 +87,8 @@
         <!-- Script editor (DEC Q12, Q172): BSD-2-Clause like flowless, undofx, wellbehavedfx and reactfx it brings along. -->
         <richtextfx.version>0.11.7</richtextfx.version>
         <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
+        <!-- CS7a2: added to the release names of the programs; "-windows-test" in the profile windows-test. -->
+        <release.suffix></release.suffix>
     </properties>
 
     <dependencyManagement>
@@ -425,4 +427,17 @@
         </plugins>
     </build>
 
+    <profiles>
+        <!--
+            CS7a2 (DEC Q390 a): the Windows test JARs of stfu-ok, the mock and the control program, built on Linux by
+            scripts/windows-test-jars.sh, which also makes Maven see Windows, so that OpenJFX's POM picks its Windows
+            JARs (its -Djavafx.platform=win fails with Maven 3.10). The release copies get "-windows-test" in their names.
+        -->
+        <profile>
+            <id>windows-test</id>
+            <properties>
+                <release.suffix>-windows-test</release.suffix>
+            </properties>
+        </profile>
+    </profiles>
 </project>

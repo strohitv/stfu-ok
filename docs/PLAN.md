@@ -711,9 +711,9 @@ before phase TI; CS1 refines it.
   - [x] module `stfu-ok-mock`: stfu-app with the Google adapter's beans replaced by fakes (a signed-in test channel,
         a timed upload, playlists, categories, mails to the log, its own database, "(Mock)" in the titles);
         `stfu-ok-mock.jar` from `mvn package`; never part of a release (architecture test); README: which JAR is which
-- [ ] **CS7a2 The Windows test JARs from the build** (DEC Q390 a) Depends: CS7a1 | Read: DEC "Answers during CS7a" |
+- [x] **CS7a2 The Windows test JARs from the build** (DEC Q390 a) Depends: CS7a1 | Read: DEC "Answers during CS7a" |
       Gate: test list
-  - [ ] `mvn package -Pwindows-test` on Linux builds `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and
+  - [x] `scripts/windows-test-jars.sh` (profile windows-test, docs/test-lists/CS7a2.md P1 a) on Linux builds `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and
         the control program's, with JavaFX for Windows; README
 - [ ] **CS7a3 The playlist service mock JAR** (DEC Q392 a) Depends: CS7a1 | Read: DEC "Answers during CS7a",
       docs/analysis/15-playlistservice-old.md (only what the mock needs) | Gate: test list
