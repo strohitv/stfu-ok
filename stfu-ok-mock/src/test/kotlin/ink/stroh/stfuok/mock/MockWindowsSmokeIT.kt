@@ -98,11 +98,14 @@ class MockWindowsSmokeIT {
                 stage.requestFocus()
             }
             val seen = focused(title)
+            val fxFocus = FxThread.run { stage.scene.focusOwner?.let { "${it.javaClass.simpleName}#${it.id}" } }
             println("CS7b smoke $title: $seen")
             FxThread.run { stage.hide() }
             when {
                 seen["window"] != title -> "$title: the window in front is \"${seen["window"]}\""
-                seen["focused"].isNullOrBlank() -> "$title: the focused control (${seen["type"]}) has no name"
+                seen["focused"].isNullOrBlank() ->
+                    "$title: the focused control (${seen["type"]}) has no name; parent ${seen["parent"]}, children " +
+                        "[${seen["children"]}], JavaFX focus $fxFocus"
                 else -> null
             }
         }
