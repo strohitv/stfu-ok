@@ -59,6 +59,8 @@ class SettingsController(
 
     fun bind(model: SettingsModel) {
         this.model = model
+        // BUG5b P8: a refused field's page is shown and the field focused, before the message.
+        model.onRefusedField = { field -> fieldNamed(field)?.let(settingsPages::showPageOf) }
         spinner(pollingSeconds, SettingsModel.MIN_POLLING_SECONDS, model.pollingSeconds)
         spinner(safetyRescanMinutes, SettingsModel.MIN_SAFETY_RESCAN_MINUTES, model.safetyRescanMinutes)
         spinner(stabilitySeconds, SettingsModel.MIN_STABILITY_SECONDS, model.stabilitySeconds)
@@ -106,6 +108,17 @@ class SettingsController(
     }
 
     private var legacyCSharp: LegacyCSharpGroup? = null
+
+    /** The control of a field that a refusal names (the core's names, SettingsService, PlaylistServiceConnectionService). */
+    private fun fieldNamed(field: String): javafx.scene.Node? = when (field) {
+        "pollingInterval" -> pollingSeconds
+        "safetyRescanInterval" -> safetyRescanMinutes
+        "stabilityPeriod" -> stabilitySeconds
+        "playlistServiceAddress" -> playlistServiceAddress
+        "playlistServiceAccessKey" -> playlistServiceKey
+        SettingsModel.LEGACY_FOLDER -> legacyCSharpFolder
+        else -> null
+    }
 
     /** "Durchsuchen..." (CS6 P9): chooses the folder of the old installation, starting at the current one; BUG4: checks it. */
     @FXML fun chooseLegacyCSharpFolder() {

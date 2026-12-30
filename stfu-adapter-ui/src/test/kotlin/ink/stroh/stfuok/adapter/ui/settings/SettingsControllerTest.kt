@@ -366,6 +366,30 @@ class SettingsControllerTest {
         assertEquals(headings + "Legacy C# Support", onWindows)
     }
 
+    /** BUG5 test 17, P8: a refused value on another page: its page is shown with the field focused, then the message. */
+    @Test
+    fun aRefusedValueShowsItsPageWithTheFieldFocused() {
+        port.saveRefusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(
+            ink.stroh.stfuok.core.port.inbound.ErrorCode.INVALID_SETTING, listOf("pollingInterval", "1"),
+        )
+        val shown = FxThread.run {
+            model.open()
+            val (root, controller) = views.loadWithController<SettingsController>("settings")
+            controller.bind(model)
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                controller.settingsPages.sections.selectionModel.select(controller.settingsPages.pages.single { it.text == "Oberfläche" })
+                button(root, "Speichern").fire()
+                val focused = generateSequence(stage.scene.focusOwner) { it.parent }.any { it === controller.pollingSeconds }
+                listOf(controller.settingsPages.shownPage?.text, "$focused")
+            } finally {
+                stage.close()
+            }
+        }
+
+        assertEquals(listOf("Ordnerüberwachung", "true"), shown)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux the group is not shown and takes no room. */
     @Test
     fun onOtherSystemsTheGroupIsNotThere() {
