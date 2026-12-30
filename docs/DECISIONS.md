@@ -1792,6 +1792,15 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answers before the CS7b test list (owner 2026-12-30)
+- Q393 (c): every window of the big check gets one smoke pass on the Windows CI runner (it opens from its menu or
+  key, its title and first focused control reach UI Automation); the details are JavaFX tests on every system.
+- Q394 (a): what no machine can check (what a screen reader speaks, how high contrast and 200 % look, the taskbar's
+  bar, the C# template with the owner's old installation) stays in the list, marked "by hand", each with what CI
+  checked for it.
+- Q395 (a): the check uses `stfu-ok-mock-windows-test.jar`, `stfu-ok-playlistservice-control-windows-test.jar` and
+  `stfu-ok-playlistservice-mock.jar` from one commit.
+
 ## Answers during CS7a (owner 2026-12-30)
 - Q389 (a): the mock is a module of its own, `stfu-ok-mock` (depends on stfu-app and stfu-testkit); its Spring
   configuration replaces the Google adapter's beans with fakes; `mvn package` builds `stfu-ok-mock.jar` next to
