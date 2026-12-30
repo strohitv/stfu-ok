@@ -39,15 +39,19 @@ object HostFixture {
     /** The file name of the built host. */
     const val HOST_NAME = "stfu-ok-legacy-csharp-host.exe"
 
-    /** Maven's output folder of this module (the tests run with the module as the working directory). */
+    /** Maven's output folder of the module whose tests run (they run with the module as the working directory). */
     private val target: Path = Path.of("target").toAbsolutePath()
 
     /** The host, compiled once from its source in the resources (CS5 P2). */
     val hostExe: Path by lazy { compile(sources("src/main/resources/ink/stroh/stfuok/adapter/legacycsharp"), target.resolve("legacy-csharp-host").resolve(HOST_NAME), "exe") }
 
-    /** Our own STFU.Lib.Youtube.Automation.dll with the shape of the old one (analysis/17 1.2), from src/test/csharp. */
+    /**
+     * Our own STFU.Lib.Youtube.Automation.dll with the shape of the old one (analysis/17 1.2), from the test resources,
+     * so that other modules' tests can lay out an installation too (CS7b P6).
+     */
     private val standardFunctions: Path by lazy {
-        compile(sources("src/test/csharp"), target.resolve("legacy-csharp-stand-in").resolve(STANDARD_FUNCTIONS), "library")
+        val source = checkNotNull(HostFixture::class.java.getResourceAsStream("stand-in/StandardFunctions.cs")) { "the stand-in's source is missing" }
+        compileLibrary(source.use { String(it.readAllBytes(), Charsets.UTF_8) }, target.resolve("legacy-csharp-stand-in").resolve(STANDARD_FUNCTIONS))
     }
 
     /** Lays out [root] like an old installation: the program, and in lib the six DLLs and the stand-in; gives [root]. */
