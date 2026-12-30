@@ -67,6 +67,12 @@ The checklist (P1) is written after tests 1-7 are green; every item names its te
 - Test 6 is called `ControlWindowsSmokeIT` (one name pattern for the Windows-only run). Tests 5-7 run in the Windows
   CI step "windows smoke" (failsafe execution `windows-smoke`), not in the default `verify`.
 - Test 7 uses CS4's `HostFixture` (shared as a test JAR); `MockLegacyCSharpIT` runs in the same Windows step.
+- Test 5 found five windows whose focused control had no name (DEC Q396 a, fixed here): every list and table is now
+  named (by its tied label, `AccessibleViews`, or its own a11y text) and the audit asks for it; a table row is read by
+  its cells' texts (`CellsNamedRow`), a program's tick by its row (`RowNamedCheckBoxCell`); the release notes open on
+  "Schließen". `KeyProbe` sends a whole keystroke (press and release).
+- Left out with its reason: AC5 W12 "the notes can be read line by line": the notes' WebView is not in Windows' UI
+  Automation tree, a screen reader cannot read them (Q397).
 
 ## The checklist
 One Windows session, Windows 11, Java 25, keyboard only during a window's check, a screen reader (Narrator or NVDA,
@@ -83,15 +89,13 @@ note which and its version). Findings as in AC5.md section 1: `<item> | reader +
 - [ ] The control program: "Einstellungen ...", "Der Playlistservice auf diesem Computer", the program
       `stfu-ok-playlistservice-mock.jar`, a new empty folder; "Starten". CI: `ControlWithServiceMockIT` (test 4).
 
-Not ready yet (2026-12-30): test 5 fails for W3, W5, W6, W9 and "Neue Funktionen" (W12), their focused control has
-no name (Q396). The list goes to the owner only when every test above is green.
-
 ### 1 The nine points of every window (AC5.md section 1)
 Each window of section 2: 1 opening (title, then the focused control), 2 order, 3 no trap, 4 name, 5 role and value,
 6 help, 7 on focus, 8 on input, 9 leaving. CI checked point 1 on Windows for every window of section 2 (except W7,
 W11, W14, W15, C3): the title and a named focused control reach UI Automation (`MockWindowsSmokeIT`,
 `ControlWindowsSmokeIT`, tests 5-6); points 2-9 by hand (what the reader speaks), CI: the names of every control
-(`AccessibilityReportTest`, `SymbolButtonNamesTest`, `ListEntryNamesTest`), the views in every locale
+(`AccessibilityReportTest`, `SymbolButtonNamesTest`, `ListEntryNamesTest`, lists, tables and rows:
+`AccessibleViewsTest`, `AccessibilityAuditTest`), the views in every locale
 (`ViewsInPseudoLocaleTest`).
 
 ### 2 The windows (AC5.md section 2, its items unchanged)
@@ -108,7 +112,7 @@ W11, W14, W15, C3): the title and a named focused control reach UI Automation (`
 | W9 Programme wählen | "..." next to "Programmenden abwarten" | tests 2, 5 |
 | W10 Playlists | Kanal > Playlists... | tests 2, 5; the three test playlists |
 | W11 Anmelden mit Google | Kanal > Youtube-Account | only that it opens (P9): the mock signs in at once and the window closes by itself |
-| W12 Tastenkürzel, Neue Funktionen | F1, Hilfe / Support | tests 2, 5 |
+| W12 Tastenkürzel, Neue Funktionen | F1, Hilfe / Support | tests 2, 5; not the notes' text (Q397) |
 | W13 Playlistservice | Kanal > Playlistservice... | tests 2, 4, 5; "Kanal hinzufügen" not (P9: Google's real page) |
 | W14 Questions and messages | as AC5.md | by hand; CI: `CloseDialogsTest`, `ErrorTextsTest` |
 | W15 Tray | Win+B | by hand; CI: `AppTrayMenuTest`, `TrayMenuTest` |

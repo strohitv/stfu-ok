@@ -3307,7 +3307,13 @@ own process: "läuft", the test channel's playlists, a task done). On the Window
 smoke" (failsafe execution `windows-smoke`, real windows, not in the default `verify`): `MockWindowsSmokeIT` and
 `ControlWindowsSmokeIT` read each window's title and its focused control's name over UI Automation
 (`uia/focused-window.ps1`); `MockLegacyCSharpIT` runs a C# template in the mock with Roslyn 1.3.2 from NuGet
-(`HostFixture`, shared as stfu-adapter-legacy-csharp's test JAR). To run that step by hand on Windows:
+(`HostFixture`, shared as stfu-adapter-legacy-csharp's test JAR). The smoke pass found that no list or table had a
+spoken name (DEC Q396 a): JavaFX on Windows takes a tied label as the name only of a text field or a combo box, so
+`AccessibleViews` gives a list or table its label's text, the others have their own a11y text, the audit
+(`AccessibilityAudit`) asks a name of every list and table, a table row is read by its cells' texts
+(`CellsNamedRow`), a program's tick by its row (`RowNamedCheckBoxCell`), and the release notes open on
+"Schließen": their WebView is not in Windows' UI Automation tree, so a screen reader cannot read the notes (Q397).
+To run that step by hand on Windows:
 
 ```bash
 mvn -B install -DskipTests -DskipITs -pl stfu-ok-mock,stfu-ok-playlistservice-control -am

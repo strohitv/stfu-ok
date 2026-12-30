@@ -2989,3 +2989,14 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
   - (c) left out of the check: point 1 of these windows marked as known to fail.
   Recommendation: (b): it touches every list and table of both programs and adds texts you have not seen, as BUG3-5
   each had their own list; (c) would hand you a check that is known to fail (Q378).
+- [ ] Q397 (CS7b, found by test 5 on the Windows CI runner, run 52789779164) The release notes ("Neue Funktionen", the
+  update window too) are a WebView (DEC Q224), and JavaFX does not hand a WebView's content to Windows' UI
+  Automation: only its scroll bar is there, so a screen reader cannot read the notes at all on Windows. CS7b opens the
+  window on "Schließen" (a named control) and leaves the item "the notes can be read line by line" out of the check.
+  Options:
+  - (a) the notes are shown as JavaFX text (the HTML's headings, paragraphs, lists and links turned into labels and
+    hyperlinks), which UI Automation reads; a step of its own;
+  - (b) the notes stay in the WebView, and a button "Im Browser öffnen" shows them in the system browser, which a
+    screen reader can read;
+  - (c) as it is.
+  Recommendation: (a): the notes are short release texts; one window that every reader can read.
