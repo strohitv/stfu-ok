@@ -666,9 +666,9 @@ BUG3, BUG4 and BUG5 (BUG5a, BUG5b) come before CS7a (owner 2026-12-29, DEC "Answ
   - [x] no window of either program opens taller or wider than the screen's usable area (FitToScreen, P1); the main
         window's lists shrink to 2 entries (queue, watched paths) and 5 rows before the window scrolls (P2, DEC
         Q388 a); tests 1-8
-- [ ] **BUG5b The new settings layout** (DEC Q377; split from BUG5) Depends: BUG5a | Read: docs/test-lists/BUG5.md,
+- [x] **BUG5b The new settings layout** (DEC Q377; split from BUG5) Depends: BUG5a | Read: docs/test-lists/BUG5.md,
       docs/analysis/16-accessibility.md | Gate: test list (BUG5.md, accepted 2026-12-30)
-  - [ ] the settings window of both programs: the group headings as a list on the left, the chosen group on the
+  - [x] the settings window of both programs: the group headings as a list on the left, the chosen group on the
         right (the owner's example https://i.sstatic.net/Dh4n8.png); keyboard and screen reader as in phase AC
         (SettingsPages, P4-P9); tests 9-19
 ## Phase CS: C# script compatibility on Windows (owner request 2026-12-28, DEC X12; order: owner 2026-12-28)

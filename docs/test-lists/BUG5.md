@@ -76,3 +76,12 @@ BUG5b, stfu-adapter-ui `SettingsControllerTest` and the control program's `Contr
 17. stfu-ok: a refused save of a watching value shows "Ordnerüberwachung" with the field focused.
 18. Control program: the pages "Playlistservice", "Desktop", "Oberfläche"; its existing settings tests pass.
 19. The accessibility audit over both settings views passes (no control without a name, labels tied, contrast).
+
+## Findings while building BUG5b (2026-12-30)
+- A button's key on a page that is not shown does not fire (Strg+O "...", Strg+T "Verbindung testen"), as on a tab
+  that is not shown (DEC Q337 a); KB3's key test shows the page first. Enter on a focused button presses that button,
+  not "Speichern"; the key test gives the focus back to the list first, as when the dialog opens.
+- BUG4's test 9 shows the page "Legacy C# Support" first and leaves the field to the list (a field on a page that is
+  not shown cannot get the focus).
+- stfu-ui-keys needs javafx-fxml at run time now (it was a test dependency), for the fx:root component.
+- Test 19 audits each page while it is shown (the cut-text check sees only shown texts).
