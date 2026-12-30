@@ -58,8 +58,8 @@ class ControlSettingsPaneTest {
         val states = FxThread.run {
             val pane = pane()
             val box = pane.startWithWindow
-            val group = pane.lookupAll(".titled-pane").filterIsInstance<javafx.scene.control.TitledPane>()
-                .first { generateSequence(box as javafx.scene.Node) { it.parent }.any { node -> node === it.content } }.text
+            val group = pane.settingsPages.pages
+                .first { generateSequence(box as javafx.scene.Node) { it.parent }.any { node -> node === it } }.text
             val local = box.isDisabled
             pane.other.isSelected = true
             val other = box.isDisabled
@@ -108,15 +108,23 @@ class ControlSettingsPaneTest {
         val seen = FxThread.run {
             val model = model().apply { onSaved = { told += it } }
             val pane = pane(model)
-            val group = pane.lookupAll(".titled-pane").map { it as javafx.scene.control.TitledPane }.single { it.text == "Oberfläche" }
+            val group = pane.settingsPages.pages.single { it.text == "Oberfläche" }
             val choices = pane.appearance.items.map { pane.appearance.converter.toString(it) }
             pane.appearance.value = ink.stroh.stfuok.keys.Palettes.Choice.HIGH_CONTRAST
             pane.save()
-            listOf(choices, listOf(pane.language, pane.appearance).all { it in group.content.lookupAll(".combo-box") })
+            listOf(choices, listOf(pane.language, pane.appearance).all { it in group.lookupAll(".combo-box") })
         }
 
         assertEquals(listOf(listOf("Wie das System", "Hell", "Dunkel", "Hoher Kontrast"), true), seen)
         assertEquals(listOf(ink.stroh.stfuok.keys.Palettes.Choice.HIGH_CONTRAST), told.map { it.appearance })
         assertEquals(ink.stroh.stfuok.keys.Palettes.Choice.HIGH_CONTRAST, ControlSettingsFile(folder).load().appearance)
+    }
+
+    /** BUG5 test 18 (BUG5b, DEC Q377): the groups are sections with their pages, in the order of the groups before. */
+    @Test
+    fun theGroupsAreSectionsInTheirOrder() {
+        val headings = FxThread.run { pane().settingsPages.sections.items.map { it.text } }
+
+        assertEquals(listOf("Playlistservice", "Desktop", "Oberfläche"), headings)
     }
 }
