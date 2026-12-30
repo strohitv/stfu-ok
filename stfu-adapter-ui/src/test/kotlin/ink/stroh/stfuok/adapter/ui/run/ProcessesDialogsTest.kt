@@ -48,6 +48,23 @@ class ProcessesDialogsTest {
         assertEquals(listOf(setOf(8L, 9L), emptySet()), chosen)
     }
 
+    /**
+     * DEC Q396 a: Windows gives the focus to a row's first cell, the tick, which has no text; it is read by its row
+     * (the program and its description), its check box gives its state.
+     */
+    @Test
+    fun aTickIsReadByItsProgram() {
+        val names = FxThread.run {
+            dialogs.open(null, emptySet()) {}
+            val root = stages.single().scene.root.apply { applyCss(); layout() }
+            root.lookupAll(".check-box-table-cell").filterIsInstance<javafx.scene.control.TableCell<*, *>>()
+                .filter { it.index in 0..1 }.sortedBy { it.index }
+                .map { it.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT) }.also { stages.single().close() }
+        }
+
+        assertEquals(listOf("obs, OBS Studio", "vlc, VLC"), names)
+    }
+
     /** KB3 tests 25 and 26: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen". */
     @Test
     fun theKeysOfTheDialog() {

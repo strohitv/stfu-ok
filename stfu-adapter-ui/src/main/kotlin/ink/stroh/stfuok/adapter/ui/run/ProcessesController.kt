@@ -1,11 +1,11 @@
 package ink.stroh.stfuok.adapter.ui.run
 
+import ink.stroh.stfuok.keys.RowNamedCheckBoxCell
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.fxml.FXML
 import javafx.scene.control.Button
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
-import javafx.scene.control.cell.CheckBoxTableCell
 
 /** The view processes.fxml (old W10): the rows of the [ProcessesModel] with their ticks. */
 class ProcessesController {
@@ -21,7 +21,7 @@ class ProcessesController {
     fun show(model: ProcessesModel, confirm: () -> Unit, cancel: () -> Unit) {
         table.items = model.rows
         chosenColumn.setCellValueFactory { it.value.chosen }
-        chosenColumn.setCellFactory(CheckBoxTableCell.forTableColumn(chosenColumn))
+        chosenColumn.setCellFactory { RowNamedCheckBoxCell() }
         nameColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.name) }
         descriptionColumn.setCellValueFactory { ReadOnlyStringWrapper(it.value.description) }
         refreshButton.setOnAction { model.refresh() }
