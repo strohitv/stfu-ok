@@ -715,9 +715,9 @@ before phase TI; CS1 refines it.
       Gate: test list
   - [x] `scripts/windows-test-jars.sh` (profile windows-test, docs/test-lists/CS7a2.md P1 a) on Linux builds `stfu-ok-windows-test.jar`, `stfu-ok-mock-windows-test.jar` and
         the control program's, with JavaFX for Windows; README
-- [ ] **CS7a3 The playlist service mock JAR** (DEC Q392 a) Depends: CS7a1 | Read: DEC "Answers during CS7a",
+- [x] **CS7a3 The playlist service mock JAR** (DEC Q392 a) Depends: CS7a1 | Read: DEC "Answers during CS7a",
       docs/analysis/15-playlistservice-old.md (only what the mock needs) | Gate: test list
-  - [ ] `stfu-ok-playlistservice-mock.jar`: the service with its Google part replaced by fakes (a test channel, its
+  - [x] `stfu-ok-playlistservice-mock.jar`: the service with its Google part replaced by fakes (a test channel, its
         playlists, a task runs at once); never part of a release; README
 - [ ] **CS7b Make sure the big Windows check works** (DEC Q378) Depends: CS7a1-CS7a3 | Read: docs/test-lists/CS7.md,
       docs/test-lists/AC5.md, DEC "Answers after CS7" | Gate: test list

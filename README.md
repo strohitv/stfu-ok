@@ -3252,6 +3252,28 @@ java --enable-native-access=ALL-UNNAMED -jar stfu-ok-mock/target/release/stfu-ok
 | Credentials | OS secure storage | in memory only |
 | Window titles | as they are | end with " (Mock)" |
 
+### The playlist service mock JAR (step CS7a3)
+
+`mvn package` also builds `stfu-ok-playlistservice-mock/target/release/stfu-ok-playlistservice-mock.jar` (DEC Q392 a,
+docs/test-lists/CS7a3.md): STFU-OK Playlistservice with a fake YouTube, built as its full-app ITs build it
+(`PlaylistService.application(MockServiceConfiguration::class.java)`, `@Primary` `MockYouTube`). Nothing leaves the
+computer, and it is never part of a release (`MockArchitectureTest`, the service's `ReleaseJarIT`).
+
+- The test channel "stfu-ok Testkanal (Mock)" (the same id as in stfu-ok's mock) is linked at the first start, with
+  "Testplaylist 1" to "3"; every video id is known, and a task "Sofort" runs at once.
+- Its own instance folder `stfu-ok-playlistservice-mock` beside the real service's (database, token file, log,
+  settings, lock); `--stfu.playlistservice.folder=` chooses another. The tokens stay in that folder's token file,
+  never in the OS secure storage. Made-up Google client data, so it needs none. It never asks to set itself up as a
+  user or system service.
+- How to use it: in the control program's settings "Der Playlistservice auf diesem Computer" with the mock's folder
+  and this JAR (the control program then starts and stops it), or started by hand
+  (`java -jar stfu-ok-playlistservice-mock.jar`) and connected as "Ein anderer Playlistservice" with its address and
+  access key, in the control program or in stfu-ok (also the mock). The JAR has no JavaFX, so it runs on Windows as it
+  is.
+- A limit (CS7a3 P7 a): "Kanal hinzufügen" in the playlist service window does Google's sign-in in the browser on the
+  window's side, which the mock cannot replace; with the made-up client id Google shows an error page. Use the test
+  channel, which is there from the start.
+
 ### The Windows test JARs (step CS7a2)
 
 For checks by hand on Windows, built on Linux (DEC Q390 a, docs/test-lists/CS7a2.md):
