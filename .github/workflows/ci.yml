@@ -72,7 +72,7 @@ jobs:
       - name: windows smoke (the mock's windows over UI Automation)
         if: runner.os == 'Windows'
         run: >-
-          mvn -B --no-transfer-progress install -DskipTests -pl stfu-ok-mock,stfu-ok-playlistservice-control -am
+          mvn -B --no-transfer-progress install -DskipTests -DskipITs -pl stfu-ok-mock,stfu-ok-playlistservice-control -am
           && mvn -B --no-transfer-progress failsafe:integration-test@windows-smoke failsafe:verify@windows-smoke
           -pl stfu-ok-mock,stfu-ok-playlistservice-control
 
