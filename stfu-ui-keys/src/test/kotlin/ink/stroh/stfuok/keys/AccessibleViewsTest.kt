@@ -14,7 +14,9 @@ import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
+import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
+import javafx.scene.control.TableRow
 import javafx.scene.control.TextField
 import javafx.scene.control.TitledPane
 import javafx.scene.control.Tooltip
@@ -60,6 +62,26 @@ class AccessibleViewsTest {
         }
 
         assertEquals(listOf("Dateien:", "Programme:", "Eigener Name"), names)
+    }
+
+    /** DEC Q396 a: a table's row, which gets the focus when the table has it, is read by the texts of its cells. */
+    @Test
+    fun aTableRowIsReadByItsCellsTexts() {
+        val names = FxThread.run {
+            fun column(title: String, value: (String) -> String) = TableColumn<String, String>(title).apply {
+                setCellValueFactory { javafx.beans.property.SimpleStringProperty(value(it.value)) }
+            }
+            val table = TableView<String>().apply {
+                columns += listOf(column("Name") { it }, column("Länge") { "${it.length}" })
+                items += listOf("obs64", "vlc")
+            }
+            AccessibleViews.prepare(VBox(table))
+            Scene(VBox(table), 300.0, 200.0).root.apply { applyCss(); layout() }
+            table.lookupAll(".table-row-cell").filterIsInstance<TableRow<*>>().filter { it.index >= 0 }.sortedBy { it.index }.take(3)
+                .map { it.queryAccessibleAttribute(AccessibleAttribute.TEXT) }
+        }
+
+        assertEquals(listOf("obs64, 5", "vlc, 3", null), names)
     }
 
     /** A component prepares its own view first; the view around it, with the same ids in other parts, keeps that tie. */

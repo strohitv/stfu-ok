@@ -43,6 +43,7 @@ object AccessibleViews {
             label.labelFor = byId[id] ?: throw IllegalStateException("Label \"${label.text}\" names no node with the id $id")
         }
         nodes.filterIsInstance<Label>().forEach(::nameListByLabel)
+        nodes.filterIsInstance<TableView<*>>().forEach(::nameRows)
         AccessibleHelp.fromTooltips(root)
         nodes.filterIsInstance<MenuBar>().forEach(::nameMenuButtons)
         root.properties[PREPARED] = true
@@ -69,6 +70,13 @@ object AccessibleViews {
      */
     var leadInLater: (Runnable) -> Unit = { step ->
         javafx.animation.PauseTransition(javafx.util.Duration.millis(LEAD_IN_MILLIS)).apply { setOnFinished { step.run() } }.play()
+    }
+
+    /** DEC Q396 a: the rows of a table without a row factory of its own are read by their cells' texts. */
+    private fun nameRows(table: TableView<*>) {
+        if (table.rowFactory != null) return
+        @Suppress("UNCHECKED_CAST")
+        (table as TableView<Any?>).setRowFactory { CellsNamedRow() }
     }
 
     /**
