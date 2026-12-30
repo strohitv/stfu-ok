@@ -3265,9 +3265,10 @@ and `stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-cont
 Windows (profile `windows-test`, which only renames the release copies; the normal ones are never overwritten). Copy
 them to the Windows machine and start each with `java --enable-native-access=ALL-UNNAMED -jar <file>`; Java 25 is all it
 needs. OpenJFX picks its platform JARs by the operating system Maven sees, so the script runs the packaging with
-`"-Dos.name=Windows 11" -Dos.arch=amd64` (OpenJFX's `-Djavafx.platform=win` fails with Maven 3.10) and without tests;
-then a normal Maven run calls only the test goals for `WindowsTestJarIT`, which looks into each JAR (JavaFX's `-win`
-JARs, none for Linux or macOS, the start class). The Linux CI job runs the script too.
+`"-Dos.name=Windows 11" -Dos.arch=amd64` (OpenJFX's `-Djavafx.platform=win` fails with Maven 3.10), without the unit
+tests; only `WindowsTestJarIT` runs, inside Maven's JVM (`-DforkCount=0`: with the Windows name Maven would start a
+test JVM through `cmd.exe`), and looks into each JAR (JavaFX's `-win` JARs, none for Linux or macOS, the start class).
+The Linux CI job runs the script too.
 
 `StfuOkMockApplication` scans stfu-ok as stfu-app does, without `GoogleConfiguration` and `CredentialConfiguration`,
 and adds `MockGoogleConfiguration` (`InstantAuthorization`, `TimedUploadPort`, `MockPlaylistSource`, `LoggedMail`,

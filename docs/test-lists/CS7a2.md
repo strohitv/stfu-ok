@@ -42,9 +42,11 @@ and so on. Of our own poms only stfu-adapter-updater has an OS profile (it only 
 5. CI (P4): the script's step ends green and lists the three JARs.
 
 ## Findings while building (2026-12-30)
-- With the Windows OS name, Maven's test plugins start the test JVM through `cmd.exe`, which Linux has not: the script
-  packages without tests and then runs `failsafe:integration-test failsafe:verify` for `WindowsTestJarIT` in a normal
-  Maven run (direct goals, so the JARs are not built again).
+- With the Windows OS name, Maven's test plugins start the test JVM through `cmd.exe`, which Linux has not. A second,
+  normal Maven run with only the test goals worked here but failed on CI (CI run 52721262426: with `-pl` and no
+  lifecycle, the other modules were looked up in the local repository, which is empty there). So the script runs once,
+  with `-DforkCount=0`: the tests run inside Maven's JVM, whose working folder is the project's, so `WindowsTestJarIT`
+  takes the module's folder from `basedir`.
 - The control program's Start-Class differs between Maven runs on this machine (`ControlApplication` or
   `ControlApplicationKt`; CI's Maven 3.9 writes the latter); Spring Boot's launcher starts `ControlApplicationKt.main`
   from either (seen in a headless start). Its `WindowsTestJarIT` takes both.

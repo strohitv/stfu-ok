@@ -13,7 +13,8 @@ import kotlin.test.assertTrue
  * starting it.
  */
 class WindowsTestJarIT {
-    private val jar = Path.of("target", "release", "stfu-ok-playlistservice-control-windows-test.jar")
+    // The module's folder: the script runs the tests inside Maven's JVM, whose working folder is the project's.
+    private val jar = Path.of(System.getProperty("basedir") ?: ".", "target", "release", "stfu-ok-playlistservice-control-windows-test.jar")
 
     @Test
     fun theJarHoldsJavaFxForWindowsOnly() {
