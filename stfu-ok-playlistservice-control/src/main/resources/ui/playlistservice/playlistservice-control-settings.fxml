@@ -8,19 +8,23 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.BorderPane?>
+<?import ink.stroh.stfuok.keys.SettingsPage?>
+<?import ink.stroh.stfuok.keys.SettingsPages?>
 
-<!-- The control program's settings (DEC Q314 c, Q316, Q317, Q320); the Kotlin class ink.stroh.stfuok.playlistservice.control.ControlSettingsPane. -->
-<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" spacing="10.0" prefWidth="600.0">
+<!-- The control program's settings (DEC Q314 c, Q316, Q317, Q320); the Kotlin class ink.stroh.stfuok.playlistservice.control.ControlSettingsPane.
+     BUG5b (DEC Q377): each group is a section of SettingsPages, as in stfu-ok. -->
+<fx:root type="javafx.scene.layout.VBox" xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1" prefWidth="820.0">
     <padding><Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/></padding>
     <fx:define>
         <ToggleGroup fx:id="serviceChoice"/>
     </fx:define>
-    <TitledPane text="%settings.group.service" collapsible="false">
+    <SettingsPages fx:id="settingsPages" VBox.vgrow="ALWAYS" sectionsName="%settings.sections">
+    <SettingsPage text="%settings.group.service">
         <VBox spacing="8.0">
             <RadioButton fx:id="local" text="%settings.local" toggleGroup="$serviceChoice"/>
             <GridPane hgap="8.0" vgap="8.0">
@@ -56,16 +60,16 @@
                 </HBox>
             </GridPane>
         </VBox>
-    </TitledPane>
-    <TitledPane text="%settings.group.desktop" collapsible="false">
+    </SettingsPage>
+    <SettingsPage text="%settings.group.desktop">
         <VBox spacing="8.0">
             <CheckBox fx:id="startWithLogin" text="%settings.startWithLogin"/>
             <CheckBox fx:id="notices" text="%settings.notices"/>
             <CheckBox fx:id="noTray" text="%settings.noTray"/>
         </VBox>
-    </TitledPane>
+    </SettingsPage>
     <!-- AC4b P1 (DEC X11): group "Oberfläche" with "Sprache" and "Darstellung", as in stfu-ok (KB4 P7). -->
-    <TitledPane text="%settings.group.ui" collapsible="false">
+    <SettingsPage text="%settings.group.ui">
         <VBox spacing="6.0">
             <ComboBox fx:id="language" accessibleText="%settings.group.language"/>
             <HBox spacing="8.0" alignment="CENTER_LEFT">
@@ -75,11 +79,17 @@
                 <ComboBox fx:id="appearance"/>
             </HBox>
         </VBox>
-    </TitledPane>
+    </SettingsPage>
+    <bottom>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
+        <BorderPane.margin>
+            <Insets top="10.0"/>
+        </BorderPane.margin>
         <Button text="%settings.save" defaultButton="true" onAction="#save">
             <properties shortcut="Shortcut+S"/>
         </Button>
         <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>
     </HBox>
+    </bottom>
+    </SettingsPages>
 </fx:root>

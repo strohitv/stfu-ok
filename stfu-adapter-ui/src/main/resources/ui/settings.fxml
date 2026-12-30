@@ -9,20 +9,23 @@
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
-<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.BorderPane?>
+<?import ink.stroh.stfuok.keys.SettingsPage?>
+<?import ink.stroh.stfuok.keys.SettingsPages?>
 
 <!-- The settings dialog (DEC Q151, P6, V2): directory watching, the "made for kids" default of new templates, the
-     command line and script of the end actions and the connection to the playlist service (DEC Q289). -->
-<VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="ink.stroh.stfuok.adapter.ui.settings.SettingsController"
-      spacing="8.0" prefWidth="560.0">
+     command line and script of the end actions and the connection to the playlist service (DEC Q289). BUG5b (DEC Q377):
+     each group is a section of SettingsPages, its heading in the list on the left, its page on the right. -->
+<SettingsPages xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
+               fx:id="settingsPages" fx:controller="ink.stroh.stfuok.adapter.ui.settings.SettingsController"
+               sectionsName="%settings.sections" prefWidth="780.0">
     <padding>
         <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
     </padding>
-    <TitledPane text="%settings.group.watching" collapsible="false">
+    <SettingsPage text="%settings.group.watching">
         <GridPane hgap="8.0" vgap="8.0">
             <Label text="%settings.pollingInterval" GridPane.rowIndex="0" GridPane.columnIndex="0">
                 <properties labelFor="pollingSeconds"/>
@@ -43,13 +46,13 @@
             </Label>
             <TextField fx:id="ignoredFiles" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
         </GridPane>
-    </TitledPane>
-    <TitledPane text="%settings.group.templates" collapsible="false">
+    </SettingsPage>
+    <SettingsPage text="%settings.group.templates">
         <VBox>
             <CheckBox fx:id="madeForKidsDefault" text="%settings.madeForKidsDefault"/>
         </VBox>
-    </TitledPane>
-    <TitledPane text="%settings.group.endActions" collapsible="false">
+    </SettingsPage>
+    <SettingsPage text="%settings.group.endActions">
         <GridPane hgap="8.0" vgap="8.0">
             <Label text="%settings.commandLine" GridPane.rowIndex="0" GridPane.columnIndex="0">
                 <properties labelFor="commandLine"/>
@@ -70,14 +73,14 @@
             <CheckBox fx:id="closeAppWhenScriptStarts" text="%settings.closeAppWhenScriptStarts" GridPane.rowIndex="3"
                       GridPane.columnIndex="0" GridPane.columnSpan="2"/>
         </GridPane>
-    </TitledPane>
-    <TitledPane text="%settings.group.updates" collapsible="false">
+    </SettingsPage>
+    <SettingsPage text="%settings.group.updates">
         <VBox spacing="8.0">
             <CheckBox fx:id="showReleaseNotes" text="%settings.showReleaseNotes"/>
             <CheckBox fx:id="includePreReleases" text="%settings.includePreReleases"/>
         </VBox>
-    </TitledPane>
-    <TitledPane text="%settings.group.playlistService" collapsible="false">
+    </SettingsPage>
+    <SettingsPage text="%settings.group.playlistService">
         <GridPane hgap="8.0" vgap="8.0">
             <CheckBox fx:id="playlistServiceOn" text="%settings.playlistService.enabled" GridPane.rowIndex="0" GridPane.columnIndex="0"
                       GridPane.columnSpan="2"/>
@@ -100,9 +103,9 @@
                 <Label fx:id="playlistServiceTestResult" wrapText="true"/>
             </HBox>
         </GridPane>
-    </TitledPane>
+    </SettingsPage>
     <!-- KB4 P7: the language and "Kein Tray-Symbol sichtbar" (DEC Q271 a). -->
-    <TitledPane text="%settings.group.ui" collapsible="false">
+    <SettingsPage text="%settings.group.ui">
         <VBox spacing="6.0">
             <ComboBox fx:id="language" accessibleText="%a11y.language"/>
             <CheckBox fx:id="noVisibleTray" text="%settings.noVisibleTray"/>
@@ -114,9 +117,9 @@
                 <ComboBox fx:id="appearance"/>
             </HBox>
         </VBox>
-    </TitledPane>
+    </SettingsPage>
     <!-- CS6 P9 (DEC X12, Q365, Q362): the last group, on Windows only. -->
-    <TitledPane fx:id="legacyCSharpGroup" text="%legacyCSharp.name" collapsible="false">
+    <SettingsPage fx:id="legacyCSharpGroup" text="%legacyCSharp.name">
         <VBox spacing="6.0">
             <Label text="%settings.legacyCSharp.folder">
                 <properties labelFor="legacyCSharpFolder"/>
@@ -127,11 +130,16 @@
             </HBox>
             <Label fx:id="legacyCSharpResult" wrapText="true"/>
         </VBox>
-    </TitledPane>
+    </SettingsPage>
+    <bottom>
     <HBox alignment="CENTER_RIGHT" spacing="8.0">
+        <BorderPane.margin>
+            <Insets top="10.0"/>
+        </BorderPane.margin>
         <Button text="%settings.save" defaultButton="true" onAction="#save">
             <properties shortcut="Shortcut+S"/>
         </Button>
         <Button text="%settings.cancel" cancelButton="true" onAction="#cancel"/>
     </HBox>
-</VBox>
+    </bottom>
+</SettingsPages>

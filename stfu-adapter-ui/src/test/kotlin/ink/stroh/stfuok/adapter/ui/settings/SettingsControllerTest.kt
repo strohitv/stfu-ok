@@ -32,6 +32,8 @@ class SettingsControllerTest {
     private fun texts(node: Node): List<String> = if (!node.isVisible) emptyList() else
         listOfNotNull((node as? Labeled)?.text, (node as? TextField)?.text, (node as? Spinner<*>)?.editor?.text)
         .plus((node as? TitledPane)?.content?.let(::texts) ?: emptyList())
+        // BUG5b: each shown section's heading and page (the pages are inside a ScrollPane, which has no children yet).
+        .plus((node as? ink.stroh.stfuok.keys.SettingsPages)?.pages?.filter { it.isVisible }?.flatMap { listOf(it.text) + texts(it) } ?: emptyList())
         .plus((node as? Parent)?.childrenUnmodifiable?.flatMap(::texts) ?: emptyList())
         .filter { it.isNotEmpty() }
 
@@ -147,11 +149,11 @@ class SettingsControllerTest {
         val told = mutableListOf<Boolean>()
         model.onTrayChanged = { told += it }
         val shown = withView { root, controller ->
-            val group = root.lookupAll(".titled-pane").map { it as TitledPane }.single { it.text == "Oberfläche" }
+            val group = (root as ink.stroh.stfuok.keys.SettingsPages).pages.single { it.text == "Oberfläche" }
             val before = controller.noVisibleTray.isSelected
             controller.noVisibleTray.isSelected = false
             button(root, "Speichern").fire()
-            listOf("$before", controller.noVisibleTray.text, "${controller.noVisibleTray in group.content.lookupAll(".check-box")}")
+            listOf("$before", controller.noVisibleTray.text, "${controller.noVisibleTray in group.lookupAll(".check-box")}")
         }
 
         assertEquals(listOf("true", "Kein Tray-Symbol sichtbar", "true"), shown)
@@ -166,12 +168,12 @@ class SettingsControllerTest {
         val told = mutableListOf<ink.stroh.stfuok.core.domain.Appearance>()
         model.onAppearanceChanged = { told += it }
         val shown = withView { root, controller ->
-            val group = root.lookupAll(".titled-pane").map { it as TitledPane }.single { it.text == "Oberfläche" }
+            val group = (root as ink.stroh.stfuok.keys.SettingsPages).pages.single { it.text == "Oberfläche" }
             val choices = controller.appearance.items.map { controller.appearance.converter.toString(it) }
             val before = controller.appearance.value
             controller.appearance.value = ink.stroh.stfuok.core.domain.Appearance.HIGH_CONTRAST
             button(root, "Speichern").fire()
-            listOf(choices, before, controller.appearance in group.content.lookupAll(".combo-box"))
+            listOf(choices, before, controller.appearance in group.lookupAll(".combo-box"))
         }
 
         assertEquals(listOf(listOf("Wie das System", "Hell", "Dunkel", "Hoher Kontrast"), ink.stroh.stfuok.core.domain.Appearance.DARK, true), shown)
@@ -268,8 +270,8 @@ class SettingsControllerTest {
             withLegacy.open()
             val (root, controller) = folders.loadWithController<SettingsController>("settings")
             controller.bind(withLegacy)
-            val groups = root.childrenUnmodifiable.filterIsInstance<TitledPane>()
-            val label = controller.legacyCSharpGroup.content.lookupAll(".label").map { it as javafx.scene.control.Label }
+            val groups = (root as ink.stroh.stfuok.keys.SettingsPages).pages
+            val label = controller.legacyCSharpGroup.lookupAll(".label").map { it as javafx.scene.control.Label }
                 .first { it.labelFor == controller.legacyCSharpFolder }
             controller.chooseLegacyCSharpFolder()
             listOf(
@@ -331,13 +333,14 @@ class SettingsControllerTest {
             try {
                 legacy.calls.clear()
                 val field = controller.legacyCSharpFolder
-                field.requestFocus()
+                // BUG5b: the field is on the page "Legacy C# Support", which is shown first; it is left to the list.
+                controller.settingsPages.showPageOf(field)
                 listOf("D", "D:", "D:\\a").forEach { field.text = it }
                 val typing = legacy.calls.toList()
-                controller.appearance.requestFocus()
+                controller.settingsPages.sections.requestFocus()
                 val left = legacy.calls.toList()
                 field.requestFocus()
-                controller.appearance.requestFocus()
+                controller.settingsPages.sections.requestFocus()
                 listOf(typing, left, legacy.calls.toList())
             } finally {
                 stage.close()
@@ -347,10 +350,50 @@ class SettingsControllerTest {
         assertEquals(listOf(emptyList(), listOf("check D:\\a"), listOf("check D:\\a")), calls)
     }
 
+    /** BUG5 test 16 (BUG5b, DEC Q377): the groups are sections with their pages, in the order of the groups before. */
+    @Test
+    fun theGroupsAreSectionsInTheirOrderAndLegacyCSharpSupportIsLastOnWindows() {
+        val headings = listOf("Ordnerüberwachung", "Templates", "Aktion am Ende", "Updates", "Playlistservice", "Oberfläche")
+        val elsewhere = withView { root, _ -> (root as ink.stroh.stfuok.keys.SettingsPages).sections.items.map { it.text } }
+        val onWindows = FxThread.run {
+            withLegacy.open()
+            val (root, controller) = FxmlViews(messages) { SettingsController() }.loadWithController<SettingsController>("settings")
+            controller.bind(withLegacy)
+            (root as ink.stroh.stfuok.keys.SettingsPages).sections.items.map { it.text }
+        }
+
+        assertEquals(headings, elsewhere)
+        assertEquals(headings + "Legacy C# Support", onWindows)
+    }
+
+    /** BUG5 test 17, P8: a refused value on another page: its page is shown with the field focused, then the message. */
+    @Test
+    fun aRefusedValueShowsItsPageWithTheFieldFocused() {
+        port.saveRefusal = ink.stroh.stfuok.core.port.inbound.UseCaseError(
+            ink.stroh.stfuok.core.port.inbound.ErrorCode.INVALID_SETTING, listOf("pollingInterval", "1"),
+        )
+        val shown = FxThread.run {
+            model.open()
+            val (root, controller) = views.loadWithController<SettingsController>("settings")
+            controller.bind(model)
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            try {
+                controller.settingsPages.sections.selectionModel.select(controller.settingsPages.pages.single { it.text == "Oberfläche" })
+                button(root, "Speichern").fire()
+                val focused = generateSequence(stage.scene.focusOwner) { it.parent }.any { it === controller.pollingSeconds }
+                listOf(controller.settingsPages.shownPage?.text, "$focused")
+            } finally {
+                stage.close()
+            }
+        }
+
+        assertEquals(listOf("Ordnerüberwachung", "true"), shown)
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux the group is not shown and takes no room. */
     @Test
     fun onOtherSystemsTheGroupIsNotThere() {
-        val group = withView { root, _ -> root.childrenUnmodifiable.filterIsInstance<TitledPane>().last() }
+        val group = withView { root, _ -> (root as ink.stroh.stfuok.keys.SettingsPages).pages.last() }
 
         assertEquals(listOf("Legacy C# Support", "false", "false"), listOf(group.text, "${group.isVisible}", "${group.isManaged}"))
     }

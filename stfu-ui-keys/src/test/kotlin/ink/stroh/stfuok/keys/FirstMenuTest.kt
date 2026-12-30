@@ -19,6 +19,11 @@ import kotlin.test.assertEquals
 
 /** BUG3a (DEC Q382 b): the main window's F10 opens the first menu and leads a screen reader into it. */
 class FirstMenuTest {
+    init {
+        // The lead-in one pulse later, so that the next FxThread.run sees it (in the app: 150 ms later, for Windows).
+        AccessibleViews.leadInLater = javafx.application.Platform::runLater
+    }
+
     /** BUG3a test 6: without a focused entry Windows got no focus event, so Narrator could not read into the menu. */
     @Test
     fun theFirstMenuOpensWithTheFocusOnItsFirstEntry() {

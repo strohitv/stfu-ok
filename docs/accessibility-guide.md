@@ -22,6 +22,10 @@ formal conformance report.
   first Esc only leaves the field, so a second Esc is needed to close the window.
 - Keys that change a list (Entf (Delete), F2, Strg+Pfeil hoch/runter (Ctrl+Up/Down)) work while the list has the
   focus and do nothing while you type in a text field.
+- The settings of both programs: the list of their sections ("Bereiche der Einstellungen", "Settings sections") has
+  the focus when they open; the arrow keys show a section's page, Tab moves into it and on to "Speichern" and
+  "Abbrechen", and Strg+Bild ab / Strg+Bild auf show the next / previous section from anywhere. A value that cannot be
+  saved shows its section with the field focused.
 
 ## Screen readers
 

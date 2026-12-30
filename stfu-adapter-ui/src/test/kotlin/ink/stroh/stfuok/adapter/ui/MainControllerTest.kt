@@ -38,6 +38,11 @@ import kotlin.test.assertTrue
 
 /** The main view's menu bar and status bar (DEC Q146, Q148, O1, O7). */
 class MainControllerTest {
+    init {
+        // BUG3a: the menu lead-in one pulse later, so that the next FxThread.run sees it (in the app: 150 ms later).
+        ink.stroh.stfuok.keys.AccessibleViews.leadInLater = javafx.application.Platform::runLater
+    }
+
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
     private val accounts = FakeAccountPort().apply {

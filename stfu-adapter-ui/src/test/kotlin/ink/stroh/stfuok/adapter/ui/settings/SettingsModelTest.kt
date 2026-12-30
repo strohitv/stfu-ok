@@ -260,6 +260,31 @@ class SettingsModelTest {
         assertEquals(emptyList(), legacy.calls)
     }
 
+    /** BUG5 test 17 (BUG5b P8): every refusal that names a field tells which, before its message. */
+    @Test
+    fun aRefusalTellsTheFieldItNamesBeforeItsMessage() {
+        val model = legacyModel(windows = true)
+        val told = mutableListOf<String>()
+        model.onRefusedField = { told += "field $it" }
+        model.onError = { told += "message" }
+        model.open()
+
+        port.saveRefusal = UseCaseError(ErrorCode.INVALID_SETTING, listOf("stabilityPeriod", "1"))
+        model.save()
+        port.saveRefusal = null
+        model.playlistService.enabled.set(true)
+        model.playlistService.address.set("")
+        model.save()
+        model.playlistService.enabled.set(false)
+        legacy.refusal = UseCaseError(ErrorCode.PERMISSION_DENIED, listOf("EDIT_SCRIPTS"))
+        model.save()
+
+        assertEquals(
+            listOf("field stabilityPeriod", "message", "field playlistServiceAddress", "message", "field legacyCSharpFolder", "message"),
+            told,
+        )
+    }
+
     /** CS6 test 6, Q362: on macOS and Linux no group, and nothing of it is read or saved. */
     @Test
     fun onOtherSystemsThereIsNoGroupAndNoFolderIsSaved() {

@@ -85,6 +85,9 @@ class SettingsModel(
     /** Called on the JavaFX thread when the dialog must close. */
     var onClose: () -> Unit = {}
 
+    /** BUG5b P8: told before [onError] when a refusal names a field ("pollingInterval", "legacyCSharpFolder", ...). */
+    var onRefusedField: (String) -> Unit = {}
+
     /** Reads the stored settings, then fills the fields and opens. */
     fun open() = core.execute {
         val options = (updates.options(caller) as? UseCaseResult.Success)?.value
@@ -126,9 +129,11 @@ class SettingsModel(
                 is UseCaseResult.Success -> {
                     updates.changeOptions(caller, options)
                     (connection.saveConnection(caller, service) as? UseCaseResult.Failure)?.let { refused ->
-                        return@execute fx.execute { onError(playlistService.refusal(refused.error)) }
+                        return@execute fx.execute { refusedField(refused.error); onError(playlistService.refusal(refused.error)) }
                     }
-                    legacyCSharp.save(legacyFolder)?.let { refused -> return@execute fx.execute { onError(messages.text(refused.message)) } }
+                    legacyCSharp.save(legacyFolder)?.let { refused ->
+                        return@execute fx.execute { onRefusedField(LEGACY_FOLDER); onError(messages.text(refused.message)) }
+                    }
                     fx.execute {
                         onConnectionChanged()
                         onTrayChanged(edit.noVisibleTray)
@@ -137,9 +142,13 @@ class SettingsModel(
                         onClose()
                     }
                 }
-                is UseCaseResult.Failure -> fx.execute { onError(text(saved.error)) }
+                is UseCaseResult.Failure -> fx.execute { refusedField(saved.error); onError(text(saved.error)) }
             }
         }
+    }
+
+    private fun refusedField(error: UseCaseError) {
+        if (error.code == ErrorCode.INVALID_SETTING) error.parameters.firstOrNull()?.let(onRefusedField)
     }
 
     /** DEC P2: INVALID_SETTING names the field by its German label instead of its name. */
@@ -169,6 +178,8 @@ class SettingsModel(
     private fun minutesRoundedUp(interval: Duration): Int = ((interval.toSeconds() + 59) / 60).toInt()
 
     companion object {
+        /** The field name [onRefusedField] gives for a refused folder of Legacy C# Support. */
+        const val LEGACY_FOLDER = "legacyCSharpFolder"
         private const val DEFAULT_RESCAN_MINUTES = 10
 
         /** The domain minimums in the units of the dialog (DEC Q30a, Q31b, Q151). */

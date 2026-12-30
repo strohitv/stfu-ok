@@ -1972,6 +1972,17 @@ uses `AccountPort` and the account events.
 "Datei" > "Einstellungen..." opens the dialog "Einstellungen" (DEC
 Q149-Q151, P1-P7).
 
+- BUG5b (DEC Q377, docs/test-lists/BUG5.md P4-P9): the groups below are sections
+  of `SettingsPages` (an fx:root component in stfu-ui-keys, also used by the
+  control program's settings): their headings in a list on the left, the chosen
+  section's page on the right in its own ScrollPane, "Speichern" and
+  "Abbrechen" below, always in view (Reflow leaves such a window alone). The
+  list has the focus when the dialog opens; the arrow keys show a page at once,
+  Strg+Bild ab / Strg+Bild auf the next / previous one from anywhere. A button's
+  key (Strg+O, Strg+T) works on the page that holds it, as on a tab (DEC Q337 a).
+  A refused value (INVALID_SETTING, a refused Legacy C# folder) shows its page
+  with the field focused, then the message (`SettingsModel.onRefusedField`).
+
 - Core: the inbound `SettingsPort` with `settings` (READ) and
   `saveSettings` (CHANGE_CONFIGURATION). It covers the polling interval,
   the safety rescan interval (null = off), the stability period, the

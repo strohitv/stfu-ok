@@ -48,6 +48,8 @@ object Reflow {
         FocusInView.follow(scene)
         fun put(root: Parent?) {
             if (root == null || root.properties[WRAPPER] == true || root is DialogPane || root.lookup(".dialog-pane") != null) return
+            // BUG5b: settings pages scroll their page themselves, so that their buttons stay in view.
+            if (root is SettingsPages || root.lookup(".settings-pages") != null) return
             scene.root = wrap(root)
         }
         put(scene.root)

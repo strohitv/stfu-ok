@@ -135,6 +135,31 @@ class AccessibilityReportTest {
         assertEquals(emptyList(), cut)
     }
 
+    /**
+     * BUG5 test 19 (BUG5b P6): every page of the settings, each while it is shown (only the shown page's texts can be
+     * cut), in each palette, at 1024 x 720 and at 200 % (640 x 512): no finding of any kind.
+     */
+    @Test
+    fun everySettingsPageIsAuditedWhileItIsShown() {
+        val findings = FxThread.run {
+            listOf(ink.stroh.stfuok.keys.Palettes.LIGHT, ink.stroh.stfuok.keys.Palettes.DARK, ink.stroh.stfuok.keys.Palettes.OWN_HIGH_CONTRAST).flatMap { palette ->
+                listOf(1024.0 to 720.0, 640.0 to 512.0).flatMap { (width, height) ->
+                    val pages = views.load("settings") as ink.stroh.stfuok.keys.SettingsPages
+                    val root = ink.stroh.stfuok.keys.Reflow.wrap(pages)
+                    javafx.scene.Scene(root, width, height).stylesheets += palette
+                    pages.pages.filter { it.isVisible }.flatMap { page ->
+                        pages.sections.selectionModel.select(page)
+                        root.applyCss()
+                        root.layout()
+                        AccessibilityAudit.audit(root).map { "${palette.substringAfterLast('/')} ${width}x$height ${page.text}: ${it.kind} ${it.node} ${it.detail}" }
+                    }
+                }
+            }
+        }
+
+        assertEquals(emptyList(), findings)
+    }
+
     @Test
     fun everyViewIsAuditedAndTheFindingsAreWritten() {
         val findings = audited()

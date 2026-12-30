@@ -15,6 +15,8 @@ import javafx.util.StringConverter
 
 /** The settings dialog's view (DEC Q314 c, Q316, Q317, Q320) over [model]; [onClose] closes its window. */
 class ControlSettingsPane(private val texts: ControlTexts, private val model: ControlSettingsModel) : VBox() {
+    /** BUG5b: the groups as sections and pages. */
+    @FXML lateinit var settingsPages: ink.stroh.stfuok.keys.SettingsPages
     @FXML lateinit var local: RadioButton
     @FXML lateinit var other: RadioButton
     @FXML lateinit var serviceFolder: TextField
