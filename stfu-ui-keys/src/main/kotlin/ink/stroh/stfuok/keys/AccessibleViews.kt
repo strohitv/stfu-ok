@@ -27,6 +27,7 @@ object AccessibleViews {
     private const val PREPARED = "stfu.a11y.prepared"
     private const val WATCHED = "stfu.a11y.popupWatched"
     private const val INPUT_WATCHED = "stfu.a11y.inputWatched"
+    private const val LEAD_IN_MILLIS = 150.0
     private val ENTRIES = setOf(AccessibleRole.MENU_ITEM, AccessibleRole.MENU, AccessibleRole.CHECK_MENU_ITEM, AccessibleRole.RADIO_MENU_ITEM)
 
     fun prepare(root: Node) {
@@ -54,6 +55,15 @@ object AccessibleViews {
         watchInput(bar.scene)
         bar.sceneProperty().addListener { _, _, scene -> watchInput(scene) }
         popups
+    }
+
+    /**
+     * BUG3a: when the focus goes to an entry of a popup that just opened. One pulse later was not always enough on
+     * Windows (CI runs 52638145576, 52646831302: the arrow key right to the next menu reached nothing), 150 ms always
+     * was (the timing run 52610549616). Tests hand in [Platform.runLater] to stay deterministic.
+     */
+    var leadInLater: (Runnable) -> Unit = { step ->
+        javafx.animation.PauseTransition(javafx.util.Duration.millis(LEAD_IN_MILLIS)).apply { setOnFinished { step.run() } }.play()
     }
 
     /** DEC Q383 a: whether the last press in a window with a menu bar or in a popup was a key, not the mouse. */
@@ -90,7 +100,7 @@ object AccessibleViews {
         popup.addEventFilter(MouseEvent.MOUSE_PRESSED, mousePressed)
         popup.addEventHandler(WindowEvent.WINDOW_SHOWN) {
             name(popup)
-            if (keyboard && ofAMenuBar(popup)) Platform.runLater { leadIn(popup) }
+            if (keyboard && ofAMenuBar(popup)) leadInLater { leadIn(popup) }
         }
     }
 
