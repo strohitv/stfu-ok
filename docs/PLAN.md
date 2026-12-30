@@ -603,7 +603,7 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
 - [x] **AC6 Accessibility documents** Depends: AC4b | Read: docs/analysis/16-accessibility.md | Gate: test list
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
-- [ ] **AC7 The release notes as Markdown** (DEC Q397, owner 2026-12-31; when: the owner's call) Depends: CS7b |
+- [ ] **AC7 The release notes as Markdown** (DEC Q397; before CS7, owner 2026-12-31) Depends: CS7b |
       Read: DEC "Answer to Q397", Q224, Q243, Q245, docs/test-lists/CS7b.md (the item left out) | Gate: test list
   - [ ] one Markdown file per language in the repository, part of the build and of the release assets instead of
         release-notes-<language>.html; read with commonmark-java
@@ -738,7 +738,7 @@ before phase TI; CS1 refines it.
         ("by hand" items with what CI checked), Q395 a (the three mock and Windows test JARs)
   - [x] 2026-12-30: tests 1-7 green (5-7 on the Windows CI runner); test 5 found five windows whose focused control
         had no name (no list or table was named), fixed in CS7b (Q396 a); the notes' text left out (Q397)
-- [!] **CS7 The big Windows check by hand** (DEC Q378) Depends: CS7b | Read: docs/analysis/17,
+- [!] **CS7 The big Windows check by hand** (DEC Q378) Depends: CS7b, AC7 | Read: docs/analysis/17,
       docs/test-lists/CS7b.md | Gate: stop
   - [ ] the owner runs the list of CS7b in one Windows session with the mock JAR (fresh Windows test JARs), a C#
         template with their own old installation included; the findings fixed with tests
