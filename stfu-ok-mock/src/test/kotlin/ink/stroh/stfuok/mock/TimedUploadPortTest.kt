@@ -46,4 +46,12 @@ class TimedUploadPortTest {
         val id = assertIs<StepOutcome.Succeeded>(heard.last()).videoId
         assertTrue(id != null && id.startsWith("mock-"), "$id")
     }
+
+    @Test
+    fun theOtherStepsSucceedAtOnce() {
+        listOf(UploadStep.THUMBNAIL, UploadStep.DETAILS, UploadStep.PLAYLIST).forEach { port.start(request(it), listener) }
+        scheduler.advance(Duration.ZERO)
+
+        assertEquals(List<Any>(3) { StepOutcome.Succeeded() }, heard.toList())
+    }
 }
