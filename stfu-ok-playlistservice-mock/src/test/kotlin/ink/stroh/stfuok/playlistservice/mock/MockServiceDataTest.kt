@@ -1,0 +1,40 @@
+package ink.stroh.stfuok.playlistservice.mock
+
+import ink.stroh.stfuok.folders.ApplicationDataDirectory
+import java.util.Properties
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** CS7a3 test 3 (P4, P5): the mock service keeps its own folder and starts without Google client data. */
+class MockServiceDataTest {
+    private val env = mapOf("APPDATA" to "C:\\Users\\u\\AppData\\Roaming")
+
+    private fun prepared(args: Array<String>, os: String, home: String, env: Map<String, String> = this.env): Properties =
+        Properties().also { MockServiceData.prepare(args, it, env, os, home) }
+
+    @Test
+    fun theDefaultFolderIsItsOwnBesideTheRealService() {
+        listOf("Windows 11" to "C:\\Users\\u", "Mac OS X" to "/Users/u", "Linux" to "/home/u").forEach { (os, home) ->
+            val expected = ApplicationDataDirectory.of(os, home, env).resolve("stfu-ok-playlistservice-mock").toString()
+
+            assertEquals(expected, prepared(emptyArray(), os, home).getProperty("stfu.playlistservice.folder"), os)
+        }
+    }
+
+    @Test
+    fun aGivenFolderWins() {
+        assertEquals(null, prepared(arrayOf("--stfu.playlistservice.folder=/tmp/eigen"), "Linux", "/home/u").getProperty("stfu.playlistservice.folder"))
+        assertEquals(null, prepared(emptyArray(), "Linux", "/home/u", env + ("STFU_PLAYLISTSERVICE_FOLDER" to "/tmp/eigen")).getProperty("stfu.playlistservice.folder"))
+    }
+
+    @Test
+    fun madeUpClientDataOnlyWhereNoneAreGiven() {
+        val none = prepared(emptyArray(), "Linux", "/home/u")
+        val given = prepared(emptyArray(), "Linux", "/home/u", env + ("STFU_GOOGLE_CLIENT_ID" to "real") + ("STFU_GOOGLE_CLIENT_SECRET" to "real"))
+        val file = prepared(arrayOf("--stfu.playlistservice.google.client-file=/tmp/client.json"), "Linux", "/home/u")
+
+        assertEquals(listOf("stfu-ok-mock-client", "stfu-ok-mock-secret"), listOf(none.getProperty("STFU_GOOGLE_CLIENT_ID"), none.getProperty("STFU_GOOGLE_CLIENT_SECRET")))
+        assertEquals(listOf(null, null), listOf(given.getProperty("STFU_GOOGLE_CLIENT_ID"), given.getProperty("STFU_GOOGLE_CLIENT_SECRET")))
+        assertEquals(null, file.getProperty("STFU_GOOGLE_CLIENT_ID"))
+    }
+}
