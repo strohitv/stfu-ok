@@ -60,4 +60,30 @@ class SettingsPagesTest {
 
         assertEquals(listOf("Ordnerüberwachung", "Oberfläche") to listOf("Ordnerüberwachung"), listed)
     }
+
+    /** BUG5 test 12, P5: Strg+Bild ab / Strg+Bild auf (Cmd on macOS) show the next / previous page, also from inside a page. */
+    @Test
+    fun theShortcutWithPageDownAndPageUpShowsTheNextAndThePreviousPage() {
+        val field = FxThread.run { javafx.scene.control.TextField() }
+        val view = FxThread.run {
+            SettingsPages().apply {
+                pages += SettingsPage("Ordnerüberwachung", field)
+                pages += SettingsPage("Templates", Label("x"))
+                pages += SettingsPage("Oberfläche", Label("y"))
+            }
+        }
+
+        val steps = shown(view) {
+            val seen = mutableListOf<String?>()
+            Keys.press(field, KeyCode.PAGE_DOWN, shortcut = true)
+            seen += view.shownPage?.text
+            Keys.press(view.sections, KeyCode.PAGE_DOWN, shortcut = true)
+            seen += view.shownPage?.text
+            Keys.press(view.sections, KeyCode.PAGE_UP, shortcut = true)
+            seen += view.shownPage?.text
+            seen
+        }
+
+        assertEquals(listOf<String?>("Templates", "Oberfläche", "Templates"), steps)
+    }
 }

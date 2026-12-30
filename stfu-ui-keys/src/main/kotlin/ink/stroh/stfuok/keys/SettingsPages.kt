@@ -13,6 +13,8 @@ import javafx.scene.Scene
 import javafx.scene.control.ListCell
 import javafx.scene.control.ListView
 import javafx.scene.control.ScrollPane
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
@@ -71,6 +73,19 @@ class SettingsPages : BorderPane() {
         sections.selectionModel.selectedItemProperty().addListener { _, _, page -> page?.let(::show) }
         pages.addListener(ListChangeListener { refresh() })
         sceneProperty().addListener { _, _, scene -> scene?.let(::focusListWhenShown) }
+        addEventFilter(KeyEvent.KEY_PRESSED, ::switchPages)
+    }
+
+    /** P5, as the tabs (DEC Q337 a): Strg+Bild ab / Strg+Bild auf show the next / previous page from anywhere in it. */
+    private fun switchPages(event: KeyEvent) {
+        if (!event.isShortcutDown || event.isShiftDown || event.isAltDown) return
+        val selection = sections.selectionModel
+        when (event.code) {
+            KeyCode.PAGE_DOWN -> selection.selectNext()
+            KeyCode.PAGE_UP -> selection.selectPrevious()
+            else -> return
+        }
+        event.consume()
     }
 
     private fun refresh() {
