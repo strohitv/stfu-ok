@@ -9,8 +9,12 @@ import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
+import javafx.scene.control.ListView
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuButton
+import javafx.scene.control.TableView
+import javafx.scene.control.TreeTableView
+import javafx.scene.control.TreeView
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseEvent
@@ -38,6 +42,7 @@ object AccessibleViews {
             if (label.labelFor != null) return@forEach
             label.labelFor = byId[id] ?: throw IllegalStateException("Label \"${label.text}\" names no node with the id $id")
         }
+        nodes.filterIsInstance<Label>().forEach(::nameListByLabel)
         AccessibleHelp.fromTooltips(root)
         nodes.filterIsInstance<MenuBar>().forEach(::nameMenuButtons)
         root.properties[PREPARED] = true
@@ -64,6 +69,17 @@ object AccessibleViews {
      */
     var leadInLater: (Runnable) -> Unit = { step ->
         javafx.animation.PauseTransition(javafx.util.Duration.millis(LEAD_IN_MILLIS)).apply { setOnFinished { step.run() } }.play()
+    }
+
+    /**
+     * DEC Q396 a: JavaFX on Windows takes a tied label as the name only of a text field or a combo box; a list or table
+     * tied to [label] is read by its text, unless it has a name of its own.
+     */
+    private fun nameListByLabel(label: Label) {
+        val target = label.labelFor
+        if (target !is ListView<*> && target !is TableView<*> && target !is TreeView<*> && target !is TreeTableView<*>) return
+        if (target.accessibleTextProperty().isBound || !target.accessibleText.isNullOrBlank()) return
+        target.accessibleTextProperty().bind(label.textProperty())
     }
 
     /** DEC Q383 a: whether the last press in a window with a menu bar or in a popup was a key, not the mouse. */

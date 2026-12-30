@@ -8,11 +8,13 @@ import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
+import javafx.scene.control.ListView
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
+import javafx.scene.control.TableView
 import javafx.scene.control.TextField
 import javafx.scene.control.TitledPane
 import javafx.scene.control.Tooltip
@@ -37,6 +39,27 @@ class AccessibleViewsTest {
         }
 
         assertSame(tied.second, tied.first)
+    }
+
+    /**
+     * DEC Q396 a: JavaFX on Windows names only a text field or a combo box by the label tied to it, so a list or table
+     * tied to a label is read by the label's text (also after it changes); one with its own name keeps it.
+     */
+    @Test
+    fun aListOrTableTiedToALabelIsReadByTheLabelsText() {
+        val names = FxThread.run {
+            val listLabel = Label("Dateiname:").apply { properties["labelFor"] = "list" }
+            val list = ListView<String>().apply { id = "list" }
+            val table = TableView<String>().apply { id = "table" }
+            val named = ListView<String>().apply { id = "named"; accessibleText = "Eigener Name" }
+            AccessibleViews.prepare(
+                VBox(listLabel, list, Label("Programme:").apply { properties["labelFor"] = "table" }, table, Label("x").apply { properties["labelFor"] = "named" }, named),
+            )
+            listLabel.text = "Dateien:"
+            listOf(list, table, named).map { it.queryAccessibleAttribute(AccessibleAttribute.TEXT) }
+        }
+
+        assertEquals(listOf("Dateien:", "Programme:", "Eigener Name"), names)
     }
 
     /** A component prepares its own view first; the view around it, with the same ids in other parts, keeps that tie. */
