@@ -43,7 +43,7 @@ class ReleaseNotesDialogs(
             shown += stage
             stage.setOnHidden { shown -= stage }
             stage.show()
-            // DEC Q396 a: the notes' web view is not in Windows' UI Automation tree; start on "Schließen".
+            // DEC Q396 a, Q397: Windows' UI Automation cannot read the notes; start on "Schließen".
             controller.closeButton.requestFocus()
         }
         read(model)

@@ -58,17 +58,26 @@ class ReleaseNotesDialogsTest {
     }
 
     /**
-     * DEC Q396 a: the notes' web view is not in Windows' UI Automation tree (only its scroll bar is), so the window
-     * starts on "Schließen", a named control, instead of on the notes (Enter on the check box would tick it).
+     * DEC Q396 a: Windows' UI Automation cannot read the notes (DEC Q397), so the window starts on "Schließen", a named
+     * control, instead of on the notes (Enter on the check box would tick it). AC7 test 23: Shift+Tab from it reaches
+     * "Im Browser öffnen", where a screen reader can read them.
      */
     @Test
-    fun theNotesOpenOnClose() {
+    fun theNotesOpenOnCloseAndShiftTabReachesTheBrowserButton() {
+        updates.notesAtStart = ReleaseNotes("# Neu", "https://example.org/notes-de.md")
         val focused = FxThread.run {
             dialogs.atStart(null)
-            (stages.single().scene.focusOwner === controllers.single().closeButton).also { stages.single().close() }
+            val scene = stages.single().scene
+            val controller = controllers.single()
+            val first = scene.focusOwner === controller.closeButton
+            javafx.event.Event.fireEvent(
+                controller.closeButton,
+                javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false),
+            )
+            listOf(first, scene.focusOwner === controller.browserButton).also { stages.single().close() }
         }
 
-        assertEquals(true, focused)
+        assertEquals(listOf(true, true), focused)
     }
 
     /** AC7 test 22 (P8): "Im Browser öffnen" opens the notes' page; without notes it is hidden. */
