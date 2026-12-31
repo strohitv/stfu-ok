@@ -22,4 +22,10 @@ class MarkdownNotesTest {
             listOf("Eins", "Zwei", "Drei", "Vier", "Sechs").map { classes(markdown, it) },
         )
     }
+
+    /** AC7 test 9. */
+    @Test
+    fun aSoftLineBreakIsASpaceAndAHardOneALineBreak() {
+        assertEquals(listOf("Eine Zeile weiter", "neue Zeile", "", "Zweiter Absatz"), lines("Eine Zeile\nweiter  \nneue Zeile\n\nZweiter Absatz"))
+    }
 }
