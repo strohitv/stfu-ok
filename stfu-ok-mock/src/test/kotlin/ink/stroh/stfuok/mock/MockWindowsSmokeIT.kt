@@ -136,6 +136,8 @@ class MockWindowsSmokeIT {
         val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
         fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
         fun owner() = stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text})" }
+        // A node counts as focused only while its window has the system focus: wait until the window is in front.
+        waitFor("system focus on \"${stage.title}\"") { stage.isFocused.takeIf { it } }
         // From "Schließen" itself (the window's first focus may still be settling when it is in front).
         val before = FxThread.run {
             val close = button("releaseNotes.close")
@@ -145,7 +147,9 @@ class MockWindowsSmokeIT {
             before
         }
         val browser = FxThread.run { button("releaseNotes.openInBrowser") }
-        waitFor("JavaFX focus on the browser button (from $before)") { browser.isFocused.takeIf { it } }
+        waitFor("JavaFX focus on the browser button (from $before)") {
+            (stage.scene.focusOwner === browser && browser.isFocused).takeIf { it }
+        }
         val seen = focused(messages.text(key) + MockTitles.SUFFIX)
         FxThread.run { stage.hide() }
 
