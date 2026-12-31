@@ -17,6 +17,14 @@ class ResourceReleaseNotesTest {
         assertEquals("# Neu in 0.1.0\n", ResourceReleaseNotes("en", "test-notes/").releaseNotes()?.text)
     }
 
+    /** AC7 test 5 (P3): the page is the read file on GitHub at the version's tag; an English UI without English notes gets the German page. */
+    @Test
+    fun thePageIsTheReadFileAtTheVersionsTag() {
+        val notes = ResourceReleaseNotes("en", "test-notes/", InstalledNotesPages("owner/repo", "1.2.0", "module/test-notes/"))
+
+        assertEquals("https://github.com/owner/repo/blob/v1.2.0/module/test-notes/release-notes-de.md", notes.releaseNotes()?.page)
+    }
+
     /** J5: the app ships no notes yet; the owner writes them. */
     @Test
     fun theAppHasNoNotesYet() {
