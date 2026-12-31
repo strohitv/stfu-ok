@@ -21,15 +21,15 @@ class ReleaseNotesModelTest {
         model.onShow = { shown += "$where ${model.notes.get()}" }
     }
 
-    /** At start only with notes; on demand always, with a text when there are none. */
+    /** At start only with notes; on demand always, with a text when there are none (Markdown, DEC Q397: no HTML). */
     @Test
     fun theNotesShowAtStartOnlyWithNotesAndOnDemandAlways() {
         model.atStart()
-        updates.notesAtStart = ReleaseNotes("<p>Neu</p>", null)
+        updates.notesAtStart = ReleaseNotes("# Neu", null)
         model.atStart()
         model.onDemand()
 
-        assertEquals(listOf("fx <p>Neu</p>", "fx <p>Keine Versionshinweise vorhanden.</p>"), shown)
+        assertEquals(listOf("fx # Neu", "fx Keine Versionshinweise vorhanden."), shown)
     }
 
     /** SC14: "Beim nächsten Start anzeigen" is the option showReleaseNotes; the pre-release choice stays. */

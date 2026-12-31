@@ -23,7 +23,7 @@ class ReleaseNotesModel(
     private val fx: Executor,
     private val caller: CallerContext = CallerContext.LOCAL_DESKTOP,
 ) {
-    /** The notes as HTML (DEC Q224). */
+    /** The notes as Markdown (DEC Q397). */
     val notes: StringProperty = SimpleStringProperty("")
 
     /** "Beim nächsten Start anzeigen": the option showReleaseNotes. */
@@ -53,16 +53,16 @@ class ReleaseNotesModel(
     /** "Hilfe" > "Neue Funktionen": the notes of the installed version, or a text that there are none. */
     fun onDemand() = core.execute {
         val read = (updates.releaseNotes(caller) as? UseCaseResult.Success)?.value
-        show(read?.text ?: "<p>${messages.text("releaseNotes.none")}</p>")
+        show(read?.text ?: messages.text("releaseNotes.none"))
     }
 
     /** On the core executor. */
-    private fun show(html: String) {
+    private fun show(markdown: String) {
         val read = (updates.options(caller) as? UseCaseResult.Success)?.value
         fx.execute {
             options = read
             read?.let { showAtStart.set(it.showReleaseNotes) }
-            notes.set(html)
+            notes.set(markdown)
             onShow()
         }
     }
