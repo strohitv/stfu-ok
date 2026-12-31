@@ -136,7 +136,14 @@ class MockWindowsSmokeIT {
         val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
         fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
         fun owner() = stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text})" }
-        // A node counts as focused only while its window has the system focus: wait until the window is in front.
+        // A node counts as focused only while its window has the system focus. Windows refuses toFront() to a program
+        // that is not in front (after the other test closed its windows), but not a click: click the title bar.
+        FxThread.run {
+            javafx.scene.robot.Robot().apply {
+                mouseMove(stage.x + stage.width / 2, stage.y + 10)
+                mouseClick(javafx.scene.input.MouseButton.PRIMARY)
+            }
+        }
         waitFor("system focus on \"${stage.title}\"") { stage.isFocused.takeIf { it } }
         // From "Schließen" itself (the window's first focus may still be settling when it is in front).
         val before = FxThread.run {
