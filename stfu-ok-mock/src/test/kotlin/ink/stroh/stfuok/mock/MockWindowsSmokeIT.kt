@@ -67,12 +67,29 @@ class MockWindowsSmokeIT {
         return output.lines().filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=').trim() }
     }
 
-    @Test
-    fun eachWindowReachesUiAutomationWithItsTitleAndANamedFocusedControl() {
+    /** The main window's menu bar, once the test channel is signed in. */
+    private fun menuBar(): MenuBar {
         val bar = waitFor("main window") {
             Window.getWindows().filterIsInstance<Stage>().firstNotNullOfOrNull { it.scene?.lookup("#menuBar") as? MenuBar }
         }
-        waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
+        return waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
+    }
+
+    /** Opens the window of [item] titled by [key] and brings it to the front. */
+    private fun open(item: MenuItem, key: String): Stage {
+        val title = messages.text(key) + MockTitles.SUFFIX
+        FxThread.run { item.fire() }
+        val stage = waitFor("window \"$title\"") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
+        FxThread.run {
+            stage.toFront()
+            stage.requestFocus()
+        }
+        return stage
+    }
+
+    @Test
+    fun eachWindowReachesUiAutomationWithItsTitleAndANamedFocusedControl() {
+        val bar = menuBar()
         val windows = FxThread.run {
             listOf(
                 bar.item("settingsItem") to "settings.title",
@@ -91,12 +108,7 @@ class MockWindowsSmokeIT {
 
         val gaps = windows.mapNotNull { (item, key) ->
             val title = messages.text(key) + MockTitles.SUFFIX
-            FxThread.run { item.fire() }
-            val stage = waitFor("window \"$title\"") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
-            FxThread.run {
-                stage.toFront()
-                stage.requestFocus()
-            }
+            val stage = open(item, key)
             val seen = focused(title)
             val fxFocus = FxThread.run { stage.scene.focusOwner?.let { "${it.javaClass.simpleName}#${it.id}" } }
             println("CS7b smoke $title: $seen")
