@@ -604,7 +604,8 @@ service setup (Q304, Q310) became PS9 apart from the delivery (PS10).
   - [x] the accessibility section of the README, and a note for the user guide (H1), with the limits (Linux, Q348):
         README "Accessibility (Barrierefreiheit)" and docs/accessibility-guide.md
 - [ ] **AC7 The release notes as Markdown** (DEC Q397; before CS7, owner 2026-12-31) Depends: CS7b |
-      Read: DEC "Answer to Q397", Q224, Q243, Q245, docs/test-lists/CS7b.md (the item left out) | Gate: test list
+      Read: DEC "Answer to Q397", Q224, Q243, Q245, docs/test-lists/CS7b.md (the item left out) | Gate: test list (docs/test-lists/AC7.md,
+      accepted 2026-12-31)
   - [ ] one Markdown file per language in the repository, part of the build and of the release assets instead of
         release-notes-<language>.html; read with commonmark-java
   - [ ] "Neue Funktionen" and the update window show them in a read-only RichTextFX area; links by click and by
