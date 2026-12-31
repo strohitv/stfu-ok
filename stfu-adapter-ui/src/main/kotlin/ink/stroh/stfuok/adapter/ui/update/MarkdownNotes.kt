@@ -1,10 +1,13 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import org.commonmark.node.BlockQuote
 import org.commonmark.node.BulletList
 import org.commonmark.node.Code
 import org.commonmark.node.Emphasis
+import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.HardLineBreak
 import org.commonmark.node.Heading
+import org.commonmark.node.IndentedCodeBlock
 import org.commonmark.node.ListBlock
 import org.commonmark.node.Node
 import org.commonmark.node.OrderedList
@@ -41,13 +44,17 @@ object MarkdownNotes {
         private val runs = mutableListOf<NoteRun>()
         private var indent = 0
 
+        /** Classes every run gets here ("quote" inside a block quote). */
+        private var around = emptySet<String>()
+
         /** Ends the current line (an empty one when nothing was added). */
         fun end(indent: Int = this.indent) {
             lines += NoteLine(runs.toList(), indent)
             runs.clear()
         }
 
-        fun add(text: String, classes: Set<String>) {
+        fun add(text: String, own: Set<String>) {
+            val classes = own + around
             val last = runs.lastOrNull()
             if (last != null && last.classes == classes) runs[runs.lastIndex] = last.copy(text = last.text + text) else runs += NoteRun(text, classes)
         }
@@ -59,7 +66,25 @@ object MarkdownNotes {
                 is Paragraph -> line(node, emptySet())
                 is BulletList -> items(node, indent) { "• " }
                 is OrderedList -> items(node, indent) { "${(node.markerStartNumber ?: 1) + it}. " }
+                is FencedCodeBlock -> code(node.literal)
+                is IndentedCodeBlock -> code(node.literal)
+                is BlockQuote -> quote(node, indent)
             }
+        }
+
+        private fun code(literal: String) = literal.removeSuffix("\n").split("\n").forEach {
+            add(it, setOf("code-block"))
+            end()
+        }
+
+        private fun quote(node: BlockQuote, indent: Int) {
+            val outside = around
+            around = around + "quote"
+            children(node).forEachIndexed { index, block ->
+                if (index > 0) end(indent + 1)
+                block(block, indent + 1)
+            }
+            around = outside
         }
 
         private fun line(node: Node, classes: Set<String>) {

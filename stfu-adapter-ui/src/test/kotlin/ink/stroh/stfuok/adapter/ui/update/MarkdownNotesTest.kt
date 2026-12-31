@@ -49,4 +49,15 @@ class MarkdownNotesTest {
         assertEquals(listOf("• a", "• b", "• c", "", "3. x", "4. y"), notes.lines.map { line -> line.runs.joinToString("") { it.text } })
         assertEquals(listOf(0, 0, 1, 0, 0, 0), notes.lines.map { it.indent })
     }
+
+    /** AC7 test 12. */
+    @Test
+    fun aCodeBlockKeepsItsLinesAndABlockQuoteIsIndented() {
+        val markdown = "```\nval a = 1\n  val b\n```\n\n> Zitat"
+        val notes = MarkdownNotes.convert(markdown)
+
+        assertEquals(listOf("val a = 1", "  val b", "", "Zitat"), lines(markdown))
+        assertEquals(listOf(setOf("code-block"), setOf("code-block"), setOf("quote")), listOf("val a = 1", "  val b", "Zitat").map { classes(markdown, it) })
+        assertEquals(listOf(0, 0, 0, 1), notes.lines.map { it.indent })
+    }
 }
