@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.core.port.inbound
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
+
 /** Inbound port of the Updater (Automatic Update, ADD 10, analysis/02 U44-U45, DEC Q61-Q66, SC14). */
 interface UpdatePort {
     /** The newest release above the installed version, or null; a failed check is only logged (DEC Q66). */
@@ -19,7 +21,7 @@ interface UpdatePort {
 
     /** The release notes of the installed version at any time (Hilfe > "Neue Funktionen"), or null if there are none. */
     @RequiresPermission(Permission.READ)
-    fun releaseNotes(caller: CallerContext): UseCaseResult<String?>
+    fun releaseNotes(caller: CallerContext): UseCaseResult<ReleaseNotes?>
 
     @RequiresPermission(Permission.READ)
     fun options(caller: CallerContext): UseCaseResult<UpdaterOptions>

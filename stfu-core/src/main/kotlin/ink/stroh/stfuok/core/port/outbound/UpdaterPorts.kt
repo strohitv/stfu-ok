@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.core.port.outbound
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
+
 /**
  * Outbound ports of the Updater (ADD 10, DEC Q10, Q61, Q64). The adapters talk to GitHub Releases, download,
  * verify SHA-256 and the detached signature with the built-in public key, and start the per-OS installer.
@@ -65,7 +67,7 @@ sealed interface UpdateStepResult {
     data class Failed(val reason: String) : UpdateStepResult
 }
 
-/** The release notes of the installed version, as HTML in the UI language (DEC Q19), if there are any. */
+/** The release notes of the installed version in the UI language (DEC Q19), if there are any. */
 fun interface InstalledReleaseNotes {
-    fun releaseNotes(): String?
+    fun releaseNotes(): ReleaseNotes?
 }

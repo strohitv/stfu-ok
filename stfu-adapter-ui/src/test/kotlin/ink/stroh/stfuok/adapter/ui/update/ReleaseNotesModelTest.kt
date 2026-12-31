@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
@@ -35,7 +36,7 @@ class ReleaseNotesModelTest {
     @Test
     fun theCheckboxChangesTheOption() {
         updates.options = UpdaterOptions(showReleaseNotes = true, includePreReleases = true)
-        updates.notes = "<p>Neu</p>"
+        updates.notes = ReleaseNotes("<p>Neu</p>", null)
         model.onDemand()
         val read = model.showAtStart.get()
 

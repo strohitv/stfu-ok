@@ -53,7 +53,7 @@ class ReleaseNotesModel(
     /** "Hilfe" > "Neue Funktionen": the notes of the installed version, or a text that there are none. */
     fun onDemand() = core.execute {
         val read = (updates.releaseNotes(caller) as? UseCaseResult.Success)?.value
-        show(read ?: "<p>${messages.text("releaseNotes.none")}</p>")
+        show(read?.text ?: "<p>${messages.text("releaseNotes.none")}</p>")
     }
 
     /** On the core executor. */

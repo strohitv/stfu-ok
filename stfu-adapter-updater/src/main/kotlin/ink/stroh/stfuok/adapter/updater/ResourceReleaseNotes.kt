@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.updater
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 
 /**
@@ -12,7 +13,7 @@ class ResourceReleaseNotes(private val current: () -> String, private val folder
     /** The app's language at this moment (DEC X5). */
     val language: String get() = current()
 
-    override fun releaseNotes(): String? = language.let { read(it) ?: read("de") }
+    override fun releaseNotes(): ReleaseNotes? = language.let { read(it) ?: read("de") }?.let { ReleaseNotes(it, null) }
 
     private fun read(language: String): String? =
         ResourceReleaseNotes::class.java.classLoader.getResourceAsStream("${folder}release-notes-$language.html")?.use { String(it.readAllBytes(), Charsets.UTF_8) }

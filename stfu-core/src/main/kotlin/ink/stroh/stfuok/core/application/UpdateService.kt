@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -136,10 +137,10 @@ class UpdateService(
         val stored = settings.load()
         settings.save(stored.copy(lastStartedVersion = installed.toString()))
         val updated = stored.lastStartedVersion?.let(Version::parse)?.let { it < installed } == true
-        return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes || updated })
+        return UseCaseResult.Success(notes.releaseNotes()?.text.takeIf { stored.showReleaseNotes || updated })
     }
 
-    override fun releaseNotes(caller: CallerContext): UseCaseResult<String?> = UseCaseResult.Success(notes.releaseNotes())
+    override fun releaseNotes(caller: CallerContext): UseCaseResult<ReleaseNotes?> = UseCaseResult.Success(notes.releaseNotes())
 
     override fun options(caller: CallerContext): UseCaseResult<UpdaterOptions> =
         UseCaseResult.Success(settings.load().let { UpdaterOptions(it.showReleaseNotes, it.includePreReleases) })

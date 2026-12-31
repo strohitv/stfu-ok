@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UpdateService
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -36,7 +37,8 @@ class UpdateServiceTest {
     private val adapters = FakeUpdateAdapters()
     private val events = EventBus(MutableClock())
     private val runs = FakeRunControl(events)
-    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, { "<h1>0.8.0</h1>" }, log)
+    private val installedNotes = ReleaseNotes("# 0.8.0", "https://example.org/v0.8.0/release-notes-de.md")
+    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, { installedNotes }, log)
 
     private fun offered(tag: String) {
         source.releases += release(tag)
@@ -411,7 +413,7 @@ class UpdateServiceTest {
     fun theReleaseNotesShowAtEveryStartWhileTheSettingIsOn() {
         val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
 
-        assertEquals(List(2) { "<h1>0.8.0</h1>" }, starts)
+        assertEquals(List(2) { "# 0.8.0" }, starts)
         assertEquals("0.8.0", settings.load().lastStartedVersion)
     }
 
@@ -423,15 +425,15 @@ class UpdateServiceTest {
 
         val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
 
-        assertEquals(listOf("<h1>0.8.0</h1>", null), starts)
+        assertEquals(listOf("# 0.8.0", null), starts)
     }
 
-    /** analysis/07 2.5: the notes can be opened at any time, whatever the setting; that is no start. */
+    /** analysis/07 2.5: the notes can be opened at any time, whatever the setting; that is no start. AC7 test 1: with their page. */
     @Test
     fun theReleaseNotesCanBeOpenedAtAnyTime() {
         settings.save(UpdaterSettings(showReleaseNotes = false, lastStartedVersion = "0.7.0"))
 
-        assertEquals("<h1>0.8.0</h1>", service.releaseNotes(caller).orFail())
+        assertEquals(installedNotes, service.releaseNotes(caller).orFail())
         assertEquals("0.7.0", settings.load().lastStartedVersion)
     }
 

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.port.inbound.CallerContext
 import ink.stroh.stfuok.core.port.inbound.InstallUpdate
 import ink.stroh.stfuok.core.port.inbound.UpdateInstallation
@@ -15,7 +16,7 @@ class FakeUpdatePort(private val inCore: () -> Boolean = { true }) : UpdatePort 
     var offer: UpdateOffer? = null
     var checkRefusal: UseCaseError? = null
     var notesAtStart: String? = null
-    var notes: String? = null
+    var notes: ReleaseNotes? = null
     var options = UpdaterOptions(showReleaseNotes = false, includePreReleases = false)
 
     private fun called(call: String) {
@@ -38,7 +39,7 @@ class FakeUpdatePort(private val inCore: () -> Boolean = { true }) : UpdatePort 
         return UseCaseResult.Success(notesAtStart)
     }
 
-    override fun releaseNotes(caller: CallerContext): UseCaseResult<String?> {
+    override fun releaseNotes(caller: CallerContext): UseCaseResult<ReleaseNotes?> {
         called("releaseNotes")
         return UseCaseResult.Success(notes)
     }
