@@ -136,30 +136,28 @@ class MockWindowsSmokeIT {
         val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
         fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
         fun owner() = stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text})" }
-        // A node counts as focused only while its window has the system focus. Windows refuses toFront() to a program
-        // that is not in front (after the other test closed its windows), but not a click: click the title bar.
-        FxThread.run {
-            javafx.scene.robot.Robot().apply {
-                mouseMove(stage.x + stage.width / 2, stage.y + 10)
-                mouseClick(javafx.scene.input.MouseButton.PRIMARY)
-            }
-        }
-        waitFor("system focus on \"${stage.title}\"") { stage.isFocused.takeIf { it } }
+        val title = messages.text(key) + MockTitles.SUFFIX
+        // As the other test: UI Automation says when the window is in front (waiting for JavaFX's isFocused timed
+        // out on the runner, CI runs 53019081540 and 53021275906).
+        val front = focused(title)
+        check(front["window"] == title) { "the window in front is \"${front["window"]}\"" }
+        val browser = FxThread.run { button("releaseNotes.openInBrowser") }
         // From "Schließen" itself (the window's first focus may still be settling when it is in front).
-        val before = FxThread.run {
+        val (before, after) = FxThread.run {
             val close = button("releaseNotes.close")
             close.requestFocus()
             val before = owner()
             javafx.event.Event.fireEvent(close, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false))
-            before
+            before to stage.scene.focusOwner
         }
-        val browser = FxThread.run { button("releaseNotes.openInBrowser") }
-        waitFor("JavaFX focus on the browser button (from $before)") {
-            (stage.scene.focusOwner === browser && browser.isFocused).takeIf { it }
-        }
-        val seen = focused(messages.text(key) + MockTitles.SUFFIX)
+        check(after === browser) { "Shift+Tab from $before went to $after" }
+        // UI Automation hears of the new focus a little later: ask again for up to 10 s.
+        val expected = messages.text("releaseNotes.openInBrowser")
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        var seen = focused(title)
+        while (seen["focused"] != expected && System.nanoTime() < deadline) seen = focused(title)
         FxThread.run { stage.hide() }
 
-        assertEquals(messages.text("releaseNotes.openInBrowser"), seen["focused"], "$seen; JavaFX focus from $before")
+        assertEquals(expected, seen["focused"], "$seen; JavaFX focus from $before")
     }
 }
