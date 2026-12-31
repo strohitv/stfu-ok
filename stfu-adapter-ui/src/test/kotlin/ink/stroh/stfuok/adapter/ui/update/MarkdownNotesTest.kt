@@ -66,4 +66,18 @@ class MarkdownNotesTest {
     fun aThematicBreakIsAnEmptyLine() {
         assertEquals(listOf("a", "", "", "b"), lines("a\n\n---\n\nb"))
     }
+
+    /** AC7 test 14. */
+    @Test
+    fun webAndMailLinksAreLinksAndOthersPlainText() {
+        val notes = MarkdownNotes.convert("[Web](https://example.org/a) [alt](http://example.org) [Mail](mailto:a@example.org) [lokal](docs/x.md)")
+
+        assertEquals(
+            listOf(
+                NoteRun("Web", setOf("link"), "https://example.org/a"), NoteRun(" "), NoteRun("alt", setOf("link"), "http://example.org"),
+                NoteRun(" "), NoteRun("Mail", setOf("link"), "mailto:a@example.org"), NoteRun(" lokal"),
+            ),
+            notes.lines.single().runs,
+        )
+    }
 }

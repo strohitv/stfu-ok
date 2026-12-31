@@ -8,6 +8,7 @@ import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.HardLineBreak
 import org.commonmark.node.Heading
 import org.commonmark.node.IndentedCodeBlock
+import org.commonmark.node.Link
 import org.commonmark.node.ListBlock
 import org.commonmark.node.Node
 import org.commonmark.node.OrderedList
@@ -17,8 +18,8 @@ import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.Text
 import org.commonmark.parser.Parser
 
-/** A piece of text with its style classes. */
-data class NoteRun(val text: String, val classes: Set<String> = emptySet())
+/** A piece of text with its style classes, and the address it links to, if any. */
+data class NoteRun(val text: String, val classes: Set<String> = emptySet(), val link: String? = null)
 
 /** One line of the notes, [indent] levels in. */
 data class NoteLine(val runs: List<NoteRun>, val indent: Int = 0)
@@ -37,6 +38,8 @@ object MarkdownNotes {
         }
     }.let { StyledNotes(it.lines) }
 
+    private val WEB = listOf("http://", "https://", "mailto:")
+
     private fun children(parent: Node): List<Node> = generateSequence(parent.firstChild) { it.next }.toList()
 
     private class Lines {
@@ -47,6 +50,9 @@ object MarkdownNotes {
         /** Classes every run gets here ("quote" inside a block quote). */
         private var around = emptySet<String>()
 
+        /** The address of the link being added, if any. */
+        private var link: String? = null
+
         /** Ends the current line (an empty one when nothing was added). */
         fun end(indent: Int = this.indent) {
             lines += NoteLine(runs.toList(), indent)
@@ -56,7 +62,7 @@ object MarkdownNotes {
         fun add(text: String, own: Set<String>) {
             val classes = own + around
             val last = runs.lastOrNull()
-            if (last != null && last.classes == classes) runs[runs.lastIndex] = last.copy(text = last.text + text) else runs += NoteRun(text, classes)
+            if (last != null && last.classes == classes && last.link == link) runs[runs.lastIndex] = last.copy(text = last.text + text) else runs += NoteRun(text, classes, link)
         }
 
         fun block(node: Node, indent: Int) {
@@ -102,12 +108,20 @@ object MarkdownNotes {
             parts.drop(if (first != null) 1 else 0).forEach { block(it, indent + 1) }
         }
 
+        /** Only web and mail addresses are links (as in the WebView before, DEC Q224). */
+        private fun linked(node: Link, classes: Set<String>) {
+            link = node.destination
+            inline(node, classes + "link")
+            link = null
+        }
+
         fun inline(parent: Node, classes: Set<String>): Unit = children(parent).forEach { node ->
             when (node) {
                 is Text -> add(node.literal, classes)
                 is StrongEmphasis -> inline(node, classes + "strong")
                 is Emphasis -> inline(node, classes + "em")
                 is Code -> add(node.literal, classes + "code")
+                is Link -> if (WEB.any(node.destination::startsWith)) linked(node, classes) else inline(node, classes)
                 is SoftLineBreak -> add(" ", classes)
                 is HardLineBreak -> end()
             }
