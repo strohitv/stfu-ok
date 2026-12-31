@@ -766,8 +766,8 @@ owner's call.
         C# Support and phases TI and MG read)
   - [x] the open points as questions to the owner (for example: the `stfu.` key prefix as `stfu-ok.` or
         `stfuok.`, `STFU_OK_*`, the owner's own test data from earlier runs)
-- [ ] **RN2 Rename the modules** Depends: RN1 | Read: docs/analysis/19-naming.md | Gate: stop
-  - [ ] a refactoring without behaviour change: folders, artifactIds, module lists, CI workflows, architecture tests,
+- [x] **RN2 Rename the modules** Depends: RN1 | Read: docs/analysis/19-naming.md | Gate: stop
+  - [x] a refactoring without behaviour change: folders, artifactIds, module lists, CI workflows, architecture tests,
         README; all tests green, CI green on every job
 - [ ] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md, DEC "Answers to the RN1
       questions" | Gate: test list
