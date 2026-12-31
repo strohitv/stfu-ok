@@ -20,11 +20,12 @@ class ReleaseNotesDialogsTest {
     }
     private val stages = mutableListOf<Stage>()
     private val controllers = mutableListOf<ReleaseNotesController>()
+    private val opened = mutableListOf<String>()
     private val dialogs = ReleaseNotesDialogs(
         FxmlViews(messages) { ReleaseNotesController().also { controllers += it } },
         messages,
         { ReleaseNotesModel(updates, messages, now, now) },
-        browser = {},
+        browser = { opened += it },
         stages = { Stage().also { stages += it } },
     )
 
@@ -68,6 +69,24 @@ class ReleaseNotesDialogsTest {
         }
 
         assertEquals(true, focused)
+    }
+
+    /** AC7 test 22 (P8): "Im Browser öffnen" opens the notes' page; without notes it is hidden. */
+    @Test
+    fun theBrowserButtonOpensTheNotesPageAndIsHiddenWithoutNotes() {
+        updates.notes = ReleaseNotes("# Neu", "https://example.org/notes-de.md")
+        val shown = FxThread.run {
+            dialogs.onDemand(null)
+            updates.notes = null
+            dialogs.onDemand(null)
+            val (with, without) = controllers.map { it.browserButton }
+            with.fire()
+            stages.forEach(Stage::hide)
+            listOf(with.text, with.isVisible, with.isManaged, without.isVisible, without.isManaged)
+        }
+
+        assertEquals(listOf("Im Browser öffnen", true, true, false, false), shown)
+        assertEquals(listOf("https://example.org/notes-de.md"), opened)
     }
 
     /** DEC X5, Q247: a language switch closes the open notes; "Hilfe" opens them again in the new language. */

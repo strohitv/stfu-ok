@@ -10,7 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <!-- "Neue Funktionen des STFU" (old W12, DEC Q397, W3): the notes in a NotesView (made by the controller), "Beim
-     nächsten Start anzeigen" and "Schließen". -->
+     nächsten Start anzeigen", "Im Browser öffnen" and "Schließen". -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController" spacing="8.0" prefWidth="640.0" prefHeight="520.0">
     <padding>
@@ -21,6 +21,7 @@
     <HBox spacing="8.0" alignment="CENTER_LEFT">
         <CheckBox fx:id="showAtStart" text="%releaseNotes.showAtStart"/>
         <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="browserButton" text="%releaseNotes.openInBrowser" accessibleHelp="%releaseNotes.openInBrowser.help"/>
         <Button fx:id="closeButton" text="%releaseNotes.close" defaultButton="true" cancelButton="true"/>
     </HBox>
 </VBox>

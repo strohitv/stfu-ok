@@ -38,7 +38,7 @@ class ReleaseNotesDialogs(
                 scene = Scene(root)
                 owner?.let(::initOwner)
             }
-            controller.show(model, NotesView(browser), close = stage::hide)
+            controller.show(model, NotesView(browser), close = stage::hide, browser = browser)
             WindowKeys.install(stage.scene, messages.locale)
             shown += stage
             stage.setOnHidden { shown -= stage }
