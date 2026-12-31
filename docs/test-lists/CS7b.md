@@ -72,7 +72,7 @@ The checklist (P1) is written after tests 1-7 are green; every item names its te
   its cells' texts (`CellsNamedRow`), a program's tick by its row (`RowNamedCheckBoxCell`); the release notes open on
   "Schließen". `KeyProbe` sends a whole keystroke (press and release).
 - Left out with its reason: AC5 W12 "the notes can be read line by line": the notes' WebView is not in Windows' UI
-  Automation tree, a screen reader cannot read them (Q397).
+  Automation tree, a screen reader cannot read them (Q397). Back in after AC7 (DEC Q397), as the W12 row says.
 
 ## The checklist
 One Windows session, Windows 11, Java 25, keyboard only during a window's check, a screen reader (Narrator or NVDA,
@@ -112,7 +112,7 @@ W11, W14, W15, C3): the title and a named focused control reach UI Automation (`
 | W9 Programme wählen | "..." next to "Programmenden abwarten" | tests 2, 5 |
 | W10 Playlists | Kanal > Playlists... | tests 2, 5; the three test playlists |
 | W11 Anmelden mit Google | Kanal > Youtube-Account | only that it opens (P9): the mock signs in at once and the window closes by itself |
-| W12 Tastenkürzel, Neue Funktionen | F1, Hilfe / Support | tests 2, 5; not the notes' text (Q397) |
+| W12 Tastenkürzel, Neue Funktionen | F1, Hilfe / Support | tests 2, 5; the notes (AC7): the mock's sample notes look right (headings, lists, code, quote, links underlined), a link opens by a click and by Enter with the caret inside it, "Im Browser öffnen" (Shift+Tab from "Schließen") shows them on GitHub and the screen reader reads them there; CI: `MockWindowsSmokeIT` (the button's name), `NotesAreaTest`, `NotesAccessibilityTest` |
 | W13 Playlistservice | Kanal > Playlistservice... | tests 2, 4, 5; "Kanal hinzufügen" not (P9: Google's real page) |
 | W14 Questions and messages | as AC5.md | by hand; CI: `CloseDialogsTest`, `ErrorTextsTest` |
 | W15 Tray | Win+B | by hand; CI: `AppTrayMenuTest`, `TrayMenuTest` |

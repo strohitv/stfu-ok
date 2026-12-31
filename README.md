@@ -75,6 +75,7 @@ re-checks for newer releases then.
 |---|---|---|
 | JavaFX (controls, fxml, swing) | 27.0.1.1, pinned in the root `pom.xml` (DEC Q132, newest stable on 2026-12-13; needs JDK 25) | FXML loaded; every window is a JavaFX Stage (AC2c, DEC Q353 b; until then the main window was a JFXPanel in a Swing JFrame); unit tests on its headless platform, StageHostIT green with a real window on this Linux machine; javafx-swing only for a test |
 | RichTextFX | 0.11.7 | CodeArea created on the FX thread |
+| commonmark-java | 0.33.0 (AC7, DEC Q397) | the release notes' Markdown parsed in unit tests (`MarkdownNotesTest`) |
 | Kotlin scripting (`kotlin-scripting-jvm`, `kotlin-scripting-compiler-embeddable`, `kotlin-compiler-embeddable`) | 2.5.0, the project's Kotlin version | E1: K2 REPL sessions, first compile about 1.2-1.6 s, then 50-150 ms |
 | sqlite-jdbc | 3.54.1.0 | WAL and foreign keys enabled on a file database |
 | Flyway (Boot-managed) | 12.11.0 | migration applied on SQLite |
@@ -1625,8 +1626,9 @@ and let the rest finish):
 - Release assets (Q125, Q131): `stfu-ok-<version>-<os>-<arch>.<ext>` with
   os `windows` (`.msi`), `macos` (`.zip` of `stfu-ok.app`), `linux`
   (`.deb` and `.rpm`), arch `x64` or `aarch64`; `SHA256SUMS` (output of
-  `sha256sum`) and `SHA256SUMS.sig`; notes `release-notes-<lang>.html`
-  (the release body is ignored). Installable only on Windows and macOS,
+  `sha256sum`) and `SHA256SUMS.sig`; notes `release-notes-<lang>.md`
+  (Markdown, DEC Q397; each with its file on GitHub at the release's tag as its
+  page; the release body is ignored). Installable only on Windows and macOS,
   with the asset and both checksum files, from the packaged launcher
   (`jpackage.app-path`, J3) and with a built-in public key (Q124); Linux
   links to the `.deb` or `.rpm` that fits `/etc/os-release` (else the
@@ -1650,8 +1652,11 @@ and let the rest finish):
     removes the quarantine attribute, `open -n`; any failure restores the
     backup; a folder the user cannot write to keeps the old version and
     says to update by hand. Signing and notarization are G3.
-- `ResourceReleaseNotes` (J5): `release-notes/release-notes-de.html` from
-  the app's resources; none yet (the owner writes them).
+- `ResourceReleaseNotes` (J5, DEC Q397): `release-notes/release-notes-<lang>.md`
+  from the app's resources (`stfu-app/src/main/resources/release-notes/`, none
+  yet: the owner writes them), else the German ones; their page is that file
+  on GitHub at `v<version>`, at `main` for a `-SNAPSHOT` build
+  (`InstalledNotesPages`).
 - Tests: `GitHubReleaseSourceIT` and `HttpUpdateDownloaderIT` against a
   local HTTP server; `Ed25519UpdateVerifierTest` with a key pair made in the
   test; `HelperUpdateInstallerTest` with a fake starter;
@@ -2321,9 +2326,13 @@ DEC Q216, Q217, W2, test list docs/test-lists/F10c.md; old W5 and W1 "x".
 
 ADD 10, DEC Q61-Q66, Q224, W3, test list docs/test-lists/F11.md; old W12 and W13.
 
-- New dependency javafx-web (DEC Q224, accepted by the owner): the release
-  notes are shown as HTML in a WebView (`NotesView`); a followed link opens in
-  the system browser and the notes stay.
+- The release notes are Markdown (DEC Q397, step AC7, replaces the WebView of
+  Q224; javafx-web is gone): `MarkdownNotes` (new dependency commonmark-java,
+  only in stfu-adapter-ui) turns them into styled lines, `NotesArea` (a
+  read-only RichTextFX area in `NotesView`) shows them; a link opens in the
+  system browser by a click or by Enter with the caret inside it; "Im Browser
+  öffnen" in both windows opens the notes' page on GitHub, where a screen
+  reader can read them.
 - Start (desktop): once the main view is loaded, the release notes show when
   the core has notes for this start, then the update check runs; no offer or
   a failed check shows nothing (Q66).
@@ -2415,7 +2424,7 @@ DEC X3, Q239-Q245, Z5-Z7, test list docs/test-lists/F13.md.
   export). Without it the app starts in German on a German system, else in
   English (`UiLanguage.atStart`). The UI, desktop notifications, mails, the
   sign-in page, YouTube's category and language names and the release notes
-  (`release-notes-en.html`, else the German ones) follow it; logs stay English.
+  (`release-notes-en.md`, else the German ones) follow it; logs stay English.
 - Settings dialog, group "Sprache": "Deutsch" / "English". Since F16 a new
   language applies at once (see below).
 
@@ -3198,6 +3207,13 @@ longer asks for 720 px: the queue and the watched paths keep room for 2 entries,
 and they shrink to that before the window scrolls, so a maximized window at 200 % on a 1920 x 1080 screen does not
 scroll vertically (DEC Q388 a; at 640 px wide the run controls and the archive table still need a horizontal scroll
 bar, as before).
+AC7 (docs/test-lists/AC7.md, DEC Q397): the release notes are Markdown files in the repository, shown in a read-only
+RichTextFX area (`NotesArea`) in the palettes' colours (`-stfu-notes-*`, release-notes.css, sizes in em); Tab and
+Shift+Tab leave it, Enter opens the link the caret is in and else reaches the dialog's default button. RichTextFX
+gives UI Automation nothing to read, so "Neue Funktionen" still opens on "Schließen", and "Im Browser öffnen" (Shift+Tab
+from "Schließen") opens the same file on GitHub in the system browser, where a screen reader reads it
+(`MockWindowsSmokeIT` checks that button's name on Windows). The mock shows sample notes with every element
+(`stfu-ok-mock/src/main/resources/mock-release-notes/`).
 
 ## Run modes
 
@@ -3312,7 +3328,7 @@ spoken name (DEC Q396 a): JavaFX on Windows takes a tied label as the name only 
 `AccessibleViews` gives a list or table its label's text, the others have their own a11y text, the audit
 (`AccessibilityAudit`) asks a name of every list and table, a table row is read by its cells' texts
 (`CellsNamedRow`), a program's tick by its row (`RowNamedCheckBoxCell`), and the release notes open on
-"Schließen": their WebView is not in Windows' UI Automation tree, so a screen reader cannot read the notes (Q397).
+"Schließen": Windows' UI Automation cannot read the notes (Q397; AC7 adds "Im Browser öffnen", see Accessibility).
 To run that step by hand on Windows:
 
 ```bash

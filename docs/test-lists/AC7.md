@@ -108,3 +108,16 @@ Mock and Windows CI:
 Kept green: `I18nQualityTest` (the new keys in German and English), `ViewsInPseudoLocaleTest`, the architecture
 tests (commonmark and RichTextFX only in the UI adapter). Build changes without a test: commonmark-java added
 (only stfu-adapter-ui), javafx-web removed.
+
+## Done (2026-12-31): deviations and findings
+- Test 26 is `MockReleaseNotesIT`, not `MockReleaseNotesTest`: it starts the mock's Spring context, as the module's
+  other context tests (failsafe). It expects the file of the app's language (English on an English system).
+- Test 25 also checks that the area is painted like a text field of the same palette (P6): without it the dark
+  palette showed a white area with black text, which passed the contrast. The own high contrast palette paints no
+  fills (`PalettesTest`), so its notes background is transparent on its white window.
+- RichTextFX consumes Enter and Tab even when read-only: `NotesArea` lets both through with its input map (tests 18,
+  20), except Enter inside a link.
+- Tests 13, 21 and 23 passed at once (the separators already gave the break its line, RichTextFX copies, the button
+  order did it): test-only commits.
+- `NotesViewTest` (the WebView's link) is gone with the WebView; the links are tests 14, 17 and 18.
+- Test 27 runs only on the Windows CI runner (step "windows smoke"); not run on this Linux machine.
