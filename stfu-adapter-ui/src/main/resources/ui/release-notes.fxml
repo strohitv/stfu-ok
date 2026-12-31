@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- "Neue Funktionen des STFU" (old W12, DEC Q224, W3): the notes in a web view (made by the controller), "Beim
+<!-- "Neue Funktionen des STFU" (old W12, DEC Q397, W3): the notes in a NotesView (made by the controller), "Beim
      nächsten Start anzeigen" and "Schließen". -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.update.ReleaseNotesController" spacing="8.0" prefWidth="640.0" prefHeight="520.0">

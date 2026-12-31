@@ -15,7 +15,7 @@ class ReleaseNotesDialogsTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
     private val updates = FakeUpdatePort().apply {
-        notesAtStart = ReleaseNotes("<p>Neu</p>", null)
+        notesAtStart = ReleaseNotes("# Neu", null)
         options = ink.stroh.stfuok.core.port.inbound.UpdaterOptions(showReleaseNotes = true, includePreReleases = false)
     }
     private val stages = mutableListOf<Stage>()
@@ -44,16 +44,16 @@ class ReleaseNotesDialogsTest {
         assertEquals("changeOptions false false", updates.calls.last())
     }
 
-    /** DEC Q396 a: the notes, which get the focus when the window opens, are read by the heading's text. */
+    /** DEC Q397: the notes' Markdown in the notes area; DEC Q396 a: it is named by the heading's text. */
     @Test
-    fun theNotesAreReadByTheHeading() {
-        val name = FxThread.run {
+    fun theNotesShowInTheAreaNamedByTheHeading() {
+        val shown = FxThread.run {
             dialogs.atStart(null)
-            val notes = controllers.single().notesBox.children.single() as NotesView
-            notes.webView.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT).also { stages.single().close() }
+            val area = (controllers.single().notesBox.children.single() as NotesView).area
+            listOf(area.text, area.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT)).also { stages.single().close() }
         }
 
-        assertEquals("Neue Funktionen dieser Version:", name)
+        assertEquals(listOf("Neu", "Neue Funktionen dieser Version:"), shown)
     }
 
     /**
