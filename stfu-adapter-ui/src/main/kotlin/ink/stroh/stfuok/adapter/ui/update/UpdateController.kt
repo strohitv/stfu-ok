@@ -19,6 +19,7 @@ class UpdateController {
     @FXML lateinit var cancelPendingButton: Button
     @FXML lateinit var installButton: Button
     @FXML lateinit var downloadPageButton: Button
+    @FXML lateinit var browserButton: Button
     @FXML lateinit var laterButton: Button
 
     /** Shows [model] with its notes in [notes]; "Später" calls [later]. */
@@ -34,10 +35,12 @@ class UpdateController {
         visible(downloadPageButton, model.installable.not())
         visible(retryButton, model.failed)
         visible(cancelPendingButton, model.pending)
+        visible(browserButton, model.notesPage.isNotNull)
         installButton.setOnAction { model.install() }
         retryButton.setOnAction { model.install() }
         downloadPageButton.setOnAction { model.openDownloadPage() }
         cancelPendingButton.setOnAction { model.cancelPending() }
+        browserButton.setOnAction { model.openNotesPage() }
         laterButton.setOnAction { later() }
     }
 

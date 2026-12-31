@@ -36,8 +36,11 @@ class UpdateModel(
     /** "Version {0} ist verfügbar." */
     val versionText: StringProperty = SimpleStringProperty("")
 
-    /** The release notes of the offer (HTML), German if published, else the first ones. */
+    /** The release notes of the offer (Markdown, DEC Q397), in the UI language if published, else German, else the first ones. */
     val notes: StringProperty = SimpleStringProperty("")
+
+    /** Where a browser shows those notes, or null. */
+    val notesPage: StringProperty = SimpleStringProperty(null)
 
     /** False for an offer that only points to the release (DEC J3): "Zur Download-Seite" instead of "Installieren". */
     val installable: BooleanProperty = SimpleBooleanProperty(false)
@@ -81,7 +84,9 @@ class UpdateModel(
 
     private fun showTexts(found: UpdateOffer) {
         versionText.set(messages.text("update.available", found.version))
-        notes.set((found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull())?.text.orEmpty())
+        val shown = found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull()
+        notes.set(shown?.text.orEmpty())
+        notesPage.set(shown?.page)
     }
 
     /** "Installieren" (and "Erneut versuchen"): now, or as answered while uploads run (DEC Q62). JavaFX thread. */
@@ -124,6 +129,11 @@ class UpdateModel(
     }
 
     /** "Zur Download-Seite". JavaFX thread. */
+    /** "Im Browser öffnen" (DEC Q397): the shown notes' page. */
+    fun openNotesPage() {
+        notesPage.get()?.let(onLink)
+    }
+
     fun openDownloadPage() {
         offer?.link?.let(onLink)
     }

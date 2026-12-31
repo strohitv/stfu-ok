@@ -30,6 +30,7 @@
         <Button fx:id="downloadPageButton" text="%update.downloadPage">
             <properties shortcut="Shortcut+O"/>
         </Button>
+        <Button fx:id="browserButton" text="%releaseNotes.openInBrowser" accessibleHelp="%releaseNotes.openInBrowser.help"/>
         <Button fx:id="laterButton" text="%update.later" cancelButton="true"/>
     </HBox>
 </VBox>
