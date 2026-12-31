@@ -67,12 +67,29 @@ class MockWindowsSmokeIT {
         return output.lines().filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=').trim() }
     }
 
-    @Test
-    fun eachWindowReachesUiAutomationWithItsTitleAndANamedFocusedControl() {
+    /** The main window's menu bar, once the test channel is signed in. */
+    private fun menuBar(): MenuBar {
         val bar = waitFor("main window") {
             Window.getWindows().filterIsInstance<Stage>().firstNotNullOfOrNull { it.scene?.lookup("#menuBar") as? MenuBar }
         }
-        waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
+        return waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
+    }
+
+    /** Opens the window of [item] titled by [key] and brings it to the front. */
+    private fun open(item: MenuItem, key: String): Stage {
+        val title = messages.text(key) + MockTitles.SUFFIX
+        FxThread.run { item.fire() }
+        val stage = waitFor("window \"$title\"") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
+        FxThread.run {
+            stage.toFront()
+            stage.requestFocus()
+        }
+        return stage
+    }
+
+    @Test
+    fun eachWindowReachesUiAutomationWithItsTitleAndANamedFocusedControl() {
+        val bar = menuBar()
         val windows = FxThread.run {
             listOf(
                 bar.item("settingsItem") to "settings.title",
@@ -91,12 +108,7 @@ class MockWindowsSmokeIT {
 
         val gaps = windows.mapNotNull { (item, key) ->
             val title = messages.text(key) + MockTitles.SUFFIX
-            FxThread.run { item.fire() }
-            val stage = waitFor("window \"$title\"") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
-            FxThread.run {
-                stage.toFront()
-                stage.requestFocus()
-            }
+            val stage = open(item, key)
             val seen = focused(title)
             val fxFocus = FxThread.run { stage.scene.focusOwner?.let { "${it.javaClass.simpleName}#${it.id}" } }
             println("CS7b smoke $title: $seen")
@@ -111,5 +123,32 @@ class MockWindowsSmokeIT {
         }
 
         assertEquals(emptyList(), gaps)
+    }
+
+    /**
+     * AC7 test 27 (P8): Windows' UI Automation cannot read the notes (DEC Q397); Shift+Tab from "Schließen" reaches
+     * "Im Browser öffnen", and UI Automation has it by its name.
+     */
+    @Test
+    fun shiftTabInTheReleaseNotesReachesTheNamedBrowserButton() {
+        val bar = menuBar()
+        val key = "releaseNotes.window.title"
+        val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
+        fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
+        fun owner() = stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text})" }
+        // From "Schließen" itself (the window's first focus may still be settling when it is in front).
+        val before = FxThread.run {
+            val close = button("releaseNotes.close")
+            close.requestFocus()
+            val before = owner()
+            javafx.event.Event.fireEvent(close, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false))
+            before
+        }
+        val browser = FxThread.run { button("releaseNotes.openInBrowser") }
+        waitFor("JavaFX focus on the browser button (from $before)") { browser.isFocused.takeIf { it } }
+        val seen = focused(messages.text(key) + MockTitles.SUFFIX)
+        FxThread.run { stage.hide() }
+
+        assertEquals(messages.text("releaseNotes.openInBrowser"), seen["focused"], "$seen; JavaFX focus from $before")
     }
 }

@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
@@ -16,7 +17,7 @@ import kotlin.test.assertEquals
 class UpdateDialogsTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
-    private val updates = FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = true) }
+    private val updates = FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null)), installable = true) }
     private val stages = mutableListOf<Stage>()
     private val controllers = mutableListOf<UpdateController>()
     private val exits = mutableListOf<String>()
@@ -73,7 +74,7 @@ class UpdateDialogsTest {
         FxmlViews(messages) { UpdateController().also { controllers += it } },
         messages,
         UpdateModel(
-            FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = installable) },
+            FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null)), installable = installable) },
             RecordingRunControl(), events, messages, now, now,
         ),
         browser = {},
@@ -105,5 +106,32 @@ class UpdateDialogsTest {
         }
 
         assertEquals(listOf("installButton", "-", "-", "laterButton", "retryButton", "downloadPageButton", "-"), fired)
+    }
+
+    /** AC7 test 24 (P8): the offer's notes in the area; "Im Browser öffnen" opens the shown language's page; hidden without notes. */
+    @Test
+    fun theBrowserButtonOpensTheOffersPageAndIsHiddenWithoutNotes() {
+        val opened = mutableListOf<String>()
+        fun dialogsFor(offer: UpdateOffer) = UpdateDialogs(
+            FxmlViews(messages) { UpdateController().also { controllers += it } },
+            messages,
+            UpdateModel(FakeUpdatePort().apply { this.offer = offer }, RecordingRunControl(), FakeEventPort(), messages, now, now),
+            browser = { opened += it },
+            exit = {},
+            askTiming = { null },
+            stages = { Stage().also { stages += it } },
+        )
+        val notes = mapOf("en" to ReleaseNotes("# New", "https://example.org/en.md"), "de" to ReleaseNotes("# Neu", "https://example.org/de.md"))
+        val shown = FxThread.run {
+            dialogsFor(UpdateOffer("1.3.0", notes, installable = true)).start(null)
+            dialogsFor(UpdateOffer("1.3.1", emptyMap(), installable = true)).start(null)
+            val (with, without) = controllers
+            with.browserButton.fire()
+            stages.forEach(Stage::hide)
+            listOf((with.notesBox.children.single() as NotesView).area.text, with.browserButton.text, with.browserButton.isVisible, without.browserButton.isVisible, without.browserButton.isManaged)
+        }
+
+        assertEquals(listOf("Neu", "Im Browser öffnen", true, false, false), shown)
+        assertEquals(listOf("https://example.org/de.md"), opened)
     }
 }

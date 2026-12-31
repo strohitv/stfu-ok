@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- "Update verfügbar" (old W13, DEC W3): the offered version, its notes (a web view made by the controller), the
+<!-- "Update verfügbar" (old W13, DEC W3): the offered version, its notes (a NotesView made by the controller), the
      download state and the buttons that apply. -->
 <VBox xmlns="http://javafx.com/javafx/27" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ink.stroh.stfuok.adapter.ui.update.UpdateController" spacing="8.0" prefHeight="480.0">
@@ -30,6 +30,7 @@
         <Button fx:id="downloadPageButton" text="%update.downloadPage">
             <properties shortcut="Shortcut+O"/>
         </Button>
+        <Button fx:id="browserButton" text="%releaseNotes.openInBrowser" accessibleHelp="%releaseNotes.openInBrowser.help"/>
         <Button fx:id="laterButton" text="%update.later" cancelButton="true"/>
     </HBox>
 </VBox>

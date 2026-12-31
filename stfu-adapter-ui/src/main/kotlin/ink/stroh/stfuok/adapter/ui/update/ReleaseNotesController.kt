@@ -11,15 +11,19 @@ class ReleaseNotesController {
     @FXML lateinit var heading: Label
     @FXML lateinit var notesBox: StackPane
     @FXML lateinit var showAtStart: CheckBox
+    @FXML lateinit var browserButton: Button
     @FXML lateinit var closeButton: Button
 
-    /** Shows the notes in [notes]; "Schließen" calls [close]. */
-    fun show(model: ReleaseNotesModel, notes: NotesView, close: () -> Unit) {
+    /** Shows the notes in [notes]; "Im Browser öffnen" gives their page to [browser] (DEC Q397); "Schließen" calls [close]. */
+    fun show(model: ReleaseNotesModel, notes: NotesView, close: () -> Unit, browser: (String) -> Unit) {
         notesBox.children.setAll(notes)
-        // DEC Q396 a: the notes get the focus when the window opens; a screen reader names them by the heading.
-        notes.webView.accessibleTextProperty().bind(heading.textProperty())
+        // DEC Q396 a: a screen reader names the notes by the heading.
+        notes.area.accessibleTextProperty().bind(heading.textProperty())
         notes.show(model.notes.get())
         showAtStart.selectedProperty().bindBidirectional(model.showAtStart)
+        browserButton.visibleProperty().bind(model.page.isNotNull)
+        browserButton.managedProperty().bind(browserButton.visibleProperty())
+        browserButton.setOnAction { model.page.get()?.let(browser) }
         closeButton.setOnAction { close() }
     }
 }

@@ -8,6 +8,10 @@
     -stfu-state-error: #fadcdc;
     -stfu-state-waiting: #fff5cc;
     -stfu-state-canceled: #e6e6e6;
+    /* The release notes (release-notes.css, DEC Q397): their text, background and links (links also underlined). */
+    -stfu-notes-text: #000000;
+    -stfu-notes-background: #ffffff;
+    -stfu-notes-link: #0b5cad;
     /* The script editor (script-editor.css): its text and highlighting on white, line numbers. */
     -stfu-code-text: #000000;
     -stfu-code-background: #ffffff;

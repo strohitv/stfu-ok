@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.queue.FakeEventPort
@@ -39,7 +40,7 @@ class UpdateModelTest {
         model.start()
         updates.checkRefusal = null
         model.start()
-        updates.offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = true)
+        updates.offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null)), installable = true)
 
         model.start()
 
@@ -51,10 +52,10 @@ class UpdateModelTest {
     @Test
     fun theNotesFollowTheLanguage() {
         val english = UpdateModel(updates, runs, events, UiMessages.load(UiLanguage("en"), UiMessages.BASE_NAME), marking("core"), marking("fx"))
-        updates.offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>", "en" to "<p>New</p>"), installable = true)
+        updates.offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null), "en" to ReleaseNotes("<p>New</p>", null)), installable = true)
         english.start()
         val withEnglish = english.notes.get()
-        updates.offer = UpdateOffer("1.3.1", mapOf("fr" to "<p>Nouveau</p>", "de" to "<p>Neu</p>"), installable = true)
+        updates.offer = UpdateOffer("1.3.1", mapOf("fr" to ReleaseNotes("<p>Nouveau</p>", null), "de" to ReleaseNotes("<p>Neu</p>", null)), installable = true)
 
         english.start()
 
@@ -64,7 +65,7 @@ class UpdateModelTest {
     /** DEC X5: after a language switch the offer's version text and notes are in the new language. */
     @Test
     fun theOfferFollowsALanguageSwitch() {
-        updates.offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>", "en" to "<p>New</p>"), installable = true)
+        updates.offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null), "en" to ReleaseNotes("<p>New</p>", null)), installable = true)
         model.start()
 
         messages.switchTo(UiLanguage("en"))

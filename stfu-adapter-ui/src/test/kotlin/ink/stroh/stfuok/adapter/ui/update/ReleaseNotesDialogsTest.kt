@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
@@ -14,16 +15,17 @@ class ReleaseNotesDialogsTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
     private val updates = FakeUpdatePort().apply {
-        notesAtStart = "<p>Neu</p>"
+        notesAtStart = ReleaseNotes("# Neu", null)
         options = ink.stroh.stfuok.core.port.inbound.UpdaterOptions(showReleaseNotes = true, includePreReleases = false)
     }
     private val stages = mutableListOf<Stage>()
     private val controllers = mutableListOf<ReleaseNotesController>()
+    private val opened = mutableListOf<String>()
     private val dialogs = ReleaseNotesDialogs(
         FxmlViews(messages) { ReleaseNotesController().also { controllers += it } },
         messages,
         { ReleaseNotesModel(updates, messages, now, now) },
-        browser = {},
+        browser = { opened += it },
         stages = { Stage().also { stages += it } },
     )
 
@@ -43,30 +45,57 @@ class ReleaseNotesDialogsTest {
         assertEquals("changeOptions false false", updates.calls.last())
     }
 
-    /** DEC Q396 a: the notes, which get the focus when the window opens, are read by the heading's text. */
+    /** DEC Q397: the notes' Markdown in the notes area; DEC Q396 a: it is named by the heading's text. */
     @Test
-    fun theNotesAreReadByTheHeading() {
-        val name = FxThread.run {
+    fun theNotesShowInTheAreaNamedByTheHeading() {
+        val shown = FxThread.run {
             dialogs.atStart(null)
-            val notes = controllers.single().notesBox.children.single() as NotesView
-            notes.webView.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT).also { stages.single().close() }
+            val area = (controllers.single().notesBox.children.single() as NotesView).area
+            listOf(area.text, area.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT)).also { stages.single().close() }
         }
 
-        assertEquals("Neue Funktionen dieser Version:", name)
+        assertEquals(listOf("Neu", "Neue Funktionen dieser Version:"), shown)
     }
 
     /**
-     * DEC Q396 a: the notes' web view is not in Windows' UI Automation tree (only its scroll bar is), so the window
-     * starts on "Schließen", a named control, instead of on the notes (Enter on the check box would tick it).
+     * DEC Q396 a: Windows' UI Automation cannot read the notes (DEC Q397), so the window starts on "Schließen", a named
+     * control, instead of on the notes (Enter on the check box would tick it). AC7 test 23: Shift+Tab from it reaches
+     * "Im Browser öffnen", where a screen reader can read them.
      */
     @Test
-    fun theNotesOpenOnClose() {
+    fun theNotesOpenOnCloseAndShiftTabReachesTheBrowserButton() {
+        updates.notesAtStart = ReleaseNotes("# Neu", "https://example.org/notes-de.md")
         val focused = FxThread.run {
             dialogs.atStart(null)
-            (stages.single().scene.focusOwner === controllers.single().closeButton).also { stages.single().close() }
+            val scene = stages.single().scene
+            val controller = controllers.single()
+            val first = scene.focusOwner === controller.closeButton
+            javafx.event.Event.fireEvent(
+                controller.closeButton,
+                javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false),
+            )
+            listOf(first, scene.focusOwner === controller.browserButton).also { stages.single().close() }
         }
 
-        assertEquals(true, focused)
+        assertEquals(listOf(true, true), focused)
+    }
+
+    /** AC7 test 22 (P8): "Im Browser öffnen" opens the notes' page; without notes it is hidden. */
+    @Test
+    fun theBrowserButtonOpensTheNotesPageAndIsHiddenWithoutNotes() {
+        updates.notes = ReleaseNotes("# Neu", "https://example.org/notes-de.md")
+        val shown = FxThread.run {
+            dialogs.onDemand(null)
+            updates.notes = null
+            dialogs.onDemand(null)
+            val (with, without) = controllers.map { it.browserButton }
+            with.fire()
+            stages.forEach(Stage::hide)
+            listOf(with.text, with.isVisible, with.isManaged, without.isVisible, without.isManaged)
+        }
+
+        assertEquals(listOf("Im Browser öffnen", true, true, false, false), shown)
+        assertEquals(listOf("https://example.org/notes-de.md"), opened)
     }
 
     /** DEC X5, Q247: a language switch closes the open notes; "Hilfe" opens them again in the new language. */

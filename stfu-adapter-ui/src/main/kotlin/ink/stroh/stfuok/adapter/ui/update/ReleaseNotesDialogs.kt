@@ -38,12 +38,12 @@ class ReleaseNotesDialogs(
                 scene = Scene(root)
                 owner?.let(::initOwner)
             }
-            controller.show(model, NotesView(browser), close = stage::hide)
+            controller.show(model, NotesView(browser), close = stage::hide, browser = browser)
             WindowKeys.install(stage.scene, messages.locale)
             shown += stage
             stage.setOnHidden { shown -= stage }
             stage.show()
-            // DEC Q396 a: the notes' web view is not in Windows' UI Automation tree; start on "Schließen".
+            // DEC Q396 a, Q397: Windows' UI Automation cannot read the notes; start on "Schließen".
             controller.closeButton.requestFocus()
         }
         read(model)

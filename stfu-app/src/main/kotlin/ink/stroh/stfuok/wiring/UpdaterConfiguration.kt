@@ -5,6 +5,7 @@ import ink.stroh.stfuok.adapter.updater.Ed25519UpdateVerifier
 import ink.stroh.stfuok.adapter.updater.GitHubReleaseSource
 import ink.stroh.stfuok.adapter.updater.HelperUpdateInstaller
 import ink.stroh.stfuok.adapter.updater.HttpUpdateDownloader
+import ink.stroh.stfuok.adapter.updater.InstalledNotesPages
 import ink.stroh.stfuok.adapter.updater.ResourceReleaseNotes
 import ink.stroh.stfuok.adapter.updater.UpdatePlatform
 import org.springframework.beans.factory.annotation.Qualifier
@@ -87,9 +88,13 @@ class UpdaterConfiguration {
         return HelperUpdateInstaller(platform, System.getProperty("jpackage.app-path"), database.sqliteFile.toAbsolutePath().parent.resolve("updates"), logs)
     }
 
-    /** In the app's current language (DEC X3, Q243, X5). */
+    /** In the app's current language (DEC X3, Q243, X5), with their page on GitHub (DEC Q397). */
     @Bean
-    fun resourceReleaseNotes(messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages): ResourceReleaseNotes = ResourceReleaseNotes({ messages.locale.language })
+    fun resourceReleaseNotes(
+        messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages,
+        @Value("\${stfu.updater.repository:strohitv/stfu-ok}") repository: String,
+        @Value("\${stfu.version}") version: String,
+    ): ResourceReleaseNotes = ResourceReleaseNotes({ messages.locale.language }, pages = InstalledNotesPages(repository, version))
 
     /** The built-in public key, or null. */
     class PublicKeyHolder(val key: PublicKey?)

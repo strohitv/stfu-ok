@@ -22,6 +22,10 @@
     -stfu-state-error: transparent;
     -stfu-state-waiting: transparent;
     -stfu-state-canceled: transparent;
+    /* The release notes (release-notes.css, DEC Q397): their text, background and links (links also underlined). */
+    -stfu-notes-text: #000000;
+    -stfu-notes-background: transparent;
+    -stfu-notes-link: #000000;
     -stfu-code-text: #000000;
     -stfu-code-background: #ffffff;
     -stfu-code-keyword: #000000;

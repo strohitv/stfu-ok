@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.core.port.inbound.UpdaterOptions
@@ -20,22 +21,22 @@ class ReleaseNotesModelTest {
         model.onShow = { shown += "$where ${model.notes.get()}" }
     }
 
-    /** At start only with notes; on demand always, with a text when there are none. */
+    /** At start only with notes; on demand always, with a text when there are none (Markdown, DEC Q397: no HTML). */
     @Test
     fun theNotesShowAtStartOnlyWithNotesAndOnDemandAlways() {
         model.atStart()
-        updates.notesAtStart = "<p>Neu</p>"
+        updates.notesAtStart = ReleaseNotes("# Neu", null)
         model.atStart()
         model.onDemand()
 
-        assertEquals(listOf("fx <p>Neu</p>", "fx <p>Keine Versionshinweise vorhanden.</p>"), shown)
+        assertEquals(listOf("fx # Neu", "fx Keine Versionshinweise vorhanden."), shown)
     }
 
     /** SC14: "Beim nächsten Start anzeigen" is the option showReleaseNotes; the pre-release choice stays. */
     @Test
     fun theCheckboxChangesTheOption() {
         updates.options = UpdaterOptions(showReleaseNotes = true, includePreReleases = true)
-        updates.notes = "<p>Neu</p>"
+        updates.notes = ReleaseNotes("<p>Neu</p>", null)
         model.onDemand()
         val read = model.showAtStart.get()
 

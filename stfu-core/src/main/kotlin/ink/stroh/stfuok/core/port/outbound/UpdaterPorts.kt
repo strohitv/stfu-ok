@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.core.port.outbound
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
+
 /**
  * Outbound ports of the Updater (ADD 10, DEC Q10, Q61, Q64). The adapters talk to GitHub Releases, download,
  * verify SHA-256 and the detached signature with the built-in public key, and start the per-OS installer.
@@ -23,9 +25,12 @@ data class Release(
     val draft: Boolean,
     val preRelease: Boolean,
     /** Where the release notes are, per language tag ("de"), if published; fetched only for the offer (DEC J2). */
-    val notes: Map<String, String>,
+    val notes: Map<String, ReleaseNotesLocation>,
     val target: ReleaseTarget,
 )
+
+/** Where one language's release notes are: [download] for the text, [page] for a browser (DEC Q397), if known. */
+data class ReleaseNotesLocation(val download: String, val page: String?)
 
 /** What this platform can do with a release (DEC Q10): install it, or only point to it (Linux). */
 sealed interface ReleaseTarget {
@@ -65,7 +70,7 @@ sealed interface UpdateStepResult {
     data class Failed(val reason: String) : UpdateStepResult
 }
 
-/** The release notes of the installed version, as HTML in the UI language (DEC Q19), if there are any. */
+/** The release notes of the installed version in the UI language (DEC Q19), if there are any. */
 fun interface InstalledReleaseNotes {
-    fun releaseNotes(): String?
+    fun releaseNotes(): ReleaseNotes?
 }

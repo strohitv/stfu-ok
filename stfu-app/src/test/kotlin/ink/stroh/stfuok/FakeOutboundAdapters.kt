@@ -10,6 +10,7 @@ import ink.stroh.stfuok.core.port.outbound.DesktopNotificationPort
 import ink.stroh.stfuok.core.port.outbound.DirectoryChangeSource
 import ink.stroh.stfuok.core.port.outbound.EndActionPort
 import ink.stroh.stfuok.core.port.outbound.FileSystemPort
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.InstalledReleaseNotes
 import ink.stroh.stfuok.core.port.outbound.MailNotificationPort
 import ink.stroh.stfuok.core.port.outbound.PlaylistSourcePort
@@ -119,7 +120,7 @@ class FakeOutboundAdapters {
 
     @Bean
     @Primary
-    fun installedReleaseNotes(): InstalledReleaseNotes = InstalledReleaseNotes { "<h1>Neu</h1>" }
+    fun installedReleaseNotes(): InstalledReleaseNotes = InstalledReleaseNotes { ReleaseNotes("<h1>Neu</h1>", null) }
 
 
 

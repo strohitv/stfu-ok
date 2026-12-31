@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.updater
 
 import ink.stroh.stfuok.core.port.outbound.Release
+import ink.stroh.stfuok.core.port.outbound.ReleaseNotesLocation
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
@@ -18,7 +19,8 @@ import java.time.Duration
  * target per release (DEC Q124, Q125, Q131, J3): the asset of this [platform] with SHA256SUMS and SHA256SUMS.sig is
  * installable on Windows and macOS when the app runs from the packaged launcher and a public key is built in
  * ([verifiable]); Linux links to its package; everything else links to the release page. Release notes are the assets
- * release-notes-<language>.html; the release body is ignored. Requests end after [timeout].
+ * release-notes-<language>.md (Markdown, DEC Q397), each with its file on GitHub at the release's tag; the release body
+ * is ignored. Requests end after [timeout].
  */
 class GitHubReleaseSource(
     private val http: HttpClient,
@@ -73,7 +75,7 @@ class GitHubReleaseSource(
     private fun release(node: JsonNode): Release {
         val tag = node.path("tag_name").asString()
         val assets = node.path("assets").values().associate { it.path("name").asString() to it.path("browser_download_url").asString() }
-        val notes = assets.filterKeys { NOTES.matches(it) }.mapKeys { NOTES.matchEntire(it.key)!!.groupValues[1] }
+        val notes = assets.filterKeys { NOTES.matches(it) }.entries.associate { (name, download) -> NOTES.matchEntire(name)!!.groupValues[1] to ReleaseNotesLocation(download, InstalledNotesPages.page(repository, tag, InstalledNotesPages.FOLDER + name)) }
         return Release(tag, node.path("draft").asBoolean(), node.path("prerelease").asBoolean(), notes, target(tag, node.path("html_url").asString(), assets))
     }
 
@@ -92,6 +94,6 @@ class GitHubReleaseSource(
         const val USER_AGENT = "stfu-ok-updater"
         const val SUMS = "SHA256SUMS"
         const val SIGNATURE = "SHA256SUMS.sig"
-        private val NOTES = Regex("release-notes-([A-Za-z-]+)\\.html")
+        private val NOTES = Regex("release-notes-([A-Za-z-]+)\\.md")
     }
 }

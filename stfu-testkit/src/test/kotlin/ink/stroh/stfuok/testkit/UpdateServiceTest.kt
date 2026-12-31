@@ -2,6 +2,7 @@ package ink.stroh.stfuok.testkit
 
 import ink.stroh.stfuok.core.application.EventBus
 import ink.stroh.stfuok.core.application.UpdateService
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.UpdaterSettings
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -36,7 +37,8 @@ class UpdateServiceTest {
     private val adapters = FakeUpdateAdapters()
     private val events = EventBus(MutableClock())
     private val runs = FakeRunControl(events)
-    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, { "<h1>0.8.0</h1>" }, log)
+    private val installedNotes = ReleaseNotes("# 0.8.0", "https://example.org/v0.8.0/release-notes-de.md")
+    private val service = UpdateService("0.8.0", source, settings, adapters, adapters, adapters, events, runs, { installedNotes }, log)
 
     private fun offered(tag: String) {
         source.releases += release(tag)
@@ -45,12 +47,12 @@ class UpdateServiceTest {
 
     private fun lastEvent(type: EventType) = events.snapshot(caller).orFail().lastOrNull { it.type == type }
 
-    /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes. */
+    /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes; AC7 test 3: with their page. */
     @Test
     fun theHighestNewerReleaseIsOffered() {
         source.releases += listOf(release("v0.7.0"), release("v0.9.0"), release("v0.8.5"))
 
-        assertEquals(UpdateOffer("0.9.0", mapOf("de" to "Neu in v0.9.0"), installable = true), service.check(caller).orFail())
+        assertEquals(UpdateOffer("0.9.0", mapOf("de" to ReleaseNotes("Neu in v0.9.0", "https://example.org/v0.9.0/page-de")), installable = true), service.check(caller).orFail())
     }
 
 
@@ -61,20 +63,20 @@ class UpdateServiceTest {
 
         service.check(caller).orFail()
 
-        assertEquals(listOf("https://example.org/v0.9.0/release-notes-de.html"), source.fetchedNotes)
+        assertEquals(listOf("https://example.org/v0.9.0/release-notes-de.md"), source.fetchedNotes)
     }
 
     /** DEC J2: notes that cannot be fetched are left out and logged; the update is still offered. */
     @Test
     fun notesThatCannotBeFetchedAreLeftOut() {
         source.releases += release("v0.9.0")
-        source.missingNotes += "https://example.org/v0.9.0/release-notes-de.html"
+        source.missingNotes += "https://example.org/v0.9.0/release-notes-de.md"
 
         val offer = service.check(caller).orFail()
 
         assertEquals(UpdateOffer("0.9.0", emptyMap(), installable = true), offer)
         assertEquals(
-            listOf("WARNING Release notes https://example.org/v0.9.0/release-notes-de.html could not be fetched"),
+            listOf("WARNING Release notes https://example.org/v0.9.0/release-notes-de.md could not be fetched"),
             log.entries.filter { it.startsWith("WARNING") },
         )
     }
@@ -406,12 +408,12 @@ class UpdateServiceTest {
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
     }
 
-    /** analysis/07 2.5, SC14: with the setting on (the default) the notes show at every start; the version is kept. */
+    /** analysis/07 2.5, SC14: with the setting on (the default) the notes show at every start; the version is kept. AC7 test 2. */
     @Test
     fun theReleaseNotesShowAtEveryStartWhileTheSettingIsOn() {
         val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
 
-        assertEquals(List(2) { "<h1>0.8.0</h1>" }, starts)
+        assertEquals(List(2) { installedNotes }, starts)
         assertEquals("0.8.0", settings.load().lastStartedVersion)
     }
 
@@ -423,15 +425,15 @@ class UpdateServiceTest {
 
         val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
 
-        assertEquals(listOf("<h1>0.8.0</h1>", null), starts)
+        assertEquals(listOf(installedNotes, null), starts)
     }
 
-    /** analysis/07 2.5: the notes can be opened at any time, whatever the setting; that is no start. */
+    /** analysis/07 2.5: the notes can be opened at any time, whatever the setting; that is no start. AC7 test 1: with their page. */
     @Test
     fun theReleaseNotesCanBeOpenedAtAnyTime() {
         settings.save(UpdaterSettings(showReleaseNotes = false, lastStartedVersion = "0.7.0"))
 
-        assertEquals("<h1>0.8.0</h1>", service.releaseNotes(caller).orFail())
+        assertEquals(installedNotes, service.releaseNotes(caller).orFail())
         assertEquals("0.7.0", settings.load().lastStartedVersion)
     }
 

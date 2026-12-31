@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.core.application
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.core.domain.RunState
 import ink.stroh.stfuok.core.domain.Version
 import ink.stroh.stfuok.core.port.inbound.CallerContext
@@ -68,14 +69,14 @@ class UpdateService(
     }
 
     /** DEC J2: the notes of the offered release only; ones that cannot be fetched are left out and logged. */
-    private fun notesOf(release: Release): Map<String, String> = release.notes.mapNotNull { (language, location) ->
+    private fun notesOf(release: Release): Map<String, ReleaseNotes> = release.notes.mapNotNull { (language, location) ->
         val text = try {
-            source.notes(location)
+            source.notes(location.download)
         } catch (e: RuntimeException) {
             null
         }
-        if (text == null) log.log(System.Logger.Level.WARNING, "Release notes {0} could not be fetched", location)
-        text?.let { language to it }
+        if (text == null) log.log(System.Logger.Level.WARNING, "Release notes {0} could not be fetched", location.download)
+        text?.let { language to ReleaseNotes(it, location.page) }
     }.toMap()
 
     /** The release of the last offer, so that only what the user saw is installed. */
@@ -132,14 +133,14 @@ class UpdateService(
         handOver(version, file)
     }
 
-    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?> {
+    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<ReleaseNotes?> {
         val stored = settings.load()
         settings.save(stored.copy(lastStartedVersion = installed.toString()))
         val updated = stored.lastStartedVersion?.let(Version::parse)?.let { it < installed } == true
         return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes || updated })
     }
 
-    override fun releaseNotes(caller: CallerContext): UseCaseResult<String?> = UseCaseResult.Success(notes.releaseNotes())
+    override fun releaseNotes(caller: CallerContext): UseCaseResult<ReleaseNotes?> = UseCaseResult.Success(notes.releaseNotes())
 
     override fun options(caller: CallerContext): UseCaseResult<UpdaterOptions> =
         UseCaseResult.Success(settings.load().let { UpdaterOptions(it.showReleaseNotes, it.includePreReleases) })
