@@ -1,10 +1,13 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import org.commonmark.node.Code
+import org.commonmark.node.Emphasis
 import org.commonmark.node.HardLineBreak
 import org.commonmark.node.Heading
 import org.commonmark.node.Node
 import org.commonmark.node.Paragraph
 import org.commonmark.node.SoftLineBreak
+import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.Text
 import org.commonmark.parser.Parser
 
@@ -49,9 +52,12 @@ object MarkdownNotes {
             if (last != null && last.classes == classes) runs[runs.lastIndex] = last.copy(text = last.text + text) else runs += NoteRun(text, classes)
         }
 
-        fun inline(parent: Node, classes: Set<String>) = children(parent).forEach { node ->
+        fun inline(parent: Node, classes: Set<String>): Unit = children(parent).forEach { node ->
             when (node) {
                 is Text -> add(node.literal, classes)
+                is StrongEmphasis -> inline(node, classes + "strong")
+                is Emphasis -> inline(node, classes + "em")
+                is Code -> add(node.literal, classes + "code")
                 is SoftLineBreak -> add(" ", classes)
                 is HardLineBreak -> end()
             }

@@ -28,4 +28,16 @@ class MarkdownNotesTest {
     fun aSoftLineBreakIsASpaceAndAHardOneALineBreak() {
         assertEquals(listOf("Eine Zeile weiter", "neue Zeile", "", "Zweiter Absatz"), lines("Eine Zeile\nweiter  \nneue Zeile\n\nZweiter Absatz"))
     }
+
+    /** AC7 test 10. */
+    @Test
+    fun boldItalicAndInlineCodeGetTheirClassesAndNestedOnesBoth() {
+        val markdown = "**fett** *schräg* `code` **fett *beides***"
+
+        assertEquals(listOf("fett schräg code fett beides"), lines(markdown))
+        assertEquals(
+            listOf(setOf("strong"), setOf("em"), setOf("code"), setOf("strong", "em")),
+            listOf("fett", "schräg", "code", "beides").map { classes(markdown, it) },
+        )
+    }
 }
