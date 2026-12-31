@@ -108,4 +108,27 @@ class NotesAreaTest {
 
         assertEquals(listOf(Cursor.HAND, Cursor.TEXT), cursors)
     }
+
+    /** AC7 test 20: no keyboard trap (WCAG 2.1.2). */
+    @Test
+    fun tabAndShiftTabLeaveTheArea() {
+        val focused = FxThread.run {
+            val area = NotesArea { links += it }.apply { show("Neu") }
+            val before = Button("vorher")
+            val after = Button("nachher")
+            val scene = Scene(VBox(before, area, after), 400.0, 200.0)
+            Stage().apply {
+                this.scene = scene
+                show()
+            }
+            fun tab(shift: Boolean): String? {
+                area.requestFocus()
+                Event.fireEvent(area, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, shift, false, false, false))
+                return (scene.focusOwner as? Button)?.text
+            }
+            listOf(tab(shift = false), tab(shift = true))
+        }
+
+        assertEquals(listOf("nachher", "vorher"), focused)
+    }
 }

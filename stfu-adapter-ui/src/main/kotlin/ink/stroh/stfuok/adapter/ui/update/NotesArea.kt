@@ -2,6 +2,7 @@ package ink.stroh.stfuok.adapter.ui.update
 
 import javafx.scene.Cursor
 import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCombination
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import org.fxmisc.richtext.StyleClassedTextArea
@@ -28,12 +29,14 @@ class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea()
         }
         addEventHandler(MouseEvent.MOUSE_MOVED) { event -> cursor = if (linkAt(event) != null) Cursor.HAND else Cursor.TEXT }
         // Enter opens the link the caret is in; elsewhere it is not consumed, so the dialog's default button gets it.
+        // Tab and Shift+Tab are not consumed either: they move the focus on (no keyboard trap, WCAG 2.1.2).
         val enter = EventPattern.keyPressed(KeyCode.ENTER)
         Nodes.addInputMap(
             this,
             InputMap.sequence(
                 InputMap.consume(enter.onlyIf { linkAt(caretPosition) != null }) { linkAt(caretPosition)?.let(openLink) },
                 InputMap.ignore(enter),
+                InputMap.ignore(EventPattern.keyPressed(KeyCode.TAB, KeyCombination.SHIFT_ANY)),
             ),
         )
     }
