@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import javafx.scene.Cursor
 import javafx.scene.input.KeyCode
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
@@ -23,10 +24,9 @@ class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea()
         isWrapText = true
         styleClass += "notes-area"
         addEventHandler(MouseEvent.MOUSE_CLICKED) { event ->
-            if (event.button != MouseButton.PRIMARY || !event.isStillSincePress) return@addEventHandler
-            val index = hit(event.x, event.y).characterIndex
-            if (index.isPresent) linkAt(index.asInt)?.let(openLink)
+            if (event.button == MouseButton.PRIMARY && event.isStillSincePress) linkAt(event)?.let(openLink)
         }
+        addEventHandler(MouseEvent.MOUSE_MOVED) { event -> cursor = if (linkAt(event) != null) Cursor.HAND else Cursor.TEXT }
         // Enter opens the link the caret is in; elsewhere it is not consumed, so the dialog's default button gets it.
         val enter = EventPattern.keyPressed(KeyCode.ENTER)
         Nodes.addInputMap(
@@ -39,6 +39,9 @@ class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea()
     }
 
     private fun linkAt(index: Int): String? = links.firstOrNull { index in it.first }?.second
+
+    /** The link under the mouse, if any. */
+    private fun linkAt(event: MouseEvent): String? = hit(event.x, event.y).characterIndex.let { if (it.isPresent) linkAt(it.asInt) else null }
 
     /** Shows [markdown]. */
     fun show(markdown: String) {

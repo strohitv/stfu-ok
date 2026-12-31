@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.ui.update
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import javafx.event.Event
 import javafx.geometry.Point2D
+import javafx.scene.Cursor
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.layout.VBox
@@ -36,9 +37,11 @@ class NotesAreaTest {
         return Point2D(bounds.centerX, bounds.centerY)
     }
 
-    private fun NotesArea.click(at: Point2D) = Event.fireEvent(
+    private fun NotesArea.click(at: Point2D) = mouse(MouseEvent.MOUSE_CLICKED, at)
+
+    private fun NotesArea.mouse(type: javafx.event.EventType<MouseEvent>, at: Point2D) = Event.fireEvent(
         this,
-        MouseEvent(MouseEvent.MOUSE_CLICKED, at.x, at.y, 0.0, 0.0, MouseButton.PRIMARY, 1, false, false, false, false, false, false, false, true, false, true, null),
+        MouseEvent(type, at.x, at.y, 0.0, 0.0, MouseButton.PRIMARY, 1, false, false, false, false, false, false, false, true, false, true, null),
     )
 
     /** AC7 test 16. */
@@ -90,5 +93,19 @@ class NotesAreaTest {
 
         assertEquals(listOf("-", "Schließen"), fired)
         assertEquals(listOf("https://example.org/neu"), links)
+    }
+
+    /** AC7 test 19. */
+    @Test
+    fun thePointerIsAHandOverALinkAndTheTextPointerElsewhere() {
+        val cursors = FxThread.run {
+            val area = shown("Mehr: [hier](https://example.org/neu)")
+            area.mouse(MouseEvent.MOUSE_MOVED, area.middleOf(7))
+            val overLink = area.cursor
+            area.mouse(MouseEvent.MOUSE_MOVED, area.middleOf(1))
+            listOf(overLink, area.cursor)
+        }
+
+        assertEquals(listOf(Cursor.HAND, Cursor.TEXT), cursors)
     }
 }
