@@ -3,8 +3,8 @@
 The project is stfu-ok, and plain "stfu" means the old C# app. The list below has every name of the new app that says
 "stfu" but not "stfu-ok", with where it is and the proposed new name. It was found with grep over the modules, the
 poms, `.github/workflows/`, `scripts/`, `packaging/` and the README, leaving out `legacy-*`, `docs/archive/` and
-`docs/spec/`. Names in **bold** wait for an open question (Q398-Q402). Everything else is a proposal that the owner
-sees at RN1's Gate.
+`docs/spec/`. The owner answered Q398-Q402 (DEC "Answers to the RN1 questions", 2026-12-31); the new names below
+follow those answers.
 
 Already stfu-ok (unchanged):
 - the root artifactId `stfu-ok`;
@@ -48,7 +48,7 @@ The released files are unchanged: the app JAR is copied to `stfu-ok.jar` already
 intermediate `target/stfu-app-<version>-exec.jar` becomes `stfu-ok-app-<version>-exec.jar`. No release has been
 published, so no GitHub link of older notes points at the old path.
 
-## 2. Config keys `stfu.*` (RN3, **Q398**)
+## 2. Config keys `stfu.*` (RN3, Q398 b: `stfuok.*`)
 These are set in `application.yaml`, on the command line (`--stfu....`) and in `database.properties` (DEC Q75), and
 the README documents them:
 - the app:
@@ -67,7 +67,7 @@ the README documents them:
 The keys also appear in texts, which follow the keys: `persistence.properties` / `_en` lines 2-4 name
 `stfu.database.vendor`, `stfu.database.postgresql.port` and `stfu.database.postgresql.password-file`.
 
-## 3. Environment variables `STFU_*` (RN3, **Q398**)
+## 3. Environment variables `STFU_*` (RN3, Q398 b: `STFUOK_*`)
 - `STFU_DATABASE_FILE` (`InstanceFolder.kt:11`, `MockData.kt:22`; read before Spring starts);
 - `STFU_DATABASE_PASSWORD` (`PostgresPassword.kt:14`);
 - `STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET`, read by the app, the playlist service and its mock
@@ -79,27 +79,34 @@ The keys also appear in texts, which follow the keys: `persistence.properties` /
   `STFU_PLAYLISTSERVICE_SETUP_QUESTION`, only through Spring's relaxed binding of the keys of section 2 (README,
   service files in `packaging/`).
 
-## 4. Files and folders (RN3, **Q399**)
-- **`stfu.db`**, the database file in `stfu-ok/` (`DatabaseLocation.kt:13`, DEC Q72): proposed `stfu-ok.db`.
-- **`backups/stfu-<UTC time>-v<schema>.db`** (`BackupBeforeMigration.kt:17`, prefix `stfu`, DEC Q72): proposed
+## 4. Files and folders (RN3, Q399 b)
+- `stfu.db`, the database file in `stfu-ok/` (`DatabaseLocation.kt:13`, DEC Q72): `stfu-ok.db`.
+- `backups/stfu-<UTC time>-v<schema>.db` (`BackupBeforeMigration.kt:17`, prefix `stfu`, DEC Q72):
   `stfu-ok-<UTC time>-v<schema>.db`. The playlist service's prefix is `playlistservice` already.
-- **`stfu-mock.db`**, the mock's database in `stfu-ok-mock/` (`MockData.kt:16`): proposed `stfu-ok-mock.db`.
-- **`STFUCRD1`**, the first 8 bytes of `credentials.enc` (`FileCipher.kt:16`, DEC Q90). Its key derivation already
-  says `stfu-ok credentials v1`. Proposed: keep it. It is a format mark, never shown, and a new one would make every
-  existing `credentials.enc` unreadable.
-- `ui/stfu.css`, the app's style sheet in its resources (`FxmlViews.kt:37`, `SettingsController.kt:185`): proposed
+- `stfu-mock.db`, the mock's database in `stfu-ok-mock/` (`MockData.kt:16`): `stfu-ok-mock.db`.
+- `STFUCRD1`, the first 8 bytes of `credentials.enc` (`FileCipher.kt:16`, DEC Q90): a new mark (RN3's test list
+  proposes it); an old `credentials.enc` can no longer be read, so the user signs in again. Its key derivation
+  already says `stfu-ok credentials v1`.
+- `ui/stfu.css`, the app's style sheet in its resources (`FxmlViews.kt:37`, `SettingsController.kt:185`):
   `ui/stfu-ok.css`. Users never see it.
 
-## 5. Texts the user sees (RN3, **Q400**)
+## 5. Texts the user sees (RN3, Q400 a: "STFU-OK" wherever the user sees the name)
 - `releaseNotes.window.title` "Neue Funktionen des STFU" / "New features of STFU" (`messages*.properties` 637/638,
-  the old W12's title): proposed "Neue Funktionen von STFU-OK" / "New features of STFU-OK".
+  the old W12's title): "Neue Funktionen von STFU-OK" / "New features of STFU-OK".
 - `signIn.page.title` "STFU – Google-Anmeldung" / "STFU – Google sign-in" and `signIn.page.received` "... zu STFU
   zurückkehren" / "... return to STFU" (`youtube*.properties` 1-3, the page in the browser after the Google sign-in):
-  proposed "STFU-OK", as the playlist service's page has it ("STFU-OK Playlistservice – ...").
-- The app is "STFU-OK" in `main.close.question` and "stfu-ok" in `templates.header.jars` (line 325). Both stay, as
-  Q400 decides.
+  "STFU-OK", as the playlist service's page has it ("STFU-OK Playlistservice – ...").
+- Texts that write the name in lowercase become "STFU-OK":
+  - `templates.header.jars` (`messages.properties` 325, `_en` 326);
+  - `database.startFailed.action` "... starte stfu-ok neu" (`persistence.properties` 11, `_en` 9);
+  - `jobError.PLAYLIST_SERVICE_NOT_SET_UP` "... in stfu-ok ist kein Playlistservice eingerichtet" (`mail.properties`
+    30, `_en` 29);
+  - the tray tooltip (`TrayDesktopNotifications.kt:26` `TOOLTIP`, also the SNI tray's title, `DesktopConfiguration.kt:32`);
+  - the notifications' app name (`DBusDesktopNotifications.kt:29` `APP_NAME`), as far as the desktop shows it.
+  `main.close.question` has "STFU-OK" already. File, folder, JAR and program names inside texts stay lowercase
+  (`stfu-ok-playlistservice.jar` in `start.noJar`).
 
-## 6. Internal names (RN3, follow Q398)
+## 6. Internal names (RN3)
 These are seen only in logs, thread dumps and the code:
 - thread names `stfu-core`, `stfu-watch`, `stfu-view`, `stfu-updater`, `stfu-scripts`, `stfu-scheduler`, `stfu-exit`,
   `stfu-folders`, `stfu-browser`, `stfu-instance`, `stfu-end-action`, `stfu-playlistservice`,
@@ -107,7 +114,7 @@ These are seen only in logs, thread dumps and the code:
   `stfu-sqlite` and `stfu-postgresql`. Proposed `stfu-ok-*`; `ProductionStartupIT.kt:39` and
   `HeadlessStartupIT.kt:546` check `stfu-core`.
 - JavaFX node property keys `stfu.a11y.{prepared, popupWatched, inputWatched, followsTooltip, error}` and
-  `stfu.reflow` (stfu-ui-keys): proposed with the prefix of Q398.
+  `stfu.reflow` (stfu-ui-keys): `stfuok.a11y.*`, `stfuok.reflow` (Q398 b).
 
 ## 7. What keeps "stfu" (the old app)
 - `legacy-csharp/` and `legacy-playlistservice/`, and every reference to them in the docs.
@@ -123,9 +130,10 @@ These are seen only in logs, thread dumps and the code:
 - Test values that are plain examples (`my-stfu.desktop` in `SystemTaskbarProgressIT.kt:41`, `me/stfu` in
   `GitHubReleaseSourceIT.kt:151`). These may stay; RN3 may change them along the way.
 
-## 8. Open points
-- Q398 the key prefix and the variables;
-- Q399 the file names (DEC Q72 says `stfu.db`);
-- Q400 the texts;
-- Q401 the owner's own data from earlier runs;
-- Q402 the file number 19, which MG1 also plans for its own file.
+## 8. Answers (DEC "Answers to the RN1 questions")
+- Q398 (b) `stfuok.*` keys and `STFUOK_*` variables;
+- Q399 (b) the file names of section 4 and a new mark for `credentials.enc`;
+- Q400 (a) "STFU-OK" wherever the user sees the name;
+- Q401 nothing in the app for old names; after RN3 Claude may rename the owner's own files on this computer by hand
+  (asked first, never committed);
+- Q402 (a) MG1's file is `20-migration-assistant.md`.
