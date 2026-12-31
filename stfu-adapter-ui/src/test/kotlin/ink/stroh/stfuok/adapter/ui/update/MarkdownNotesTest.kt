@@ -60,4 +60,10 @@ class MarkdownNotesTest {
         assertEquals(listOf(setOf("code-block"), setOf("code-block"), setOf("quote")), listOf("val a = 1", "  val b", "Zitat").map { classes(markdown, it) })
         assertEquals(listOf(0, 0, 0, 1), notes.lines.map { it.indent })
     }
+
+    /** AC7 test 13: one more empty line than between other blocks. */
+    @Test
+    fun aThematicBreakIsAnEmptyLine() {
+        assertEquals(listOf("a", "", "", "b"), lines("a\n\n---\n\nb"))
+    }
 }
