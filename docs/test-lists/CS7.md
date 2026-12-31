@@ -1,6 +1,6 @@
 # CS7: check by hand on Windows (owner, 2026-12-29)
 
-Windows 11, English. Test JARs from main after PS11. Checklist: stfu-app/target/windows-checks.md (not in git).
+Windows 11, English. Test JARs from main after PS11. Checklist: stfu-ok-app/target/windows-checks.md (not in git).
 
 ## Why most items could not be run
 

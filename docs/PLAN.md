@@ -832,7 +832,7 @@ YT4 (the submission) comes after phase G, so that the demo video and the audit s
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
   - note from CS6 (DEC Q372 a): Legacy C# Support puts nothing into the package. The JAR of
-    stfu-adapter-legacy-csharp carries the host's C# source; the app compiles it on the user's machine with the
+    stfu-ok-adapter-legacy-csharp carries the host's C# source; the app compiles it on the user's machine with the
     csc.exe of .NET Framework into <app data>/legacy-csharp/. The package needs no .NET; an antivirus may look at the
     new exe the first time. Check that the resource survives jlink/jpackage.
 - [ ] **G2 Linux build** Depends: G1 | Read: spec/13-packaging.md, spec/08-taskbar.md

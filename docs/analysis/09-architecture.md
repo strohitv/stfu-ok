@@ -125,26 +125,26 @@ ink.stroh:stfu-ok kept for the parent) with modules:
 
 | Module | Contains | May depend on |
 |---|---|---|
-| `stfu-core` | domain, application, ports | Kotlin stdlib only |
-| `stfu-testkit` | fakes, contract test bases, headless test client | core, JUnit (test scope for users) |
-| `stfu-adapter-persistence` | repositories, migrations (`db/migration/sqlite`, `db/migration/postgresql`) | core, JDBC libs |
+| `stfu-ok-core` | domain, application, ports | Kotlin stdlib only |
+| `stfu-ok-testkit` | fakes, contract test bases, headless test client | core, JUnit (test scope for users) |
+| `stfu-ok-adapter-persistence` | repositories, migrations (`db/migration/sqlite`, `db/migration/postgresql`) | core, JDBC libs |
 | `stfu-adapter-google` | YouTube, OAuth, Gmail | core, Google libs |
 | `stfu-adapter-scripting` | script runtime | core, Kotlin scripting |
 | `stfu-adapter-filewatch` | directory monitoring | core (+ macOS library) |
-| `stfu-adapter-desktop` | taskbar, notifications, power, processes, credentials (split later if it grows) | core, java.desktop |
+| `stfu-ok-adapter-desktop` | taskbar, notifications, power, processes, credentials (split later if it grows) | core, java.desktop |
 | `stfu-ui-desktop` | FXML views, controllers, view models, components | core (ports only), JavaFX, Spring (controller factory) |
-| `stfu-app` | Spring Boot application: wiring of all beans, run mode, configuration, main entry, packaging | everything above |
-| later `stfu-adapter-cli`, `stfu-adapter-web`, `stfu-adapter-updater` | new inbound/outbound adapters | core |
+| `stfu-ok-app` | Spring Boot application: wiring of all beans, run mode, configuration, main entry, packaging | everything above |
+| later `stfu-adapter-cli`, `stfu-adapter-web`, `stfu-ok-adapter-updater` | new inbound/outbound adapters | core |
 
 Why modules (spec/09 rule 13): the compiler enforces that the core cannot
 see adapters or frameworks; a CLI or web adapter is a new module that the
 desktop build can leave out; the Google libraries' transitive dependencies
 stay out of the core's class path. ArchUnit still checks the finer rules
 inside modules (controllers only use ports, no static account holder, ...).
-Spring is used only in `stfu-app` (configuration classes, `@Bean`
+Spring is used only in `stfu-ok-app` (configuration classes, `@Bean`
 definitions) and for the FXML controller factory in `stfu-ui-desktop`;
 adapters are plain Kotlin classes, so they stay testable without a context.
-B1 starts with `stfu-core`, `stfu-testkit` and `stfu-app`; the other modules
+B1 starts with `stfu-ok-core`, `stfu-ok-testkit` and `stfu-ok-app`; the other modules
 are created by the slices that need them (no empty modules).
 
 ### 2.5 Data access (spec/11)
@@ -167,7 +167,7 @@ backup copy before each migration; a startup check that the URL is a file.
 
 - `RunMode` (core value): DESKTOP now; later CLI_AUTOMATED, CLI_INTERACTIVE,
   BACKGROUND, and TEST for the headless test.
-- `main(args)` in `stfu-app` passes all arguments to Spring
+- `main(args)` in `stfu-ok-app` passes all arguments to Spring
   (`SpringApplication.run` with `WebApplicationType.NONE`) and to a
   `RunModeResolver` (pure, unit-tested). Desktop is the default.
 - Inbound adapters are beans activated by run mode
@@ -262,9 +262,9 @@ remote script editing is ever added. Q7.
 
 ## 9. Test strategy
 
-- Pyramid: unit tests in `stfu-core` (ms, no I/O, fakes, injected clock and
+- Pyramid: unit tests in `stfu-ok-core` (ms, no I/O, fakes, injected clock and
   scheduler), contract tests for every port with two implementations (fake
-  and real) in `stfu-testkit`, integration tests per adapter (SQLite temp
+  and real) in `stfu-ok-testkit`, integration tests per adapter (SQLite temp
   file and PostgreSQL via Testcontainers; real temp directories per OS;
   local stub HTTP server or the library's mock transport for Google;
   JFXPanel/TestFX for views), very few end-to-end checks. Surefire for unit
@@ -280,7 +280,7 @@ remote script editing is ever added. Q7.
   state transitions (04 1.3), notification rules (07 1.2, SC15), end-action
   conditions (05 3.1), taskbar progress (05 4, new states as difference).
 - Two fake accounts in core and persistence tests (spec/16).
-- Headless test client in `stfu-testkit` driving the main use cases through
+- Headless test client in `stfu-ok-testkit` driving the main use cases through
   the inbound ports and following events (spec/09 rule 14); display-less
   startup test (B5).
 - ArchUnit rules (B3) introduced one per cycle, each with a red test first
@@ -342,7 +342,7 @@ Run mode and entry point:
 10. `mainForwardsAllArgumentsToTheApplication` (main delegates to a
     testable launcher function; no Spring context needed for this test).
 11. `applicationContextStartsInTestModeWithoutStartingTheDesktopUi`
-    (integration test in `stfu-app`: Spring context in non-web mode, the
+    (integration test in `stfu-ok-app`: Spring context in non-web mode, the
     desktop starter bean is absent in test mode; full headless check is
     B5).
 12. Build checks (no production logic): the generated `contextLoads` test is
