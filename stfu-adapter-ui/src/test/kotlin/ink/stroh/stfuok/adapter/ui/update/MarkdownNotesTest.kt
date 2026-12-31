@@ -80,4 +80,12 @@ class MarkdownNotesTest {
             notes.lines.single().runs,
         )
     }
+
+    /** AC7 test 15. */
+    @Test
+    fun anImageGivesItsAltTextHtmlIsLeftOutAndATableStaysPlainText() {
+        val markdown = "Bild: ![Fenster](bild.png) <b>fett</b>\n\n<div>weg</div>\n\n| A | B |\n|---|---|\n| 1 | 2 |"
+
+        assertEquals(listOf("Bild: Fenster fett", "", "| A | B |", "|---|---|", "| 1 | 2 |"), lines(markdown))
+    }
 }

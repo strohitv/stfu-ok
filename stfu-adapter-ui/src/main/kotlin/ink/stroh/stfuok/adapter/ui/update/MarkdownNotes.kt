@@ -7,6 +7,8 @@ import org.commonmark.node.Emphasis
 import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.HardLineBreak
 import org.commonmark.node.Heading
+import org.commonmark.node.HtmlBlock
+import org.commonmark.node.Image
 import org.commonmark.node.IndentedCodeBlock
 import org.commonmark.node.Link
 import org.commonmark.node.ListBlock
@@ -32,7 +34,7 @@ object MarkdownNotes {
     private val parser = Parser.builder().build()
 
     fun convert(markdown: String): StyledNotes = Lines().apply {
-        children(parser.parse(markdown)).forEach { block ->
+        children(parser.parse(markdown)).filterNot { it is HtmlBlock }.forEach { block ->
             if (lines.isNotEmpty()) end(0)
             block(block, 0)
         }
@@ -69,7 +71,7 @@ object MarkdownNotes {
             this.indent = indent
             when (node) {
                 is Heading -> line(node, setOf("h${node.level.coerceAtMost(3)}"))
-                is Paragraph -> line(node, emptySet())
+                is Paragraph -> line(node, emptySet(), keepLines = table(node))
                 is BulletList -> items(node, indent) { "• " }
                 is OrderedList -> items(node, indent) { "${(node.markerStartNumber ?: 1) + it}. " }
                 is FencedCodeBlock -> code(node.literal)
@@ -93,8 +95,14 @@ object MarkdownNotes {
             around = outside
         }
 
-        private fun line(node: Node, classes: Set<String>) {
-            inline(node, classes)
+        /** A paragraph whose every line starts with "|" is a table (not CommonMark): it keeps its lines. */
+        private fun table(paragraph: Paragraph): Boolean {
+            val starts = listOf(paragraph.firstChild) + children(paragraph).filterIsInstance<SoftLineBreak>().map { it.next }
+            return starts.all { it is Text && it.literal.startsWith("|") }
+        }
+
+        private fun line(node: Node, classes: Set<String>, keepLines: Boolean = false) {
+            inline(node, classes, keepLines)
             end()
         }
 
@@ -115,14 +123,16 @@ object MarkdownNotes {
             link = null
         }
 
-        fun inline(parent: Node, classes: Set<String>): Unit = children(parent).forEach { node ->
+        /** HTML is left out (its text between tags stays); an image gives its alt text; [keepLines]: a soft break ends the line. */
+        fun inline(parent: Node, classes: Set<String>, keepLines: Boolean = false): Unit = children(parent).forEach { node ->
             when (node) {
                 is Text -> add(node.literal, classes)
-                is StrongEmphasis -> inline(node, classes + "strong")
-                is Emphasis -> inline(node, classes + "em")
+                is StrongEmphasis -> inline(node, classes + "strong", keepLines)
+                is Emphasis -> inline(node, classes + "em", keepLines)
                 is Code -> add(node.literal, classes + "code")
-                is Link -> if (WEB.any(node.destination::startsWith)) linked(node, classes) else inline(node, classes)
-                is SoftLineBreak -> add(" ", classes)
+                is Link -> if (WEB.any(node.destination::startsWith)) linked(node, classes) else inline(node, classes, keepLines)
+                is Image -> inline(node, classes, keepLines)
+                is SoftLineBreak -> if (keepLines) end() else add(" ", classes)
                 is HardLineBreak -> end()
             }
         }
