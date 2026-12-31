@@ -81,7 +81,7 @@ class UpdateModel(
 
     private fun showTexts(found: UpdateOffer) {
         versionText.set(messages.text("update.available", found.version))
-        notes.set(found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull().orEmpty())
+        notes.set((found.releaseNotes[messages.locale.language] ?: found.releaseNotes["de"] ?: found.releaseNotes.values.firstOrNull())?.text.orEmpty())
     }
 
     /** "Installieren" (and "Erneut versuchen"): now, or as answered while uploads run (DEC Q62). JavaFX thread. */

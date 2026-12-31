@@ -47,12 +47,12 @@ class UpdateServiceTest {
 
     private fun lastEvent(type: EventType) = events.snapshot(caller).orFail().lastOrNull { it.type == type }
 
-    /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes. */
+    /** analysis/07 2.2, DEC Q61: the highest release above the installed version is offered with its notes; AC7 test 3: with their page. */
     @Test
     fun theHighestNewerReleaseIsOffered() {
         source.releases += listOf(release("v0.7.0"), release("v0.9.0"), release("v0.8.5"))
 
-        assertEquals(UpdateOffer("0.9.0", mapOf("de" to "Neu in v0.9.0"), installable = true), service.check(caller).orFail())
+        assertEquals(UpdateOffer("0.9.0", mapOf("de" to ReleaseNotes("Neu in v0.9.0", "https://example.org/v0.9.0/page-de")), installable = true), service.check(caller).orFail())
     }
 
 
@@ -63,20 +63,20 @@ class UpdateServiceTest {
 
         service.check(caller).orFail()
 
-        assertEquals(listOf("https://example.org/v0.9.0/release-notes-de.html"), source.fetchedNotes)
+        assertEquals(listOf("https://example.org/v0.9.0/release-notes-de.md"), source.fetchedNotes)
     }
 
     /** DEC J2: notes that cannot be fetched are left out and logged; the update is still offered. */
     @Test
     fun notesThatCannotBeFetchedAreLeftOut() {
         source.releases += release("v0.9.0")
-        source.missingNotes += "https://example.org/v0.9.0/release-notes-de.html"
+        source.missingNotes += "https://example.org/v0.9.0/release-notes-de.md"
 
         val offer = service.check(caller).orFail()
 
         assertEquals(UpdateOffer("0.9.0", emptyMap(), installable = true), offer)
         assertEquals(
-            listOf("WARNING Release notes https://example.org/v0.9.0/release-notes-de.html could not be fetched"),
+            listOf("WARNING Release notes https://example.org/v0.9.0/release-notes-de.md could not be fetched"),
             log.entries.filter { it.startsWith("WARNING") },
         )
     }

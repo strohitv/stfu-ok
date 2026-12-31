@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
@@ -16,7 +17,7 @@ import kotlin.test.assertEquals
 class UpdateDialogsTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
-    private val updates = FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = true) }
+    private val updates = FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null)), installable = true) }
     private val stages = mutableListOf<Stage>()
     private val controllers = mutableListOf<UpdateController>()
     private val exits = mutableListOf<String>()
@@ -73,7 +74,7 @@ class UpdateDialogsTest {
         FxmlViews(messages) { UpdateController().also { controllers += it } },
         messages,
         UpdateModel(
-            FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to "<p>Neu</p>"), installable = installable) },
+            FakeUpdatePort().apply { offer = UpdateOffer("1.3.0", mapOf("de" to ReleaseNotes("<p>Neu</p>", null)), installable = installable) },
             RecordingRunControl(), events, messages, now, now,
         ),
         browser = {},

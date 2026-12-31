@@ -1,6 +1,7 @@
 package ink.stroh.stfuok.adapter.updater
 
 import ink.stroh.stfuok.core.port.outbound.Release
+import ink.stroh.stfuok.core.port.outbound.ReleaseNotesLocation
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
@@ -73,7 +74,7 @@ class GitHubReleaseSource(
     private fun release(node: JsonNode): Release {
         val tag = node.path("tag_name").asString()
         val assets = node.path("assets").values().associate { it.path("name").asString() to it.path("browser_download_url").asString() }
-        val notes = assets.filterKeys { NOTES.matches(it) }.mapKeys { NOTES.matchEntire(it.key)!!.groupValues[1] }
+        val notes = assets.filterKeys { NOTES.matches(it) }.entries.associate { (name, download) -> NOTES.matchEntire(name)!!.groupValues[1] to ReleaseNotesLocation(download, null) }
         return Release(tag, node.path("draft").asBoolean(), node.path("prerelease").asBoolean(), notes, target(tag, node.path("html_url").asString(), assets))
     }
 

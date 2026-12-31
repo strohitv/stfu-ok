@@ -146,7 +146,7 @@ class GitHubReleaseSourceIT {
 
         assertEquals(
             mapOf("de" to "$base/download/release-notes-de.html", "en" to "$base/download/release-notes-en.html"),
-            listed().single().notes,
+            listed().single().notes.mapValues { it.value.download },
         )
     }
 

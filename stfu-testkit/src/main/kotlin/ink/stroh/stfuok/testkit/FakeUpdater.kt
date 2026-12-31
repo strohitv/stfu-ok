@@ -3,6 +3,7 @@ package ink.stroh.stfuok.testkit
 import ink.stroh.stfuok.core.port.outbound.DownloadResult
 import ink.stroh.stfuok.core.port.outbound.Release
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
+import ink.stroh.stfuok.core.port.outbound.ReleaseNotesLocation
 import ink.stroh.stfuok.core.port.outbound.ReleaseSource
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import ink.stroh.stfuok.core.port.outbound.UpdateDownloader
@@ -29,9 +30,9 @@ class FakeReleaseSource : ReleaseSource {
     override fun releases(): ReleaseListing = throwing?.let { throw it } ?: failing?.let { ReleaseListing.Failed(it) } ?: ReleaseListing.Listed(releases.toList())
 
     companion object {
-        /** An installable release of [tag] with German notes. */
+        /** An installable release of [tag] with German notes and their page. */
         fun release(tag: String, preRelease: Boolean = false, draft: Boolean = false) = Release(
-            tag, draft, preRelease, mapOf("de" to "https://example.org/$tag/release-notes-de.html"),
+            tag, draft, preRelease, mapOf("de" to ReleaseNotesLocation("https://example.org/$tag/release-notes-de.md", "https://example.org/$tag/page-de")),
             ReleaseTarget.Installable("https://example.org/$tag.msi", "https://example.org/$tag.sha256", "https://example.org/$tag.minisig"),
         )
     }

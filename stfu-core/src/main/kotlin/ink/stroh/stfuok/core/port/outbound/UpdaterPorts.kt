@@ -25,9 +25,12 @@ data class Release(
     val draft: Boolean,
     val preRelease: Boolean,
     /** Where the release notes are, per language tag ("de"), if published; fetched only for the offer (DEC J2). */
-    val notes: Map<String, String>,
+    val notes: Map<String, ReleaseNotesLocation>,
     val target: ReleaseTarget,
 )
+
+/** Where one language's release notes are: [download] for the text, [page] for a browser (DEC Q397), if known. */
+data class ReleaseNotesLocation(val download: String, val page: String?)
 
 /** What this platform can do with a release (DEC Q10): install it, or only point to it (Linux). */
 sealed interface ReleaseTarget {

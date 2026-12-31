@@ -69,14 +69,14 @@ class UpdateService(
     }
 
     /** DEC J2: the notes of the offered release only; ones that cannot be fetched are left out and logged. */
-    private fun notesOf(release: Release): Map<String, String> = release.notes.mapNotNull { (language, location) ->
+    private fun notesOf(release: Release): Map<String, ReleaseNotes> = release.notes.mapNotNull { (language, location) ->
         val text = try {
-            source.notes(location)
+            source.notes(location.download)
         } catch (e: RuntimeException) {
             null
         }
-        if (text == null) log.log(System.Logger.Level.WARNING, "Release notes {0} could not be fetched", location)
-        text?.let { language to it }
+        if (text == null) log.log(System.Logger.Level.WARNING, "Release notes {0} could not be fetched", location.download)
+        text?.let { language to ReleaseNotes(it, location.page) }
     }.toMap()
 
     /** The release of the last offer, so that only what the user saw is installed. */

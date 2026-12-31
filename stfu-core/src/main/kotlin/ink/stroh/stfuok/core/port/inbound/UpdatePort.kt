@@ -48,7 +48,7 @@ enum class UpdateInstallation { DOWNLOADING }
 
 data class UpdateOffer(
     val version: String,
-    val releaseNotes: Map<String, String>,
+    val releaseNotes: Map<String, ReleaseNotes>,
     /** False on platforms that only point to the release (DEC Q10). */
     val installable: Boolean,
     val link: String? = null,
