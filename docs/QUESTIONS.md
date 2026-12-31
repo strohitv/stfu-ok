@@ -3000,3 +3000,45 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
     screen reader can read;
   - (c) as it is.
   Recommendation: (a): the notes are short release texts; one window that every reader can read.
+
+## Open questions from RN1 (docs/analysis/19-naming.md)
+- [ ] Q398 (RN1) The prefix of the config keys (`stfu.database.file`, `stfu.playlistservice.folder`,
+  `stfu.control.hidden`, ..., section 2) and the environment variables (`STFU_DATABASE_PASSWORD`,
+  `STFU_GOOGLE_CLIENT_ID`, ..., section 3). Spring's documented rule turns a key into a variable by replacing dots
+  with underscores and dropping dashes: `stfu-ok.database.file` gives `STFUOK_DATABASE_FILE`. Options:
+  - (a) `stfu-ok.` keys and `STFU_OK_*` variables. It reads like the name. RN3 tests for each key that Spring binds
+    its `STFU_OK_` variable; where it does not, that key goes back to you;
+  - (b) `stfuok.` keys and `STFUOK_*` variables. One word, like the package `ink.stroh.stfuok`; Spring's rule maps
+    them one to one;
+  - (c) keep `stfu.` and `STFU_*`.
+  The JavaFX node keys (`stfu.a11y.*`, `stfu.reflow`, section 6) follow the prefix chosen. Recommendation: (b): the
+  same spelling for keys and variables, and no rule that depends on how Spring treats a dash.
+- [ ] Q399 (RN1, overrides DEC Q72 if not (c)) The file names (section 4). Options:
+  - (a) `stfu.db` becomes `stfu-ok.db`, the backups `stfu-ok-<time>-v<n>.db`, the mock's `stfu-mock.db` becomes
+    `stfu-ok-mock.db`, the style sheet `ui/stfu-ok.css`; `credentials.enc` keeps its mark `STFUCRD1`;
+  - (b) as (a), and `STFUCRD1` becomes a new mark (existing `credentials.enc` files can no longer be read: sign in
+    again);
+  - (c) only the internal style sheet; `stfu.db`, its backups and `stfu-mock.db` keep their names.
+  Recommendation: (a): every file in the folder `stfu-ok` then says stfu-ok, and the mark is never shown.
+- [ ] Q400 (RN1) The texts that call the new app "STFU" (section 5): the window title "Neue Funktionen des STFU" /
+  "New features of STFU" and the browser page after the Google sign-in, "STFU – Google-Anmeldung" and "... zu STFU
+  zurückkehren". Options:
+  - (a) "STFU-OK" in all of them: "Neue Funktionen von STFU-OK" / "New features of STFU-OK", "STFU-OK –
+    Google-Anmeldung", "... zu STFU-OK zurückkehren", the way the texts already write "STFU-OK Playlistservice"
+    (DEC Q298);
+  - (b) "stfu-ok" in all of them (and `main.close.question` to "stfu-ok" too);
+  - (c) as they are.
+  `templates.header.jars` writes "stfu-ok" and `main.close.question` "STFU-OK". Under (a), should
+  `templates.header.jars` become "STFU-OK"? Recommendation: (a), with `templates.header.jars` as "STFU-OK": one
+  spelling in every text.
+- [ ] Q401 (RN1) Your own data from earlier runs: after RN3 the app no longer finds a `stfu-ok/stfu.db` (Q399 a/b),
+  a `database.properties` with `stfu.` keys (Q398 a/b) or set `STFU_*` variables, and starts empty. Options:
+  - (a) nothing in the app; the README's RN3 note says what to rename by hand (or start fresh), as no release has
+    the old names;
+  - (b) a script `scripts/rename-old-names.sh` (and `.ps1`) that renames the files and the keys of
+    `database.properties`;
+  - (c) the app renames them once at start (a migration the phase wanted to avoid).
+  Recommendation: (a): only your test data has the old names.
+- [ ] Q402 (RN1) The file number: the plan names RN1's file `docs/analysis/19-naming.md` and MG1's
+  `docs/analysis/19-migration-assistant.md`. Options: (a) MG1's file becomes `20-migration-assistant.md` (PLAN.md
+  changed); (b) both keep 19. Recommendation: (a).
