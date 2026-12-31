@@ -9,10 +9,12 @@ import javafx.scene.control.Button
 import javafx.scene.layout.VBox
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
+import javafx.scene.input.Clipboard
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.stage.Stage
 import ink.stroh.stfuok.keys.KeyProbe
+import ink.stroh.stfuok.keys.Keys
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -130,5 +132,19 @@ class NotesAreaTest {
         }
 
         assertEquals(listOf("nachher", "vorher"), focused)
+    }
+
+    /** AC7 test 21. */
+    @Test
+    fun ctrlCCopiesTheSelectedText() {
+        val copied = FxThread.run {
+            val area = shown("Neu in **1.2**")
+            area.requestFocus()
+            area.selectRange(0, 3)
+            Keys.press(area, KeyCode.C, shortcut = true)
+            Clipboard.getSystemClipboard().string
+        }
+
+        assertEquals("Neu", copied)
     }
 }
