@@ -1,9 +1,13 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import javafx.scene.input.KeyCode
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import org.fxmisc.richtext.StyleClassedTextArea
 import org.fxmisc.richtext.model.StyleSpansBuilder
+import org.fxmisc.wellbehaved.event.EventPattern
+import org.fxmisc.wellbehaved.event.InputMap
+import org.fxmisc.wellbehaved.event.Nodes
 
 /**
  * The release notes (DEC Q397, AC7 P6, P7): their Markdown ([MarkdownNotes]) as read-only RichTextFX text with style
@@ -23,6 +27,15 @@ class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea()
             val index = hit(event.x, event.y).characterIndex
             if (index.isPresent) linkAt(index.asInt)?.let(openLink)
         }
+        // Enter opens the link the caret is in; elsewhere it is not consumed, so the dialog's default button gets it.
+        val enter = EventPattern.keyPressed(KeyCode.ENTER)
+        Nodes.addInputMap(
+            this,
+            InputMap.sequence(
+                InputMap.consume(enter.onlyIf { linkAt(caretPosition) != null }) { linkAt(caretPosition)?.let(openLink) },
+                InputMap.ignore(enter),
+            ),
+        )
     }
 
     private fun linkAt(index: Int): String? = links.firstOrNull { index in it.first }?.second

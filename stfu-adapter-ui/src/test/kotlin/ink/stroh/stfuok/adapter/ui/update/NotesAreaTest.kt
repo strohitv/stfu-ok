@@ -4,11 +4,14 @@ import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import javafx.event.Event
 import javafx.geometry.Point2D
 import javafx.scene.Scene
+import javafx.scene.control.Button
+import javafx.scene.layout.VBox
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.stage.Stage
+import ink.stroh.stfuok.keys.KeyProbe
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -62,6 +65,30 @@ class NotesAreaTest {
             area.click(area.middleOf(7))
         }
 
+        assertEquals(listOf("https://example.org/neu"), links)
+    }
+
+    /** AC7 test 18 (P7): elsewhere Enter does what it does in the rest of the dialog (DEC Q385 a). */
+    @Test
+    fun enterWithTheCaretInALinkOpensItAndElsewhereReachesTheDefaultButton() {
+        val fired = FxThread.run {
+            val area = NotesArea { links += it }.apply {
+                id = "notes"
+                show("Mehr: [hier](https://example.org/neu)")
+            }
+            val close = Button("Schließen").apply { isDefaultButton = true }
+            val scene = Scene(VBox(area, close), 400.0, 200.0)
+            Stage().apply {
+                this.scene = scene
+                show()
+            }
+            area.moveTo(7)
+            val inLink = KeyProbe.fired(scene, KeyProbe.key(KeyCode.ENTER, on = "notes"))
+            area.moveTo(2)
+            inLink + KeyProbe.fired(scene, KeyProbe.key(KeyCode.ENTER, on = "notes"))
+        }
+
+        assertEquals(listOf("-", "Schließen"), fired)
         assertEquals(listOf("https://example.org/neu"), links)
     }
 }
