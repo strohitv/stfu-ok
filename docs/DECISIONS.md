@@ -1792,6 +1792,27 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answers to the RN1 questions (owner 2026-12-31, docs/analysis/19-naming.md)
+- Q398 (b): the config keys become `stfuok.*` (`stfuok.database.file`, `stfuok.playlistservice.folder`,
+  `stfuok.control.hidden`, ...) and the environment variables `STFUOK_*` (`STFUOK_DATABASE_PASSWORD`,
+  `STFUOK_GOOGLE_CLIENT_ID`, ...); the JavaFX node keys `stfuok.a11y.*` and `stfuok.reflow`. Overrides the key and
+  variable names of earlier decisions (Q72, Q75 and others).
+- Q399 (b): `stfu.db` becomes `stfu-ok.db`, the backups `stfu-ok-<UTC time>-v<schema version>.db`, the mock's
+  `stfu-mock.db` `stfu-ok-mock.db`, the style sheet `ui/stfu-ok.css`, and `credentials.enc` gets a new mark instead
+  of `STFUCRD1` (an old file can no longer be read: sign in again). Overrides DEC Q72 (file name) and Q90 (mark).
+- Q400 (a), with a rule (owner): where the user sees the app's name, it is written in capital letters, "STFU-OK".
+  "Neue Funktionen von STFU-OK" / "New features of STFU-OK", "STFU-OK – Google-Anmeldung" / "STFU-OK – Google
+  sign-in", "... zu STFU-OK zurückkehren" / "... return to STFU-OK", and every other text that says "stfu-ok"
+  (`templates.header.jars`, `database.startFailed.action`, `jobError.PLAYLIST_SERVICE_NOT_SET_UP`, the tray tooltip,
+  the notifications' app name). File, folder, JAR and program names stay lowercase (`stfu-ok.jar`,
+  `stfu-ok-playlistservice.jar`).
+- Q401 (owner): the app is not public yet, so nothing is done for old names: no code, no script, no README note.
+  After RN3, Claude may rename the owner's own files on this computer by hand (shell commands, asked first, never
+  committed): the database and backups in the app data folder, the mock's database, the keys of a
+  `database.properties`. `credentials.enc` cannot be converted (Q399 b): it is moved aside and the owner signs in
+  again.
+- Q402 (a): MG1's file becomes `docs/analysis/20-migration-assistant.md`.
+
 ## Answer to Q397 (owner 2026-12-31)
 - Q397 (new choice, owner): the release notes become Markdown files, one per language, kept in the repository and
   part of the build. "Neue Funktionen" and the update window show them in a read-only RichTextFX text area (headings,

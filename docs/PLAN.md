@@ -769,7 +769,8 @@ owner's call.
 - [ ] **RN2 Rename the modules** Depends: RN1 | Read: docs/analysis/19-naming.md | Gate: stop
   - [ ] a refactoring without behaviour change: folders, artifactIds, module lists, CI workflows, architecture tests,
         README; all tests green, CI green on every job
-- [ ] **RN3 Rename the names users see** Depends: RN2, Q398-Q401 | Read: docs/analysis/19-naming.md | Gate: test list
+- [ ] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md, DEC "Answers to the RN1
+      questions" | Gate: test list
   - [ ] config keys, environment variables, files and folders, texts, as RN1 decided; tests first where a name is
         behaviour (for example the database file's default name); README
 
@@ -794,7 +795,7 @@ its own OAuth client, and tokens are never imported, D3). Every "no" or "cancel"
 phase TI and before phase YT; MG1 refines it.
 
 - [ ] **MG1 Requirements** Depends: phase TI | Read: DEC X14, docs/analysis/18-template-import.md | Gate: stop
-  - [ ] docs/analysis/19-migration-assistant.md: what "the database is empty" means (D3: no templates, directories,
+  - [ ] docs/analysis/20-migration-assistant.md: what "the database is empty" means (D3: no templates, directories,
         queue or archive; an account alone?), the dialog's pages (question, folder, what was found, confirmation,
         result, sign-in), what happens when the user signs in with another channel than the imported one (A1: the
         imported data stays with its account), whether the assistant can also be started from a menu, whether the
