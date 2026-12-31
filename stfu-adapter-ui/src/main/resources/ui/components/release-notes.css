@@ -1,0 +1,63 @@
+/* The release notes (DEC Q397, AC7 P6): style classes from MarkdownNotes, colours named in the palettes (AC4 P1),
+   sizes in em, so they follow the app's font size. */
+.notes-area {
+    -fx-background-color: -stfu-notes-background;
+}
+
+.notes-area .text {
+    -fx-fill: -stfu-notes-text;
+}
+
+.notes-area .caret {
+    -fx-stroke: -stfu-notes-text;
+}
+
+.notes-area .h1 {
+    -fx-font-size: 1.6em;
+    -fx-font-weight: bold;
+}
+
+.notes-area .h2 {
+    -fx-font-size: 1.35em;
+    -fx-font-weight: bold;
+}
+
+.notes-area .h3 {
+    -fx-font-size: 1.15em;
+    -fx-font-weight: bold;
+}
+
+.notes-area .strong {
+    -fx-font-weight: bold;
+}
+
+.notes-area .em, .notes-area .quote {
+    -fx-font-style: italic;
+}
+
+.notes-area .code, .notes-area .code-block {
+    -fx-font-family: monospace;
+}
+
+/* A link is underlined, never told by its colour alone (WCAG 1.4.1). */
+.notes-area .link {
+    -fx-fill: -stfu-notes-link;
+    -fx-underline: true;
+}
+
+/* A line's indent (nested lists, block quotes): its paragraph class. */
+.notes-area .indent-1 {
+    -fx-padding: 0 0 0 1.5em;
+}
+
+.notes-area .indent-2 {
+    -fx-padding: 0 0 0 3em;
+}
+
+.notes-area .indent-3 {
+    -fx-padding: 0 0 0 4.5em;
+}
+
+.notes-area .indent-4 {
+    -fx-padding: 0 0 0 6em;
+}

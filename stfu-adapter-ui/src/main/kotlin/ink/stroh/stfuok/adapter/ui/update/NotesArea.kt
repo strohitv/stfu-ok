@@ -24,6 +24,7 @@ class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea()
         isEditable = false
         isWrapText = true
         styleClass += "notes-area"
+        stylesheets += NotesArea::class.java.getResource("/ui/components/release-notes.css")!!.toExternalForm()
         addEventHandler(MouseEvent.MOUSE_CLICKED) { event ->
             if (event.button == MouseButton.PRIMARY && event.isStillSincePress) linkAt(event)?.let(openLink)
         }
