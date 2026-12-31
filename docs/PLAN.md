@@ -756,20 +756,20 @@ new app still say "stfu" (a mistake from the build split, 2026-12-08). Before th
 so no user's settings or files need a migration. Placed after phase CS and before phase TI; when it comes is the
 owner's call.
 
-- [ ] **RN1 What gets renamed** Depends: — | Read: README (the module table, the settings and the start sections),
-      the poms, .github/workflows/, DEC Q298 | Gate: stop
-  - [ ] docs/analysis/19-naming.md: every name of the new app that says "stfu" but not "stfu-ok", where it is, and
+- [x] **RN1 What gets renamed** Depends: — | Read: README (the module table, the settings and the start sections),
+      the poms, .github/workflows/, DEC Q298 | Gate: stop (done 2026-12-31: docs/analysis/19-naming.md, Q398-Q402)
+  - [x] docs/analysis/19-naming.md: every name of the new app that says "stfu" but not "stfu-ok", where it is, and
         the new name: the module folders and artifactIds (25 `stfu-*` modules), the JAR names, the config keys
         (`stfu.*`), the environment variables (`STFU_*`), the files and folders (`stfu.db`, `stfu.css`, the app data
         and log folders), resource and bundle paths, D-Bus, tray, lock and instance names, the texts
-  - [ ] what must keep "stfu": every name of the old app (legacy-csharp/, the old installation's files that Legacy
+  - [x] what must keep "stfu": every name of the old app (legacy-csharp/, the old installation's files that Legacy
         C# Support and phases TI and MG read)
-  - [ ] the open points as questions to the owner (for example: the `stfu.` key prefix as `stfu-ok.` or
+  - [x] the open points as questions to the owner (for example: the `stfu.` key prefix as `stfu-ok.` or
         `stfuok.`, `STFU_OK_*`, the owner's own test data from earlier runs)
 - [ ] **RN2 Rename the modules** Depends: RN1 | Read: docs/analysis/19-naming.md | Gate: stop
   - [ ] a refactoring without behaviour change: folders, artifactIds, module lists, CI workflows, architecture tests,
         README; all tests green, CI green on every job
-- [ ] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md | Gate: test list
+- [ ] **RN3 Rename the names users see** Depends: RN2, Q398-Q401 | Read: docs/analysis/19-naming.md | Gate: test list
   - [ ] config keys, environment variables, files and folders, texts, as RN1 decided; tests first where a name is
         behaviour (for example the database file's default name); README
 
