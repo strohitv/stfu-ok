@@ -9,5 +9,5 @@
     </parent>
     <artifactId>stfu-ok-playlistservice-core</artifactId>
     <name>stfu-ok-playlistservice-core</name>
-    <description>Playlist service: domain, use cases and ports. Depends on no framework and not on stfu-core (DEC Q292, PS2 P1).</description>
+    <description>Playlist service: domain, use cases and ports. Depends on no framework and not on stfu-ok-core (DEC Q292, PS2 P1).</description>
 </project>

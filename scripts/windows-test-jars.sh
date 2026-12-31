@@ -10,6 +10,6 @@ cd "$(dirname "$0")/.."
 mvn -B verify -Pwindows-test "-Dos.name=Windows 11" -Dos.arch=amd64 -DforkCount=0 \
     -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false \
     -Dit.test=WindowsTestJarIT -Dfailsafe.failIfNoSpecifiedTests=false
-ls -l stfu-app/target/release/stfu-ok-windows-test.jar \
+ls -l stfu-ok-app/target/release/stfu-ok-windows-test.jar \
     stfu-ok-mock/target/release/stfu-ok-mock-windows-test.jar \
     stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control-windows-test.jar

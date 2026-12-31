@@ -16,41 +16,41 @@
     <description>stfu-ok</description>
 
     <modules>
-        <module>stfu-core</module>
-        <module>stfu-testkit</module>
+        <module>stfu-ok-core</module>
+        <module>stfu-ok-testkit</module>
         <module>stfu-ok-playlistservice-core</module>
         <module>stfu-ok-playlistservice-client</module>
         <module>stfu-ok-playlistservice-testkit</module>
-        <module>stfu-jdbc-support</module>
-        <module>stfu-os-folders</module>
-        <module>stfu-os-secrets</module>
-        <module>stfu-oauth-loopback</module>
-        <module>stfu-desktop-instance</module>
-        <module>stfu-desktop-notifications</module>
-        <module>stfu-desktop-tray</module>
+        <module>stfu-ok-jdbc-support</module>
+        <module>stfu-ok-os-folders</module>
+        <module>stfu-ok-os-secrets</module>
+        <module>stfu-ok-oauth-loopback</module>
+        <module>stfu-ok-desktop-instance</module>
+        <module>stfu-ok-desktop-notifications</module>
+        <module>stfu-ok-desktop-tray</module>
         <module>stfu-ok-playlistservice-persistence</module>
         <module>stfu-ok-playlistservice-credentials</module>
         <module>stfu-ok-playlistservice-youtube</module>
         <module>stfu-ok-playlistservice-app</module>
-        <module>stfu-ui-keys</module>
+        <module>stfu-ok-ui-keys</module>
         <module>stfu-ok-playlistservice-window</module>
         <module>stfu-ok-playlistservice-setup</module>
         <module>stfu-ok-playlistservice-control</module>
-        <module>stfu-adapter-persistence</module>
-        <module>stfu-adapter-export</module>
-        <module>stfu-adapter-playlistservice</module>
-        <module>stfu-adapter-image</module>
-        <module>stfu-adapter-filesystem</module>
-        <module>stfu-script-api</module>
-        <module>stfu-adapter-script</module>
-        <module>stfu-adapter-legacy-csharp</module>
-        <module>stfu-adapter-credentials</module>
-        <module>stfu-adapter-youtube</module>
-        <module>stfu-adapter-desktop</module>
-        <module>stfu-adapter-system</module>
-        <module>stfu-adapter-updater</module>
-        <module>stfu-adapter-ui</module>
-        <module>stfu-app</module>
+        <module>stfu-ok-adapter-persistence</module>
+        <module>stfu-ok-adapter-export</module>
+        <module>stfu-ok-adapter-playlistservice</module>
+        <module>stfu-ok-adapter-image</module>
+        <module>stfu-ok-adapter-filesystem</module>
+        <module>stfu-ok-script-api</module>
+        <module>stfu-ok-adapter-script</module>
+        <module>stfu-ok-adapter-legacy-csharp</module>
+        <module>stfu-ok-adapter-credentials</module>
+        <module>stfu-ok-adapter-youtube</module>
+        <module>stfu-ok-adapter-desktop</module>
+        <module>stfu-ok-adapter-system</module>
+        <module>stfu-ok-adapter-updater</module>
+        <module>stfu-ok-adapter-ui</module>
+        <module>stfu-ok-app</module>
         <module>stfu-ok-mock</module>
         <module>stfu-ok-playlistservice-mock</module>
     </modules>
@@ -78,7 +78,7 @@
         <!--
             Not managed by Spring Boot; Google's libraries ask for 29.0-android up to 33.4.8-android (guava) and
             2.35.1 up to 2.36.0 (error_prone_annotations). Pinned to the highest requested version, guava in its
-            -jre flavour for a desktop JVM. Checked by the convergence rule of stfu-adapter-youtube.
+            -jre flavour for a desktop JVM. Checked by the convergence rule of stfu-ok-adapter-youtube.
         -->
         <guava.version>33.4.8-jre</guava.version>
         <error-prone-annotations.version>2.36.0</error-prone-annotations.version>
@@ -97,12 +97,12 @@
         <dependencies>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-core</artifactId>
+                <artifactId>stfu-ok-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-testkit</artifactId>
+                <artifactId>stfu-ok-testkit</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -142,12 +142,12 @@
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-ui-keys</artifactId>
+                <artifactId>stfu-ok-ui-keys</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-ui-keys</artifactId>
+                <artifactId>stfu-ok-ui-keys</artifactId>
                 <version>${project.version}</version>
                 <type>test-jar</type>
             </dependency>
@@ -173,82 +173,82 @@
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-oauth-loopback</artifactId>
+                <artifactId>stfu-ok-oauth-loopback</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-desktop-instance</artifactId>
+                <artifactId>stfu-ok-desktop-instance</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-desktop-notifications</artifactId>
+                <artifactId>stfu-ok-desktop-notifications</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-desktop-tray</artifactId>
+                <artifactId>stfu-ok-desktop-tray</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-jdbc-support</artifactId>
+                <artifactId>stfu-ok-jdbc-support</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-os-folders</artifactId>
+                <artifactId>stfu-ok-os-folders</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-os-secrets</artifactId>
+                <artifactId>stfu-ok-os-secrets</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-persistence</artifactId>
+                <artifactId>stfu-ok-adapter-persistence</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-export</artifactId>
+                <artifactId>stfu-ok-adapter-export</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-playlistservice</artifactId>
+                <artifactId>stfu-ok-adapter-playlistservice</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-image</artifactId>
+                <artifactId>stfu-ok-adapter-image</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-legacy-csharp</artifactId>
+                <artifactId>stfu-ok-adapter-legacy-csharp</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-desktop</artifactId>
+                <artifactId>stfu-ok-adapter-desktop</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-system</artifactId>
+                <artifactId>stfu-ok-adapter-system</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-updater</artifactId>
+                <artifactId>stfu-ok-adapter-updater</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-ui</artifactId>
+                <artifactId>stfu-ok-adapter-ui</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -272,7 +272,7 @@
                 <artifactId>richtextfx</artifactId>
                 <version>${richtextfx.version}</version>
             </dependency>
-            <!-- DEC Q397: the release notes are Markdown, read only in stfu-adapter-ui. -->
+            <!-- DEC Q397: the release notes are Markdown, read only in stfu-ok-adapter-ui. -->
             <dependency>
                 <groupId>org.commonmark</groupId>
                 <artifactId>commonmark</artifactId>
@@ -280,7 +280,7 @@
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-filesystem</artifactId>
+                <artifactId>stfu-ok-adapter-filesystem</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -290,22 +290,22 @@
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-script-api</artifactId>
+                <artifactId>stfu-ok-script-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-script</artifactId>
+                <artifactId>stfu-ok-adapter-script</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-credentials</artifactId>
+                <artifactId>stfu-ok-adapter-credentials</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>ink.stroh</groupId>
-                <artifactId>stfu-adapter-youtube</artifactId>
+                <artifactId>stfu-ok-adapter-youtube</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -15,8 +15,8 @@ import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.FilterType
 
 /**
- * CS7a1 P3 (DEC Q389 a): stfu-ok with fakes instead of Google. It scans stfu-ok as stfu-app does, but without the
- * Google adapter's wiring and the OS secure storage, which [MockGoogleConfiguration] replaces, and without stfu-app's
+ * CS7a1 P3 (DEC Q389 a): stfu-ok with fakes instead of Google. It scans stfu-ok as stfu-ok-app does, but without the
+ * Google adapter's wiring and the OS secure storage, which [MockGoogleConfiguration] replaces, and without stfu-ok-app's
  * own application class (whose scan would bring them back). Never part of a release.
  */
 @SpringBootApplication

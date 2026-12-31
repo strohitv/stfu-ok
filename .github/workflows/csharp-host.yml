@@ -28,4 +28,4 @@ jobs:
           java-version: '25'
           cache: maven
       - name: legacy c# host integration tests (.NET Framework csc, Roslyn 1.3.2 from NuGet)
-        run: mvn -B --no-transfer-progress verify -pl stfu-testkit,stfu-adapter-legacy-csharp -am
+        run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-legacy-csharp -am
