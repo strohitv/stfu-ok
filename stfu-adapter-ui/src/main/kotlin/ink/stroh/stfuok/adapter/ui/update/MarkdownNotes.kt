@@ -1,10 +1,13 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import org.commonmark.node.BulletList
 import org.commonmark.node.Code
 import org.commonmark.node.Emphasis
 import org.commonmark.node.HardLineBreak
 import org.commonmark.node.Heading
+import org.commonmark.node.ListBlock
 import org.commonmark.node.Node
+import org.commonmark.node.OrderedList
 import org.commonmark.node.Paragraph
 import org.commonmark.node.SoftLineBreak
 import org.commonmark.node.StrongEmphasis
@@ -14,8 +17,8 @@ import org.commonmark.parser.Parser
 /** A piece of text with its style classes. */
 data class NoteRun(val text: String, val classes: Set<String> = emptySet())
 
-/** One line of the notes. */
-data class NoteLine(val runs: List<NoteRun>)
+/** One line of the notes, [indent] levels in. */
+data class NoteLine(val runs: List<NoteRun>, val indent: Int = 0)
 
 /** Release notes as styled lines (AC7 P5). */
 data class StyledNotes(val lines: List<NoteLine>)
@@ -26,12 +29,8 @@ object MarkdownNotes {
 
     fun convert(markdown: String): StyledNotes = Lines().apply {
         children(parser.parse(markdown)).forEach { block ->
-            if (lines.isNotEmpty()) end()
-            when (block) {
-                is Heading -> inline(block, setOf("h${block.level.coerceAtMost(3)}"))
-                is Paragraph -> inline(block, emptySet())
-            }
-            end()
+            if (lines.isNotEmpty()) end(0)
+            block(block, 0)
         }
     }.let { StyledNotes(it.lines) }
 
@@ -40,16 +39,42 @@ object MarkdownNotes {
     private class Lines {
         val lines = mutableListOf<NoteLine>()
         private val runs = mutableListOf<NoteRun>()
+        private var indent = 0
 
         /** Ends the current line (an empty one when nothing was added). */
-        fun end() {
-            lines += NoteLine(runs.toList())
+        fun end(indent: Int = this.indent) {
+            lines += NoteLine(runs.toList(), indent)
             runs.clear()
         }
 
         fun add(text: String, classes: Set<String>) {
             val last = runs.lastOrNull()
             if (last != null && last.classes == classes) runs[runs.lastIndex] = last.copy(text = last.text + text) else runs += NoteRun(text, classes)
+        }
+
+        fun block(node: Node, indent: Int) {
+            this.indent = indent
+            when (node) {
+                is Heading -> line(node, setOf("h${node.level.coerceAtMost(3)}"))
+                is Paragraph -> line(node, emptySet())
+                is BulletList -> items(node, indent) { "• " }
+                is OrderedList -> items(node, indent) { "${(node.markerStartNumber ?: 1) + it}. " }
+            }
+        }
+
+        private fun line(node: Node, classes: Set<String>) {
+            inline(node, classes)
+            end()
+        }
+
+        /** Each item on its own line after its [marker]; what follows its first paragraph one level further in. */
+        private fun items(list: ListBlock, indent: Int, marker: (Int) -> String) = children(list).forEachIndexed { index, item ->
+            add(marker(index), emptySet())
+            val parts = children(item)
+            val first = parts.firstOrNull() as? Paragraph
+            this.indent = indent
+            if (first != null) line(first, emptySet()) else end()
+            parts.drop(if (first != null) 1 else 0).forEach { block(it, indent + 1) }
         }
 
         fun inline(parent: Node, classes: Set<String>): Unit = children(parent).forEach { node ->

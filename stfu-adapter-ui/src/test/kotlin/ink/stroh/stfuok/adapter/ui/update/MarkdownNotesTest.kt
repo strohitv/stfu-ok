@@ -40,4 +40,13 @@ class MarkdownNotesTest {
             listOf("fett", "schräg", "code", "beides").map { classes(markdown, it) },
         )
     }
+
+    /** AC7 test 11. */
+    @Test
+    fun listsGetTheirMarkersAndANestedListIsIndentedOneLevel() {
+        val notes = MarkdownNotes.convert("- a\n- b\n  - c\n\n3. x\n4. y")
+
+        assertEquals(listOf("• a", "• b", "• c", "", "3. x", "4. y"), notes.lines.map { line -> line.runs.joinToString("") { it.text } })
+        assertEquals(listOf(0, 0, 1, 0, 0, 0), notes.lines.map { it.indent })
+    }
 }
