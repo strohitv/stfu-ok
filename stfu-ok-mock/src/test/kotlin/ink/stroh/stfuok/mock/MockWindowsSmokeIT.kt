@@ -124,4 +124,23 @@ class MockWindowsSmokeIT {
 
         assertEquals(emptyList(), gaps)
     }
+
+    /**
+     * AC7 test 27 (P8): Windows' UI Automation cannot read the notes (DEC Q397); Shift+Tab from "Schließen" reaches
+     * "Im Browser öffnen", and UI Automation has it by its name.
+     */
+    @Test
+    fun shiftTabInTheReleaseNotesReachesTheNamedBrowserButton() {
+        val bar = menuBar()
+        val key = "releaseNotes.window.title"
+        val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
+        FxThread.run {
+            val owner = stage.scene.focusOwner
+            javafx.event.Event.fireEvent(owner, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false))
+        }
+        val seen = focused(messages.text(key) + MockTitles.SUFFIX)
+        FxThread.run { stage.hide() }
+
+        assertEquals(messages.text("releaseNotes.openInBrowser"), seen["focused"], "$seen")
+    }
 }
