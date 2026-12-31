@@ -3,6 +3,7 @@ package ink.stroh.stfuok.adapter.updater
 import com.sun.net.httpserver.HttpServer
 import ink.stroh.stfuok.core.port.outbound.Release
 import ink.stroh.stfuok.core.port.outbound.ReleaseListing
+import ink.stroh.stfuok.core.port.outbound.ReleaseNotesLocation
 import ink.stroh.stfuok.core.port.outbound.ReleaseTarget
 import org.junit.jupiter.api.AfterEach
 import java.net.InetAddress
@@ -65,7 +66,7 @@ class GitHubReleaseSourceIT {
 
     private val everything = arrayOf(
         "stfu-ok-1.2.0-windows-x64.msi", "stfu-ok-1.2.0-macos-aarch64.zip", "stfu-ok-1.2.0-linux-x64.deb",
-        "stfu-ok-1.2.0-linux-x64.rpm", "SHA256SUMS", "SHA256SUMS.sig", "release-notes-de.html", "release-notes-en.html",
+        "stfu-ok-1.2.0-linux-x64.rpm", "SHA256SUMS", "SHA256SUMS.sig", "release-notes-de.md", "release-notes-en.md",
     )
 
     private fun publish(vararg releases: String) {
@@ -139,14 +140,21 @@ class GitHubReleaseSourceIT {
         assertEquals(List(2) { ReleaseTarget.NotifyOnly("$base/releases/v1.2.0") }, targets)
     }
 
-    /** DEC Q125, J2: the notes are listed per language as addresses; the release body is ignored. */
+    /**
+     * DEC Q125, J2: the notes are listed per language as addresses; the release body is ignored. AC7 test 7: the
+     * Markdown assets (HTML ones no longer), each with its file on GitHub at the release's tag.
+     */
     @Test
     fun theReleaseNotesAreListedPerLanguage() {
-        publish(release("v1.2.0", *everything))
+        publish(release("v1.2.0", *everything, "release-notes-fr.html"))
 
+        val page = "https://github.com/me/stfu/blob/v1.2.0/stfu-app/src/main/resources/release-notes"
         assertEquals(
-            mapOf("de" to "$base/download/release-notes-de.html", "en" to "$base/download/release-notes-en.html"),
-            listed().single().notes.mapValues { it.value.download },
+            mapOf(
+                "de" to ReleaseNotesLocation("$base/download/release-notes-de.md", "$page/release-notes-de.md"),
+                "en" to ReleaseNotesLocation("$base/download/release-notes-en.md", "$page/release-notes-en.md"),
+            ),
+            listed().single().notes,
         )
     }
 

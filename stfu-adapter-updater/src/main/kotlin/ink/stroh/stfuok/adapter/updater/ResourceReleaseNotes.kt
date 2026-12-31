@@ -28,9 +28,17 @@ class ResourceReleaseNotes(
 }
 
 /** Where GitHub shows the installed notes (DEC Q397, AC7 P3): [folder] is where their files lie in [repository]. */
-data class InstalledNotesPages(val repository: String, val version: String, val folder: String = "stfu-app/src/main/resources/release-notes/") {
+data class InstalledNotesPages(val repository: String, val version: String, val folder: String = FOLDER) {
     /** The version's tag; a build that is no release has none and links to main. */
     private val ref: String get() = if (version.endsWith("-SNAPSHOT")) "main" else "v$version"
 
-    fun of(file: String): String = "https://github.com/$repository/blob/$ref/$folder$file"
+    fun of(file: String): String = page(repository, ref, folder + file)
+
+    companion object {
+        /** Where the app's notes lie in the repository (AC7 P1). */
+        const val FOLDER = "stfu-app/src/main/resources/release-notes/"
+
+        /** How GitHub shows the file at [path] of [repository] at [ref] (a tag or a branch). */
+        fun page(repository: String, ref: String, path: String): String = "https://github.com/$repository/blob/$ref/$path"
+    }
 }
