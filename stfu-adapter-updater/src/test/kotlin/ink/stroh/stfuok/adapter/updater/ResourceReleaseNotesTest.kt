@@ -25,6 +25,14 @@ class ResourceReleaseNotesTest {
         assertEquals("https://github.com/owner/repo/blob/v1.2.0/module/test-notes/release-notes-de.md", notes.releaseNotes()?.page)
     }
 
+    /** AC7 test 6 (P3): a build that is no release (every build before one, the mock too) links to the file on main. */
+    @Test
+    fun aSnapshotLinksToTheFileOnMain() {
+        val notes = ResourceReleaseNotes("de", "test-notes/", InstalledNotesPages("owner/repo", "1.3.0-SNAPSHOT", "module/test-notes/"))
+
+        assertEquals("https://github.com/owner/repo/blob/main/module/test-notes/release-notes-de.md", notes.releaseNotes()?.page)
+    }
+
     /** J5: the app ships no notes yet; the owner writes them. */
     @Test
     fun theAppHasNoNotesYet() {
