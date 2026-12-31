@@ -268,11 +268,6 @@
             </dependency>
             <!-- The release notes in a WebView (DEC Q224, owner: accepted). -->
             <dependency>
-                <groupId>org.openjfx</groupId>
-                <artifactId>javafx-web</artifactId>
-                <version>${javafx.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>org.fxmisc.richtext</groupId>
                 <artifactId>richtextfx</artifactId>
                 <version>${richtextfx.version}</version>
