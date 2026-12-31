@@ -1,0 +1,25 @@
+package ink.stroh.stfuok.adapter.ui.update
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** AC7 P5: what the Markdown of the release notes becomes (text lines, style classes, links); no JavaFX. */
+class MarkdownNotesTest {
+    private fun lines(markdown: String): List<String> = MarkdownNotes.convert(markdown).lines.map { line -> line.runs.joinToString("") { it.text } }
+
+    /** The style classes of the run with [text]. */
+    private fun classes(markdown: String, text: String): Set<String> =
+        MarkdownNotes.convert(markdown).lines.flatMap { it.runs }.single { it.text == text }.classes
+
+    /** AC7 test 8. */
+    @Test
+    fun headingsGetTheirLevelsClassWithAnEmptyLineBetweenBlocks() {
+        val markdown = "# Eins\n## Zwei\n### Drei\n#### Vier\n###### Sechs"
+
+        assertEquals(listOf("Eins", "", "Zwei", "", "Drei", "", "Vier", "", "Sechs"), lines(markdown))
+        assertEquals(
+            listOf(setOf("h1"), setOf("h2"), setOf("h3"), setOf("h3"), setOf("h3")),
+            listOf("Eins", "Zwei", "Drei", "Vier", "Sechs").map { classes(markdown, it) },
+        )
+    }
+}
