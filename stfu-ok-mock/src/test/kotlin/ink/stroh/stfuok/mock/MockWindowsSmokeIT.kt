@@ -134,13 +134,21 @@ class MockWindowsSmokeIT {
         val bar = menuBar()
         val key = "releaseNotes.window.title"
         val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
-        FxThread.run {
-            val owner = stage.scene.focusOwner
-            javafx.event.Event.fireEvent(owner, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false))
+        fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
+        fun owner() = stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text})" }
+        // From "Schließen" itself (the window's first focus may still be settling when it is in front).
+        val before = FxThread.run {
+            val close = button("releaseNotes.close")
+            close.requestFocus()
+            val before = owner()
+            javafx.event.Event.fireEvent(close, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false))
+            before
         }
+        val browser = FxThread.run { button("releaseNotes.openInBrowser") }
+        waitFor("JavaFX focus on the browser button (from $before)") { browser.isFocused.takeIf { it } }
         val seen = focused(messages.text(key) + MockTitles.SUFFIX)
         FxThread.run { stage.hide() }
 
-        assertEquals(messages.text("releaseNotes.openInBrowser"), seen["focused"], "$seen")
+        assertEquals(messages.text("releaseNotes.openInBrowser"), seen["focused"], "$seen; JavaFX focus from $before")
     }
 }
