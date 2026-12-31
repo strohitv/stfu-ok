@@ -15,7 +15,7 @@ class FakeUpdatePort(private val inCore: () -> Boolean = { true }) : UpdatePort 
     val calls = mutableListOf<String>()
     var offer: UpdateOffer? = null
     var checkRefusal: UseCaseError? = null
-    var notesAtStart: String? = null
+    var notesAtStart: ReleaseNotes? = null
     var notes: ReleaseNotes? = null
     var options = UpdaterOptions(showReleaseNotes = false, includePreReleases = false)
 
@@ -34,7 +34,7 @@ class FakeUpdatePort(private val inCore: () -> Boolean = { true }) : UpdatePort 
         return UseCaseResult.Success(UpdateInstallation.DOWNLOADING)
     }
 
-    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?> {
+    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<ReleaseNotes?> {
         called("releaseNotesAtStart")
         return UseCaseResult.Success(notesAtStart)
     }

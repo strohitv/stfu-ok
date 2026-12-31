@@ -408,12 +408,12 @@ class UpdateServiceTest {
         assertEquals(null, lastEvent(EventType.UPDATE_HANDED_OVER))
     }
 
-    /** analysis/07 2.5, SC14: with the setting on (the default) the notes show at every start; the version is kept. */
+    /** analysis/07 2.5, SC14: with the setting on (the default) the notes show at every start; the version is kept. AC7 test 2. */
     @Test
     fun theReleaseNotesShowAtEveryStartWhileTheSettingIsOn() {
         val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
 
-        assertEquals(List(2) { "# 0.8.0" }, starts)
+        assertEquals(List(2) { installedNotes }, starts)
         assertEquals("0.8.0", settings.load().lastStartedVersion)
     }
 
@@ -425,7 +425,7 @@ class UpdateServiceTest {
 
         val starts = List(2) { service.releaseNotesAtStart(caller).orFail() }
 
-        assertEquals(listOf("# 0.8.0", null), starts)
+        assertEquals(listOf(installedNotes, null), starts)
     }
 
     /** analysis/07 2.5: the notes can be opened at any time, whatever the setting; that is no start. AC7 test 1: with their page. */

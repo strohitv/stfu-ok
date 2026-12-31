@@ -133,11 +133,11 @@ class UpdateService(
         handOver(version, file)
     }
 
-    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?> {
+    override fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<ReleaseNotes?> {
         val stored = settings.load()
         settings.save(stored.copy(lastStartedVersion = installed.toString()))
         val updated = stored.lastStartedVersion?.let(Version::parse)?.let { it < installed } == true
-        return UseCaseResult.Success(notes.releaseNotes()?.text.takeIf { stored.showReleaseNotes || updated })
+        return UseCaseResult.Success(notes.releaseNotes().takeIf { stored.showReleaseNotes || updated })
     }
 
     override fun releaseNotes(caller: CallerContext): UseCaseResult<ReleaseNotes?> = UseCaseResult.Success(notes.releaseNotes())

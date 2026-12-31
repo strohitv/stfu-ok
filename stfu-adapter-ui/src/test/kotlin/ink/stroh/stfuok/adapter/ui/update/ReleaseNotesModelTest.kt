@@ -25,7 +25,7 @@ class ReleaseNotesModelTest {
     @Test
     fun theNotesShowAtStartOnlyWithNotesAndOnDemandAlways() {
         model.atStart()
-        updates.notesAtStart = "<p>Neu</p>"
+        updates.notesAtStart = ReleaseNotes("<p>Neu</p>", null)
         model.atStart()
         model.onDemand()
 

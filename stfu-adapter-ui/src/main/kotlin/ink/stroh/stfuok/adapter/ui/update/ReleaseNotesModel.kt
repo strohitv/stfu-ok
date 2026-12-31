@@ -47,7 +47,7 @@ class ReleaseNotesModel(
     /** Once per start: shows the notes only when the core has some for this start. */
     fun atStart() = core.execute {
         val read = (updates.releaseNotesAtStart(caller) as? UseCaseResult.Success)?.value ?: return@execute
-        show(read)
+        show(read.text)
     }
 
     /** "Hilfe" > "Neue Funktionen": the notes of the installed version, or a text that there are none. */

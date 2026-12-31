@@ -17,7 +17,7 @@ interface UpdatePort {
      * (as in the old app, SC14) and once after an update (DEC Q65); the started version is remembered.
      */
     @RequiresPermission(Permission.READ)
-    fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<String?>
+    fun releaseNotesAtStart(caller: CallerContext): UseCaseResult<ReleaseNotes?>
 
     /** The release notes of the installed version at any time (Hilfe > "Neue Funktionen"), or null if there are none. */
     @RequiresPermission(Permission.READ)

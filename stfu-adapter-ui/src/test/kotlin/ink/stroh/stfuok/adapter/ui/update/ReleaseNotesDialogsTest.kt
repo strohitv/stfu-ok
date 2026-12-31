@@ -1,5 +1,6 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import ink.stroh.stfuok.core.domain.ReleaseNotes
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiLanguage
@@ -14,7 +15,7 @@ class ReleaseNotesDialogsTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
     private val updates = FakeUpdatePort().apply {
-        notesAtStart = "<p>Neu</p>"
+        notesAtStart = ReleaseNotes("<p>Neu</p>", null)
         options = ink.stroh.stfuok.core.port.inbound.UpdaterOptions(showReleaseNotes = true, includePreReleases = false)
     }
     private val stages = mutableListOf<Stage>()
