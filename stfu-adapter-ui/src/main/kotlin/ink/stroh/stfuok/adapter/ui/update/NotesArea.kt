@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import org.fxmisc.richtext.StyleClassedTextArea
 import org.fxmisc.richtext.model.StyleSpansBuilder
 
@@ -9,21 +11,38 @@ import org.fxmisc.richtext.model.StyleSpansBuilder
  * to [openLink] (the system browser). JavaFX thread only.
  */
 class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea() {
+    /** The links of the shown notes: where each is in the text, and its address. */
+    private var links = emptyList<Pair<IntRange, String>>()
+
     init {
         isEditable = false
         isWrapText = true
         styleClass += "notes-area"
+        addEventHandler(MouseEvent.MOUSE_CLICKED) { event ->
+            if (event.button != MouseButton.PRIMARY || !event.isStillSincePress) return@addEventHandler
+            val index = hit(event.x, event.y).characterIndex
+            if (index.isPresent) linkAt(index.asInt)?.let(openLink)
+        }
     }
+
+    private fun linkAt(index: Int): String? = links.firstOrNull { index in it.first }?.second
 
     /** Shows [markdown]. */
     fun show(markdown: String) {
         val lines = MarkdownNotes.convert(markdown).lines
         replaceText(lines.joinToString("\n") { line -> line.runs.joinToString("") { it.text } })
         val spans = StyleSpansBuilder<Collection<String>>()
+        val found = mutableListOf<Pair<IntRange, String>>()
+        var at = 0
         lines.forEachIndexed { index, line ->
-            line.runs.forEach { spans.add(it.classes.toList(), it.text.length) }
-            if (index < lines.lastIndex) spans.add(emptyList(), 1)
+            line.runs.forEach { run ->
+                spans.add(run.classes.toList(), run.text.length)
+                run.link?.let { found += (at until at + run.text.length) to it }
+                at += run.text.length
+            }
+            if (index < lines.lastIndex) spans.add(emptyList(), 1).also { at++ }
         }
+        links = found
         if (length > 0) setStyleSpans(0, spans.create())
         lines.forEachIndexed { index, line -> setParagraphStyle(index, if (line.indent > 0) listOf("indent-${line.indent}") else emptyList()) }
     }

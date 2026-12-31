@@ -2,14 +2,41 @@ package ink.stroh.stfuok.adapter.ui.update
 
 import ink.stroh.stfuok.adapter.ui.fx.FxThread
 import javafx.event.Event
+import javafx.geometry.Point2D
+import javafx.scene.Scene
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.stage.Stage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** AC7 P6, P7: the release notes in a read-only RichTextFX area; links open by click and by Enter. */
 class NotesAreaTest {
     private val links = mutableListOf<String>()
+
+    /** A shown area with [markdown]; JavaFX thread only. */
+    private fun shown(markdown: String): NotesArea = NotesArea { links += it }.also { area ->
+        area.show(markdown)
+        Stage().apply {
+            scene = Scene(area, 400.0, 200.0)
+            show()
+        }
+        area.applyCss()
+        area.layout()
+    }
+
+    /** Where the character at [index] is, in the area's coordinates. */
+    private fun NotesArea.middleOf(index: Int): Point2D {
+        val bounds = screenToLocal(getCharacterBoundsOnScreen(index, index + 1).get())
+        return Point2D(bounds.centerX, bounds.centerY)
+    }
+
+    private fun NotesArea.click(at: Point2D) = Event.fireEvent(
+        this,
+        MouseEvent(MouseEvent.MOUSE_CLICKED, at.x, at.y, 0.0, 0.0, MouseButton.PRIMARY, 1, false, false, false, false, false, false, false, true, false, true, null),
+    )
 
     /** AC7 test 16. */
     @Test
@@ -24,5 +51,17 @@ class NotesAreaTest {
         }
 
         assertEquals(listOf("Neu\n\nfett\n\n• a\n• b", "h1", "strong", "indent-1", false), shown)
+    }
+
+    /** AC7 test 17. */
+    @Test
+    fun aClickOnALinkOpensItAndOneBesideItNothing() {
+        FxThread.run {
+            val area = shown("Mehr: [hier](https://example.org/neu)")
+            area.click(area.middleOf(0))
+            area.click(area.middleOf(7))
+        }
+
+        assertEquals(listOf("https://example.org/neu"), links)
     }
 }
