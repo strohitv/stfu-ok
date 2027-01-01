@@ -1,4 +1,4 @@
-# RN3 The names users see: test list (DEC "Answers to the RN1 questions", owner 2026-12-31)
+# RN3 The names users see: test list (DEC "Answers to the RN1 questions", owner 2026-12-31; OK 2027-01-01)
 
 Today (docs/analysis/19-naming.md, sections 2-6): the config keys are `stfu.*`, the environment variables `STFU_*`,
 the database `stfu.db` with backups `stfu-<time>-v<n>.db`, the mock's `stfu-mock.db`, the credential file's mark
@@ -123,3 +123,14 @@ architecture tests, `I18nQualityTest`, `ViewsInPseudoLocaleTest`, `PalettesTest`
 - comments.
 
 No test checks that old keys are ignored (Q401: nothing for old names).
+
+## Notes from the implementation (2027-01-01)
+- Test 20: the main tray's tooltip and the SNI tray's title are the window title ("Strohis Toolset For Uploads - On
+  Kotlin") already; `"stfu-ok"` in `DesktopConfiguration` is only the SNI id, which stays. The lowercase name the
+  desktop showed was the tooltip of the notifications' own tray icon (`TrayDesktopNotifications.TOOLTIP`, Windows and
+  macOS): now "STFU-OK" (`TrayDesktopNotificationsTest`, `SystemDesktopNotificationsTest`).
+- `stfu-view` (19-naming section 6) is not a thread but the style class of every view's root; it became
+  `stfu-ok-view` with the style sheet `ui/stfu-ok.css`.
+- The keys of the app (tests 2-5, 7, 14) changed in one step: the YAML files nest them all under one top-level key.
+- Tests that quote a changed text follow it: `NotificationMailWriterTest`, `ReleaseNotesDialogsTest`,
+  `ReleaseNotesModelTest`, `DBusNotificationsIT`.

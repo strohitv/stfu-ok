@@ -24,7 +24,7 @@ without a desktop, another init system, FreeBSD or a container.
 
 ```sh
 java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar \
-    --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice
+    --stfuok.playlistservice.folder=/var/lib/stfu-ok-playlistservice
 ```
 
 The service runs in the foreground until Ctrl+C or SIGTERM. The first start
@@ -34,7 +34,7 @@ address `https://<server>:45892` and the content of the file `access-key`,
 and compare the fingerprint when it asks. A refused start ends with exit
 code 1 and one line saying why.
 
-Every ready file below adds `--stfu.playlistservice.managed`: it tells the
+Every ready file below adds `--stfuok.playlistservice.managed`: it tells the
 service that a service manager started it, so it never asks whether it
 should be set up as a service.
 
@@ -92,13 +92,13 @@ certificate of your own, for example from Let's Encrypt, set in
 `playlistservice.properties`:
 
 ```properties
-stfu.playlistservice.tls.certificate=/etc/letsencrypt/live/playlists.example.org/fullchain.pem
-stfu.playlistservice.tls.private-key=/etc/letsencrypt/live/playlists.example.org/privkey.pem
+stfuok.playlistservice.tls.certificate=/etc/letsencrypt/live/playlists.example.org/fullchain.pem
+stfuok.playlistservice.tls.private-key=/etc/letsencrypt/live/playlists.example.org/privkey.pem
 ```
 
 (the account must be able to read both files; a PKCS#12 keystore works too
-with `stfu.playlistservice.tls.keystore` and a password file or the variable
-`STFU_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD`). Restart the service after the
+with `stfuok.playlistservice.tls.keystore` and a password file or the variable
+`STFUOK_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD`). Restart the service after the
 certificate was renewed.
 
 Or keep the service on this machine only and put a reverse proxy in front
@@ -114,10 +114,10 @@ By default the service only accepts connections from this machine. For
 other computers set in `playlistservice.properties`:
 
 ```properties
-stfu.playlistservice.server.reachable-from-other-computers=true
+stfuok.playlistservice.server.reachable-from-other-computers=true
 ```
 
-and open the port (45892, or `stfu.playlistservice.server.port`) in the
+and open the port (45892, or `stfuok.playlistservice.server.port`) in the
 firewall, for example `ufw allow 45892/tcp` or
 `firewall-cmd --permanent --add-port=45892/tcp && firewall-cmd --reload`.
 Behind a reverse proxy on the same machine, leave it off and open only the

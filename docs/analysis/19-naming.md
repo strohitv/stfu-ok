@@ -108,7 +108,7 @@ The keys also appear in texts, which follow the keys: `persistence.properties` /
 
 ## 6. Internal names (RN3)
 These are seen only in logs, thread dumps and the code:
-- thread names `stfu-core`, `stfu-watch`, `stfu-view`, `stfu-updater`, `stfu-scripts`, `stfu-scheduler`, `stfu-exit`,
+- thread names `stfu-core`, `stfu-watch`, `stfu-view` (RN3 found it is the style class of every view's root), `stfu-updater`, `stfu-scripts`, `stfu-scheduler`, `stfu-exit`,
   `stfu-folders`, `stfu-browser`, `stfu-instance`, `stfu-end-action`, `stfu-playlistservice`,
   `stfu-playlistservice-sign-in`, `stfu-playlistservice-stop`, `stfu-control-timer`, and the pool names
   `stfu-sqlite` and `stfu-postgresql`. Proposed `stfu-ok-*`; `ProductionStartupIT.kt:39` and
