@@ -105,7 +105,7 @@ class UseCaseConfiguration {
 
     /** DEC Q31h: the one thread on which the adapters call the core, one task after the other. */
     @Bean(destroyMethod = "shutdownNow")
-    fun coreExecutor(): ExecutorService = Executors.newSingleThreadExecutor { task -> Thread(task, "stfu-core").apply { isDaemon = true } }
+    fun coreExecutor(): ExecutorService = Executors.newSingleThreadExecutor { task -> Thread(task, "stfu-ok-core").apply { isDaemon = true } }
 
 
     /** DEC Q42a: publish times and suggestions are local times in the system zone; instants stay zone-free. */

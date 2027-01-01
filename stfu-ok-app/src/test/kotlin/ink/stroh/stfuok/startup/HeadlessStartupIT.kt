@@ -543,6 +543,6 @@ class HeadlessStartupIT {
 
         val threads = (1..3).map { executor.submit<String> { Thread.currentThread().name } }.map { it.get(10, TimeUnit.SECONDS) }
 
-        assertEquals(listOf("stfu-core", "stfu-core", "stfu-core"), threads)
+        assertEquals(listOf("stfu-ok-core", "stfu-ok-core", "stfu-ok-core"), threads)
     }
 }
