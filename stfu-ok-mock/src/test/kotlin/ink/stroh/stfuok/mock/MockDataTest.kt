@@ -13,12 +13,12 @@ class MockDataTest {
     private fun prepared(os: String, home: String, vararg args: String): List<String?> {
         val properties = Properties()
         MockData.prepare(arrayOf(*args), properties, env, os, home)
-        return listOf(properties.getProperty("stfu.database.file"), properties.getProperty("logging.file.path"))
+        return listOf(properties.getProperty("stfuok.database.file"), properties.getProperty("logging.file.path"))
     }
 
     private fun expected(os: String, home: String): List<String> {
         val folder = ApplicationDataDirectory.of(os, home, env).resolve("stfu-ok-mock")
-        return listOf(folder.resolve("stfu-mock.db").toString(), folder.resolve("logs").toString())
+        return listOf(folder.resolve("stfu-ok-mock.db").toString(), folder.resolve("logs").toString())
     }
 
     @Test
@@ -32,6 +32,6 @@ class MockDataTest {
     fun aGivenDatabaseFileWinsAndTheLogGoesBesideIt() {
         val given = Path.of("/tmp/probe/eigene.db")
 
-        assertEquals(listOf(null, given.parent.resolve("logs").toString()), prepared("Linux", "/home/u", "--stfu.database.file=$given"))
+        assertEquals(listOf(null, given.parent.resolve("logs").toString()), prepared("Linux", "/home/u", "--stfuok.database.file=$given"))
     }
 }

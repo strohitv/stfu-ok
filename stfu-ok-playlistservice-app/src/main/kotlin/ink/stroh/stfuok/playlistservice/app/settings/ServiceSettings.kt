@@ -13,7 +13,7 @@ data class ServiceSettings(
     val setupQuestion: SetupQuestion,
 ) {
     companion object {
-        const val PREFIX = "stfu.playlistservice"
+        const val PREFIX = "stfuok.playlistservice"
         const val PORT = "$PREFIX.server.port"
         const val REACHABLE = "$PREFIX.server.reachable-from-other-computers"
         const val LOG_LEVEL = "$PREFIX.log-level"
@@ -22,7 +22,7 @@ data class ServiceSettings(
         const val TLS_PRIVATE_KEY = "$PREFIX.tls.private-key"
         const val TLS_KEYSTORE = "$PREFIX.tls.keystore"
         const val TLS_KEYSTORE_PASSWORD_FILE = "$PREFIX.tls.keystore-password-file"
-        const val TLS_KEYSTORE_PASSWORD_VARIABLE = "STFU_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD"
+        const val TLS_KEYSTORE_PASSWORD_VARIABLE = "STFUOK_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD"
         const val DEFAULT_PORT = 45892
 
         /** PS5 P6: a PEM pair or a keystore when given, else the self-signed certificate. */

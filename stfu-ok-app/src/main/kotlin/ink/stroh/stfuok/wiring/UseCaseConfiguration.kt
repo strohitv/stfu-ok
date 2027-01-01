@@ -105,7 +105,7 @@ class UseCaseConfiguration {
 
     /** DEC Q31h: the one thread on which the adapters call the core, one task after the other. */
     @Bean(destroyMethod = "shutdownNow")
-    fun coreExecutor(): ExecutorService = Executors.newSingleThreadExecutor { task -> Thread(task, "stfu-core").apply { isDaemon = true } }
+    fun coreExecutor(): ExecutorService = Executors.newSingleThreadExecutor { task -> Thread(task, "stfu-ok-core").apply { isDaemon = true } }
 
 
     /** DEC Q42a: publish times and suggestions are local times in the system zone; instants stay zone-free. */
@@ -221,7 +221,7 @@ class UseCaseConfiguration {
     /** The Updater (ADD 10, DEC Q61-Q66) checks against the version of this build. */
     @Bean
     fun updatePort(
-        @Value("\${stfu.version}") installedVersion: String,
+        @Value("\${stfuok.version}") installedVersion: String,
         source: ReleaseSource,
         settings: UpdaterSettingsRepository,
         downloader: UpdateDownloader,
@@ -288,7 +288,7 @@ class UseCaseConfiguration {
         templateSettings: TemplateSettingsRepository,
         uiSettings: UiSettingsRepository,
         clock: Clock,
-        @Value("\${stfu.version}") appVersion: String,
+        @Value("\${stfuok.version}") appVersion: String,
     ): ExportPort = PermissionEnforcement.protect(
         ExportPort::class.java,
         ExportService(

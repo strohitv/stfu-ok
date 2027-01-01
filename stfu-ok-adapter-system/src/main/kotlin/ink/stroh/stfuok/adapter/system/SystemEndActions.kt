@@ -20,7 +20,7 @@ class SystemEndActions(
     private val shutdown: Shutdown,
     private val exit: () -> Unit,
     private val commands: EndCommandStarter,
-    private val threads: ThreadFactory = ThreadFactory { task -> Thread(task, "stfu-exit") },
+    private val threads: ThreadFactory = ThreadFactory { task -> Thread(task, "stfu-ok-exit") },
 ) : EndActionPort {
     private val log = System.getLogger(SystemEndActions::class.java.name)
 

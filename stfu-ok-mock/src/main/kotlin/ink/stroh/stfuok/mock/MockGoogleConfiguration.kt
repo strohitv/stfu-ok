@@ -76,7 +76,7 @@ class MockGoogleConfiguration {
     fun mockAtStart(
         accounts: AccountPort,
         mockSignInSteps: ScheduledExecutorService,
-        @Value("\${stfu.ui.enabled:true}") windows: Boolean,
+        @Value("\${stfuok.ui.enabled:true}") windows: Boolean,
     ): ApplicationListener<ApplicationReadyEvent> = ApplicationListener {
         if (windows) FxStart().run { MockTitles.install() }
         MockStart(accounts, CallerContext.LOCAL_DESKTOP) { step -> mockSignInSteps.schedule(step, SIGN_IN_MILLIS, TimeUnit.MILLISECONDS) }.signIn()

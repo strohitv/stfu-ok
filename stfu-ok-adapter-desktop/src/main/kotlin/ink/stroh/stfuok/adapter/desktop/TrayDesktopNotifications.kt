@@ -23,6 +23,6 @@ class TrayDesktopNotifications(
     }
 
     private companion object {
-        const val TOOLTIP = "stfu-ok"
+        const val TOOLTIP = "STFU-OK"
     }
 }

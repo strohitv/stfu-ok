@@ -30,7 +30,7 @@ import kotlin.test.assertEquals
  * its own failsafe run with real windows (not JavaFX's headless platform): the Windows CI step "windows smoke".
  */
 @EnabledOnOs(OS.WINDOWS)
-@SpringBootTest(classes = [StfuOkMockApplication::class], properties = ["stfu.ui.enabled=true"])
+@SpringBootTest(classes = [StfuOkMockApplication::class], properties = ["stfuok.ui.enabled=true"])
 @Import(MockWindowsSmokeIT.NoNetwork::class)
 class MockWindowsSmokeIT {
     companion object {

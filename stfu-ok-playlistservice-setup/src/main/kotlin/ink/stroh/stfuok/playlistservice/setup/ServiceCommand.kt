@@ -5,9 +5,9 @@ package ink.stroh.stfuok.playlistservice.setup
  * instance folder, and the flag that tells the service a manager started it (so it never asks the setup question).
  */
 data class ServiceCommand(val java: String, val jar: String, val folder: String) {
-    val arguments: List<String> get() = listOf(java, "-jar", jar, "--stfu.playlistservice.folder=$folder", MANAGED)
+    val arguments: List<String> get() = listOf(java, "-jar", jar, "--stfuok.playlistservice.folder=$folder", MANAGED)
 
     companion object {
-        const val MANAGED = "--stfu.playlistservice.managed"
+        const val MANAGED = "--stfuok.playlistservice.managed"
     }
 }

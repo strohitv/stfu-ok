@@ -23,7 +23,7 @@ object InstanceChannel {
         val path = folder.resolve(FILE)
         Files.deleteIfExists(path)
         val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).apply { bind(UnixDomainSocketAddress.of(path)) }
-        Thread.ofPlatform().daemon().name("stfu-instance").start {
+        Thread.ofPlatform().daemon().name("stfu-ok-instance").start {
             while (server.isOpen) {
                 try {
                     server.accept().use { client ->

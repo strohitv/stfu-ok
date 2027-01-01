@@ -77,6 +77,33 @@ class I18nQualityTest {
     }
 
     /** A language file (messages_en.properties) has exactly the keys of its base file. */
+    /** Every text of every bundle as "<file> <key>" to the text. */
+    private fun texts(): List<Pair<String, String>> = modules.flatMap { bundles(it).values.flatten() }.flatMap { file ->
+        Properties().apply { file.reader().use { load(it) } }.let { texts -> texts.stringPropertyNames().sorted().map { "${file.name} $it" to texts.getProperty(it) } }
+    }
+
+    /**
+     * RN3 test 18 (DEC "Answers to the RN1 questions", Q400 a): the user sees the name as "STFU-OK"; "stfu-ok" in lowercase
+     * only inside a file, folder, JAR or program name (stfu-ok-playlistservice.jar).
+     */
+    @Test
+    fun noTextWritesTheNameInLowercaseOutsideAFileName() {
+        val alone = Regex("""(?<![\w./\\-])stfu-ok(?![\w-]|\.\w)""")
+
+        assertEquals(emptyList(), texts().filter { (_, text) -> alone.containsMatchIn(text) }.map { it.first })
+    }
+
+    /**
+     * RN3 test 19 (Q400 a): plain "STFU" is the old app: it appears only as the old installation ("alte
+     * STFU-Installation", "old STFU installation") and its files (STFU.AutoUploader.exe, STFU.Lib...dll).
+     */
+    @Test
+    fun plainStfuNamesOnlyTheOldApp() {
+        val plain = Regex("""\bSTFU\b(?!-OK|-Installation| installation|\.AutoUploader|\.Lib)""")
+
+        assertEquals(emptyList(), texts().filter { (_, text) -> plain.containsMatchIn(text) }.map { it.first })
+    }
+
     /** CS6 test 10 (DEC "Answers to the CS1 questions"): the feature is called "Legacy C# Support"; no text says "veraltet". */
     @Test
     fun noTextCallsLegacyCSharpSupportVeraltet() {

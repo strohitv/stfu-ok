@@ -23,7 +23,7 @@ class ServiceYouTubeConfigurationTest {
         .withBean(TokenStore::class.java, { InMemoryTokenStore() })
         .withBean(Clock::class.java, { Clock.systemUTC() })
         // Blank values hide client variables the machine running the tests may have set.
-        .withPropertyValues("STFU_GOOGLE_CLIENT_ID=", "STFU_GOOGLE_CLIENT_SECRET=")
+        .withPropertyValues("STFUOK_GOOGLE_CLIENT_ID=", "STFUOK_GOOGLE_CLIENT_SECRET=")
 
     @TempDir
     lateinit var folder: Path
@@ -33,7 +33,7 @@ class ServiceYouTubeConfigurationTest {
         val file = folder.resolve("client.json")
         file.writeText("""{"installed":{"client_id":"file-id","client_secret":"file-secret"}}""")
 
-        runner.withPropertyValues("stfu.playlistservice.google.client-file=$file").run { context ->
+        runner.withPropertyValues("stfuok.playlistservice.google.client-file=$file").run { context ->
             val youTube = context.getBean(YouTubePort::class.java)
 
             // No token stored: answered without any call to Google.
@@ -47,8 +47,8 @@ class ServiceYouTubeConfigurationTest {
             val failure = assertNotNull(context.startupFailure)
             val text = generateSequence(failure as Throwable) { it.cause }.joinToString(" | ") { it.message.orEmpty() }
 
-            assertTrue("STFU_GOOGLE_CLIENT_ID" in text && "STFU_GOOGLE_CLIENT_SECRET" in text, text)
-            assertTrue("stfu.playlistservice.google.client-file" in text, text)
+            assertTrue("STFUOK_GOOGLE_CLIENT_ID" in text && "STFUOK_GOOGLE_CLIENT_SECRET" in text, text)
+            assertTrue("stfuok.playlistservice.google.client-file" in text, text)
         }
     }
 }

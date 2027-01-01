@@ -6,9 +6,9 @@ import java.util.Properties
 
 /** The folder of the instance lock (DEC Q229): beside the database file, found before Spring starts. */
 object InstanceFolder {
-    private const val ARGUMENT = "--stfu.database.file="
-    private const val PROPERTY = "stfu.database.file"
-    private const val VARIABLE = "STFU_DATABASE_FILE"
+    private const val ARGUMENT = "--stfuok.database.file="
+    private const val PROPERTY = "stfuok.database.file"
+    private const val VARIABLE = "STFUOK_DATABASE_FILE"
 
     fun of(args: Array<String>, properties: Properties, env: Map<String, String>, osName: String, home: String): Path {
         val file = args.firstOrNull { it.startsWith(ARGUMENT) }?.removePrefix(ARGUMENT)?.takeIf { it.isNotBlank() }

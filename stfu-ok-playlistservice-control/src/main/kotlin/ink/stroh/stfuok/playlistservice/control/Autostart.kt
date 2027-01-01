@@ -102,7 +102,7 @@ interface Autostart {
         const val LABEL = "ink.stroh.$ID"
 
         /** Started with the login, the program stays in the tray until the user opens its window. */
-        const val HIDDEN = "--stfu.control.hidden"
+        const val HIDDEN = "--stfuok.control.hidden"
 
         fun startsHidden(args: Array<String>) = HIDDEN in args
 

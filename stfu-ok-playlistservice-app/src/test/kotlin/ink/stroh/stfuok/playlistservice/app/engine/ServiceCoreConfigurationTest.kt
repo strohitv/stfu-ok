@@ -38,9 +38,9 @@ class ServiceCoreConfigurationTest {
     private fun runner() = ApplicationContextRunner()
         .withUserConfiguration(ServiceCoreConfiguration::class.java)
         .withPropertyValues(
-            "stfu.playlistservice.folder=$folder",
-            "STFU_GOOGLE_CLIENT_ID=id-1",
-            "STFU_GOOGLE_CLIENT_SECRET=secret-1",
+            "stfuok.playlistservice.folder=$folder",
+            "STFUOK_GOOGLE_CLIENT_ID=id-1",
+            "STFUOK_GOOGLE_CLIENT_SECRET=secret-1",
         )
         .withBean("testClock", Clock::class.java, { clock }, { it.isPrimary = true })
         .withBean("testYouTube", YouTubePort::class.java, { youTube }, { it.isPrimary = true })

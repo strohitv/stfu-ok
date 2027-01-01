@@ -11,8 +11,8 @@ services:
       - stfu-ok-playlistservice:/data
     environment:
       # Only for a JAR without a built-in Google client (your own build); blank counts as not set.
-      STFU_GOOGLE_CLIENT_ID: ${STFU_GOOGLE_CLIENT_ID:-}
-      STFU_GOOGLE_CLIENT_SECRET: ${STFU_GOOGLE_CLIENT_SECRET:-}
+      STFUOK_GOOGLE_CLIENT_ID: ${STFUOK_GOOGLE_CLIENT_ID:-}
+      STFUOK_GOOGLE_CLIENT_SECRET: ${STFUOK_GOOGLE_CLIENT_SECRET:-}
 
 volumes:
   stfu-ok-playlistservice:

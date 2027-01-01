@@ -36,6 +36,6 @@ class ProductionStartupIT {
 
         scheduler.schedule(Duration.ZERO) { thread.complete(Thread.currentThread().name) }
 
-        assertEquals("stfu-core", thread.get(10, TimeUnit.SECONDS))
+        assertEquals("stfu-ok-core", thread.get(10, TimeUnit.SECONDS))
     }
 }

@@ -11,7 +11,7 @@ class AutostartTest {
     @TempDir
     lateinit var home: Path
 
-    private val command = listOf("/jdk/bin/java", "-jar", "/opt/stfu ok/control.jar", "--stfu.control.hidden")
+    private val command = listOf("/jdk/bin/java", "-jar", "/opt/stfu ok/control.jar", "--stfuok.control.hidden")
 
     @Test
     fun linuxWritesAndRemovesAnXdgAutostartFile() {
@@ -26,7 +26,7 @@ class AutostartTest {
 
         assertEquals(listOf(false, true, false), listOf(before, on, autostart.isOn()))
         assertEquals(
-            listOf("[Desktop Entry]", "Type=Application", "Name=STFU-OK Playlistservice", "Exec=/jdk/bin/java -jar \"/opt/stfu ok/control.jar\" --stfu.control.hidden", "X-GNOME-Autostart-enabled=true"),
+            listOf("[Desktop Entry]", "Type=Application", "Name=STFU-OK Playlistservice", "Exec=/jdk/bin/java -jar \"/opt/stfu ok/control.jar\" --stfuok.control.hidden", "X-GNOME-Autostart-enabled=true"),
             content.lines().filter { it.isNotBlank() },
         )
     }
@@ -54,7 +54,7 @@ class AutostartTest {
         val autostart = Autostart.of("Windows 11", home, mapOf("APPDATA" to appData.toString())) { ran += it }
         val link = appData.resolve("Microsoft/Windows/Start Menu/Programs/Startup/STFU-OK Playlistservice.lnk")
 
-        autostart.switchOn(listOf("C:\\jdk\\bin\\javaw.exe", "-jar", "C:\\stfu ok\\control.jar", "--stfu.control.hidden"))
+        autostart.switchOn(listOf("C:\\jdk\\bin\\javaw.exe", "-jar", "C:\\stfu ok\\control.jar", "--stfuok.control.hidden"))
         Files.createDirectories(link.parent)
         Files.writeString(link, "")
         val on = autostart.isOn()
@@ -65,7 +65,7 @@ class AutostartTest {
         assertEquals(listOf("powershell.exe", "-NoProfile", "-NonInteractive", "-Command"), ran.single().dropLast(1))
         assertEquals(true, "CreateShortcut('$link')" in script, script)
         assertEquals(true, "TargetPath = 'C:\\jdk\\bin\\javaw.exe'" in script, script)
-        assertEquals(true, "Arguments = '-jar \"C:\\stfu ok\\control.jar\" --stfu.control.hidden'" in script, script)
+        assertEquals(true, "Arguments = '-jar \"C:\\stfu ok\\control.jar\" --stfuok.control.hidden'" in script, script)
     }
 
     @Test
@@ -73,9 +73,9 @@ class AutostartTest {
         val linux = Autostart.command("Linux", Path.of("/jdk"), Path.of("/opt/control.jar"))
         val windows = Autostart.command("Windows 11", Path.of("C:/jdk"), Path.of("C:/stfu/control.jar"))
 
-        assertEquals(listOf(Path.of("/jdk", "bin", "java").toString(), "-jar", Path.of("/opt/control.jar").toString(), "--stfu.control.hidden"), linux)
+        assertEquals(listOf(Path.of("/jdk", "bin", "java").toString(), "-jar", Path.of("/opt/control.jar").toString(), "--stfuok.control.hidden"), linux)
         assertEquals(Path.of("C:/jdk", "bin", "javaw.exe").toString(), windows?.first())
         assertEquals(null, Autostart.command("Linux", Path.of("/jdk"), null))
-        assertEquals(listOf(true, false), listOf(arrayOf("--stfu.control.hidden"), arrayOf("--other")).map(Autostart::startsHidden))
+        assertEquals(listOf(true, false), listOf(arrayOf("--stfuok.control.hidden"), arrayOf("--other")).map(Autostart::startsHidden))
     }
 }

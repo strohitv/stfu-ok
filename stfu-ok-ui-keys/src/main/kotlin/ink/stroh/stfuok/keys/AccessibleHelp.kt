@@ -18,8 +18,8 @@ import javafx.scene.control.Tooltip
  * sees is read too; an error shown for a field ([showError]) is its help while it shows. JavaFX thread only.
  */
 object AccessibleHelp {
-    private const val FOLLOWED = "stfu.a11y.followsTooltip"
-    private const val ERROR = "stfu.a11y.error"
+    private const val FOLLOWED = "stfuok.a11y.followsTooltip"
+    private const val ERROR = "stfuok.a11y.error"
 
     /** Every control in [root], also inside tabs, groups and scroll panes not yet shown, follows its tooltip from now on. */
     fun fromTooltips(root: Node) = viewNodes(root).filterIsInstance<Control>().forEach(::follow)

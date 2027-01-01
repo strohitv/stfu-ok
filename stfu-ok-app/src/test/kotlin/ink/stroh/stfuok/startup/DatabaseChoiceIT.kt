@@ -26,11 +26,11 @@ class DatabaseChoiceIT {
 
     private fun start() = SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
         .web(WebApplicationType.NONE)
-        .run("--stfu.database.file=${directory.resolve("stfu.db")}")
+        .run("--stfuok.database.file=${directory.resolve("stfu-ok.db")}")
 
     @Test
     fun theChoiceInDatabasePropertiesIsReadAtStartup() {
-        Files.writeString(directory.resolve("database.properties"), "stfu.database.vendor=mysql\n")
+        Files.writeString(directory.resolve("database.properties"), "stfuok.database.vendor=mysql\n")
 
         val failure = assertFails { start().close() }
 
@@ -41,12 +41,12 @@ class DatabaseChoiceIT {
     /** DEC Q76: one German message, not a stack trace. */
     @Test
     fun aDatabaseProblemIsReportedAsItsGermanMessage(output: CapturedOutput) {
-        Files.writeString(directory.resolve("database.properties"), "stfu.database.vendor=mysql\n")
+        Files.writeString(directory.resolve("database.properties"), "stfuok.database.vendor=mysql\n")
 
         assertFails { start().close() }
 
         val report = output.out.substringAfter("APPLICATION FAILED TO START", "")
-        assertTrue("Unbekannte Datenbank „mysql“ in stfu.database.vendor" in report, "the German message is in the report")
+        assertTrue("Unbekannte Datenbank „mysql“ in stfuok.database.vendor" in report, "the German message is in the report")
         assertTrue("Prüfe die Datei database.properties" in report, "the German hint is in the report")
     }
 }

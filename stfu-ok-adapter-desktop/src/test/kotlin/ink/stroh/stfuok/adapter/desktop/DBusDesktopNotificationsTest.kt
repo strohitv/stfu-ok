@@ -48,7 +48,7 @@ class DBusDesktopNotificationsTest {
     private fun notification(event: NotificationEvent, title: String = "Folge 1") =
         VideoNotification(event, AccountId("UC-1"), "/videos/folge1.mp4", VideoDetails(title = title))
 
-    /** DEC E4: app name "stfu-ok", no replacement, no icon, no actions, urgency normal, 10 s; DEC E5: in the background. */
+    /** DEC E4: app name "STFU-OK", no replacement, no icon, no actions, urgency normal, 10 s; DEC E5: in the background. */
     @Test
     fun theNotificationGoesToTheBusInTheBackground() {
         val result = port.show(notification(NotificationEvent.UPLOAD_FINISHED))
@@ -58,7 +58,7 @@ class DBusDesktopNotificationsTest {
 
         assertEquals(listOf(NotificationResult.Done, 0), listOf(result, callsBeforeRun))
         assertEquals(
-            listOf("stfu-ok|0||Upload abgeschlossen!|Das Video 'Folge 1' wurde erfolgreich hochgeladen.|[]|{urgency=1}|10000"),
+            listOf("STFU-OK|0||Upload abgeschlossen!|Das Video 'Folge 1' wurde erfolgreich hochgeladen.|[]|{urgency=1}|10000"),
             bus.calls,
         )
     }

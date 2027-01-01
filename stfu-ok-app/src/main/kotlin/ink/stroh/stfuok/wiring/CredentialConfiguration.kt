@@ -14,7 +14,7 @@ import java.time.Clock
 
 /**
  * The credential store (spec/06 rule 4, DEC Q88-Q92): the OS secure storage under the service "stfu-ok", chosen at
- * startup, else the encrypted file "credentials.enc" in the app data folder, beside stfu.db.
+ * startup, else the encrypted file "credentials.enc" in the app data folder, beside stfu-ok.db.
  */
 @Configuration(proxyBeanMethods = false)
 class CredentialConfiguration {

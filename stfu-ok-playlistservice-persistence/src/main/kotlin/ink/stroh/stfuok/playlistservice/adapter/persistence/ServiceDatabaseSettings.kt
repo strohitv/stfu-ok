@@ -11,10 +11,10 @@ data class ServicePostgresSettings(val host: String, val port: Int, val name: St
     override fun toString() = "ServicePostgresSettings(host=$host, port=$port, name=$name, user=$user)"
 }
 
-/** The database of the service, read once at start from the stfu.playlistservice.database.* keys (PS3 P5). */
+/** The database of the service, read once at start from the stfuok.playlistservice.database.* keys (PS3 P5). */
 data class ServiceDatabaseSettings(val vendor: ServiceDatabaseVendor, val sqliteFile: Path, val postgres: ServicePostgresSettings) {
     companion object {
-        const val PREFIX = "stfu.playlistservice.database"
+        const val PREFIX = "stfuok.playlistservice.database"
 
         /** Reads the keys through [property]; a blank value counts as missing; the SQLite file lies in [folder]. */
         fun from(property: (String) -> String?, folder: Path): ServiceDatabaseSettings {

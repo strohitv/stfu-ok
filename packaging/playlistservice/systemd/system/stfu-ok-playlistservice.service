@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 User=stfu-ok-playlistservice
-ExecStart=/usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed
+ExecStart=/usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfuok.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfuok.playlistservice.managed
 Restart=on-failure
 RestartSec=10
 

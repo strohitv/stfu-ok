@@ -296,8 +296,8 @@ Adapter (`stfu-ok-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
   Sign-out revokes the refresh token at Google and deletes it even if
   revoking fails (logged without the token).
 - Timeouts (DEC Q99): every call to Google has a connect timeout of 20 s
-  and a read timeout of 60 s (`stfu.google.connect-timeout`,
-  `stfu.google.read-timeout`, for example `--stfu.google.read-timeout=2m`);
+  and a read timeout of 60 s (`stfuok.google.connect-timeout`,
+  `stfuok.google.read-timeout`, for example `--stfuok.google.read-timeout=2m`);
   the upload uses the same timeouts per request.
 - Proxy (DEC Q99): the transport is the JDK's `HttpURLConnection`, which
   follows the JVM's proxy selector. At startup the app sets
@@ -314,9 +314,9 @@ Developer setup (DEC Q95). The OAuth client is never in the repository:
    Data API v3" (and the "Gmail API" for mail), configure the consent
    screen (audience "External") and add yourself as a test user.
 2. Create an OAuth client of type "Desktop app" and download its JSON.
-3. Either set `STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET` in the
+3. Either set `STFUOK_GOOGLE_CLIENT_ID` and `STFUOK_GOOGLE_CLIENT_SECRET` in the
    environment, or start the app with
-   `--stfu.google.client-file=/path/outside/the/repository/client_secret.json`.
+   `--stfuok.google.client-file=/path/outside/the/repository/client_secret.json`.
    The variables win over the file. Without both, sign-in reports
    GOOGLE_CLIENT_NOT_CONFIGURED. How releases get the client is decided
    in G.
@@ -388,7 +388,7 @@ What is built:
   On Linux the attributes are `service`, `account` and `owner`, and new
   items go to the default collection.
 - Fallback (DEC Q90): `credentials.enc` in the app data folder beside
-  `stfu.db`. AES-256-GCM, with the key derived by HKDF-SHA256 (the JDK 25
+  `stfu-ok.db`. AES-256-GCM, with the key derived by HKDF-SHA256 (the JDK 25
   KDF API, no dependency) from the machine id plus the OS user name, and a
   random salt in the file. The machine id comes from `/etc/machine-id`
   (else `/var/lib/dbus/machine-id`), Windows `MachineGuid` (`reg query`)
@@ -396,7 +396,8 @@ What is built:
   owner-only (600) where POSIX permissions exist. A file that cannot be
   decrypted (another machine or user, or damaged) is renamed to
   `credentials.enc.unreadable-<UTC time>` and logged; the store starts
-  empty, and the user signs in again.
+  empty, and the user signs in again. The file starts with the mark
+  `STFUOKC1` (RN3).
 - Choice (DEC Q91): at startup the OS store is opened and searched once (no
   write, no prompt). If that fails, this run uses the file. The reason is
   logged at WARNING, and `CredentialStorePort` reports the status with a
@@ -465,16 +466,16 @@ Limits:
   needs code generation from a database. Domain classes carry no
   annotations; ArchUnit keeps JDBC, Flyway and the drivers inside the
   adapter.
-- File: `stfu-ok/stfu.db` in the application data directory
+- File: `stfu-ok/stfu-ok.db` in the application data directory
   (`%APPDATA%`, `$XDG_DATA_HOME` or `~/.local/share`,
   `~/Library/Application Support`), overridable with the property
-  `stfu.database.file`. At startup the database must be a file (no
+  `stfuok.database.file`. At startup the database must be a file (no
   `:memory:`); `DatabaseRestartIT` proves data survives a restart.
 - Connections: WAL, `foreign_keys` on, a busy timeout of 5 s, a pool of 4.
 - Migrations: Flyway from `db/migration/{vendor}` (Spring Boot fills in
   `sqlite` or `postgresql`). Never edit an applied migration. Before migrating a
   non-empty database a consistent copy (`VACUUM INTO`) goes to
-  `backups/stfu-<UTC time>-v<version>.db` next to it; the newest 10 stay
+  `backups/stfu-ok-<UTC time>-v<version>.db` next to it; the newest 10 stay
   (Q72).
 - Schema v1 (`V1__schema.sql`, analysis/08 1.2): account (no tokens, Q70),
   template with notification, publish time, planned video and field
@@ -502,20 +503,20 @@ Limits:
 - Not yet: repositories for the category and language caches (their
   tables exist).
 - Choosing the database (DEC Q75): `database.properties` beside
-  `stfu.db` (the folder of `stfu.database.file`), read once at startup; a
-  change needs a restart. Keys: `stfu.database.vendor` = `sqlite`
-  (default) or `postgresql`, `stfu.database.postgresql.host` (localhost),
+  `stfu-ok.db` (the folder of `stfuok.database.file`), read once at startup; a
+  change needs a restart. Keys: `stfuok.database.vendor` = `sqlite`
+  (default) or `postgresql`, `stfuok.database.postgresql.host` (localhost),
   `.port` (5432), `.name` (stfu_ok), `.user` (stfu_ok), `.password-file`.
-  The same keys on the command line (`--stfu.database.vendor=...`) or in
-  the environment (`STFU_DATABASE_VENDOR`, ...) win over the file.
-- Log file (DEC Q112, E7): `logs/stfu-ok.log` beside `stfu.db` (the
-  folder of `stfu.database.file`, else the stfu-ok app data folder), set
+  The same keys on the command line (`--stfuok.database.vendor=...`) or in
+  the environment (`STFUOK_DATABASE_VENDOR`, ...) win over the file.
+- Log file (DEC Q112, E7): `logs/stfu-ok.log` beside `stfu-ok.db` (the
+  folder of `stfuok.database.file`, else the stfu-ok app data folder), set
   by the `LogFile` post-processor before logging starts; Spring Boot's
   Logback rolls it (its defaults: 10 MB per file, 7 days kept). A
   `logging.file.name` or `logging.file.path` given at startup wins. The
   failed mail names this folder.
 - PostgreSQL password (DEC Q74): never in `database.properties`. It comes
-  from the environment variable `STFU_DATABASE_PASSWORD`, else from the
+  from the environment variable `STFUOK_DATABASE_PASSWORD`, else from the
   password file (its whole content without the final line break, like a
   Docker secret), else there is none (a server that trusts local
   connections). The variable wins when both are set. Why not plain text in
@@ -551,7 +552,7 @@ Limits:
   (`Postgres*IT`): one container per test run, a fresh database per test.
   `PostgresConnectionIT` checks the problem kinds against a real server,
   `PostgresPersistenceConfigurationIT` the wiring with
-  `stfu.database.vendor=postgresql`, `DatabaseChoiceIT` that the app reads
+  `stfuok.database.vendor=postgresql`, `DatabaseChoiceIT` that the app reads
   `database.properties` and reports problems in German.
 - Settings (DEC Q77, Q78, I2, P3): five groups, each behind its own outbound
   port with an in-memory fake and a contract: `AutoUploaderSettingsRepository`,
@@ -718,7 +719,7 @@ Limits:
   or null; a compile error names the compiler's messages and lines; a
   runtime error names the exception (also a failing `toString`). A session
   goes on after both.
-- Timeout (Q84): `stfu.scripts.timeout` (application.yaml, default 10s,
+- Timeout (Q84): `stfuok.scripts.timeout` (application.yaml, default 10s,
   at least 1 s; lower values are raised and logged) for each run,
   compiling included. Each session runs on its own daemon thread. On
   timeout the thread is interrupted (a waiting script ends) and the
@@ -740,7 +741,7 @@ Limits:
   that leaves a cached chain lets its own compiler catch up first. At most
   1000 chains, least recently used out.
 - Extra JARs (QL2, Q87): global list first, then the template's; a relative
-  path is resolved against the app data folder (beside `stfu.db`); an entry
+  path is resolved against the app data folder (beside `stfu-ok.db`); an entry
   that is no readable JAR is skipped with one WARNING naming template and
   path. The JARs join the compile classpath and a class loader per session;
   for two JARs with the same class the first wins. The global list is not
@@ -840,14 +841,14 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
 
 - The app builds the host itself (DEC Q372 a). `HostBuild` compiles the source from the module's resources with the
   `csc.exe` of .NET Framework (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`) into
-  `legacy-csharp/stfu-ok-legacy-csharp-host.exe` in the app data folder, beside stfu.db. It builds again only when
+  `legacy-csharp/stfu-ok-legacy-csharp-host.exe` in the app data folder, beside stfu-ok.db. It builds again only when
   the source's SHA-256 changes. A missing csc.exe or a failed compile is requirement 6 (DOTNET) with the reason.
 - `FolderLegacyCSharpRuntime` checks points 1-5 on the file system, then asks the host. A check or a start may take
   30 s, for the cold start of Roslyn.
 - Each video gets its own host (DEC Q361 b), alive until its session closes (its cleanup, or the entry leaves the
   queue). When stfu-ok ends, the host's standard input ends and the host ends too. Each waiting host takes about
   60-75 MB.
-- Runs follow the Kotlin rules (DEC Q84): at most `stfu.scripts.timeout` per run (at least 1 s).
+- Runs follow the Kotlin rules (DEC Q84): at most `stfuok.scripts.timeout` per run (at least 1 s).
   - On a timeout the host is ended, and later runs give "an earlier script of this video timed out".
   - A host that ends by itself gives "the C# host ended".
   - A start that fails throws nothing: every run of that session names the reason.
@@ -1010,7 +1011,7 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   path existing now decides created (created or renamed) or modified,
   else deleted; real paths (/private/var) are reported below the directory
   as the core gave it.
-- Threading (DEC F6): one watch service and one daemon thread `stfu-watch`
+- Threading (DEC F6): one watch service and one daemon thread `stfu-ok-watch`
   per source (FSEvents: the dispatch queue); listener calls only through
   the executor given (the core executor in the app), never after cancel,
   not even calls already handed over. The bean is closed at shutdown.
@@ -1136,7 +1137,7 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   them reopens no step) and `madeForKids` (DEC B3, a details field), all
   copied from the template.
 - The production context holds the YouTube adapter as `youTubeUploadPort`
-  and the single-thread `coreExecutor` (thread `stfu-core`, Q31h); the app
+  and the single-thread `coreExecutor` (thread `stfu-ok-core`, Q31h); the app
   tests' fake upload port is `@Primary` over it. The routine is not yet
   started in production (file system and scheduler adapters are missing).
 
@@ -1207,8 +1208,8 @@ null out) does the same for the views (F) and mails (E7):
   (`video/x-matroska`), webm (`video/webm`), mpg/mpeg, 3gp, ts, otherwise
   `application/octet-stream` (deliberate difference: mkv and webm were
   octet-stream).
-- Chunks: `stfu.youtube.chunk-size` (default 10 MB, a Spring data size
-  such as `--stfu.youtube.chunk-size=4MB`), rounded down to steps of
+- Chunks: `stfuok.youtube.chunk-size` (default 10 MB, a Spring data size
+  such as `--stfuok.youtube.chunk-size=4MB`), rounded down to steps of
   256 KiB, at least one. Every chunk YouTube confirms is reported as
   progress, always with the resume handle.
 - Resume handle (spec/05, DEC C2, C3): the session address, opaque to the
@@ -1278,7 +1279,7 @@ null out) does the same for the views (F) and mails (E7):
 and is compiled and run only with the Maven profile `real-api`; CI never
 uses it, and the normal build never sees it (the profile builds into
 `target/real-api`). It needs a browser, a test channel, the developer's
-Google client (`STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET`, or
+Google client (`STFUOK_GOOGLE_CLIENT_ID` and `STFUOK_GOOGLE_CLIENT_SECRET`, or
 `-Dstfu.google.client-file=...`) and a short video file:
 
 ```
@@ -1552,7 +1553,7 @@ Manual checklist (start the app, queue a video with desktop events
   5.2.2, already in the app); verified in plasma-desktop's task manager
   (smartlauncherbackend: any sender and path, `application://` prefix,
   the .desktop file must be installed; `progress`, `progress-visible`,
-  `urgent`). `app_uri` is `application://` plus `stfu.taskbar.desktop-file`
+  `urgent`). `app_uri` is `application://` plus `stfuok.taskbar.desktop-file`
   (default `stfu-ok.desktop`, installed by G2). NONE and clear hide the
   value and end "urgent"; ERROR sets "urgent"; indeterminate and paused
   show the current value. The spec's "LauncherAPI" is the old name; the
@@ -1584,7 +1585,7 @@ and let the rest finish):
 - `UpdatePort` (ADD 10, DEC Q10, Q61-Q66, Q122-Q131, J1-J8, SC14). The core
   decides; the adapters are in `stfu-ok-adapter-updater` (below).
 - `check` (READ): offers the highest release above the installed version
-  (`stfu.version`, the Maven project version filled into
+  (`stfuok.version`, the Maven project version filled into
   `application.yaml`). Versions follow Semantic Versioning with an
   optional "v"; drafts and tags that are no version are skipped (logged);
   pre-releases only with the opt-in. A failed or throwing release source
@@ -1617,10 +1618,10 @@ and let the rest finish):
 ### Updater adapters (`stfu-ok-adapter-updater`, step E13a)
 
 - `GitHubReleaseSource` (Q126, J4): `GET
-  https://api.github.com/repos/{stfu.updater.repository}/releases?per_page=30`
+  https://api.github.com/repos/{stfuok.updater.repository}/releases?per_page=30`
   (default `strohitv/stfu-ok`), never signed in, User-Agent
   `stfu-ok-updater`, the JDK HttpClient with the system proxy and the
-  Q99 timeouts (`stfu.google.connect-timeout`, `read-timeout`). 403/429
+  Q99 timeouts (`stfuok.google.connect-timeout`, `read-timeout`). 403/429
   (rate limit), other errors, unreadable JSON and no connection are a
   failed check. The check runs on the calling thread (at start).
 - Release assets (Q125, Q131): `stfu-ok-<version>-<os>-<arch>.<ext>` with
@@ -1634,7 +1635,7 @@ and let the rest finish):
   links to the `.deb` or `.rpm` that fits `/etc/os-release` (else the
   release page); everything else links to the release page.
 - `HttpUpdateDownloader` (Q129, J8): into `updates` in the app data folder
-  (beside `stfu.db`) under the asset name, through a `.part` file; one at
+  (beside `stfu-ok.db`) under the asset name, through a `.part` file; one at
   a time; downloads older than 7 days are deleted at start. No total time
   limit for a download.
 - `Ed25519UpdateVerifier` (Q123): the JDK's Ed25519 checks the Base64
@@ -1731,7 +1732,7 @@ installed version):
 ### End actions and process watcher (`stfu-ok-adapter-system`, step E12)
 
 - `SystemEndActions` (DEC H2, H6): "nothing" does nothing; "close the
-  program" runs `ApplicationExit` on its own thread `stfu-exit` (close the
+  program" runs `ApplicationExit` on its own thread `stfu-ok-exit` (close the
   Spring context, then exit the JVM with its code) and returns at once, as
   the context closing waits for the core executor; "shut down" uses the
   `Shutdown` that `ShutdownChoice` picks once at startup (logged). Nothing
@@ -1833,7 +1834,7 @@ core's inbound ports only; `stfu-ok-app` wires it (`UiConfiguration`).
   rule `noSwing` keeps `javax.swing` and `javafx.embed.swing` out of every
   production class; AWT stays for the tray and the macOS Dock.
 - Start and close: in run mode `DESKTOP` the main window opens when the
-  context is ready (`DesktopUiStart`), unless `stfu.ui.enabled` is false
+  context is ready (`DesktopUiStart`), unless `stfuok.ui.enabled` is false
   (the ITs of `stfu-ok-app` set it false). Closing the window closes the app
   through `ApplicationExit`, on its own thread, never on the JavaFX thread
   (closing waits for the context, and adapters still use the JavaFX thread
@@ -2346,7 +2347,7 @@ ADD 10, DEC Q61-Q66, Q224, W3, test list docs/test-lists/F11.md; old W12 and W13
   Update wird nach den Uploads installiert." with "Installation abbrechen";
   UPDATE_FAILED shows the German text of its code with "Erneut versuchen";
   UPDATE_HANDED_OVER closes the app like "Beenden".
-- "Neue Funktionen des STFU" (`ReleaseNotesModel`, `ReleaseNotesController`,
+- "Neue Funktionen von STFU-OK" (`ReleaseNotesModel`, `ReleaseNotesController`,
   `ReleaseNotesDialogs`, release-notes.fxml): "Neue Funktionen dieser
   Version:", the notes, "Beim nächsten Start anzeigen" (option
   showReleaseNotes), "Schließen"; also from the new menu "Hilfe / Support" >
@@ -2465,7 +2466,7 @@ Owner review, DEC X6, Q251-Q255, Z9, test list docs/test-lists/F17.md.
 Owner review, DEC X6, Q256-Q259, Z10, test list docs/test-lists/F18.md,
 docs/analysis/11-layout-old.md.
 
-- `ui/stfu.css` is the one stylesheet; `FxmlViews` adds it and the class
+- `ui/stfu-ok.css` is the one stylesheet; `FxmlViews` adds it and the class
   `stfu-view` to every view: 10 px to every window edge (the main window's
   menu bar spans the width), 10 px gaps in every form grid, tab content
   inside a border with 10 px inside.
@@ -2527,7 +2528,7 @@ what both programs share lives in `stfu-ok-jdbc-support` and `stfu-ok-os-secrets
 - Instance folder: `stfu-ok-playlistservice` in the application data
   directory of the account that runs the service (`%APPDATA%`,
   `$XDG_DATA_HOME` or `~/.local/share`, `~/Library/Application Support`),
-  or the folder given with `stfu.playlistservice.folder`. A system service
+  or the folder given with `stfuok.playlistservice.folder`. A system service
   runs as the user who set it up and finds the same folder (DEC Q311); a
   custom `$XDG_DATA_HOME` is not seen by a system service, so the setup
   (PS9) writes the folder into the service definition.
@@ -2535,10 +2536,10 @@ what both programs share lives in `stfu-ok-jdbc-support` and `stfu-ok-os-secrets
   PostgreSQL. `playlistservice.properties` in the folder (optional; the
   service's one settings file since PS5, formerly `database.properties`) and the same
   keys on the command line or in the environment (which win) choose it:
-  `stfu.playlistservice.database.vendor` = `sqlite` | `postgresql`,
+  `stfuok.playlistservice.database.vendor` = `sqlite` | `postgresql`,
   `.postgresql.host` (`localhost`), `.port` (`5432`), `.name` and `.user`
   (both `stfu_ok_playlistservice`), `.password-file`. The password comes
-  from `STFU_PLAYLISTSERVICE_DATABASE_PASSWORD` or the password file, never
+  from `STFUOK_PLAYLISTSERVICE_DATABASE_PASSWORD` or the password file, never
   from `playlistservice.properties`. A failed PostgreSQL connection ends the start
   with one English message (host, port, database, user, kind of problem,
   never the password); there is no fallback to SQLite.
@@ -2581,9 +2582,9 @@ refresh token (DEC Q279). Neither this module nor its tests use `stfu-ok-core`
 or `stfu-ok-adapter-youtube`.
 
 - Client data: the same desktop OAuth client as stfu-ok (a code can only be
-  redeemed by the client it was issued for). From `STFU_GOOGLE_CLIENT_ID`
-  and `STFU_GOOGLE_CLIENT_SECRET` (blank counts as not set), else from the
-  client JSON named by `stfu.playlistservice.google.client-file` (command
+  redeemed by the client it was issued for). From `STFUOK_GOOGLE_CLIENT_ID`
+  and `STFUOK_GOOGLE_CLIENT_SECRET` (blank counts as not set), else from the
+  client JSON named by `stfuok.playlistservice.google.client-file` (command
   line or environment). Without a client the start is refused with one
   English message naming both. Releases build the client in (phase G).
 - Permission: only the scope `https://www.googleapis.com/auth/youtube`
@@ -2634,13 +2635,13 @@ later.
   `tokens.properties`, `backups/`, `playlistservice.lock`.
 - Settings (DEC Q309): every key in `playlistservice.properties`; a start
   argument (`--key=value`) or an environment variable (Spring's relaxed name,
-  e.g. `STFU_PLAYLISTSERVICE_SERVER_PORT`) wins over the file.
-  | Key (prefix `stfu.playlistservice.`) | Default | Meaning |
+  e.g. `STFUOK_PLAYLISTSERVICE_SERVER_PORT`) wins over the file.
+  | Key (prefix `stfuok.playlistservice.`) | Default | Meaning |
   |---|---|---|
   | `server.port` | 45892 | the HTTPS port |
   | `server.reachable-from-other-computers` | false | false: only this computer (127.0.0.1); true: all interfaces (DEC Q308), protected by TLS and the access key; the OS firewall may ask |
   | `tls.certificate`, `tls.private-key` | none | a PEM certificate (chain) and its unencrypted key |
-  | `tls.keystore`, `tls.keystore-password-file` | none | or a PKCS12 keystore; its password from `STFU_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD` or the file |
+  | `tls.keystore`, `tls.keystore-password-file` | none | or a PKCS12 keystore; its password from `STFUOK_PLAYLISTSERVICE_TLS_KEYSTORE_PASSWORD` or the file |
   | `log-level` | info | trace, debug, info, warn, error |
   | `setup-question` | ask | ask or never (the first-start question of PS9) |
   | `database.*` | sqlite | see PS3 |
@@ -2865,8 +2866,8 @@ DEC Q293, Q304, Q306, Q310, Q311, Q324-Q329, test list docs/test-lists/PS9.md.
 
 - The service runs in the foreground; the system's service manager keeps it
   running. Every definition starts the running Java with the running JAR,
-  `--stfu.playlistservice.folder=<folder>` and
-  `--stfu.playlistservice.managed`, and restarts it after a failure.
+  `--stfuok.playlistservice.folder=<folder>` and
+  `--stfuok.playlistservice.managed`, and restarts it after a failure.
 - User service (PS9a): Linux with systemd a user unit
   `~/.config/systemd/user/stfu-ok-playlistservice.service`
   (`systemctl --user daemon-reload`, `enable --now`; lingering with
@@ -2972,9 +2973,9 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   `java -jar stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar` (PS10).
   One instance per folder (`stfu-ok-desktop-instance`, moved out of stfu-ok-app):
   a second start shows the running one and ends with exit code 0.
-  `--stfu.control.hidden` (the login start) keeps the window closed.
+  `--stfuok.control.hidden` (the login start) keeps the window closed.
 - Own folder `stfu-ok-playlistservice-control` in the application data, or
-  `--stfu.control.folder=`: `control.properties` (service folder, service
+  `--stfuok.control.folder=`: `control.properties` (service folder, service
   JAR, "anderer Dienst" with address and certificate, language, "Kein
   Tray-Symbol sichtbar", notices off), `notices.properties` (last check),
   `background-hint-shown`, the instance lock and socket. The access key of
@@ -2993,7 +2994,7 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   free), "läuft, aber nicht erreichbar" (lock held, no answer); for another
   service only its answer. Read every 10 s while the window is shown.
   "Starten" (only on this computer, only while stopped) runs
-  `java -jar <service JAR> --stfu.playlistservice.folder=<folder>` as its
+  `java -jar <service JAR> --stfuok.playlistservice.folder=<folder>` as its
   own process; the JAR is the one in the settings, else
   `stfu-ok-playlistservice.jar` next to the program's JAR. "Stoppen" asks,
   then `POST /stop`. "Logverzeichnis öffnen" opens the service's `logs/`.
@@ -3006,11 +3007,11 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   the window again from the tray starts nothing, so "Stoppen" holds; the
   hidden start with the login starts nothing until the window opens. Closing
   the window and "Beenden" never stop the service.
-- A start argument `--stfu.playlistservice.google.client-file=<file>` of the
+- A start argument `--stfuok.playlistservice.google.client-file=<file>` of the
   control program is handed on to a service it starts with `java -jar`
   (Q375 b), never to a service manager. Until phase G builds the client in,
   one command starts both from `target/release` (with the box ticked):
-  `java -jar stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar --stfu.playlistservice.google.client-file=<client JSON>`;
+  `java -jar stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar --stfuok.playlistservice.google.client-file=<client JSON>`;
   the control program finds the service JAR through its settings
   ("Programm des Playlistservice (JAR)"), as the two `target/release`
   folders differ.
@@ -3028,7 +3029,7 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   macOS `~/Library/LaunchAgents/ink.stroh.stfu-ok-playlistservice-control.plist`
   (RunAtLoad), Windows a shortcut in the Startup folder made by PowerShell;
   the command is the running Java (javaw on Windows) with the program's JAR
-  and `--stfu.control.hidden`. Not available when not run from a JAR.
+  and `--stfuok.control.hidden`. Not available when not run from a JAR.
 - Texts from `i18n/playlistservice-control` (German, English; stored choice,
   else German on a German system, else English; switched live).
 - Not here: setting the service up as an OS service and its question (PS9),
@@ -3220,7 +3221,11 @@ like the other dialogs; the start steps run once the main window shows, so the n
 over it. "Playlistservice" stays a window of its own (the playlist service program's window, Q272 a). The check box
 of a tick in "Prozesse wählen" is named by its row, as its cell (Q405 a). The notes area answers UI Automation as a read-only text area
 (role TEXT_AREA, its text, selection and caret), named by the heading tied to it (Q406 a); before, Windows got it as a
-nameless Pane. On Windows, `MockWindowsSmokeIT` closes the
+nameless Pane.
+RN3 (docs/test-lists/RN3.md, DEC "Answers to the RN1 questions"): the names users meet say stfu-ok. The config keys are
+`stfuok.*` and the environment variables `STFUOK_*`; the database is `stfu-ok.db` with backups
+`stfu-ok-<UTC time>-v<n>.db`, the mock's `stfu-ok-mock.db`; threads and pools are `stfu-ok-*`. Texts, the notification
+tray's tooltip and the notifications' app name write "STFU-OK"; file, folder, JAR and program names stay lowercase. On Windows, `MockWindowsSmokeIT` closes the
 notes from the start first, then checks in every window that one Tab reaches a named control in UI Automation.
 
 ## Run modes
@@ -3249,7 +3254,7 @@ mvn -q install -DskipTests
 ```
 
 ```bash
-java --enable-native-access=ALL-UNNAMED -jar stfu-ok-app/target/release/stfu-ok.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
+java --enable-native-access=ALL-UNNAMED -jar stfu-ok-app/target/release/stfu-ok.jar --stfuok.database.file=/tmp/stfu-try/stfu-ok.db --logging.file.path=/tmp/stfu-try/logs
 ```
 
 Since CS7a1 the runnable JAR has the classifier "exec" (`stfu-ok-app-0.0.1-SNAPSHOT-exec.jar`, the plain JAR stays the
@@ -3272,7 +3277,7 @@ java --enable-native-access=ALL-UNNAMED -jar stfu-ok-mock/target/release/stfu-ok
 | Upload | to YouTube | about 10 s per video with its progress, then a made-up id ("mock-1", ...) |
 | Playlists, categories | from YouTube | "Testplaylist 1" to "3"; "Gaming", "Bildung", "Unterhaltung"; "Deutsch", "Englisch" |
 | Mail notifications | through Gmail | only written to the log |
-| Data | `stfu-ok/stfu.db` in the app data folder | `stfu-ok-mock/stfu-mock.db` beside it (its own lock, logs and extra JARs); `--stfu.database.file=` chooses another |
+| Data | `stfu-ok/stfu-ok.db` in the app data folder | `stfu-ok-mock/stfu-ok-mock.db` beside it (its own lock, logs and extra JARs); `--stfuok.database.file=` chooses another |
 | Credentials | OS secure storage | in memory only |
 | Window titles | as they are | end with " (Mock)" |
 
@@ -3286,7 +3291,7 @@ computer, and it is never part of a release (`MockArchitectureTest`, the service
 - The test channel "stfu-ok Testkanal (Mock)" (the same id as in stfu-ok's mock) is linked at the first start, with
   "Testplaylist 1" to "3"; every video id is known, and a task "Sofort" runs at once.
 - Its own instance folder `stfu-ok-playlistservice-mock` beside the real service's (database, token file, log,
-  settings, lock); `--stfu.playlistservice.folder=` chooses another. The tokens stay in that folder's token file,
+  settings, lock); `--stfuok.playlistservice.folder=` chooses another. The tokens stay in that folder's token file,
   never in the OS secure storage. Made-up Google client data, so it needs none. It never asks to set itself up as a
   user or system service.
 - How to use it: in the control program's settings "Der Playlistservice auf diesem Computer" with the mock's folder
@@ -3366,7 +3371,7 @@ fractional one. A JavaFX Stage scales by itself, fractional scales from
 ### Production scheduler and path rules (step F1b)
 
 - `CoreExecutorScheduler` (`stfu-ok-adapter-system`, DEC L1) is the
-  production `SchedulerPort`: one daemon timer thread `stfu-scheduler`
+  production `SchedulerPort`: one daemon timer thread `stfu-ok-scheduler`
   waits for the delays and hands each due task to the core executor
   (`stfu-ok-core`, DEC Q31h). A task cancelled while it waits there does not
   run. On close (end of the app, before the core executor) waiting tasks

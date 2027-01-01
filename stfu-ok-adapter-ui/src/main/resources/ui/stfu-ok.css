@@ -1,15 +1,15 @@
 /*
  * The one stylesheet of all views (DEC Q256): the distances of the old app (docs/analysis/11-layout-old.md).
- * FxmlViews adds it and the class "stfu-view" to the root of every view it loads.
+ * FxmlViews adds it and the class "stfu-ok-view" to the root of every view it loads.
  */
 
 /* 10 px from every window and dialog edge. */
-.stfu-view {
+.stfu-ok-view {
     -fx-padding: 10;
 }
 
 /* The main window: the menu bar spans the whole width; the tabs and the status bar keep the distance. */
-.stfu-view.main-view {
+.stfu-ok-view.main-view {
     -fx-padding: 0;
 }
 
@@ -29,7 +29,7 @@
 }
 
 /* 10 px between the rows and columns of every form grid. */
-.stfu-view GridPane {
+.stfu-ok-view GridPane {
     -fx-hgap: 10;
     -fx-vgap: 10;
 }
@@ -40,7 +40,7 @@
 }
 
 /* Every button is at least 24 pixels wide (WCAG 2.5.8, AC4 P7): Modena makes a "-" button 22 wide. */
-.stfu-view .button {
+.stfu-ok-view .button {
     -fx-min-width: 24;
 }
 

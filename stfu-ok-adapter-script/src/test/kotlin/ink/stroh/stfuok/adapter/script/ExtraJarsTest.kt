@@ -56,7 +56,7 @@ class ExtraJarsTest {
         assertEquals(ScriptOutcome.Value("42"), session(jar.toString()).run("extra.Greeting.hello()"))
     }
 
-    /** DEC Q87: a relative path is resolved against the stfu-ok app data folder, beside stfu.db. */
+    /** DEC Q87: a relative path is resolved against the stfu-ok app data folder, beside stfu-ok.db. */
     @Test
     fun aRelativePathIsResolvedAgainstTheAppDataFolder() {
         TestJars.greeting(directory, "greeting", "Hallo")

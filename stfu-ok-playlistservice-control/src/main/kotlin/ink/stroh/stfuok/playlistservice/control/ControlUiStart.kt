@@ -43,10 +43,10 @@ import kotlin.system.exitProcess
 
 /**
  * The desktop start (DEC Q302, X8, PS7c): the window (a JavaFX Stage, AC2c P5), the tray icon and its menu,
- * the failed-task notices, the settings dialog. Off in tests (stfu.control.ui.enabled=false); checked by hand (README).
+ * the failed-task notices, the settings dialog. Off in tests (stfuok.control.ui.enabled=false); checked by hand (README).
  */
 @Component
-@ConditionalOnProperty("stfu.control.ui.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty("stfuok.control.ui.enabled", havingValue = "true", matchIfMissing = true)
 class ControlUiStart(
     private val context: ConfigurableApplicationContext,
     private val texts: ControlTexts,

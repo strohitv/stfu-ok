@@ -8,7 +8,7 @@ import kotlin.test.assertFailsWith
 /** spec/11 "database selection", DEC Q75: the choice and the connection settings, read at startup. */
 class DatabaseSettingsTest {
 
-    private val defaultFile = Path.of("/data/stfu-ok/stfu.db")
+    private val defaultFile = Path.of("/data/stfu-ok/stfu-ok.db")
 
     private fun settings(vararg properties: Pair<String, String>) = DatabaseSettings.from(properties.toMap()::get, defaultFile)
 
@@ -27,19 +27,19 @@ class DatabaseSettingsTest {
     @Test
     fun theVendorAndThePostgresqlConnectionAreReadFromTheProperties() {
         val read = settings(
-            "stfu.database.vendor" to "PostgreSQL",
-            "stfu.database.file" to "/elsewhere/stfu.db",
-            "stfu.database.postgresql.host" to "db.local",
-            "stfu.database.postgresql.port" to "5433",
-            "stfu.database.postgresql.name" to "uploads",
-            "stfu.database.postgresql.user" to "marco",
-            "stfu.database.postgresql.password-file" to "/run/secrets/db-password",
+            "stfuok.database.vendor" to "PostgreSQL",
+            "stfuok.database.file" to "/elsewhere/stfu-ok.db",
+            "stfuok.database.postgresql.host" to "db.local",
+            "stfuok.database.postgresql.port" to "5433",
+            "stfuok.database.postgresql.name" to "uploads",
+            "stfuok.database.postgresql.user" to "marco",
+            "stfuok.database.postgresql.password-file" to "/run/secrets/db-password",
         )
 
         assertEquals(
             DatabaseSettings(
                 DatabaseVendor.POSTGRESQL,
-                Path.of("/elsewhere/stfu.db"),
+                Path.of("/elsewhere/stfu-ok.db"),
                 PostgresSettings("db.local", 5433, "uploads", "marco", Path.of("/run/secrets/db-password")),
             ),
             read,
@@ -48,7 +48,7 @@ class DatabaseSettingsTest {
 
     @Test
     fun anUnknownVendorStopsTheStartWithAClearProblem() {
-        val failure = assertFailsWith<DatabaseStartException> { settings("stfu.database.vendor" to "mysql") }
+        val failure = assertFailsWith<DatabaseStartException> { settings("stfuok.database.vendor" to "mysql") }
 
         assertEquals(DatabaseProblem.UNKNOWN_VENDOR to listOf("mysql"), failure.problem to failure.arguments)
     }
@@ -56,7 +56,7 @@ class DatabaseSettingsTest {
     @Test
     fun aPortThatIsNoNumberFromOneTo65535StopsTheStartWithAClearProblem() {
         val problems = listOf("abc", "0", "65536").map { port ->
-            assertFailsWith<DatabaseStartException> { settings("stfu.database.postgresql.port" to port) }
+            assertFailsWith<DatabaseStartException> { settings("stfuok.database.postgresql.port" to port) }
                 .let { it.problem to it.arguments }
         }
 

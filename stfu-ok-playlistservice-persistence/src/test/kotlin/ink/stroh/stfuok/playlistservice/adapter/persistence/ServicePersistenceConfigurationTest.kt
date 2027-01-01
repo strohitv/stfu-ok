@@ -22,7 +22,7 @@ class ServicePersistenceConfigurationTest {
         ApplicationContextRunner()
             .withUserConfiguration(ServicePersistenceConfiguration::class.java)
             .withBean(Clock::class.java, { Clock.systemUTC() })
-            .withPropertyValues("stfu.playlistservice.folder=$folder")
+            .withPropertyValues("stfuok.playlistservice.folder=$folder")
             .run { context ->
                 val channel = context.getBean(ChannelRepository::class.java).add("Strohi", "UC-1")
 
@@ -35,15 +35,15 @@ class ServicePersistenceConfigurationTest {
 
     @Test
     fun theDatabaseFileInTheFolderChoosesTheDatabase() {
-        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.database.vendor=mysql\n")
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfuok.playlistservice.database.vendor=mysql\n")
 
         ApplicationContextRunner()
             .withUserConfiguration(ServicePersistenceConfiguration::class.java)
             .withBean(Clock::class.java, { Clock.systemUTC() })
-            .withPropertyValues("stfu.playlistservice.folder=$folder")
+            .withPropertyValues("stfuok.playlistservice.folder=$folder")
             .run { context ->
                 assertEquals(
-                    "Unknown database 'mysql' in stfu.playlistservice.database.vendor; use sqlite or postgresql",
+                    "Unknown database 'mysql' in stfuok.playlistservice.database.vendor; use sqlite or postgresql",
                     generateSequence(context.startupFailure) { it.cause }.filterIsInstance<ServiceDatabaseException>().first().message,
                 )
             }

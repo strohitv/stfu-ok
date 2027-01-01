@@ -23,7 +23,7 @@ class ServiceEnvironmentPreparationTest {
     fun release() = preparations.forEach(ServiceEnvironmentPreparation::release)
 
     private fun environment(vararg values: Pair<String, Any>) = StandardEnvironment().apply {
-        propertySources.addFirst(MapPropertySource("commandLineArgs", mapOf("stfu.playlistservice.folder" to "$folder", *values)))
+        propertySources.addFirst(MapPropertySource("commandLineArgs", mapOf("stfuok.playlistservice.folder" to "$folder", *values)))
     }
 
     private fun prepare(environment: StandardEnvironment) =
@@ -40,11 +40,11 @@ class ServiceEnvironmentPreparationTest {
 
     @Test
     fun `the settings file is read and an invalid setting refuses the start and frees the folder`() {
-        folder.resolve("playlistservice.properties").writeText("stfu.playlistservice.server.port=abc\n")
+        folder.resolve("playlistservice.properties").writeText("stfuok.playlistservice.server.port=abc\n")
 
         val failure = assertFailsWith<ServiceStartException> { prepare(environment()) }
 
-        assertTrue("stfu.playlistservice.server.port" in failure.message.orEmpty(), failure.message)
+        assertTrue("stfuok.playlistservice.server.port" in failure.message.orEmpty(), failure.message)
         prepare(environment(ServiceSettings.PORT to "4000"))
     }
 

@@ -29,9 +29,9 @@ import org.springframework.core.env.Environment
 import java.time.Clock
 
 /**
- * The persistence adapter (spec/11, DEC Q67-Q76): SQLite by default (stfu.database.file, else the application data
+ * The persistence adapter (spec/11, DEC Q67-Q76): SQLite by default (stfuok.database.file, else the application data
  * directory), checked to be a file and backed up before a migration; or the user's PostgreSQL server
- * (stfu.database.vendor=postgresql). Flyway migrates from db/migration/{vendor}.
+ * (stfuok.database.vendor=postgresql). Flyway migrates from db/migration/{vendor}.
  */
 @Configuration(proxyBeanMethods = false)
 class PersistenceConfiguration {

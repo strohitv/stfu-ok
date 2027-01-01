@@ -28,13 +28,13 @@ class FxmlViews(
     /** Every view gets the app's stylesheet and its distances (DEC Q256), and is prepared for screen readers (AC3 P4, P5). */
     private fun styled(view: Parent): Parent = view.apply {
         stylesheets += STYLESHEET
-        styleClass += "stfu-view"
+        styleClass += "stfu-ok-view"
         AccessibleViews.prepare(this)
     }
 
     companion object {
         /** The one stylesheet of all views (DEC Q256). */
-        val STYLESHEET: String = requireNotNull(FxmlViews::class.java.getResource("/ui/stfu.css")).toExternalForm()
+        val STYLESHEET: String = requireNotNull(FxmlViews::class.java.getResource("/ui/stfu-ok.css")).toExternalForm()
     }
 
     private fun loader(view: String): FXMLLoader {

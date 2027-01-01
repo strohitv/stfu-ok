@@ -47,10 +47,10 @@ class PlaylistServiceIT {
 
     private fun start(vararg extra: String): ConfigurableApplicationContext =
         PlaylistService.application(FullAppTestConfiguration::class.java).run(
-            "--stfu.playlistservice.folder=$folder",
-            "--stfu.playlistservice.server.port=$port",
-            "--STFU_GOOGLE_CLIENT_ID=id-it",
-            "--STFU_GOOGLE_CLIENT_SECRET=secret-it",
+            "--stfuok.playlistservice.folder=$folder",
+            "--stfuok.playlistservice.server.port=$port",
+            "--STFUOK_GOOGLE_CLIENT_ID=id-it",
+            "--STFUOK_GOOGLE_CLIENT_SECRET=secret-it",
             *extra,
         ).also { contexts += it }
 
@@ -165,7 +165,7 @@ class PlaylistServiceIT {
         val certificate = folder.resolve("cert.pem").also { Files.writeString(it, Pem.text(given.certificate)) }
         val key = folder.resolve("key.pem").also { Files.writeString(it, Pem.text(given.privateKey)) }
 
-        start("--stfu.playlistservice.tls.certificate=$certificate", "--stfu.playlistservice.tls.private-key=$key")
+        start("--stfuok.playlistservice.tls.certificate=$certificate", "--stfuok.playlistservice.tls.private-key=$key")
 
         assertEquals(200, get(client(given.certificate), "/api/v1/version").statusCode())
         assertFalse(Files.exists(folder.resolve("tls")))

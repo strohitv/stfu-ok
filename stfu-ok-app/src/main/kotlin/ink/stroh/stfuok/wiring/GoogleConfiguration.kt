@@ -25,17 +25,17 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Google sign-in (spec/05, DEC Q94-Q101). The desktop client comes from STFU_GOOGLE_CLIENT_ID and
- * STFU_GOOGLE_CLIENT_SECRET (environment, or any other Spring property source) or from the client JSON named by
- * stfu.google.client-file; never from the repository. Timeouts: stfu.google.connect-timeout, stfu.google.read-timeout.
- * The YouTube upload (E4a) sends chunks of stfu.youtube.chunk-size; the playlists come from YouTube (E6a); mails go
+ * Google sign-in (spec/05, DEC Q94-Q101). The desktop client comes from STFUOK_GOOGLE_CLIENT_ID and
+ * STFUOK_GOOGLE_CLIENT_SECRET (environment, or any other Spring property source) or from the client JSON named by
+ * stfuok.google.client-file; never from the repository. Timeouts: stfuok.google.connect-timeout, stfuok.google.read-timeout.
+ * The YouTube upload (E4a) sends chunks of stfuok.youtube.chunk-size; the playlists come from YouTube (E6a); mails go
  * through Gmail (E7).
  */
 @Configuration(proxyBeanMethods = false)
 class GoogleConfiguration {
 
     @Bean
-    fun googleClientSource(environment: Environment, @Value("\${stfu.google.client-file:}") clientFile: String): GoogleClientSource {
+    fun googleClientSource(environment: Environment, @Value("\${stfuok.google.client-file:}") clientFile: String): GoogleClientSource {
         val variables = listOf(GoogleClientSource.CLIENT_ID, GoogleClientSource.CLIENT_SECRET)
             .mapNotNull { name -> environment.getProperty(name)?.takeIf { it.isNotBlank() }?.let { name to it } }
             .toMap()
@@ -46,17 +46,17 @@ class GoogleConfiguration {
     fun authorizationPort(
         clients: GoogleClientSource,
         credentials: ChoosingCredentialStore,
-        @Value("\${stfu.google.connect-timeout:20s}") connectTimeout: Duration,
-        @Value("\${stfu.google.read-timeout:60s}") readTimeout: Duration,
+        @Value("\${stfuok.google.connect-timeout:20s}") connectTimeout: Duration,
+        @Value("\${stfuok.google.read-timeout:60s}") readTimeout: Duration,
         messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages,
     ): GoogleAuthorization = GoogleAuthorization.onTheNetwork(clients::lookup, credentials, GoogleTimeouts(connectTimeout, readTimeout)) { messages.locale }
 
-    /** E4a: the video upload in chunks of stfu.youtube.chunk-size; results go to the core's executor (DEC Q31h). */
+    /** E4a: the video upload in chunks of stfuok.youtube.chunk-size; results go to the core's executor (DEC Q31h). */
     @Bean
     fun youTubeUploadPort(
         authorization: GoogleAuthorization,
         @Qualifier("coreExecutor") coreExecutor: ExecutorService,
-        @Value("\${stfu.youtube.chunk-size:10MB}") chunkSize: DataSize,
+        @Value("\${stfuok.youtube.chunk-size:10MB}") chunkSize: DataSize,
     ): GoogleUploadPort = GoogleUploadPort(authorization, coreExecutor, Math.toIntExact(chunkSize.toBytes()))
 
     /** E6a: the channel's playlists from YouTube (DEC Q50). */

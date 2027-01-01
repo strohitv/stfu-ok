@@ -23,7 +23,7 @@ class GoogleClientSourceTest {
 
     @Test
     fun theEnvironmentVariablesGiveTheClient() {
-        val environment = mapOf("STFU_GOOGLE_CLIENT_ID" to "id-1.apps.googleusercontent.com", "STFU_GOOGLE_CLIENT_SECRET" to "secret-1")
+        val environment = mapOf("STFUOK_GOOGLE_CLIENT_ID" to "id-1.apps.googleusercontent.com", "STFUOK_GOOGLE_CLIENT_SECRET" to "secret-1")
 
         val lookup = GoogleClientSource(environment, clientFile = null).lookup()
 
@@ -41,7 +41,7 @@ class GoogleClientSourceTest {
 
     @Test
     fun theEnvironmentVariablesWinOverTheClientFile() {
-        val environment = mapOf("STFU_GOOGLE_CLIENT_ID" to "id-env", "STFU_GOOGLE_CLIENT_SECRET" to "secret-env")
+        val environment = mapOf("STFUOK_GOOGLE_CLIENT_ID" to "id-env", "STFUOK_GOOGLE_CLIENT_SECRET" to "secret-env")
 
         val lookup = GoogleClientSource(environment, clientFile("id-file", "secret-file")).lookup()
 
@@ -53,7 +53,7 @@ class GoogleClientSourceTest {
         val lookup = GoogleClientSource(emptyMap(), clientFile = null).lookup()
 
         assertEquals(
-            ClientLookup.NotConfigured("neither STFU_GOOGLE_CLIENT_ID and STFU_GOOGLE_CLIENT_SECRET nor stfu.google.client-file is set"),
+            ClientLookup.NotConfigured("neither STFUOK_GOOGLE_CLIENT_ID and STFUOK_GOOGLE_CLIENT_SECRET nor stfuok.google.client-file is set"),
             lookup,
         )
     }
@@ -87,9 +87,9 @@ class GoogleClientSourceTest {
 
     @Test
     fun anIdWithoutSecretIsNotConfigured() {
-        val lookup = GoogleClientSource(mapOf("STFU_GOOGLE_CLIENT_ID" to "id-1", "STFU_GOOGLE_CLIENT_SECRET" to " "), null).lookup()
+        val lookup = GoogleClientSource(mapOf("STFUOK_GOOGLE_CLIENT_ID" to "id-1", "STFUOK_GOOGLE_CLIENT_SECRET" to " "), null).lookup()
 
-        assertEquals(ClientLookup.NotConfigured("STFU_GOOGLE_CLIENT_ID is set, but STFU_GOOGLE_CLIENT_SECRET is not"), lookup)
+        assertEquals(ClientLookup.NotConfigured("STFUOK_GOOGLE_CLIENT_ID is set, but STFUOK_GOOGLE_CLIENT_SECRET is not"), lookup)
     }
 
     @Test

@@ -14,9 +14,9 @@ data class PostgresSettings(val host: String, val port: Int, val name: String, v
 /** Where the database of this run lives; read once at startup, a change needs a restart. */
 data class DatabaseSettings(val vendor: DatabaseVendor, val sqliteFile: Path, val postgres: PostgresSettings) {
     companion object {
-        const val PREFIX = "stfu.database"
+        const val PREFIX = "stfuok.database"
 
-        /** Reads the stfu.database.* keys through [property]; a blank value counts as missing. */
+        /** Reads the stfuok.database.* keys through [property]; a blank value counts as missing. */
         fun from(property: (String) -> String?, defaultSqliteFile: Path): DatabaseSettings {
             fun value(key: String) = property("$PREFIX.$key")?.takeIf { it.isNotBlank() }?.trim()
             return DatabaseSettings(

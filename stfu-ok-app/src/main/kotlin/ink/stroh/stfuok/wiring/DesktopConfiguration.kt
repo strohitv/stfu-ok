@@ -46,7 +46,7 @@ class DesktopConfiguration {
 
     /** Only the desktop run mode touches AWT or the bus; the .desktop file name comes from packaging (DEC G4). */
     @Bean(destroyMethod = "close")
-    fun systemTaskbarProgress(runMode: RunMode, @Value("\${stfu.taskbar.desktop-file:stfu-ok.desktop}") desktopFile: String): SystemTaskbarProgress {
+    fun systemTaskbarProgress(runMode: RunMode, @Value("\${stfuok.taskbar.desktop-file:stfu-ok.desktop}") desktopFile: String): SystemTaskbarProgress {
         val choice = TaskbarChoice.choose(
             System.getProperty("os.name"),
             runMode == RunMode.DESKTOP,

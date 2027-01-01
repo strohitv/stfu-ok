@@ -64,7 +64,7 @@ class EndCommandRunner(
 
     private fun startAndFollow(builder: ProcessBuilder, name: String) {
         val process = builder.start()
-        Thread.ofPlatform().name("stfu-end-action").daemon(true).start {
+        Thread.ofPlatform().name("stfu-ok-end-action").daemon(true).start {
             val last = ArrayDeque<String>()
             process.inputStream.bufferedReader().useLines { lines ->
                 lines.forEach { line ->

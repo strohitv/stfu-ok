@@ -49,6 +49,15 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
         assertNull(second.load(CredentialKey(accountB, "mail")))
     }
 
+    /** RN3 test 15 (DEC "Answers to the RN1 questions", Q399 b): the file's mark is STFUOKC1. */
+    @Test
+    fun aNewFileStartsWithItsMarkAndReadsBack() {
+        createStore().save(oauthOfA, "token-of-a")
+
+        assertEquals("STFUOKC1", String(Files.readAllBytes(file).copyOf(8), Charsets.US_ASCII))
+        assertEquals("token-of-a", createStore().load(oauthOfA))
+    }
+
     @Test
     fun theFileHoldsNeitherTheSecretNorTheKeyInPlainText() {
         createStore().save(oauthOfA, "plain-token-of-a")
@@ -94,6 +103,18 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
             assertEquals(content.toList(), Files.readAllBytes(setAside).toList())
             Files.delete(setAside)
         }
+    }
+
+    /** RN3 test 16 (Q399 b): a file with the old mark STFUCRD1 cannot be read; it is set aside as any unreadable file. */
+    @Test
+    fun aFileWithTheOldMarkIsSetAside() {
+        createStore().save(oauthOfA, "token-of-a")
+        val old = Files.readAllBytes(file).also { "STFUCRD1".toByteArray(Charsets.US_ASCII).copyInto(it) }
+        Files.write(file, old)
+
+        assertNull(createStore().load(oauthOfA))
+        assertEquals(old.toList(), Files.readAllBytes(folder.resolve("credentials.enc.unreadable-20261210T081530Z")).toList())
+        assertEquals(1, log.entries.size)
     }
 
     /** DEC Q90: only the owner may read the file where the file system has POSIX permissions (not on Windows). */

@@ -9,7 +9,7 @@ import java.nio.file.Path
  * password file named in the settings. Never playlistservice.properties, never a credential store.
  */
 object ServicePostgresPassword {
-    const val VARIABLE = "STFU_PLAYLISTSERVICE_DATABASE_PASSWORD"
+    const val VARIABLE = "STFUOK_PLAYLISTSERVICE_DATABASE_PASSWORD"
 
     fun resolve(environment: Map<String, String>, passwordFile: Path?): String? =
         environment[VARIABLE] ?: passwordFile?.let(::read)

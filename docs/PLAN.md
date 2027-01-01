@@ -779,10 +779,10 @@ owner's call.
         53186083220; the notes area a read-only text area, Q406 a) (DEC "Answers to the BUG6
         questions": every window from the main window is modal over it, "Playlistservice" apart; the tick's check box
         named by its row)
-- [ ] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md, DEC "Answers to the RN1
+- [x] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md, DEC "Answers to the RN1
       questions" | Gate: test list
-  - [ ] config keys, environment variables, files and folders, texts, as RN1 decided; tests first where a name is
-        behaviour (for example the database file's default name); README
+  - [x] config keys, environment variables, files and folders, texts, as RN1 decided; tests first where a name is
+        behaviour (for example the database file's default name); README (docs/test-lists/RN3.md)
 
 ## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
 

@@ -20,11 +20,11 @@ import java.time.Duration
 class LegacyCSharpConfiguration {
 
     /**
-     * CS5 P8, DEC Q372 (a): the host is built in the app data folder, beside stfu.db (as the extra JARs, DEC Q87); each
+     * CS5 P8, DEC Q372 (a): the host is built in the app data folder, beside stfu-ok.db (as the extra JARs, DEC Q87); each
      * run waits at most the script timeout (DEC Q84).
      */
     @Bean
-    fun legacyCSharpRuntime(database: DatabaseSettings, @Value("\${stfu.scripts.timeout}") timeout: Duration): LegacyCSharpRuntime {
+    fun legacyCSharpRuntime(database: DatabaseSettings, @Value("\${stfuok.scripts.timeout}") timeout: Duration): LegacyCSharpRuntime {
         val build = HostBuild(database.sqliteFile.toAbsolutePath().parent.resolve("legacy-csharp"))
         return FolderLegacyCSharpRuntime(LegacyCSharpHost(build::hostExe, runTimeout = timeout))
     }

@@ -18,7 +18,7 @@ import javafx.stage.Window
  * only.
  */
 object Reflow {
-    private const val WRAPPER = "stfu.reflow"
+    private const val WRAPPER = "stfuok.reflow"
 
     fun install(windows: ObservableList<Window> = Window.getWindows()) {
         fun follow(window: Window) {

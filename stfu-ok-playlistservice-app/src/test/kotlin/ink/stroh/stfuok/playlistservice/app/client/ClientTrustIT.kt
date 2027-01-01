@@ -53,10 +53,10 @@ class ClientTrustIT {
 
     private fun start(vararg extra: String): ConfigurableApplicationContext =
         PlaylistService.application(FullAppTestConfiguration::class.java).run(
-            "--stfu.playlistservice.folder=$folder",
-            "--stfu.playlistservice.server.port=$port",
-            "--STFU_GOOGLE_CLIENT_ID=id-it",
-            "--STFU_GOOGLE_CLIENT_SECRET=secret-it",
+            "--stfuok.playlistservice.folder=$folder",
+            "--stfuok.playlistservice.server.port=$port",
+            "--STFUOK_GOOGLE_CLIENT_ID=id-it",
+            "--STFUOK_GOOGLE_CLIENT_SECRET=secret-it",
             *extra,
         ).also { contexts += it }
 
@@ -106,7 +106,7 @@ class ClientTrustIT {
         val given = certificate("CN=IT Service", "CN=IT CA", serviceKeys.public, caKeys.private, names, ca = false)
         val certificateFile = folder.resolve("cert.pem").also { Files.writeString(it, Pem.text(given)) }
         val keyFile = folder.resolve("key.pem").also { Files.writeString(it, Pem.text(serviceKeys.private)) }
-        start("--stfu.playlistservice.tls.certificate=$certificateFile", "--stfu.playlistservice.tls.private-key=$keyFile")
+        start("--stfuok.playlistservice.tls.certificate=$certificateFile", "--stfuok.playlistservice.tls.private-key=$keyFile")
 
         val connected = assertIs<ClientResult.Success<Connected>>(client(null, trusting(ca), "localhost:$port").testConnection())
         assertEquals(ServiceTrust.System, connected.value.trust)

@@ -11,7 +11,7 @@ class DefinitionsTest {
     @Test
     fun theCommandStartsTheJarWithItsFolderAndTheManagedFlag() {
         assertEquals(
-            listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfu.playlistservice.folder=/home/u/.local/share/stfu-ok-playlistservice", "--stfu.playlistservice.managed"),
+            listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfuok.playlistservice.folder=/home/u/.local/share/stfu-ok-playlistservice", "--stfuok.playlistservice.managed"),
             command.arguments,
         )
     }
@@ -21,7 +21,7 @@ class DefinitionsTest {
         val unit = Definitions.systemdUser(command).lines()
 
         assertTrue("[Unit]" in unit && "[Service]" in unit && "[Install]" in unit, "$unit")
-        assertTrue(unit.any { it.startsWith("ExecStart=") && "-jar" in it && "--stfu.playlistservice.managed" in it }, "$unit")
+        assertTrue(unit.any { it.startsWith("ExecStart=") && "-jar" in it && "--stfuok.playlistservice.managed" in it }, "$unit")
         assertTrue("Restart=on-failure" in unit, "$unit")
         assertTrue("WantedBy=default.target" in unit, "$unit")
     }
@@ -33,7 +33,7 @@ class DefinitionsTest {
         assertTrue("<key>Label</key>\n    <string>ink.stroh.stfu-ok-playlistservice</string>" in plist, plist)
         assertTrue("<key>RunAtLoad</key>\n    <true/>" in plist, plist)
         assertTrue("<key>KeepAlive</key>\n    <dict>\n        <key>SuccessfulExit</key>\n        <false/>\n    </dict>" in plist, plist)
-        assertTrue("<string>--stfu.playlistservice.managed</string>" in plist, plist)
+        assertTrue("<string>--stfuok.playlistservice.managed</string>" in plist, plist)
     }
 
     @Test
@@ -54,9 +54,9 @@ class DefinitionsTest {
         val plist = Definitions.launchAgent(odd)
         val xml = Definitions.windowsLogonTask(odd, "u")
 
-        assertEquals("""ExecStart=/jdk/bin/java -jar "/opt/a b/\"q\"%%1.jar" "--stfu.playlistservice.folder=/data/x & y" --stfu.playlistservice.managed""", unit)
+        assertEquals("""ExecStart=/jdk/bin/java -jar "/opt/a b/\"q\"%%1.jar" "--stfuok.playlistservice.folder=/data/x & y" --stfuok.playlistservice.managed""", unit)
         assertTrue("<string>/opt/a b/&quot;q&quot;%1.jar</string>" in plist, plist)
-        assertTrue("&quot;--stfu.playlistservice.folder=/data/x &amp; y&quot;" in xml, xml)
+        assertTrue("&quot;--stfuok.playlistservice.folder=/data/x &amp; y&quot;" in xml, xml)
     }
 
     /** PS9 item 25 (DEC Q311 a): the system unit runs as the user who set it up, from boot. */

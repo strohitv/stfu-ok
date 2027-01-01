@@ -13,7 +13,7 @@ import javax.crypto.spec.HKDFParameterSpec
  * the OS user name. Layout: magic, salt, nonce, cipher text with tag; the magic is authenticated too.
  */
 internal object FileCipher {
-    private val MAGIC = "STFUCRD1".toByteArray(Charsets.US_ASCII)
+    private val MAGIC = "STFUOKC1".toByteArray(Charsets.US_ASCII)
     private val INFO = "stfu-ok credentials v1".toByteArray(Charsets.US_ASCII)
     private const val SALT_SIZE = 16
     private const val NONCE_SIZE = 12

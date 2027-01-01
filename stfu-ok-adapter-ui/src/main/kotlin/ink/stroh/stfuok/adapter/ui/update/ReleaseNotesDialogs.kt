@@ -9,7 +9,7 @@ import javafx.stage.Stage
 import javafx.stage.Window
 
 /**
- * Opens "Neue Funktionen des STFU" (old W12, DEC W3) over the owner: at start when the core has notes, or on demand
+ * Opens "Neue Funktionen von STFU-OK" (old W12, DEC W3) over the owner: at start when the core has notes, or on demand
  * from "Hilfe" > "Neue Funktionen". Links go to [browser]. JavaFX thread only.
  */
 class ReleaseNotesDialogs(

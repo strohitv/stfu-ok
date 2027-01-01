@@ -14,7 +14,7 @@ class ServicePostgresPasswordTest {
     @TempDir
     lateinit var folder: Path
 
-    private val variable = "STFU_PLAYLISTSERVICE_DATABASE_PASSWORD"
+    private val variable = "STFUOK_PLAYLISTSERVICE_DATABASE_PASSWORD"
 
     @Test
     fun theVariableComesFirstThenTheFileWithoutItsLineEnd() {

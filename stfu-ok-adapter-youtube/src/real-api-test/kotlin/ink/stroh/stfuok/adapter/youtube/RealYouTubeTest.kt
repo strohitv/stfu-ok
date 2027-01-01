@@ -38,7 +38,7 @@ import kotlin.test.fail
 /**
  * The optional test against the real YouTube API (spec/05, E4b): never in CI. Runs only with the profile
  * `real-api`, a short video file (`-Dstfu.real-api.video=...`) and the developer's Google client
- * (STFU_GOOGLE_CLIENT_ID and STFU_GOOGLE_CLIENT_SECRET, or `-Dstfu.google.client-file=...`).
+ * (STFUOK_GOOGLE_CLIENT_ID and STFUOK_GOOGLE_CLIENT_SECRET, or `-Dstfu.google.client-file=...`).
  *
  * It signs in through the browser (the token stays in memory), uploads the video as private with a publish time,
  * reads it back and reports which fields the insert did not take (the evidence for SC16 (b)), runs the details
@@ -70,7 +70,7 @@ class RealYouTubeTest {
     )
 
     private val file: Path by lazy {
-        val file = Path.of(System.getProperty("stfu.real-api.video") ?: fail("set -Dstfu.real-api.video to a short video file"))
+        val file = Path.of(System.getProperty("stfuok.real-api.video") ?: fail("set -Dstfu.real-api.video to a short video file"))
         if (!Files.isRegularFile(file)) fail("$file is not a file")
         file
     }

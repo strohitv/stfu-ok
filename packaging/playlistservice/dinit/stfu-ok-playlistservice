@@ -1,7 +1,7 @@
 # STFU-OK Playlistservice for dinit (Chimera, Artix): /etc/dinit.d/stfu-ok-playlistservice
 # dinitctl enable stfu-ok-playlistservice
 type = process
-command = /usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed
+command = /usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfuok.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfuok.playlistservice.managed
 run-as = stfu-ok-playlistservice
 restart = true
 restart-delay = 10

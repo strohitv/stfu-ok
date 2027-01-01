@@ -11,7 +11,7 @@ import java.util.concurrent.Executor
  */
 class SystemFolders(
     private val open: (Path) -> Unit = { Files.createDirectories(it); Desktop.getDesktop().open(it.toFile()) },
-    private val worker: Executor = Executor { Thread.ofVirtual().name("stfu-folders").start(it) },
+    private val worker: Executor = Executor { Thread.ofVirtual().name("stfu-ok-folders").start(it) },
     private val log: System.Logger = System.getLogger(SystemFolders::class.java.name),
 ) {
     fun open(folder: Path, failed: () -> Unit) = worker.execute {

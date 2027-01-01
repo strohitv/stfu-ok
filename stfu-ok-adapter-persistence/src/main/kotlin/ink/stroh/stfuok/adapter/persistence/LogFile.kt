@@ -7,7 +7,7 @@ import org.springframework.core.env.MapPropertySource
 
 /**
  * DEC Q112: Spring Boot's rolling log file in the folder [FOLDER] beside the SQLite file (the folder of
- * stfu.database.file, else the stfu-ok application data folder). Runs before the logging system starts.
+ * stfuok.database.file, else the stfu-ok application data folder). Runs before the logging system starts.
  */
 class LogFile : EnvironmentPostProcessor {
     override fun postProcessEnvironment(environment: ConfigurableEnvironment, application: SpringApplication) {

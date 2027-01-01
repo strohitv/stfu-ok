@@ -5,13 +5,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** PS3 P5: the stfu.playlistservice.database.* keys, read once at start. */
+/** PS3 P5: the stfuok.playlistservice.database.* keys, read once at start. */
 class ServiceDatabaseSettingsTest {
 
     private val folder = Path.of("/srv/playlistservice")
 
     private fun settings(vararg values: Pair<String, String>) =
-        ServiceDatabaseSettings.from(values.toMap().mapKeys { "stfu.playlistservice.database.${it.key}" }::get, folder)
+        ServiceDatabaseSettings.from(values.toMap().mapKeys { "stfuok.playlistservice.database.${it.key}" }::get, folder)
 
     @Test
     fun withoutKeysItIsSqliteInTheFolderAndPostgresqlHasItsDefaults() {
@@ -58,10 +58,10 @@ class ServiceDatabaseSettingsTest {
 
         assertEquals(
             listOf(
-                "Unknown database 'mysql' in stfu.playlistservice.database.vendor; use sqlite or postgresql",
-                "Invalid PostgreSQL port '0' in stfu.playlistservice.database.postgresql.port; use 1 to 65535",
-                "Invalid PostgreSQL port '65536' in stfu.playlistservice.database.postgresql.port; use 1 to 65535",
-                "Invalid PostgreSQL port 'fivethousand' in stfu.playlistservice.database.postgresql.port; use 1 to 65535",
+                "Unknown database 'mysql' in stfuok.playlistservice.database.vendor; use sqlite or postgresql",
+                "Invalid PostgreSQL port '0' in stfuok.playlistservice.database.postgresql.port; use 1 to 65535",
+                "Invalid PostgreSQL port '65536' in stfuok.playlistservice.database.postgresql.port; use 1 to 65535",
+                "Invalid PostgreSQL port 'fivethousand' in stfuok.playlistservice.database.postgresql.port; use 1 to 65535",
             ),
             messages,
         )

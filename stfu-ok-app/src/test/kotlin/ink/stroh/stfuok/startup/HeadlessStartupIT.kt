@@ -302,7 +302,7 @@ class HeadlessStartupIT {
     @Test
     fun theUpdaterInstallsANewerReleaseInTheContext() {
         val port = assertNotNull(updates.ifAvailable, "no UpdatePort in the application context")
-        val installedVersion = environment.getProperty("stfu.version")
+        val installedVersion = environment.getProperty("stfuok.version")
         val installed = assertNotNull(installedVersion?.let(Version::parse), "the build version is no version: $installedVersion")
         val newer = "v${installed.major + 1}.0.0"
         (releaseSource as FakeReleaseSource).releases += FakeReleaseSource.release(newer)
@@ -543,6 +543,6 @@ class HeadlessStartupIT {
 
         val threads = (1..3).map { executor.submit<String> { Thread.currentThread().name } }.map { it.get(10, TimeUnit.SECONDS) }
 
-        assertEquals(listOf("stfu-core", "stfu-core", "stfu-core"), threads)
+        assertEquals(listOf("stfu-ok-core", "stfu-ok-core", "stfu-ok-core"), threads)
     }
 }

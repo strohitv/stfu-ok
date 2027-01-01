@@ -12,7 +12,7 @@ import javafx.beans.property.StringProperty
 import java.util.concurrent.Executor
 
 /**
- * "Neue Funktionen des STFU" (old W12, SC14, DEC Q65, W3): the release notes at start when the core has some, or on
+ * "Neue Funktionen von STFU-OK" (old W12, SC14, DEC Q65, W3): the release notes at start when the core has some, or on
  * demand ("Hilfe" > "Neue Funktionen"), and "Beim nächsten Start anzeigen". Port calls run on [core], the properties
  * change on [fx] only.
  */

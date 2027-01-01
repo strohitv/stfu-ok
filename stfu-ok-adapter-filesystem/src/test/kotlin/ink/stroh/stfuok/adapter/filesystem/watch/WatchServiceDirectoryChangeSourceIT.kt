@@ -34,7 +34,7 @@ class WatchServiceDirectoryChangeSourceIT {
     /** Holds the listener calls until [runAll] (the core's executor in the app). */
     private val pending = LinkedBlockingQueue<Runnable>()
     private val threads = mutableListOf<Thread>()
-    private val threadFactory = ThreadFactory { task -> Thread(task, "stfu-watch-test").apply { isDaemon = true; threads += this } }
+    private val threadFactory = ThreadFactory { task -> Thread(task, "stfu-ok-watch-test").apply { isDaemon = true; threads += this } }
     private var failRegistration: IOException? = null
 
     /** Runs just before a directory is registered, to create what the race needs at that moment. */

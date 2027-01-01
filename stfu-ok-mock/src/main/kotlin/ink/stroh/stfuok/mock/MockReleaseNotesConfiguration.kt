@@ -19,8 +19,8 @@ class MockReleaseNotesConfiguration {
     @Primary
     fun mockReleaseNotes(
         messages: UiMessages,
-        @Value("\${stfu.updater.repository:strohitv/stfu-ok}") repository: String,
-        @Value("\${stfu.version}") version: String,
+        @Value("\${stfuok.updater.repository:strohitv/stfu-ok}") repository: String,
+        @Value("\${stfuok.version}") version: String,
     ): InstalledReleaseNotes = ResourceReleaseNotes(
         { messages.locale.language }, "mock-release-notes/",
         InstalledNotesPages(repository, version, "stfu-ok-mock/src/main/resources/mock-release-notes/"),

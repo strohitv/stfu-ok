@@ -7,7 +7,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** DEC Q112: the log file goes to the folder "logs" beside stfu.db (the stfu-ok app data folder). */
+/** DEC Q112: the log file goes to the folder "logs" beside stfu-ok.db (the stfu-ok app data folder). */
 class LogFileTest {
 
     private fun environment(vararg commandLine: Pair<String, String>) = StandardEnvironment().apply {
@@ -16,7 +16,7 @@ class LogFileTest {
 
     @Test
     fun theLogFileIsInTheFolderLogsBesideTheDatabase() {
-        val environment = environment("stfu.database.file" to Path.of("data", "stfu.db").toString())
+        val environment = environment("stfuok.database.file" to Path.of("data", "stfu-ok.db").toString())
 
         LogFile().postProcessEnvironment(environment, SpringApplication())
 

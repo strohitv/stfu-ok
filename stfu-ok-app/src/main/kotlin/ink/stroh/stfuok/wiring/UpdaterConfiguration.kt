@@ -35,11 +35,11 @@ class UpdaterConfiguration {
     private val log = System.getLogger(UpdaterConfiguration::class.java.name)
 
     @Bean
-    fun updaterHttpClient(@Value("\${stfu.google.connect-timeout:20s}") connectTimeout: Duration): HttpClient =
+    fun updaterHttpClient(@Value("\${stfuok.google.connect-timeout:20s}") connectTimeout: Duration): HttpClient =
         HttpClient.newBuilder().connectTimeout(connectTimeout).proxy(ProxySelector.getDefault()).followRedirects(HttpClient.Redirect.NORMAL).build()
 
     @Bean(destroyMethod = "shutdownNow")
-    fun updaterWorker(): ExecutorService = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("stfu-updater").daemon(true).factory())
+    fun updaterWorker(): ExecutorService = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("stfu-ok-updater").daemon(true).factory())
 
     @Bean
     fun updatePlatform(): UpdatePlatform = UpdatePlatform.current()
@@ -57,8 +57,8 @@ class UpdaterConfiguration {
         http: HttpClient,
         platform: UpdatePlatform,
         key: PublicKeyHolder,
-        @Value("\${stfu.updater.repository:strohitv/stfu-ok}") repository: String,
-        @Value("\${stfu.google.read-timeout:60s}") readTimeout: Duration,
+        @Value("\${stfuok.updater.repository:strohitv/stfu-ok}") repository: String,
+        @Value("\${stfuok.google.read-timeout:60s}") readTimeout: Duration,
     ): GitHubReleaseSource = GitHubReleaseSource(http, URI.create("https://api.github.com"), repository, platform, key.key != null, readTimeout)
 
     /** DEC J8: leftovers older than 7 days go at start. */
@@ -77,7 +77,7 @@ class UpdaterConfiguration {
         key: PublicKeyHolder,
         @Qualifier("updaterWorker") worker: ExecutorService,
         @Qualifier("coreExecutor") core: ExecutorService,
-        @Value("\${stfu.google.read-timeout:60s}") readTimeout: Duration,
+        @Value("\${stfuok.google.read-timeout:60s}") readTimeout: Duration,
     ): Ed25519UpdateVerifier = Ed25519UpdateVerifier(key.key, { location -> fetch(http, location, readTimeout) }, worker::execute, core::execute)
 
     @Bean
@@ -92,8 +92,8 @@ class UpdaterConfiguration {
     @Bean
     fun resourceReleaseNotes(
         messages: ink.stroh.stfuok.adapter.ui.i18n.UiMessages,
-        @Value("\${stfu.updater.repository:strohitv/stfu-ok}") repository: String,
-        @Value("\${stfu.version}") version: String,
+        @Value("\${stfuok.updater.repository:strohitv/stfu-ok}") repository: String,
+        @Value("\${stfuok.version}") version: String,
     ): ResourceReleaseNotes = ResourceReleaseNotes({ messages.locale.language }, pages = InstalledNotesPages(repository, version))
 
     /** The built-in public key, or null. */

@@ -10,7 +10,7 @@ import java.nio.file.Path
  */
 object ServiceFolder {
     const val NAME = "stfu-ok-playlistservice"
-    const val PROPERTY = "stfu.playlistservice.folder"
+    const val PROPERTY = "stfuok.playlistservice.folder"
     const val DATABASE_FILE = "playlistservice.db"
 
     /** [property] reads the configuration (command line, environment, files); a blank value counts as missing. */

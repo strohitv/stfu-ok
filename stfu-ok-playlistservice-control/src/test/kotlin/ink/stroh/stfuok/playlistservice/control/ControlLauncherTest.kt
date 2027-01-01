@@ -18,7 +18,7 @@ class ControlLauncherTest {
         val shown = LinkedBlockingQueue<String>()
         val started = mutableListOf<String>()
         val exits = mutableListOf<Int>()
-        val args = arrayOf("--stfu.control.folder=$folder")
+        val args = arrayOf("--stfuok.control.folder=$folder")
 
         val first = ControlLauncher.launch(args, Properties(), onShow = { shown += "first" }, exit = { exits += it }) { started += "first" }
         ControlLauncher.launch(args, Properties(), onShow = { shown += "second" }, exit = { exits += it }) { started += "second" }

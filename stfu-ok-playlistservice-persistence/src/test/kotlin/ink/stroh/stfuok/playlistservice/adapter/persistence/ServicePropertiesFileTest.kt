@@ -12,8 +12,8 @@ class ServicePropertiesFileTest {
     @TempDir
     lateinit var folder: Path
 
-    private val vendor = "stfu.playlistservice.database.vendor"
-    private val host = "stfu.playlistservice.database.postgresql.host"
+    private val vendor = "stfuok.playlistservice.database.vendor"
+    private val host = "stfuok.playlistservice.database.postgresql.host"
 
     @Test
     fun theFileGivesTheValuesThatTheConfigurationDoesNotGive() {
@@ -22,7 +22,7 @@ class ServicePropertiesFileTest {
 
         val lookup = ServicePropertiesFile.lookup(configuration::get, folder)
 
-        assertEquals(listOf("postgresql", "localhost", null), listOf(lookup(vendor), lookup(host), lookup("stfu.playlistservice.database.postgresql.user")))
+        assertEquals(listOf("postgresql", "localhost", null), listOf(lookup(vendor), lookup(host), lookup("stfuok.playlistservice.database.postgresql.user")))
     }
 
     @Test

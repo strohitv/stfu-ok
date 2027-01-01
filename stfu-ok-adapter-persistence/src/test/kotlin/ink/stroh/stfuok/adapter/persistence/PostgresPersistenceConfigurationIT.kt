@@ -15,7 +15,7 @@ import java.time.Clock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** spec/11 "database selection", DEC Q73-Q76: with stfu.database.vendor=postgresql the adapter runs on PostgreSQL. */
+/** spec/11 "database selection", DEC Q73-Q76: with stfuok.database.vendor=postgresql the adapter runs on PostgreSQL. */
 class PostgresPersistenceConfigurationIT {
 
     @TempDir
@@ -32,13 +32,13 @@ class PostgresPersistenceConfigurationIT {
             .withBean(CredentialStore::class.java, { InMemoryCredentialStore() })
             .withPropertyValues(
                 "spring.flyway.locations=classpath:db/migration/{vendor}",
-                "stfu.database.file=${directory.resolve("stfu.db")}",
-                "stfu.database.vendor=postgresql",
-                "stfu.database.postgresql.host=${server.host}",
-                "stfu.database.postgresql.port=${server.firstMappedPort}",
-                "stfu.database.postgresql.name=$databaseName",
-                "stfu.database.postgresql.user=${server.username}",
-                "stfu.database.postgresql.password-file=$passwordFile",
+                "stfuok.database.file=${directory.resolve("stfu-ok.db")}",
+                "stfuok.database.vendor=postgresql",
+                "stfuok.database.postgresql.host=${server.host}",
+                "stfuok.database.postgresql.port=${server.firstMappedPort}",
+                "stfuok.database.postgresql.name=$databaseName",
+                "stfuok.database.postgresql.user=${server.username}",
+                "stfuok.database.postgresql.password-file=$passwordFile",
             )
     }
 

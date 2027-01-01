@@ -11,10 +11,10 @@ import java.util.Properties
  */
 object MockServiceData {
     const val FOLDER = "stfu-ok-playlistservice-mock"
-    private const val FOLDER_PROPERTY = "stfu.playlistservice.folder"
-    private const val CLIENT_ID = "STFU_GOOGLE_CLIENT_ID"
-    private const val CLIENT_SECRET = "STFU_GOOGLE_CLIENT_SECRET"
-    private const val CLIENT_FILE = "stfu.playlistservice.google.client-file"
+    private const val FOLDER_PROPERTY = "stfuok.playlistservice.folder"
+    private const val CLIENT_ID = "STFUOK_GOOGLE_CLIENT_ID"
+    private const val CLIENT_SECRET = "STFUOK_GOOGLE_CLIENT_SECRET"
+    private const val CLIENT_FILE = "stfuok.playlistservice.google.client-file"
 
     fun prepare(args: Array<String>, properties: Properties, env: Map<String, String>, osName: String, home: String) {
         fun given(name: String) = args.any { it.startsWith("--$name=") } || properties.getProperty(name) != null ||

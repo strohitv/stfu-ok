@@ -6,7 +6,7 @@ spring:
     locations: classpath:db/migration/{vendor}
 
 # The installed version for the Updater (ADD 10), filled in from the Maven project version at build time.
-stfu:
+stfuok:
   # The desktop UI opens its main window when the app is ready (DEC Q134).
   ui:
     enabled: true
