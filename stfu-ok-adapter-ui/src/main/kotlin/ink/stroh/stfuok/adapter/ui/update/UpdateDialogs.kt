@@ -8,6 +8,7 @@ import javafx.scene.Scene
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
+import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.Window
 
@@ -50,6 +51,7 @@ class UpdateDialogs(
             title = messages.text("update.window.title")
             scene = Scene(root)
             owner?.let(::initOwner)
+            initModality(Modality.WINDOW_MODAL)
         }
         controller.show(model, NotesView(browser), later = stage::hide)
         WindowKeys.install(stage.scene, messages.locale)

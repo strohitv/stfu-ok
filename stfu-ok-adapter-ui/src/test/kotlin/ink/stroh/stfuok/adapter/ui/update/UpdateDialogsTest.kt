@@ -57,6 +57,19 @@ class UpdateDialogsTest {
         assertEquals(listOf("check", "install 1.3.0 NOW"), updates.calls)
     }
 
+    /** BUG6 test 2 (DEC "Answers to the BUG6 questions", Q404): the offer at start blocks the main window. */
+    @Test
+    fun theOfferIsModalOverTheOwnerGivenToTheStart() {
+        val (owner, shown) = FxThread.run {
+            val owner = Stage().apply { show() }
+            dialogs.start(owner)
+            val stage = stages.single()
+            (owner to listOf(stage.owner, stage.modality)).also { stage.hide(); owner.hide() }
+        }
+
+        assertEquals(listOf(owner, javafx.stage.Modality.WINDOW_MODAL), shown)
+    }
+
     /** DEC X5, Z8: a language switch closes the shown offer and opens it again in the new language; the offer stays. */
     @Test
     fun aLanguageSwitchShowsTheOfferAgainInTheNewLanguage() {
