@@ -12,7 +12,7 @@ import javax.sql.DataSource
 object TestDatabase {
     const val SQLITE_LOCATION = "classpath:db/migration/sqlite"
 
-    fun migrated(directory: Path, name: String = "stfu.db"): HikariDataSource {
+    fun migrated(directory: Path, name: String = "stfu-ok.db"): HikariDataSource {
         val dataSource = SqliteDataSource.create(directory.resolve(name))
         Flyway.configure().dataSource(dataSource).locations(SQLITE_LOCATION).load().migrate()
         return dataSource

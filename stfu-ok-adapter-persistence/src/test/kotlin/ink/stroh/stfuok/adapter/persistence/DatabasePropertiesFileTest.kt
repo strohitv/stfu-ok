@@ -9,7 +9,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** spec/11 "small configuration file", DEC Q75: database.properties beside stfu.db, read at startup. */
+/** spec/11 "small configuration file", DEC Q75: database.properties beside stfu-ok.db, read at startup. */
 class DatabasePropertiesFileTest {
 
     @TempDir
@@ -18,7 +18,7 @@ class DatabasePropertiesFileTest {
     /** An environment whose command line names the database file in [directory]. */
     private fun environment(vararg commandLine: Pair<String, String>) = StandardEnvironment().apply {
         propertySources.addFirst(
-            MapPropertySource("commandLine", mapOf("stfuok.database.file" to directory.resolve("stfu.db").toString()) + commandLine),
+            MapPropertySource("commandLine", mapOf("stfuok.database.file" to directory.resolve("stfu-ok.db").toString()) + commandLine),
         )
     }
 

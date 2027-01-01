@@ -19,7 +19,7 @@ class SqliteDataSourceTest {
 
     @Test
     fun everyConnectionEnforcesForeignKeysUsesWalAndWaitsForTheWriter() {
-        val file = directory.resolve("data/stfu-ok/stfu.db")
+        val file = directory.resolve("data/stfu-ok/stfu-ok.db")
 
         val settings = SqliteDataSource.create(file).use { dataSource ->
             val connections = List(3) { dataSource.connection }

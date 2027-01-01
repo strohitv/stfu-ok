@@ -30,7 +30,7 @@ class ExportIT {
 
         val summary = SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfuok.database.file=${directory.resolve("stfu.db")}")
+            .run("--stfuok.database.file=${directory.resolve("stfu-ok.db")}")
             .use { context ->
                 context.getBean(QueueRepository::class.java)
                     .add(QueueEntry(TestAccounts.A.id, FakeOutboundAdapters.TEMPLATE_OF_A.id, "/videos/exported.mp4"))

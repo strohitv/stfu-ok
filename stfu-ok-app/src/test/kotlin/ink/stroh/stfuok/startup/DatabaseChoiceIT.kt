@@ -26,7 +26,7 @@ class DatabaseChoiceIT {
 
     private fun start() = SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
         .web(WebApplicationType.NONE)
-        .run("--stfuok.database.file=${directory.resolve("stfu.db")}")
+        .run("--stfuok.database.file=${directory.resolve("stfu-ok.db")}")
 
     @Test
     fun theChoiceInDatabasePropertiesIsReadAtStartup() {

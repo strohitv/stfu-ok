@@ -60,7 +60,7 @@ class BackupBeforeMigrationTest {
     /** An empty database has nothing to save, and a database without pending migrations is not copied. */
     @Test
     fun anEmptyOrCurrentDatabaseIsNotCopied() {
-        SqliteDataSource.create(directory.resolve("stfu.db")).use { dataSource ->
+        SqliteDataSource.create(directory.resolve("stfu-ok.db")).use { dataSource ->
             backup.migrate(Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION).load())
             backup.migrate(Flyway.configure().dataSource(dataSource).locations(TestDatabase.SQLITE_LOCATION).load())
 

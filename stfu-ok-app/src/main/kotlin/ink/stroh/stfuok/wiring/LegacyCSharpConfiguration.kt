@@ -20,7 +20,7 @@ import java.time.Duration
 class LegacyCSharpConfiguration {
 
     /**
-     * CS5 P8, DEC Q372 (a): the host is built in the app data folder, beside stfu.db (as the extra JARs, DEC Q87); each
+     * CS5 P8, DEC Q372 (a): the host is built in the app data folder, beside stfu-ok.db (as the extra JARs, DEC Q87); each
      * run waits at most the script timeout (DEC Q84).
      */
     @Bean

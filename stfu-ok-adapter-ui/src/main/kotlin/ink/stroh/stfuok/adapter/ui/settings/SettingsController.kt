@@ -182,7 +182,7 @@ class SettingsController(
     }
 
     private companion object {
-        /** The style class of the warning of Legacy C# Support (stfu.css). */
+        /** The style class of the warning of Legacy C# Support (stfu-ok.css). */
         const val WARNING = "legacy-warning"
     }
 }

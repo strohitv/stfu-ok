@@ -2,7 +2,7 @@
 #
 # 1. Put the password into db-password.txt next to this file (git ignores it).
 # 2. docker compose up -d
-# 3. In database.properties beside stfu.db (see README, "Database"):
+# 3. In database.properties beside stfu-ok.db (see README, "Database"):
 #      stfuok.database.vendor=postgresql
 #      stfuok.database.postgresql.password-file=/path/to/db-password.txt
 #    or set the environment variable STFUOK_DATABASE_PASSWORD instead of the password file.

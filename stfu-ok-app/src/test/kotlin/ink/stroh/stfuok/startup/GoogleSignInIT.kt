@@ -33,7 +33,7 @@ class GoogleSignInIT {
     private fun app(vararg arguments: String): ConfigurableApplicationContext =
         SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfuok.database.file=${directory.resolve("stfu.db")}", *arguments)
+            .run("--stfuok.database.file=${directory.resolve("stfu-ok.db")}", *arguments)
 
     @Test
     fun withoutAClientTheSignInIsNotConfigured() {

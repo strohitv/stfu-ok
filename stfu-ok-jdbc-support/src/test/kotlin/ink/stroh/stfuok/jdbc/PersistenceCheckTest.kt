@@ -27,7 +27,7 @@ class PersistenceCheckTest {
 
     @Test
     fun anExistingFileIsAccepted() {
-        val file = Files.createFile(directory.resolve("stfu.db"))
+        val file = Files.createFile(directory.resolve("stfu-ok.db"))
 
         assertEquals(file, PersistenceCheck.verify("jdbc:sqlite:$file"))
     }

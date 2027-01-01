@@ -32,7 +32,7 @@ class PostgresPersistenceConfigurationIT {
             .withBean(CredentialStore::class.java, { InMemoryCredentialStore() })
             .withPropertyValues(
                 "spring.flyway.locations=classpath:db/migration/{vendor}",
-                "stfuok.database.file=${directory.resolve("stfu.db")}",
+                "stfuok.database.file=${directory.resolve("stfu-ok.db")}",
                 "stfuok.database.vendor=postgresql",
                 "stfuok.database.postgresql.host=${server.host}",
                 "stfuok.database.postgresql.port=${server.firstMappedPort}",

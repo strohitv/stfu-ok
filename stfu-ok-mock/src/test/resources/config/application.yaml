@@ -1,7 +1,7 @@
 # Test only: every application context gets a fresh SQLite file under target/, never the user's data directory.
 stfuok:
   database:
-    file: target/it-db/${random.uuid}/stfu-mock.db
+    file: target/it-db/${random.uuid}/stfu-ok-mock.db
   # The windows stay closed in tests.
   ui:
     enabled: false
