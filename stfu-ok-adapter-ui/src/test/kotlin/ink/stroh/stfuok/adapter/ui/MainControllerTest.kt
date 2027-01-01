@@ -50,7 +50,7 @@ class MainControllerTest {
     }
     private val accountEvents = FakeEventPort()
     private val actions = mutableListOf<String>()
-    private val starts = mutableListOf<String>()
+    private val starts = mutableListOf<javafx.stage.Window?>()
     private var logsFail = false
     private var os = "Linux"
     private val runEvents = FakeEventPort()
@@ -84,7 +84,7 @@ class MainControllerTest {
                 playlistService = { actions += "playlistService" },
                 releaseNotes = { actions += "releaseNotes" },
                 shortcuts = { actions += "shortcuts" },
-                started = { starts += "started" },
+                started = { starts += it },
                 quitting = QuitModel(runs, now, now),
                 logs = { failed -> actions += "logs"; if (logsFail) failed() },
                 confirm = { title, text -> actions += "confirm $title | $text"; false },
@@ -465,12 +465,23 @@ class MainControllerTest {
         assertEquals(false, disabled)
     }
 
-    /** DEC W3: the main view starts the release notes and the update check once it is loaded. */
+    /**
+     * DEC W3: the main view starts the release notes and the update check once. BUG6 test 3 (DEC "Answers to the BUG6
+     * questions"): with the main window, once it shows, so that they are modal over it; not again when it shows again.
+     */
     @Test
-    fun theStartStepsRunOnceTheMainViewIsLoaded() {
-        FxThread.run { views.load("main") }
+    fun theStartStepsRunOnceWithTheMainWindowWhenItShows() {
+        val (loaded, shown, stage) = FxThread.run {
+            val root = views.load("main")
+            val loaded = starts.toList()
+            val stage = javafx.stage.Stage().apply { scene = javafx.scene.Scene(root); show() }
+            stage.hide()
+            stage.show()
+            Triple(loaded, starts.toList(), stage).also { stage.hide() }
+        }
 
-        assertEquals(listOf("started"), starts)
+        assertEquals(emptyList(), loaded)
+        assertEquals(listOf<javafx.stage.Window?>(stage), shown)
     }
 
     /** U48, DEC Q226: "Beenden" while uploads run asks the old question; "Nein" keeps the app. */

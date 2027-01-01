@@ -190,7 +190,7 @@ class UiConfiguration {
         playlistService = playlistServiceWindows::open,
         releaseNotes = releaseNotesDialogs::onDemand,
         shortcuts = shortcutsDialogs::open,
-        started = startSteps::run,
+        started = { startSteps.run() },
         quitting = QuitModel(runs, core, FxExecutor()),
         logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )
