@@ -39,7 +39,7 @@ class RuntimeSettingsTest {
     fun `a value given as start argument or environment variable is overridden`() {
         val environment = environment().apply {
             propertySources.addFirst(MapPropertySource("commandLineArgs", mapOf(ServiceSettings.LOG_LEVEL to "warn")))
-            propertySources.addAfter("commandLineArgs", SystemEnvironmentPropertySource("systemEnvironment", mapOf("STFU_PLAYLISTSERVICE_SETUP_QUESTION" to "never")))
+            propertySources.addAfter("commandLineArgs", SystemEnvironmentPropertySource("systemEnvironment", mapOf("STFUOK_PLAYLISTSERVICE_SETUP_QUESTION" to "never")))
         }
 
         assertEquals(RuntimeSettings.Values(LogLevel.WARN, true, SetupQuestion.NEVER, true), runtime(environment).current())
@@ -54,7 +54,7 @@ class RuntimeSettingsTest {
         assertEquals(listOf(LogLevel.DEBUG), applied)
         assertEquals(RuntimeSettings.Values(LogLevel.DEBUG, false, SetupQuestion.NEVER, false), settings.current())
         val file = Files.readString(folder.resolve("playlistservice.properties"))
-        assertTrue("stfu.playlistservice.log-level=debug" in file && "stfu.playlistservice.setup-question=never" in file, file)
+        assertTrue("stfuok.playlistservice.log-level=debug" in file && "stfuok.playlistservice.setup-question=never" in file, file)
     }
 
     @Test

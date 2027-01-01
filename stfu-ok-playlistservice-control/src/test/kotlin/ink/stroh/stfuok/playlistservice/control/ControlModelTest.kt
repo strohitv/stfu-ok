@@ -65,7 +65,7 @@ class ControlModelTest {
         model.start()
 
         assertEquals(
-            listOf(listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfu.playlistservice.folder=/data/stfu-ok-playlistservice")),
+            listOf(listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfuok.playlistservice.folder=/data/stfu-ok-playlistservice")),
             launched.map { command -> command.map { it.replace('\\', '/') } },
         )
     }

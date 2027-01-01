@@ -29,8 +29,8 @@ class HttpClientContractIT : PlaylistServiceClientContract() {
     @BeforeEach
     fun start() {
         context = PlaylistService.application(FullAppTestConfiguration::class.java).run(
-            "--stfu.playlistservice.folder=$folder",
-            "--stfu.playlistservice.server.port=$port",
+            "--stfuok.playlistservice.folder=$folder",
+            "--stfuok.playlistservice.server.port=$port",
             "--STFUOK_GOOGLE_CLIENT_ID=id-it",
             "--STFUOK_GOOGLE_CLIENT_SECRET=secret-it",
         )

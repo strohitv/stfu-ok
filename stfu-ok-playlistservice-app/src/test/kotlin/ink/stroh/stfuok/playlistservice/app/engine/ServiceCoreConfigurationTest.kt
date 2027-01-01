@@ -38,7 +38,7 @@ class ServiceCoreConfigurationTest {
     private fun runner() = ApplicationContextRunner()
         .withUserConfiguration(ServiceCoreConfiguration::class.java)
         .withPropertyValues(
-            "stfu.playlistservice.folder=$folder",
+            "stfuok.playlistservice.folder=$folder",
             "STFUOK_GOOGLE_CLIENT_ID=id-1",
             "STFUOK_GOOGLE_CLIENT_SECRET=secret-1",
         )

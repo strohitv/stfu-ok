@@ -15,7 +15,7 @@ PIDFILE=/run/stfu-ok-playlistservice.pid
 case "$1" in
     start)
         start-stop-daemon --start --background --make-pidfile --pidfile "$PIDFILE" --chuid stfu-ok-playlistservice \
-            --exec /usr/bin/java -- -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfu.playlistservice.managed
+            --exec /usr/bin/java -- -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfuok.playlistservice.folder=/var/lib/stfu-ok-playlistservice --stfuok.playlistservice.managed
         ;;
     stop)
         start-stop-daemon --stop --pidfile "$PIDFILE" --retry TERM/40/KILL/5 && rm -f "$PIDFILE"

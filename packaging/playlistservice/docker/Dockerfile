@@ -14,4 +14,4 @@ USER stfu-ok-playlistservice
 VOLUME /data
 EXPOSE 45892
 
-ENTRYPOINT ["java", "-jar", "/opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar", "--stfu.playlistservice.folder=/data", "--stfu.playlistservice.managed", "--stfu.playlistservice.server.reachable-from-other-computers=true"]
+ENTRYPOINT ["java", "-jar", "/opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar", "--stfuok.playlistservice.folder=/data", "--stfuok.playlistservice.managed", "--stfuok.playlistservice.server.reachable-from-other-computers=true"]

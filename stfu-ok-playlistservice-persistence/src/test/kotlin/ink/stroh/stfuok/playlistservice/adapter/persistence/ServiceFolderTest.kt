@@ -29,12 +29,12 @@ class ServiceFolderTest {
 
     @Test
     fun thePropertyChoosesAnotherFolderAndABlankValueCountsAsMissing() {
-        val properties = mapOf("stfu.playlistservice.folder" to "/srv/playlistservice")
+        val properties = mapOf("stfuok.playlistservice.folder" to "/srv/playlistservice")
 
         assertEquals(Path.of("/srv/playlistservice"), ServiceFolder.of(properties::get, "Linux", "/home/me", emptyMap()))
         assertEquals(
             Path.of("/home/me/.local/share", "stfu-ok-playlistservice"),
-            ServiceFolder.of(mapOf("stfu.playlistservice.folder" to " ")::get, "Linux", "/home/me", emptyMap()),
+            ServiceFolder.of(mapOf("stfuok.playlistservice.folder" to " ")::get, "Linux", "/home/me", emptyMap()),
         )
     }
 

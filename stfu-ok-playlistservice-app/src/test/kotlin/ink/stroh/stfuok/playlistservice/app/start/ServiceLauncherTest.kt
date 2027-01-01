@@ -24,7 +24,7 @@ class ServiceLauncherTest {
         val code = ServiceLauncher.launch(PrintStream(err, true)) { throw IllegalStateException("web server", PortInUseException(4000)) }
 
         assertEquals(1, code)
-        assertTrue("4000" in err.toString() && "stfu.playlistservice.server.port" in err.toString(), err.toString())
+        assertTrue("4000" in err.toString() && "stfuok.playlistservice.server.port" in err.toString(), err.toString())
     }
 
     @Test

@@ -36,8 +36,8 @@ class PlaylistServiceMockIT {
     fun theMockStartsWithTheTestChannelAndATaskSofortEndsDone() {
         val port = ServerSocket(0).use { it.localPort }
         val started = PlaylistServiceMock.application().run(
-            "--stfu.playlistservice.folder=$folder",
-            "--stfu.playlistservice.server.port=$port",
+            "--stfuok.playlistservice.folder=$folder",
+            "--stfuok.playlistservice.server.port=$port",
             "--STFUOK_GOOGLE_CLIENT_ID=stfu-ok-mock-client",
             "--STFUOK_GOOGLE_CLIENT_SECRET=stfu-ok-mock-secret",
         ).also { context = it }

@@ -53,6 +53,6 @@ class ServiceClientSource(private val environment: Map<String, String>, private 
     companion object {
         const val CLIENT_ID = "STFUOK_GOOGLE_CLIENT_ID"
         const val CLIENT_SECRET = "STFUOK_GOOGLE_CLIENT_SECRET"
-        const val CLIENT_FILE_PROPERTY = "stfu.playlistservice.google.client-file"
+        const val CLIENT_FILE_PROPERTY = "stfuok.playlistservice.google.client-file"
     }
 }

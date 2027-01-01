@@ -62,8 +62,8 @@ class ReadyFilesTest {
     fun theContainerRunsJava25AsANonRootAccountWithTheFolderAsVolume() {
         val docker = text("docker/Dockerfile")
         val entry = "ENTRYPOINT [\"java\", \"-jar\", \"/opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar\", " +
-            "\"--stfu.playlistservice.folder=/data\", \"${ServiceCommand.MANAGED}\", " +
-            "\"--stfu.playlistservice.server.reachable-from-other-computers=true\"]"
+            "\"--stfuok.playlistservice.folder=/data\", \"${ServiceCommand.MANAGED}\", " +
+            "\"--stfuok.playlistservice.server.reachable-from-other-computers=true\"]"
         for (mark in listOf("FROM eclipse-temurin:25-jre", "VOLUME /data", "EXPOSE 45892", "USER $ACCOUNT", entry)) {
             assertTrue(docker.lines().any { it.trim() == mark }, "the Dockerfile lacks: $mark")
         }

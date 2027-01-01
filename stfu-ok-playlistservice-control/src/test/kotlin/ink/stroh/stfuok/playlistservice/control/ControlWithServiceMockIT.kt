@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  */
 @SpringBootTest(
     classes = [ControlApplication::class],
-    properties = ["stfu.control.ui.enabled=false"],
+    properties = ["stfuok.control.ui.enabled=false"],
 )
 class ControlWithServiceMockIT {
     @Autowired
@@ -80,13 +80,13 @@ class ControlWithServiceMockIT {
             val port = ServerSocket(0).use { it.localPort }
             Files.writeString(serviceFolder.resolve("playlistservice.properties"), "${LocalService.PORT_KEY}=$port\n")
             val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
-            service = ProcessBuilder(java, "-jar", mockJar.toAbsolutePath().toString(), "--stfu.playlistservice.folder=$serviceFolder").redirectErrorStream(true).redirectOutput(serviceFolder.resolve("mock-output.txt").toFile()).start()
+            service = ProcessBuilder(java, "-jar", mockJar.toAbsolutePath().toString(), "--stfuok.playlistservice.folder=$serviceFolder").redirectErrorStream(true).redirectOutput(serviceFolder.resolve("mock-output.txt").toFile()).start()
             // Ready once the service wrote its access key into its folder.
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
             while (!Files.isRegularFile(serviceFolder.resolve("access-key")) && System.nanoTime() < deadline) Thread.onSpinWait()
             val jar = mockJar.toAbsolutePath()
             ControlSettingsFile(controlFolder).save(ControlSettings(serviceFolder = serviceFolder, serviceJar = jar))
-            registry.add("stfu.control.folder") { controlFolder.toString() }
+            registry.add("stfuok.control.folder") { controlFolder.toString() }
         }
 
         @JvmStatic

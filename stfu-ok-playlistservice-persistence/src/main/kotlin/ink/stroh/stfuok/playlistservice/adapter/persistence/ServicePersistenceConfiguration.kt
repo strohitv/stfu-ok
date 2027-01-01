@@ -12,7 +12,7 @@ import java.time.Clock
 
 /**
  * PS3 P11: the service's persistence for PS5 to import (no auto-configuration): the instance folder, the database
- * chosen by the stfu.playlistservice.database.* keys (command line, environment, then playlistservice.properties in the
+ * chosen by the stfuok.playlistservice.database.* keys (command line, environment, then playlistservice.properties in the
  * folder), opened and migrated once at start, and the repositories.
  *
  * Deliberately no @Configuration: stfu-ok scans ink.stroh.stfuok and must never pick it up; PS5 brings it in with

@@ -28,14 +28,14 @@ class ServiceSettingsTest {
     @Test
     fun `the settings file gives values and start arguments and environment variables win over it`() {
         folder.resolve("playlistservice.properties").writeText(
-            "# comment\nstfu.playlistservice.server.port=4000\nstfu.playlistservice.log-level=debug\nstfu.playlistservice.setup-question=never\n",
+            "# comment\nstfuok.playlistservice.server.port=4000\nstfuok.playlistservice.log-level=debug\nstfuok.playlistservice.setup-question=never\n",
         )
         val environment = StandardEnvironment().apply {
             propertySources.replace(
                 StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
-                SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, mapOf("STFU_PLAYLISTSERVICE_SERVER_PORT" to "5000")),
+                SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, mapOf("STFUOK_PLAYLISTSERVICE_SERVER_PORT" to "5000")),
             )
-            propertySources.addFirst(MapPropertySource("commandLineArgs", mapOf("stfu.playlistservice.log-level" to "warn")))
+            propertySources.addFirst(MapPropertySource("commandLineArgs", mapOf("stfuok.playlistservice.log-level" to "warn")))
         }
 
         ServiceSettingsFile.addTo(environment, folder)

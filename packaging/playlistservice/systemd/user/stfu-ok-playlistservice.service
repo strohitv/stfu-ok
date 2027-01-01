@@ -3,7 +3,7 @@ Description=STFU-OK Playlistservice
 After=network-online.target
 
 [Service]
-ExecStart=/usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfu.playlistservice.folder=%h/.local/share/stfu-ok-playlistservice --stfu.playlistservice.managed
+ExecStart=/usr/bin/java -jar /opt/stfu-ok-playlistservice/stfu-ok-playlistservice.jar --stfuok.playlistservice.folder=%h/.local/share/stfu-ok-playlistservice --stfuok.playlistservice.managed
 Restart=on-failure
 RestartSec=10
 

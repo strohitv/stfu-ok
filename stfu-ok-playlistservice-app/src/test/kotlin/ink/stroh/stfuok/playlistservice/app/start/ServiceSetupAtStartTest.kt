@@ -38,12 +38,12 @@ class ServiceSetupAtStartTest {
 
         assertEquals(SetupQuestion.Outcome.CONTINUE to SetupQuestion.Outcome.CONTINUE, first to second)
         assertEquals(1, written.size)
-        assertEquals(true, "stfu.playlistservice.setup-question=never" in Files.readString(folder.resolve("playlistservice.properties")))
+        assertEquals(true, "stfuok.playlistservice.setup-question=never" in Files.readString(folder.resolve("playlistservice.properties")))
     }
 
     @Test
     fun theSettingOfAStartArgumentWinsAndWithoutAJarNothingIsAsked() {
-        start(listOf("--stfu.playlistservice.setup-question=never"))
+        start(listOf("--stfuok.playlistservice.setup-question=never"))
         val withoutJar = ServiceSetupAtStart.run(emptyList(), emptyMap(), true, folder, setup, null, "/jdk/bin/java", Locale.GERMAN, { "b" }) { written += it }
 
         assertEquals(emptyList(), written)

@@ -17,12 +17,12 @@ import java.util.Properties
 object LocalService {
     const val FOLDER_NAME = "stfu-ok-playlistservice"
     const val SETTINGS_FILE = "playlistservice.properties"
-    const val PORT_KEY = "stfu.playlistservice.server.port"
+    const val PORT_KEY = "stfuok.playlistservice.server.port"
     const val DEFAULT_PORT = 45892
     const val ACCESS_KEY_FILE = "access-key"
     const val SELF_SIGNED_CERTIFICATE = "tls/self-signed-certificate.pem"
-    const val CERTIFICATE_KEY = "stfu.playlistservice.tls.certificate"
-    const val KEYSTORE_KEY = "stfu.playlistservice.tls.keystore"
+    const val CERTIFICATE_KEY = "stfuok.playlistservice.tls.certificate"
+    const val KEYSTORE_KEY = "stfuok.playlistservice.tls.keystore"
 
     /** What the instance folder tells; the key is never in [toString]. */
     sealed interface Reading {

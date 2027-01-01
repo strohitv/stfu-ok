@@ -17,9 +17,9 @@ class ServiceStarterTest {
         ServiceStarter(java, { jar }, clientFile = Path.of("/home/u/client_secret.json")) { launched += it }.start(Path.of("/data/ps"))
         ServiceStarter(java, { jar }) { launched += it }.start(Path.of("/data/ps"))
 
-        val base = listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfu.playlistservice.folder=/data/ps")
+        val base = listOf("/jdk/bin/java", "-jar", "/opt/stfu/stfu-ok-playlistservice.jar", "--stfuok.playlistservice.folder=/data/ps")
         assertEquals(
-            listOf(base + "--stfu.playlistservice.google.client-file=/home/u/client_secret.json", base),
+            listOf(base + "--stfuok.playlistservice.google.client-file=/home/u/client_secret.json", base),
             launched.map { command -> command.map { it.replace('\\', '/') } },
         )
     }

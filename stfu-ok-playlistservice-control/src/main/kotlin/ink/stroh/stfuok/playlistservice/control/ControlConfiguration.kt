@@ -24,7 +24,7 @@ class ControlConfiguration {
     private val home: String = System.getProperty("user.home")
 
     @Bean
-    fun controlFolder(@Value("\${stfu.control.folder:}") folder: String): Path =
+    fun controlFolder(@Value("\${stfuok.control.folder:}") folder: String): Path =
         ControlFolder.ensure(folder.takeIf { it.isNotBlank() }?.let(Path::of) ?: ControlFolder.of(emptyArray(), osName, home, System.getenv()))
 
     @Bean
@@ -68,7 +68,7 @@ class ControlConfiguration {
         settings: ControlSettingsFile,
         setups: ServiceSetups,
         /** PS11 (DEC Q375 b): the control program's start argument, handed on to a service started with java -jar. */
-        @Value("\${stfu.playlistservice.google.client-file:}") clientFile: String,
+        @Value("\${stfuok.playlistservice.google.client-file:}") clientFile: String,
     ) = ControlModel(
         texts, worker, FxExecutor, ticker, targets,
         starter = ServiceStarter(

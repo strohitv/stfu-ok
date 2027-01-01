@@ -19,33 +19,33 @@ class SettingsFileWriterTest {
 
     @Test
     fun `a key is changed in place, other keys and comments are kept`() {
-        file.writeText("# Einstellungen\nstfu.playlistservice.server.port=4000\nstfu.playlistservice.log-level = info\n\n# Ende\n")
+        file.writeText("# Einstellungen\nstfuok.playlistservice.server.port=4000\nstfuok.playlistservice.log-level = info\n\n# Ende\n")
 
-        SettingsFileWriter(folder).set("stfu.playlistservice.log-level", "debug")
+        SettingsFileWriter(folder).set("stfuok.playlistservice.log-level", "debug")
 
-        assertEquals("# Einstellungen\nstfu.playlistservice.server.port=4000\nstfu.playlistservice.log-level=debug\n\n# Ende\n", file.readText())
+        assertEquals("# Einstellungen\nstfuok.playlistservice.server.port=4000\nstfuok.playlistservice.log-level=debug\n\n# Ende\n", file.readText())
     }
 
     @Test
     fun `a key that is not in the file is appended`() {
-        file.writeText("stfu.playlistservice.server.port=4000")
+        file.writeText("stfuok.playlistservice.server.port=4000")
 
-        SettingsFileWriter(folder).set("stfu.playlistservice.setup-question", "never")
+        SettingsFileWriter(folder).set("stfuok.playlistservice.setup-question", "never")
 
-        assertEquals("stfu.playlistservice.server.port=4000\nstfu.playlistservice.setup-question=never\n", file.readText())
+        assertEquals("stfuok.playlistservice.server.port=4000\nstfuok.playlistservice.setup-question=never\n", file.readText())
     }
 
     @Test
     fun `a missing file is created with just that key and no temporary file is left`() {
-        SettingsFileWriter(folder).set("stfu.playlistservice.log-level", "warn")
+        SettingsFileWriter(folder).set("stfuok.playlistservice.log-level", "warn")
 
-        assertEquals("stfu.playlistservice.log-level=warn\n", file.readText())
+        assertEquals("stfuok.playlistservice.log-level=warn\n", file.readText())
         assertEquals(listOf("playlistservice.properties"), folder.listDirectoryEntries().map { it.name })
     }
 
     @Test
     fun `a value that would need escaping is refused`() {
-        assertFailsWith<IllegalArgumentException> { SettingsFileWriter(folder).set("stfu.playlistservice.log-level", "a\nb=c") }
+        assertFailsWith<IllegalArgumentException> { SettingsFileWriter(folder).set("stfuok.playlistservice.log-level", "a\nb=c") }
     }
 
 }

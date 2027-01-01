@@ -6,11 +6,11 @@ import java.nio.file.Path
 
 /**
  * DEC Q317: the control program's own folder, "stfu-ok-playlistservice-control" in the application data, or the one
- * given with `--stfu.control.folder=`. It holds control.properties, the notices' state and the logs.
+ * given with `--stfuok.control.folder=`. It holds control.properties, the notices' state and the logs.
  */
 object ControlFolder {
     const val NAME = "stfu-ok-playlistservice-control"
-    private const val ARGUMENT = "--stfu.control.folder="
+    private const val ARGUMENT = "--stfuok.control.folder="
 
     fun of(args: Array<String>, osName: String, home: String, env: Map<String, String>): Path =
         args.firstOrNull { it.startsWith(ARGUMENT) }?.removePrefix(ARGUMENT)?.takeIf { it.isNotBlank() }?.let { Path.of(it.trim()) }

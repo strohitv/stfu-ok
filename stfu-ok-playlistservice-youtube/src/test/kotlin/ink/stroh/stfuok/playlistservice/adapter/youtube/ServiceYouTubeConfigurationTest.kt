@@ -33,7 +33,7 @@ class ServiceYouTubeConfigurationTest {
         val file = folder.resolve("client.json")
         file.writeText("""{"installed":{"client_id":"file-id","client_secret":"file-secret"}}""")
 
-        runner.withPropertyValues("stfu.playlistservice.google.client-file=$file").run { context ->
+        runner.withPropertyValues("stfuok.playlistservice.google.client-file=$file").run { context ->
             val youTube = context.getBean(YouTubePort::class.java)
 
             // No token stored: answered without any call to Google.
@@ -48,7 +48,7 @@ class ServiceYouTubeConfigurationTest {
             val text = generateSequence(failure as Throwable) { it.cause }.joinToString(" | ") { it.message.orEmpty() }
 
             assertTrue("STFUOK_GOOGLE_CLIENT_ID" in text && "STFUOK_GOOGLE_CLIENT_SECRET" in text, text)
-            assertTrue("stfu.playlistservice.google.client-file" in text, text)
+            assertTrue("stfuok.playlistservice.google.client-file" in text, text)
         }
     }
 }

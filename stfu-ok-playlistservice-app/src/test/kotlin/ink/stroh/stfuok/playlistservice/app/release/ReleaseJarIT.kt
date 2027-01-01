@@ -18,10 +18,10 @@ class ReleaseJarIT {
         val jar = Path.of("target", "release", "stfu-ok-playlistservice.jar")
         assertTrue(Files.isRegularFile(jar), "$jar is missing")
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
-        val process = ProcessBuilder(java, "-jar", jar.toString(), "--stfu.playlistservice.folder=$folder", "--stfu.playlistservice.managed")
+        val process = ProcessBuilder(java, "-jar", jar.toString(), "--stfuok.playlistservice.folder=$folder", "--stfuok.playlistservice.managed")
             .redirectErrorStream(true)
             .apply {
-                environment().keys.removeAll { it.startsWith("STFUOK_GOOGLE_") || it.startsWith("STFU_PLAYLISTSERVICE_") }
+                environment().keys.removeAll { it.startsWith("STFUOK_GOOGLE_") || it.startsWith("STFUOK_PLAYLISTSERVICE_") }
             }
             .start()
         process.outputStream.close()

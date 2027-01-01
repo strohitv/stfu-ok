@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
  * windows: the Windows CI step "windows smoke".
  */
 @EnabledOnOs(OS.WINDOWS)
-@SpringBootTest(classes = [ControlApplication::class], properties = ["stfu.control.ui.enabled=true"])
+@SpringBootTest(classes = [ControlApplication::class], properties = ["stfuok.control.ui.enabled=true"])
 class ControlWindowsSmokeIT {
     @Autowired
     lateinit var texts: ControlTexts
@@ -87,7 +87,7 @@ class ControlWindowsSmokeIT {
         fun folders(registry: DynamicPropertyRegistry) {
             val jar = Files.writeString(controlFolder.resolve("stfu-ok-playlistservice.jar"), "")
             ControlSettingsFile(controlFolder).save(ControlSettings(serviceFolder = serviceFolder, serviceJar = jar))
-            registry.add("stfu.control.folder") { controlFolder.toString() }
+            registry.add("stfuok.control.folder") { controlFolder.toString() }
         }
     }
 }

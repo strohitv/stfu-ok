@@ -18,7 +18,7 @@ class ControlFolderTest {
         val windows = ControlFolder.of(emptyArray(), "Windows 11", "C:\\Users\\u", mapOf("APPDATA" to "C:\\AppData"))
         val given = temp.resolve("nested/control")
 
-        val chosen = ControlFolder.of(arrayOf("--stfu.control.folder=$given"), "Linux", "/home/u", emptyMap())
+        val chosen = ControlFolder.of(arrayOf("--stfuok.control.folder=$given"), "Linux", "/home/u", emptyMap())
         ControlFolder.ensure(chosen)
 
         assertEquals(Path.of("/data", "stfu-ok-playlistservice-control"), linux)

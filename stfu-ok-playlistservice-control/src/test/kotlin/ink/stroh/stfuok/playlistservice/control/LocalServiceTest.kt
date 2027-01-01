@@ -24,7 +24,7 @@ class LocalServiceTest {
     @Test
     fun thePortComesFromTheServicesSettingsFileElseItsDefault() {
         val withoutFile = LocalService.port(folder)
-        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.server.port=8443\nstfu.playlistservice.log-level=debug\n")
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfuok.playlistservice.server.port=8443\nstfuok.playlistservice.log-level=debug\n")
 
         assertEquals(45892 to 8443, withoutFile to LocalService.port(folder))
     }
@@ -34,7 +34,7 @@ class LocalServiceTest {
         Files.writeString(folder.resolve("access-key"), "the-key\n")
         Files.createDirectories(folder.resolve("tls"))
         Files.writeString(folder.resolve("tls/self-signed-certificate.pem"), certificate.text)
-        port?.let { Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.server.port=$it\n") }
+        port?.let { Files.writeString(folder.resolve("playlistservice.properties"), "stfuok.playlistservice.server.port=$it\n") }
         return certificate
     }
 
@@ -52,7 +52,7 @@ class LocalServiceTest {
         setUpService()
         val given = TestCertificates.selfSigned()
         Files.writeString(folder.resolve("issued.pem"), given.text)
-        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.tls.certificate=issued.pem\n")
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfuok.playlistservice.tls.certificate=issued.pem\n")
 
         val found = LocalService.read(folder) as LocalService.Reading.Found
 
@@ -62,7 +62,7 @@ class LocalServiceTest {
     @Test
     fun aKeystoreLeavesTheCertificateToTheSystemsTrust() {
         setUpService()
-        Files.writeString(folder.resolve("playlistservice.properties"), "stfu.playlistservice.tls.keystore=service.p12\n")
+        Files.writeString(folder.resolve("playlistservice.properties"), "stfuok.playlistservice.tls.keystore=service.p12\n")
 
         val found = LocalService.read(folder) as LocalService.Reading.Found
 

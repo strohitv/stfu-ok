@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 
 /** PS7c item 39: the started program, on temporary folders, shows the running service on this computer. */
-@SpringBootTest(classes = [ControlApplication::class], properties = ["stfu.control.ui.enabled=false"])
+@SpringBootTest(classes = [ControlApplication::class], properties = ["stfuok.control.ui.enabled=false"])
 @Import(ControlProgramIT.TestService::class)
 class ControlProgramIT {
     @Autowired
@@ -83,7 +83,7 @@ class ControlProgramIT {
         fun folders(registry: DynamicPropertyRegistry) {
             val jar = Files.writeString(controlFolder.resolve("stfu-ok-playlistservice.jar"), "")
             ControlSettingsFile(controlFolder).save(ControlSettings(serviceFolder = serviceFolder, serviceJar = jar))
-            registry.add("stfu.control.folder") { controlFolder.toString() }
+            registry.add("stfuok.control.folder") { controlFolder.toString() }
         }
     }
 }
