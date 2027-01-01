@@ -81,7 +81,7 @@ class DBusNotificationsIT : DesktopNotificationContract() {
         port.show(VideoNotification(NotificationEvent.VIDEO_FOUND, AccountId("UC-1"), "/v/a.mp4", VideoDetails(title = "Tom & Jerry")))
 
         assertEquals(
-            "stfu-ok|Neues Video in der Warteschlange|Das Video 'Tom & Jerry' wurde in die Warteschlange aufgenommen.|10000",
+            "STFU-OK|Neues Video in der Warteschlange|Das Video 'Tom & Jerry' wurde in die Warteschlange aufgenommen.|10000",
             recording.received.poll(10, TimeUnit.SECONDS),
         )
     }
@@ -94,7 +94,7 @@ class DBusNotificationsIT : DesktopNotificationContract() {
         app.show(VideoNotification(NotificationEvent.UPLOAD_STARTED, AccountId("UC-1"), "/v/a.mp4", VideoDetails(title = "A")))
         app.close()
 
-        assertEquals("stfu-ok|Upload wurde gestartet|Das Video 'A' wird nun hochgeladen.|10000", recording.received.poll(10, TimeUnit.SECONDS))
+        assertEquals("STFU-OK|Upload wurde gestartet|Das Video 'A' wird nun hochgeladen.|10000", recording.received.poll(10, TimeUnit.SECONDS))
         assertFailsWith<RuntimeException> { session.bus.getCapabilities() }
     }
 }

@@ -26,6 +26,6 @@ class DBusDesktopNotifications(
         }
 
     private companion object {
-        const val APP_NAME = "stfu-ok"
+        const val APP_NAME = "STFU-OK"
     }
 }
