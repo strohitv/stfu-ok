@@ -23,11 +23,11 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-oauth-loopback</artifactId>
+            <artifactId>stfu-ok-oauth-loopback</artifactId>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-ui-keys</artifactId>
+            <artifactId>stfu-ok-ui-keys</artifactId>
         </dependency>
         <!-- The OS classifier is chosen by the OpenJFX parent pom for the build machine (DEC Q132). -->
         <dependency>
@@ -45,7 +45,7 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-ui-keys</artifactId>
+            <artifactId>stfu-ok-ui-keys</artifactId>
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>

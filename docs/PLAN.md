@@ -766,9 +766,16 @@ owner's call.
         C# Support and phases TI and MG read)
   - [x] the open points as questions to the owner (for example: the `stfu.` key prefix as `stfu-ok.` or
         `stfuok.`, `STFU_OK_*`, the owner's own test data from earlier runs)
-- [ ] **RN2 Rename the modules** Depends: RN1 | Read: docs/analysis/19-naming.md | Gate: stop
-  - [ ] a refactoring without behaviour change: folders, artifactIds, module lists, CI workflows, architecture tests,
+- [x] **RN2 Rename the modules** Depends: RN1 | Read: docs/analysis/19-naming.md | Gate: stop
+  - [x] a refactoring without behaviour change: folders, artifactIds, module lists, CI workflows, architecture tests,
         README; all tests green, CI green on every job
+- [ ] **BUG6 Does a focus change reach UI Automation on Windows?** (DEC Q403 a, owner 2027-01-01; before RN3)
+      Depends: RN2 | Read: docs/test-lists/AC7.md (test 27), QUESTIONS Q403 | Gate: test list
+  - [ ] seen on the Windows CI runner (Q403): after Shift+Tab in "Neue Funktionen" JavaFX's focus is on "Im Browser
+        öffnen", UI Automation still reports "Schließen"; the window never counts as focused in JavaFX
+  - [ ] the cause, found with diagnostic runs on the Windows runner (throw-away spikes, never committed), and
+        whether a real desktop has it too (a check for the owner's CS7 if CI cannot tell)
+  - [ ] docs/test-lists/BUG6.md: the fix and its tests; test 27 green on the runner
 - [ ] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md, DEC "Answers to the RN1
       questions" | Gate: test list
   - [ ] config keys, environment variables, files and folders, texts, as RN1 decided; tests first where a name is
@@ -832,7 +839,7 @@ YT4 (the submission) comes after phase G, so that the demo video and the audit s
 - [ ] **G1 Windows build** Depends: B4, F1 | Read: spec/13-packaging.md
   - [ ] jlink and jpackage config, .exe with embedded runtime, module checks documented
   - note from CS6 (DEC Q372 a): Legacy C# Support puts nothing into the package. The JAR of
-    stfu-adapter-legacy-csharp carries the host's C# source; the app compiles it on the user's machine with the
+    stfu-ok-adapter-legacy-csharp carries the host's C# source; the app compiles it on the user's machine with the
     csc.exe of .NET Framework into <app data>/legacy-csharp/. The package needs no .NET; an antivirus may look at the
     new exe the first time. Check that the resource survives jlink/jpackage.
 - [ ] **G2 Linux build** Depends: G1 | Read: spec/13-packaging.md, spec/08-taskbar.md

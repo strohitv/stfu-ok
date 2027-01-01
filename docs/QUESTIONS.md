@@ -3042,3 +3042,24 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
 - [x] Q402 (RN1, answered: DEC "Answers to the RN1 questions": (a)) The file number: the plan names RN1's file `docs/analysis/19-naming.md` and MG1's
   `docs/analysis/19-migration-assistant.md`. Options: (a) MG1's file becomes `20-migration-assistant.md` (PLAN.md
   changed); (b) both keep 19. Recommendation: (a).
+
+## Open question from RN2 (the Windows CI runner)
+- [x] Q403 (RN2, AC7 test 27, answered: DEC "Answer to Q403": (a), BUG6) `MockWindowsSmokeIT.shiftTabInTheReleaseNotesReachesTheNamedBrowserButton` fails on
+  the Windows runner in 4 of 5 runs. RN2 does not touch it; the first AC7 run failed too. The runs:
+  - AC7 52871852177: UI Automation said "Close" after Shift+Tab;
+  - AC7 52874193780: green;
+  - RN2 53017089439: JavaFX's "Im Browser öffnen" never counted as focused;
+  - RN2 53019081540 and 53021275906: the window itself never counted as focused in JavaFX, also after a click on
+    its title bar;
+  - RN2 53023520916: UI Automation has the window in front, JavaFX moves the focus from "Schließen" to "Im Browser
+    öffnen" (focus owner checked), and UI Automation still reports "Schließen" 10 s later.
+
+  So on the runner JavaFX does not seem to know that its window has the system focus, and then it does not tell UI
+  Automation about a focus change. Whether a real Windows desktop does the same is not known. The other smoke test
+  only checks each window's first focus, which works. Options:
+  - (a) merge RN2 with this one red test, and a bug step BUG6 looks into it (Windows only: JavaFX's window focus
+    against UI Automation's, and whether Tab changes reach a screen reader at all);
+  - (b) BUG6 first, RN2 waits;
+  - (c) remove test 27; you check Shift+Tab to "Im Browser öffnen" with the screen reader in CS7 (W12).
+  Recommendation: (a): RN2 is a rename and does not touch this test, and a screen reader that does not hear Tab is
+  worth a step of its own. CS7's hand check then shows whether a real desktop has it too.

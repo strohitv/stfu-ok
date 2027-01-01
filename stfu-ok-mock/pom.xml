@@ -17,18 +17,18 @@
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-app</artifactId>
+            <artifactId>stfu-ok-app</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <!-- The fakes of the ports; in this module only, never in stfu-app's runnable JAR. -->
+            <!-- The fakes of the ports; in this module only, never in stfu-ok-app's runnable JAR. -->
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-testkit</artifactId>
+            <artifactId>stfu-ok-testkit</artifactId>
         </dependency>
         <dependency>
             <!-- CS7b P6: HostFixture lays out an old installation for MockLegacyCSharpIT. -->
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-adapter-legacy-csharp</artifactId>
+            <artifactId>stfu-ok-adapter-legacy-csharp</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>
@@ -62,7 +62,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <executions>
-                    <!-- As stfu-app (CS7a1 P2, P3): the runnable jar with the classifier "exec", the copy below under its name. -->
+                    <!-- As stfu-ok-app (CS7a1 P2, P3): the runnable jar with the classifier "exec", the copy below under its name. -->
                     <execution>
                         <id>repackage</id>
                         <configuration>

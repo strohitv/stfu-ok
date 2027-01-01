@@ -7,7 +7,7 @@ import javafx.stage.Window
 
 /**
  * CS7a1 P10 (DEC Q391): every window's title of the mock ends with " (Mock)", also a title set later (a language
- * switch), so the two JARs are never mixed up. Nothing in stfu-app knows of it. JavaFX thread only.
+ * switch), so the two JARs are never mixed up. Nothing in stfu-ok-app knows of it. JavaFX thread only.
  */
 object MockTitles {
     const val SUFFIX = " (Mock)"

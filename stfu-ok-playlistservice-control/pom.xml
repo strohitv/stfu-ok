@@ -14,7 +14,7 @@
     <dependencies>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-os-folders</artifactId>
+            <artifactId>stfu-ok-os-folders</artifactId>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
@@ -26,7 +26,7 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-desktop-instance</artifactId>
+            <artifactId>stfu-ok-desktop-instance</artifactId>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
@@ -34,21 +34,21 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-desktop-notifications</artifactId>
+            <artifactId>stfu-ok-desktop-notifications</artifactId>
         </dependency>
         <dependency>
             <!-- FxStart and the close questions (AC2c P4, P5). -->
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-ui-keys</artifactId>
+            <artifactId>stfu-ok-ui-keys</artifactId>
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-desktop-tray</artifactId>
+            <artifactId>stfu-ok-desktop-tray</artifactId>
         </dependency>
         <!-- Q314 c: the access key of another service in the OS credential store. -->
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-os-secrets</artifactId>
+            <artifactId>stfu-ok-os-secrets</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -90,7 +90,7 @@
         </dependency>
         <dependency>
             <groupId>ink.stroh</groupId>
-            <artifactId>stfu-ui-keys</artifactId>
+            <artifactId>stfu-ok-ui-keys</artifactId>
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>

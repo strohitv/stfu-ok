@@ -47,13 +47,13 @@ the root `pom.xml`, so a new adapter module only has to follow the naming.
 and macOS with Temurin JDK 25 and the Maven installed on the runner image
 (no Maven wrapper). The file system and directory monitoring integration
 tests (real temporary directories) run there too, through `mvn verify` of
-`stfu-testkit` and `stfu-adapter-filesystem` (E9); the packaging builds
+`stfu-ok-testkit` and `stfu-ok-adapter-filesystem` (E9); the packaging builds
 join the matrix in the steps that add them (spec/13). A second
 job runs `mvn verify` on Linux, where the runner has Docker, so the
 integration tests, the PostgreSQL ones included, run there too (DEC Q73).
 That job runs inside `dbus-run-session` with an unlocked gnome-keyring, so
 the credential store's integration tests use a real Secret Service; the
-Windows and macOS jobs also run `mvn verify` for `stfu-adapter-credentials`
+Windows and macOS jobs also run `mvn verify` for `stfu-ok-adapter-credentials`
 against the Credential Manager and the login keychain (DEC Q93).
 
 ## Versions (checked on JDK 25 in step B1)
@@ -111,10 +111,10 @@ once with `--illegal-native-access=deny` to find every caller:
 | Caller | What it does | Needs |
 |---|---|---|
 | sqlite-jdbc | `System::load` of its native library | native access |
-| JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access; F1: the tests of `stfu-adapter-ui` run with `--enable-native-access=ALL-UNNAMED`; the app JAR does not carry the manifest attribute yet (packaging, G) |
+| JavaFX `javafx-graphics` (prism, glass) | loads its native libraries | native access; F1: the tests of `stfu-ok-adapter-ui` run with `--enable-native-access=ALL-UNNAMED`; the app JAR does not carry the manifest attribute yet (packaging, G) |
 | JNA (java-keyring) | native calls | native access; E2: java-keyring loads it only on Windows and macOS, not checked on this Linux machine; to confirm in G5 (E10: directory-watcher is not used) |
-| Windows taskbar interface (FFM, `stfu-adapter-desktop`, Windows only, AC2b) | `SymbolLookup.libraryLookup`, downcalls | native access; the module's tests run with `--enable-native-access=ALL-UNNAMED` |
-| FSEvents binding (FFM, `stfu-adapter-filesystem`, macOS only) | `SymbolLookup.libraryLookup`, downcalls, one upcall | native access; E10: the module's tests run with `--enable-native-access=ALL-UNNAMED` (no warning); the app JAR does not carry the manifest attribute yet (packaging, G) |
+| Windows taskbar interface (FFM, `stfu-ok-adapter-desktop`, Windows only, AC2b) | `SymbolLookup.libraryLookup`, downcalls | native access; the module's tests run with `--enable-native-access=ALL-UNNAMED` |
+| FSEvents binding (FFM, `stfu-ok-adapter-filesystem`, macOS only) | `SymbolLookup.libraryLookup`, downcalls, one upcall | native access; E10: the module's tests run with `--enable-native-access=ALL-UNNAMED` (no warning); the app JAR does not carry the manifest attribute yet (packaging, G) |
 | dbus-java native-unixsocket transport | uses the JDK's UNIX domain sockets | nothing (no warning observed) |
 | Kotlin compiler (scripting host) | `sun.misc.Unsafe::invokeCleaner` | warning only; `--sun-misc-unsafe-memory-access=allow` silences it; will break when a future JDK denies it, track the Kotlin release notes |
 | Mockito (pulled in by spring-boot-starter-test) | dynamic agent loading | excluded from the build: the project uses hand-written fakes |
@@ -138,38 +138,38 @@ Flags:
 
 | Module | Content |
 |---|---|
-| `stfu-core` | domain, use cases and ports; depends on no framework |
-| `stfu-testkit` | fakes of the outbound ports, contract test bases, headless test client |
-| `stfu-ok-playlistservice-core` | playlist service (phase PS): domain, use cases and ports; depends on no framework and not on `stfu-core` (PS2) |
+| `stfu-ok-core` | domain, use cases and ports; depends on no framework |
+| `stfu-ok-testkit` | fakes of the outbound ports, contract test bases, headless test client |
+| `stfu-ok-playlistservice-core` | playlist service (phase PS): domain, use cases and ports; depends on no framework and not on `stfu-ok-core` (PS2) |
 | `stfu-ok-playlistservice-testkit` | playlist service: fakes, contract test bases and the core tests (PS2) |
 | `stfu-ok-playlistservice-persistence` | playlist service: channels and tasks on SQLite or PostgreSQL in its own database (PS3) |
 | `stfu-ok-playlistservice-credentials` | playlist service: the YouTube tokens in the OS secure storage or an owner-only token file (PS3) |
 | `stfu-ok-playlistservice-youtube` | playlist service: the code exchange, token refresh and YouTube calls on Google's client library (PS4) |
 | `stfu-ok-playlistservice-app` | STFU-OK Playlistservice: the headless Spring Boot web app with its HTTPS API (PS5) |
 | `stfu-ok-playlistservice-window` | the window of the playlist service: one fx:root component that stfu-ok and the control program show; talks to the service only through the client (PS7a) |
-| `stfu-oauth-loopback` | the desktop sign-in parts both programs use: the loopback receiver of Google's redirect, PKCE and the consent address (PS7a) |
+| `stfu-ok-oauth-loopback` | the desktop sign-in parts both programs use: the loopback receiver of Google's redirect, PKCE and the consent address (PS7a) |
 | `stfu-ok-playlistservice-control` | "STFU-OK Playlistservice", the control program: the window without stfu-ok, the service on this computer or another one, tray, notices of failed tasks, start with the login (PS7c) |
-| `stfu-desktop-instance` | one running instance per folder for both desktop programs: lock, "show" channel, hand-over to the window (PS7c R1) |
-| `stfu-desktop-notifications` | desktop notifications for both programs: AWT tray (Windows, macOS), D-Bus (Linux), the choice between them (PS7c R2) |
-| `stfu-desktop-tray` | the tray icon with its menu and what closing a window does, for both programs: a StatusNotifierItem on Linux where a host shows it, else AWT (BUG1a); the AWT icon also carries the notifications on Windows and macOS (KB4) |
-| `stfu-ui-keys` | the keyboard control of the JavaFX windows: keys written in the views, their names, menu entries that press buttons, yes/no questions (KB3) |
-| `stfu-os-folders` | the user's application data directory for every program (PS7c R3) |
+| `stfu-ok-desktop-instance` | one running instance per folder for both desktop programs: lock, "show" channel, hand-over to the window (PS7c R1) |
+| `stfu-ok-desktop-notifications` | desktop notifications for both programs: AWT tray (Windows, macOS), D-Bus (Linux), the choice between them (PS7c R2) |
+| `stfu-ok-desktop-tray` | the tray icon with its menu and what closing a window does, for both programs: a StatusNotifierItem on Linux where a host shows it, else AWT (BUG1a); the AWT icon also carries the notifications on Windows and macOS (KB4) |
+| `stfu-ok-ui-keys` | the keyboard control of the JavaFX windows: keys written in the views, their names, menu entries that press buttons, yes/no questions (KB3) |
+| `stfu-ok-os-folders` | the user's application data directory for every program (PS7c R3) |
 | `stfu-ok-playlistservice-client` | playlist service: the API types shared by service and clients, the client port and its HTTPS client on java.net.http (PS6) |
-| `stfu-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
-| `stfu-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
-| `stfu-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
-| `stfu-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
-| `stfu-adapter-playlistservice` | playlist service adapter: the core's connection to the playlist service ("Verbindung testen") on the PS6 client (PS7b) |
-| `stfu-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
-| `stfu-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
-| `stfu-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
-| `stfu-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3), the .NET host and its client (CS4), the host built on the user's machine and one host per video (CS5) |
-| `stfu-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
-| `stfu-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
-| `stfu-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
-| `stfu-adapter-desktop` | desktop adapter: desktop notifications from the tray icon (Windows, macOS) and through D-Bus (Linux) (E8) |
-| `stfu-adapter-ui` | desktop UI (inbound adapter): the main window as a JavaFX Stage, FXML views, controllers, the UI bundle (F1, AC2c) |
-| `stfu-app` | Spring Boot application (non-web): wiring, run modes, main entry |
+| `stfu-ok-jdbc-support` | SQL helpers both programs use: SQLite pool, backup before a migration, PostgreSQL failure kinds (PS3 P2) |
+| `stfu-ok-os-secrets` | the OS secure storage both programs use: Credential Manager, Keychain, Secret Service (PS3 P3) |
+| `stfu-ok-adapter-persistence` | persistence adapter: the repository and settings ports on SQLite or PostgreSQL with JdbcClient and Flyway |
+| `stfu-ok-adapter-export` | export adapter: the JSON export of all user data with Jackson 3 |
+| `stfu-ok-adapter-playlistservice` | playlist service adapter: the core's connection to the playlist service ("Verbindung testen") on the PS6 client (PS7b) |
+| `stfu-ok-adapter-image` | image adapter: thumbnail previews for the views and mails with ImageIO and TwelveMonkeys (E6b) |
+| `stfu-ok-script-api` | what template scripts see: the built-in functions and the constants; depends on nothing else |
+| `stfu-ok-adapter-script` | script adapter: the ScriptPort with the Kotlin K2 REPL compiler |
+| `stfu-ok-adapter-legacy-csharp` | Legacy C# Support adapter: the requirements of the user's old stfu installation on Windows (CS3), the .NET host and its client (CS4), the host built on the user's machine and one host per video (CS5) |
+| `stfu-ok-adapter-credentials` | credential adapter: the credential store port on the OS secure storage, with an encrypted file fallback |
+| `stfu-ok-adapter-youtube` | YouTube adapter: Google sign-in and calls with Google's client libraries (E3), the video upload (E4a), the details step and the optional real-API test (E4b), resuming uploads (E5), playlists (E6a), the thumbnail step (E6b), categories and languages (E6c), mail notifications through Gmail (E7) |
+| `stfu-ok-adapter-filesystem` | file system adapter: the file system port on java.nio, on which the core scans and polls real directories (E9) |
+| `stfu-ok-adapter-desktop` | desktop adapter: desktop notifications from the tray icon (Windows, macOS) and through D-Bus (Linux) (E8) |
+| `stfu-ok-adapter-ui` | desktop UI (inbound adapter): the main window as a JavaFX Stage, FXML views, controllers, the UI bundle (F1, AC2c) |
+| `stfu-ok-app` | Spring Boot application (non-web): wiring, run modes, main entry |
 
 Adapter and UI modules are added by the steps that need them (see
 [docs/analysis/09-architecture.md](docs/analysis/09-architecture.md)
@@ -181,15 +181,15 @@ Root package `ink.stroh.stfuok`.
 
 | Package | Module | Content |
 |---|---|---|
-| `core.domain` | stfu-core | domain types (for example `Account`, `SingleAccountPolicy`, `Template`, `QueueEntry`, `WatchPath`, ids) |
-| `core.application` | stfu-core | use cases implementing the inbound ports (for example `WatchPathService`), `EventBus`, `PermissionEnforcement` |
-| `core.port.inbound` | stfu-core | inbound ports and their transfer types (for example `WatchPathPort`, `WatchPathView`, `EventPort`), results, caller context |
-| `core.port.outbound` | stfu-core | outbound ports (for example `WatchPathRepository`) |
-| `testkit` | stfu-testkit | in-memory fakes and contract test bases (for example `WatchPathRepositoryContract`) |
-| `startup` | stfu-app | `Launcher` behind `main`, `RunMode`, `RunModeResolver`, Spring configuration |
-| `wiring` | stfu-app | Spring configuration that creates the core's use cases behind their inbound ports (for example `UseCaseConfiguration`) |
+| `core.domain` | stfu-ok-core | domain types (for example `Account`, `SingleAccountPolicy`, `Template`, `QueueEntry`, `WatchPath`, ids) |
+| `core.application` | stfu-ok-core | use cases implementing the inbound ports (for example `WatchPathService`), `EventBus`, `PermissionEnforcement` |
+| `core.port.inbound` | stfu-ok-core | inbound ports and their transfer types (for example `WatchPathPort`, `WatchPathView`, `EventPort`), results, caller context |
+| `core.port.outbound` | stfu-ok-core | outbound ports (for example `WatchPathRepository`) |
+| `testkit` | stfu-ok-testkit | in-memory fakes and contract test bases (for example `WatchPathRepositoryContract`) |
+| `startup` | stfu-ok-app | `Launcher` behind `main`, `RunMode`, `RunModeResolver`, Spring configuration |
+| `wiring` | stfu-ok-app | Spring configuration that creates the core's use cases behind their inbound ports (for example `UseCaseConfiguration`) |
 
-Application context tests (`*IT` in stfu-app) import `FakeOutboundAdapters`,
+Application context tests (`*IT` in stfu-ok-app) import `FakeOutboundAdapters`,
 which registers the testkit fakes as the outbound adapters; real adapters
 come with their slices. The repositories are the real SQLite ones: the
 test-only `config/application.yaml` gives every context a fresh file under
@@ -201,13 +201,13 @@ adapter without any UI, drives the use cases through the inbound ports
 (spec/09 rule 14) and follows the events through the event port.
 
 Tests: unit and acceptance tests of the use cases live in
-`stfu-testkit/src/test` (they need the fakes; core cannot depend on the
+`stfu-ok-testkit/src/test` (they need the fakes; core cannot depend on the
 testkit without a module cycle). Every implementation of an outbound port
 extends the port's contract test base.
 
 ## Architecture tests
 
-ArchUnit rules in `stfu-app/src/test/.../architecture` (stfu-app sees the
+ArchUnit rules in `stfu-ok-app/src/test/.../architecture` (stfu-ok-app sees the
 production classes of every module). `ArchitectureTest` checks the
 production classes; `ArchitectureRulesTest` proves each rule against
 violating and compliant fixtures in `architecture/fixture`.
@@ -267,14 +267,14 @@ at a time: a new one cancels the pending one (DEC A2). The outbound
 `AuthorizationPort` has a fake and a contract test (testkit); the views
 come in F.
 
-Adapter (`stfu-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
+Adapter (`stfu-ok-adapter-youtube`, `GoogleAuthorization`, DEC Q94-Q101):
 
 - Desktop flow as Google recommends for desktop apps: the system browser,
   a redirect to `http://127.0.0.1:<random port>`, PKCE (S256),
   `access_type=offline`, `prompt=consent` and a random `state`. The
   receiver (`LoopbackReceiver`) implements the library's
   `VerificationCodeReceiver` around the shared receiver of
-  `stfu-oauth-loopback` (JDK HTTP server, PS7a R1), because the library's
+  `stfu-ok-oauth-loopback` (JDK HTTP server, PS7a R1), because the library's
   `LocalServerReceiver` ignores `state` and cannot take a pasted address
   (DEC Q101). After the code exchange the channel is read with
   `channels.list(mine=true)`; a login without a channel ends as NO_CHANNEL.
@@ -365,7 +365,7 @@ repository (spec/06 rule 4). They live behind the outbound port
 `CredentialStore` (save, load, delete, delete all of an account): a key is
 an account id, or none for a global secret, plus a name such as
 `google-oauth`; secrets are opaque text (DEC Q89). Adapter:
-`stfu-adapter-credentials`.
+`stfu-ok-adapter-credentials`.
 
 Options compared (spec/06 rule 4) and the choice (DEC Q11, Q88):
 
@@ -424,7 +424,7 @@ Limits:
 - The Windows and macOS stores are tested only in CI (DEC Q93); on this
   machine the Linux store runs (`OsCredentialStoreIT`, service
   `stfu-ok-test`, which removes its entries).
-- Since PS3 the OS stores live in `stfu-os-secrets` (package
+- Since PS3 the OS stores live in `stfu-ok-os-secrets` (package
   `ink.stroh.stfuok.ossecrets`: a `.gitignore` rule ignores every folder
   named `secrets`); this adapter keeps its `CredentialStore` classes on top
   and turns their failures into `CredentialStoreException`. The playlist
@@ -459,7 +459,7 @@ Limits:
 
 - Data access (DEC Q67): Spring's `JdbcClient` with hand-written SQL kept
   to the subset SQLite and PostgreSQL share, and explicit row mappers in
-  `stfu-adapter-persistence`. There is no dialect layer to go wrong; the
+  `stfu-ok-adapter-persistence`. There is no dialect layer to go wrong; the
   same SQL runs in the contract tests on both vendors. Spring
   Data JDBC ships no SQLite dialect and JPA needs a community one; jOOQ
   needs code generation from a database. Domain classes carry no
@@ -546,7 +546,7 @@ Limits:
   itself; an explicit id would not move the PostgreSQL sequence (the move
   proposal below sets the sequences after copying).
 - Tests (spec/11 "tests"): every JDBC contract (`Jdbc*Contract`, on top of
-  the port contracts of `stfu-testkit`) and the migration contract run on a
+  the port contracts of `stfu-ok-testkit`) and the migration contract run on a
   SQLite file (`Sqlite*Test`, unit tests) and on PostgreSQL
   (`Postgres*IT`): one container per test run, a fresh database per test.
   `PostgresConnectionIT` checks the problem kinds against a real server,
@@ -573,7 +573,7 @@ Limits:
   paths, queue entries, archive entries; then the five settings groups.
   Never tokens or passwords (none are in the database), never resume data,
   no playlist, category or language caches. The module
-  `stfu-adapter-export` writes it with Jackson 3: UTF-8, pretty-printed with
+  `stfu-ok-adapter-export` writes it with Jackson 3: UTF-8, pretty-printed with
   `\n`, keys in a fixed order (`one-account.json` in its tests is the
   reference), instants and durations ISO-8601, enums by name, sets in enum
   order, null for a missing value. Every value is mapped by hand, so nothing
@@ -692,7 +692,7 @@ Limits:
   triggers it) or until the entry leaves the queue, and recreates it after
   a restart (SC13, Q39e).
 
-### Script runtime (`stfu-adapter-script`, step E1)
+### Script runtime (`stfu-ok-adapter-script`, step E1)
 
 - Engine (DEC Q83): `KotlinScriptPort`, one K2 REPL session per video, so
   values, functions and variables of the preparation script and earlier
@@ -702,11 +702,11 @@ Limits:
   adapter tests show that. The stable host API has no shared state.
 - Script definition (`StfuScriptDefinition`): default imports of the
   built-in functions, `java.io.*` and `java.nio.file.*` (Q85); compiled
-  against the Kotlin standard library, `stfu-script-api` and the extra
+  against the Kotlin standard library, `stfu-ok-script-api` and the extra
   JARs only. The 7 constants are `val`s that read their values from
   `ScriptEnvironment`, so compiled code does not depend on them; a `"` or
   `$` in a template name is harmless (the old app broke).
-- Built-in functions (`stfu-script-api`), in both spellings (Q85):
+- Built-in functions (`stfu-ok-script-api`), in both spellings (Q85):
   `ReadFile`/`readFile(path)`: UTF-8, BOM dropped, "" when it is no
   existing file (also a directory, as the old `File.Exists`), other read
   errors are runtime errors. `FindNumber`/`findNumber(input, numberToFind
@@ -758,7 +758,7 @@ Limits:
 #### What scripts can do (sandbox approach and limits)
 
 Scripts are trusted code in the app's process (DEC Q7). What the app does:
-- They see only the JDK, the Kotlin standard library, `stfu-script-api`
+- They see only the JDK, the Kotlin standard library, `stfu-ok-script-api`
   and their extra JARs: the app's own classes (Spring, persistence, the
   YouTube and credential adapters) are neither on the compile classpath
   nor loadable at run time (`ScriptParentClassLoader`). They receive no
@@ -780,14 +780,14 @@ Only scripts and JARs from trusted sources belong in a template.
 
 #### Packaging notes (checked in G5)
 
-- The compiler needs the Kotlin standard library and `stfu-script-api` as
+- The compiler needs the Kotlin standard library and `stfu-ok-script-api` as
   real files on disk (it reads their code source location), not nested in
   another JAR; the packaged layout must keep them as plain JARs.
 - `kotlin-compiler-embeddable` adds about 60 MB, and the compiler prints
   the `sun.misc.Unsafe::invokeCleaner` warning on Java 25 (section "JDK 25
   warnings and native access").
 
-### Legacy C# Support (`stfu-adapter-legacy-csharp`, phase CS)
+### Legacy C# Support (`stfu-ok-adapter-legacy-csharp`, phase CS)
 
 On Windows, a template can run its scripts as C# with the Roslyn DLLs of the user's own installation of the old C#
 stfu (DEC X12). This is a courtesy for power users, not the way to use stfu-ok; Kotlin is. stfu-ok ships no Roslyn and
@@ -814,7 +814,7 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
 
 #### The .NET host (step CS4)
 
-- `stfu-adapter-legacy-csharp/src/main/resources/ink/stroh/stfuok/adapter/legacycsharp/LegacyCSharpHost.cs` is a .NET Framework 4.8 console program in C# 5,
+- `stfu-ok-adapter-legacy-csharp/src/main/resources/ink/stroh/stfuok/adapter/legacycsharp/LegacyCSharpHost.cs` is a .NET Framework 4.8 console program in C# 5,
   built with the `csc.exe` that comes with .NET Framework (no .NET SDK, DEC Q369). It loads Roslyn from the old
   installation's `lib` folder (`AppDomain.AssemblyResolve` by simple name) and calls it by reflection. It ships no
   Roslyn and copies nothing of the old app.
@@ -943,7 +943,7 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   rescan; a share without native watching is polled instead. Scans run on
   the adapters' single core thread (Q31h).
 
-### File system adapter (`stfu-adapter-filesystem`, step E9)
+### File system adapter (`stfu-ok-adapter-filesystem`, step E9)
 
 - Polling stays in the core (DEC Q113 overrides spec/07 "one polling
   adapter"): when `watch()` fails, the core scans the directory through
@@ -972,7 +972,7 @@ no .NET. CS3 builds the core and the settings; the host (CS4), the C# ScriptPort
   unavailable. `SnapshotDirectoryChangeSourceIT` (testkit) proves
   `DirectoryChangeSourceContract`.
 
-### Native directory monitoring (`stfu-adapter-filesystem`, step E10)
+### Native directory monitoring (`stfu-ok-adapter-filesystem`, step E10)
 
 - Verified in the JDK 25 source (jdk25u), not assumed: Linux `LinuxWatchService`
   is inotify (one watch per directory, no FILE_TREE, OVERFLOW on queue
@@ -1161,7 +1161,7 @@ step (step E6b).
   recently) ends any step as `Failed`, so the step retry tries it again
   later; B4's `Rejected` is only for requests that would fail again.
 
-### Thumbnail previews (`stfu-adapter-image`, step E6b)
+### Thumbnail previews (`stfu-ok-adapter-image`, step E6b)
 
 The old app's ThumbnailLoader only made previews (queue view, 192x108
 pictures in mails); the upload never used it (SC2). The outbound
@@ -1274,7 +1274,7 @@ null out) does the same for the views (F) and mails (E7):
 
 ### Optional test against the real YouTube API
 
-`RealYouTubeTest` lives in `stfu-adapter-youtube/src/real-api-test/kotlin`
+`RealYouTubeTest` lives in `stfu-ok-adapter-youtube/src/real-api-test/kotlin`
 and is compiled and run only with the Maven profile `real-api`; CI never
 uses it, and the normal build never sees it (the profile builds into
 `target/real-api`). It needs a browser, a test channel, the developer's
@@ -1283,7 +1283,7 @@ Google client (`STFU_GOOGLE_CLIENT_ID` and `STFU_GOOGLE_CLIENT_SECRET`, or
 
 ```
 mvn install -DskipTests
-mvn -Preal-api -pl stfu-adapter-youtube test -Dstfu.real-api.video=/path/to/short.mp4
+mvn -Preal-api -pl stfu-ok-adapter-youtube test -Dstfu.real-api.video=/path/to/short.mp4
 ```
 
 It prints the sign-in address (and opens the browser), keeps the token in
@@ -1319,7 +1319,7 @@ quota. Without the video property it fails at once with a message.
   end the run and close the program. The test context uses fakes for
   both (they win over the real adapters, which the context also holds).
 - Mail adapter (E7, DEC Q108-Q111, SC15): `GmailNotificationPort` in
-  `stfu-adapter-youtube`. Every mail goes out with the ONE global mail
+  `stfu-ok-adapter-youtube`. Every mail goes out with the ONE global mail
   login (DEC Q97, entry `google-mail`), not with a channel's token; without
   it a mail fails with "mail login: no token stored" in the log. The port
   returns at once; one background thread ("mail-notifications") writes,
@@ -1342,7 +1342,7 @@ quota. Without the video property it fails at once with a message.
   never retried. At the end the adapter waits at most 30 s for queued
   mails and logs how many were dropped; a mail after that is refused.
 
-### Desktop notifications (`stfu-adapter-desktop`, step E8)
+### Desktop notifications (`stfu-ok-adapter-desktop`, step E8)
 
 How a notification reaches the desktop on each system (DEC E1):
 
@@ -1371,7 +1371,7 @@ How a notification reaches the desktop on each system (DEC E1):
   actions, urgency normal, 10 s; the body is escaped (`&`, `<`, `>`) only
   when the server announces "body-markup".
 - Tray (`TrayDesktopNotifications`, DEC E3): since KB4 the notifications use
-  the app's tray icon (`AwtAppTray` of stfu-desktop-tray, with its menu); with
+  the app's tray icon (`AwtAppTray` of stfu-ok-desktop-tray, with its menu); with
   "Kein Tray-Symbol sichtbar" on they add a bare icon at the first
   notification. A 16x16 red square with a white "S" drawn in code until
   packaging brings the app icon. Messages use the type INFO.
@@ -1513,7 +1513,7 @@ Manual checklist (start the app, queue a video with desktop events
 - Deliberate differences to the old app (average of the started jobs,
   always "normal", a full bar when idle, never cleared): see DEC Q53-Q54.
 
-### Taskbar adapters (`stfu-adapter-desktop`, step E11)
+### Taskbar adapters (`stfu-ok-adapter-desktop`, step E11)
 
 - Verified in the JDK 25 source (jdk25u), not assumed: `java.awt.Taskbar`
   on Windows has window-level progress value and state (a window without
@@ -1582,7 +1582,7 @@ and let the rest finish):
 ## Updater (Automatic Update)
 
 - `UpdatePort` (ADD 10, DEC Q10, Q61-Q66, Q122-Q131, J1-J8, SC14). The core
-  decides; the adapters are in `stfu-adapter-updater` (below).
+  decides; the adapters are in `stfu-ok-adapter-updater` (below).
 - `check` (READ): offers the highest release above the installed version
   (`stfu.version`, the Maven project version filled into
   `application.yaml`). Versions follow Semantic Versioning with an
@@ -1614,7 +1614,7 @@ and let the rest finish):
   `releaseNotes` at any time; `options` / `changeOptions` for both
   settings.
 
-### Updater adapters (`stfu-adapter-updater`, step E13a)
+### Updater adapters (`stfu-ok-adapter-updater`, step E13a)
 
 - `GitHubReleaseSource` (Q126, J4): `GET
   https://api.github.com/repos/{stfu.updater.repository}/releases?per_page=30`
@@ -1653,7 +1653,7 @@ and let the rest finish):
     backup; a folder the user cannot write to keeps the old version and
     says to update by hand. Signing and notarization are G3.
 - `ResourceReleaseNotes` (J5, DEC Q397): `release-notes/release-notes-<lang>.md`
-  from the app's resources (`stfu-app/src/main/resources/release-notes/`, none
+  from the app's resources (`stfu-ok-app/src/main/resources/release-notes/`, none
   yet: the owner writes them), else the German ones; their page is that file
   on GitHub at `v<version>`, at `main` for a `-SNAPSHOT` build
   (`InstalledNotesPages`).
@@ -1673,7 +1673,7 @@ openssl genpkey -algorithm ed25519 -out stfu-ok-release.key
 ```
 
 ```bash
-openssl pkey -in stfu-ok-release.key -pubout -out stfu-adapter-updater/src/main/resources/ink/stroh/stfuok/adapter/updater/release-public-key.pem
+openssl pkey -in stfu-ok-release.key -pubout -out stfu-ok-adapter-updater/src/main/resources/ink/stroh/stfuok/adapter/updater/release-public-key.pem
 ```
 
 Commit only `release-public-key.pem`; store `stfu-ok-release.key` as the
@@ -1728,7 +1728,7 @@ installed version):
   hour). The OS adapters are described below (E12); the test context uses
   fakes (@Primary).
 
-### End actions and process watcher (`stfu-adapter-system`, step E12)
+### End actions and process watcher (`stfu-ok-adapter-system`, step E12)
 
 - `SystemEndActions` (DEC H2, H6): "nothing" does nothing; "close the
   program" runs `ApplicationExit` on its own thread `stfu-exit` (close the
@@ -1778,7 +1778,7 @@ installed version):
   empty command line gives `END_COMMAND_MISSING`, a script path that is no
   existing file `END_SCRIPT_MISSING`, and the run does not start (German
   texts with the UI bundle, F).
-- `EndCommandRunner` (stfu-adapter-system) starts in the user's home folder
+- `EndCommandRunner` (stfu-ok-adapter-system) starts in the user's home folder
   with empty input and does not wait: a command line through `cmd.exe /c`
   (Windows) or `/bin/sh -c`; a script on Windows `.bat`/`.cmd` through
   `cmd.exe /c`, `.ps1` through `powershell.exe -NoProfile -ExecutionPolicy
@@ -1813,14 +1813,14 @@ action, queue a short video, start):
 | Any system, run script, close the app | the app closes right after the start; the script keeps running (for example one that waits 30 s, then writes a file) and its output is in `logs/end-action-<UTC time>.log` |
 | Windows | `.bat` and `.ps1` scripts run; a `.txt` path is refused at the end with a log line |
 
-## Desktop UI (`stfu-adapter-ui`, step F1)
+## Desktop UI (`stfu-ok-adapter-ui`, step F1)
 
 The UI is one inbound adapter (spec/04, DEC Q132-Q138). It depends on the
-core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
+core's inbound ports only; `stfu-ok-app` wires it (`UiConfiguration`).
 
 - Host (AC2c, DEC Q353 b): `StageHostFrame` is a JavaFX Stage, so screen
   readers reach the main window (a JFXPanel in a Swing JFrame hid it from
-  them). It starts JavaFX itself (`FxStart` in stfu-ui-keys: startup, or
+  them). It starts JavaFX itself (`FxStart` in stfu-ok-ui-keys: startup, or
   runLater when JavaFX runs) with implicit exit off, so hiding the window
   keeps the app running. It starts maximized; not maximized it has
   `initialBounds` (1024 x 720, limited to the usable screen area,
@@ -1829,12 +1829,12 @@ core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
   tested without a display. The shown window's title goes to the taskbar
   progress once (`attach(title)`, AC2b). `MainShell` (tray, closing) works
   on the JavaFX thread; the close hint and question are JavaFX dialogs
-  (`CloseDialogs`, on `Questions.choice` of stfu-ui-keys). The architecture
+  (`CloseDialogs`, on `Questions.choice` of stfu-ok-ui-keys). The architecture
   rule `noSwing` keeps `javax.swing` and `javafx.embed.swing` out of every
   production class; AWT stays for the tray and the macOS Dock.
 - Start and close: in run mode `DESKTOP` the main window opens when the
   context is ready (`DesktopUiStart`), unless `stfu.ui.enabled` is false
-  (the ITs of `stfu-app` set it false). Closing the window closes the app
+  (the ITs of `stfu-ok-app` set it false). Closing the window closes the app
   through `ApplicationExit`, on its own thread, never on the JavaFX thread
   (closing waits for the context, and adapters still use the JavaFX thread
   then). Window size and position are not stored yet.
@@ -1876,7 +1876,7 @@ core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
   changes; texts already formatted into view models re-created; and the
   other adapters' bundles (desktop, mail, youtube, persistence, which use
   a fixed German locale today, DEC Q136) moved to the same `UiLanguage`.
-- Quality checks: `I18nQualityTest` (stfu-app) reads the sources of all
+- Quality checks: `I18nQualityTest` (stfu-ok-app) reads the sources of all
   modules: every core message key and every `%key` of an FXML view is in
   `messages.properties`; FXML text attributes (`text`, `promptText`,
   `title`, ...) are keys; keys written in a module's code are in its own
@@ -1887,7 +1887,7 @@ core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
 
 ### How to add a language
 
-1. Copy `stfu-adapter-ui/src/main/resources/i18n/messages.properties` to
+1. Copy `stfu-ok-adapter-ui/src/main/resources/i18n/messages.properties` to
    `messages_<lang>.properties` (for example `messages_en.properties`),
    UTF-8, and translate the values; keep the keys, the `{0}` placeholders
    and `''` for a quote.
@@ -1900,7 +1900,7 @@ core's inbound ports only; `stfu-app` wires it (`UiConfiguration`).
 
 ### Tests
 
-The unit tests of `stfu-adapter-ui` run JavaFX on its headless platform
+The unit tests of `stfu-ok-adapter-ui` run JavaFX on its headless platform
 (`glass.platform=headless`, set for Surefire), so they need no display.
 `StageHostIT` opens the real window and needs a display: on Linux CI it
 runs under `xvfb-run`, Windows and macOS runners have a desktop. Seen on
@@ -1978,7 +1978,7 @@ uses `AccountPort` and the account events.
 Q149-Q151, P1-P7).
 
 - BUG5b (DEC Q377, docs/test-lists/BUG5.md P4-P9): the groups below are sections
-  of `SettingsPages` (an fx:root component in stfu-ui-keys, also used by the
+  of `SettingsPages` (an fx:root component in stfu-ok-ui-keys, also used by the
   control program's settings): their headings in a list on the left, the chosen
   section's page on the right in its own ScrollPane, "Speichern" and
   "Abbrechen" below, always in view (Reflow leaves such a window alone). The
@@ -2328,7 +2328,7 @@ ADD 10, DEC Q61-Q66, Q224, W3, test list docs/test-lists/F11.md; old W12 and W13
 
 - The release notes are Markdown (DEC Q397, step AC7, replaces the WebView of
   Q224; javafx-web is gone): `MarkdownNotes` (new dependency commonmark-java,
-  only in stfu-adapter-ui) turns them into styled lines, `NotesArea` (a
+  only in stfu-ok-adapter-ui) turns them into styled lines, `NotesArea` (a
   read-only RichTextFX area in `NotesView`) shows them; a link opens in the
   system browser by a click or by Enter with the caret inside it; "Im Browser
   öffnen" in both windows opens the notes' page on GitHub, where a screen
@@ -2480,8 +2480,8 @@ docs/analysis/11-layout-old.md.
 
 The core of "STFU-OK Playlistservice", the separate headless service that
 adds videos to playlists once they are public (phase PS, DEC "Answers in
-PS1"). It shares no code with `stfu-core` (PS2 P1); the architecture tests
-check it as a core of its own (`stfu-app` has it on its test classpath for
+PS1"). It shares no code with `stfu-ok-core` (PS2 P1); the architecture tests
+check it as a core of its own (`stfu-ok-app` has it on its test classpath for
 that only).
 
 - Inbound ports: `ChannelPort` (link with code, PKCE verifier and redirect
@@ -2521,8 +2521,8 @@ that only).
 ## Playlist service persistence and tokens (step PS3)
 
 The service keeps its own data, apart from stfu-ok's (DEC Q290). Neither
-module uses `stfu-core` or a stfu-ok adapter (architecture rule, PS3 P1);
-what both programs share lives in `stfu-jdbc-support` and `stfu-os-secrets`.
+module uses `stfu-ok-core` or a stfu-ok adapter (architecture rule, PS3 P1);
+what both programs share lives in `stfu-ok-jdbc-support` and `stfu-ok-os-secrets`.
 
 - Instance folder: `stfu-ok-playlistservice` in the application data
   directory of the account that runs the service (`%APPDATA%`,
@@ -2577,8 +2577,8 @@ The service never signs in itself and never sees a password: the user signs
 in on the desktop (the window, PS7a), and the window sends only the
 authorization code, the PKCE verifier and the redirect URI. The service
 redeems them with its own copy of the app's OAuth client and keeps the
-refresh token (DEC Q279). Neither this module nor its tests use `stfu-core`
-or `stfu-adapter-youtube`.
+refresh token (DEC Q279). Neither this module nor its tests use `stfu-ok-core`
+or `stfu-ok-adapter-youtube`.
 
 - Client data: the same desktop OAuth client as stfu-ok (a code can only be
   redeemed by the client it was issued for). From `STFU_GOOGLE_CLIENT_ID`
@@ -2759,14 +2759,14 @@ computer, in the LAN or on the internet.
   `open()` when shown, `close()` when hidden, `switchLanguage(locale)` on a
   language change (views built again in place; tab and filters kept).
 - Texts from the own bundle `i18n/playlistservice-window` (German base,
-  English); stfu-app's i18n checks cover it, and each module's FXML keys are
+  English); stfu-ok-app's i18n checks cover it, and each module's FXML keys are
   checked against that module's bundles.
 - Status line: address, version, state ("Verbunden", "Nicht erreichbar",
   "Zertifikat unbekannt", "Zertifikat geändert", "Zugangsschlüssel falsch",
   "Version des Playlistservice passt nicht", ...), "Erneut verbinden".
 - Tab "Kanäle": the linked channels; "Kanal verknüpfen ..." signs in on this
   computer (DEC Q279): `GET /sign-in` gives the service's client id, the
-  shared loopback receiver (`stfu-oauth-loopback`, 127.0.0.1, random port,
+  shared loopback receiver (`stfu-ok-oauth-loopback`, 127.0.0.1, random port,
   "state" checked) waits for Google's redirect, PKCE S256; only code,
   verifier and redirect URI go to the service. A pasted address finishes it
   too (browser on another computer). "Verknüpfung lösen" asks first.
@@ -2803,7 +2803,7 @@ window (DEC Q272, Q289).
   (`playlistServiceAddress`, `playlistServiceAccessKey`); a refusing
   credential store is `CREDENTIAL_STORE_FAILED`. The outbound
   `PlaylistServiceConnector` checks addresses and tests a connection; its
-  adapter `ClientPlaylistServiceConnector` (`stfu-adapter-playlistservice`)
+  adapter `ClientPlaylistServiceConnector` (`stfu-ok-adapter-playlistservice`)
   uses the PS6 client, `FakePlaylistServiceConnector` (testkit) is the fake,
   `PlaylistServiceConnectorContract` runs on both.
 - Settings dialog, group "Playlistservice": "Playlistservice verwenden",
@@ -2857,7 +2857,7 @@ DEC Q281, Q288, Q254, Q321-Q323, test list docs/test-lists/PS8.md.
   `PlaylistScheduleService`): `channelOf`, `create`, `update`, `delete`,
   `state`; the adapter `ClientPlaylistTaskPort` uses the PS6 client with
   the stored connection (PS7b); `FakePlaylistTaskPort` and
-  `PlaylistTaskPortContract` in stfu-testkit.
+  `PlaylistTaskPortContract` in stfu-ok-testkit.
 
 ## Service setup (`stfu-ok-playlistservice-setup`, steps PS9a and PS9b)
 
@@ -2970,7 +2970,7 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
 
 - Running (until packaging in G):
   `java -jar stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control.jar` (PS10).
-  One instance per folder (`stfu-desktop-instance`, moved out of stfu-app):
+  One instance per folder (`stfu-ok-desktop-instance`, moved out of stfu-ok-app):
   a second start shows the running one and ends with exit code 0.
   `--stfu.control.hidden` (the login start) keeps the window closed.
 - Own folder `stfu-ok-playlistservice-control` in the application data, or
@@ -2980,7 +2980,7 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   `background-hint-shown`, the instance lock and socket. The access key of
   another service is in the OS credential store (service
   "stfu-ok-playlistservice-control", account "other-service-access-key";
-  `OsPasswordEntries` in stfu-os-secrets), never in a file or log.
+  `OsPasswordEntries` in stfu-ok-os-secrets), never in a file or log.
 - Which service (Q314 c): by default the one on this computer, read from its
   instance folder: `https://localhost:<port>` (port from
   `playlistservice.properties`, else 45892; a port given only as a start
@@ -3020,8 +3020,8 @@ tasks (Q303). Answers Q312-Q320, test list docs/test-lists/PS7c.md.
   Tray-Symbol sichtbar", closing asks between the background and quitting.
 - Notices (Q318 a): every 60 s the tasks failed since the last check, one
   notice each (video, playlist, error), at most five, then "und N weitere";
-  D-Bus on Linux, the tray on Windows and macOS (`stfu-desktop-notifications`,
-  moved out of stfu-adapter-desktop). The first check only sets the start,
+  D-Bus on Linux, the tray on Windows and macOS (`stfu-ok-desktop-notifications`,
+  moved out of stfu-ok-adapter-desktop). The first check only sets the start,
   a restart repeats nothing; an unreachable service gives one log line.
 - "Mit der Anmeldung starten" (Q319 a, off by default, shows the system's
   state): Linux `~/.config/autostart/stfu-ok-playlistservice-control.desktop`,
@@ -3072,7 +3072,7 @@ The menu entries reach the run controls through the included controllers
 (main.fxml -> queue.fxml -> run-control.fxml, `RunControlController.attach`),
 so a button and its entry do the same.
 
-KB3 made every other window work by keyboard. The module `stfu-ui-keys`
+KB3 made every other window work by keyboard. The module `stfu-ok-ui-keys`
 (JavaFX only, used by stfu-ok, the playlist service window and the control
 program) holds the helpers:
 - A button's key is written in its FXML: `<properties shortcut="Shortcut+S"/>`,
@@ -3089,7 +3089,7 @@ program) holds the helpers:
 - The yes/no questions that are hard to undo answer "Nein" on Enter and Esc
   (`Questions`, DEC Q341 a).
 - "Hilfe / Support > Tastenkürzel" (F1) shows every window's keys, read from
-  `stfu-adapter-ui/src/main/resources/ui/shortcuts.txt`; `ShortcutOverviewTest`
+  `stfu-ok-adapter-ui/src/main/resources/ui/shortcuts.txt`; `ShortcutOverviewTest`
   checks that this list and the views agree.
 
 ## Tray icon, closing the main window, window sizes (step KB4)
@@ -3101,8 +3101,8 @@ program) holds the helpers:
   anzeigen", "Alles starten / stoppen", "Warteschlange starten / stoppen",
   "AutoUploader starten / stoppen" (texts follow the run state) and "Beenden"
   (asks while uploads run, like "Datei > Beenden"); a click shows the window.
-  `MainShell` (stfu-adapter-ui) runs it, on the shared `AppTray` and
-  `CloseBehaviour` of stfu-desktop-tray, which the control program uses too.
+  `MainShell` (stfu-ok-adapter-ui) runs it, on the shared `AppTray` and
+  `CloseBehaviour` of stfu-ok-desktop-tray, which the control program uses too.
 - Closing the main window: with a visible tray icon it hides and the app goes
   on (a hint the first time); without one it asks "Im Hintergrund
   weiterlaufen" / "Beenden" / "Abbrechen" (DEC Q271 a). "Without one" is
@@ -3122,7 +3122,7 @@ program) holds the helpers:
   AWT, so the icon did nothing. DEC Q371 (a): on Linux the tray is an own
   StatusNotifierItem (KDE's specification) on the session bus, through the
   app's dbus-java 5.2.2.
-- `SniAppTray` (stfu-desktop-tray): its own bus connection, the name
+- `SniAppTray` (stfu-ok-desktop-tray): its own bus connection, the name
   `org.kde.StatusNotifierItem-<pid>-<n>`, the object `/StatusNotifierItem`,
   registered at `org.kde.StatusNotifierWatcher`; Category, Id ("stfu-ok",
   "stfu-ok-playlistservice-control"), Title and ToolTip, Status, the app icon
@@ -3166,17 +3166,17 @@ applies to desktop software (DEC Q347 a), each criterion with what it means here
 and the known limits (no screen reader bridge in JavaFX on Linux, DEC Q348 a). AC2 checked the facts (section 2a:
 the main window's JFXPanel hides its content from screen readers, confirmed with Narrator; DEC Q353 b moves it and
 the control program to JavaFX Stages in AC2b and AC2c) and added an audit:
-`AccessibilityAudit` (test sources of stfu-adapter-ui) lists controls without a spoken name, fields without a label,
+`AccessibilityAudit` (test sources of stfu-ok-adapter-ui) lists controls without a spoken name, fields without a label,
 text under 4.5:1 and too small buttons; `AccessibilityReportTest` runs it over every view and writes
 `target/accessibility-audit.md` (copied to docs/analysis/16b-accessibility-audit.md). AC3 named and labelled
-every control (section 2b of the analysis): `AccessibleViews.prepare` (stfu-ui-keys), called for every loaded view
+every control (section 2b of the analysis): `AccessibleViews.prepare` (stfu-ok-ui-keys), called for every loaded view
 and component, ties a label to its field (`<properties labelFor="id"/>`, also for a field defined later) and makes
 a tooltip the control's help; `AccessibleHelp.showNote` makes a count or an error under a field its help; symbol
 buttons have names from `a11y.*` keys. Tests over every view of both programs fail on a control without a name, a
 field without a label or a tooltip that is not help; `SensoryWordsTest` keeps place and colour words out of the
 texts. Known limits of JavaFX 27: no window language for screen readers (DEC Q354 a) and no announcements of
 status changes (DEC Q355 a; the upload events come as desktop notifications where turned on). AC4 (section 2c):
-every colour is named in the palettes of stfu-ui-keys (`ui/palette/light.css`, `high-contrast.css`), which
+every colour is named in the palettes of stfu-ok-ui-keys (`ui/palette/light.css`, `high-contrast.css`), which
 `Palettes.install` puts on every window of a program, following Windows' high contrast live (`Palettes.forSystem`);
 `ColourLiteralsTest` keeps colour values out of the other stylesheets and views. The light palette gives borders,
 boxes and the focus ring 3:1; buttons are at least 24 pixels wide. `Reflow.install` puts every window's content into
@@ -3193,14 +3193,14 @@ BUG3a (docs/test-lists/BUG3a.md; BUG3 found F10 still read as "Menu"): a menu's 
 and JavaFX gives it no name; `AccessibleViews.prepare` also names every shown popup whose entries belong to a menu
 (sub menus too) with that menu's text (DEC Q379 a). JavaFX 27 raises no menu-opened events on Windows, and a focus
 change in the pulse a popup opens never reaches Windows. So every popup of a menu bar that opens with the keyboard
-gets its focus one pulse later (DEC Q382 b, Q383 a): the main window's F10 (`FirstMenu.open`, stfu-ui-keys) and the
+gets its focus one pulse later (DEC Q382 b, Q383 a): the main window's F10 (`FirstMenu.open`, stfu-ok-ui-keys) and the
 arrow key right to the next menu on the entry Down reaches (a separator skipped, a disabled entry not, Q384 a), a sub
 menu again on the first entry JavaFX chose, through its named list. A menu opened with the mouse is not changed (the
-last press in the window or a popup decides). `MenuNamesWindowsIT` (stfu-adapter-ui, Windows CI only) records the UI
+last press in the window or a popup decides). `MenuNamesWindowsIT` (stfu-ok-adapter-ui, Windows CI only) records the UI
 Automation focus events with `uia/record.ps1` (PowerShell compiles a small C# recorder, `Add-Type`) and checks that
 they land inside a Menu named "File", "Channel" or "Mail sending" (DEC Q380 a, Q381 a).
 BUG5a (docs/test-lists/BUG5.md; CS7 found the settings taller than the screen at 100 %, the shortcuts and "Neue
-Funktionen" at 200 %): `FitToScreen.install` (stfu-ui-keys, next to Reflow in both programs) makes every window no
+Funktionen" at 200 %): `FitToScreen.install` (stfu-ok-ui-keys, next to Reflow in both programs) makes every window no
 larger than the usable area of its screen when it is shown (`Screen.getScreensForRectangle`, `visualBounds`) and
 moves it onto that area, title bar included; dialogs (DialogPane) size themselves and are left alone. The main view no
 longer asks for 720 px: the queue and the watched paths keep room for 2 entries, the videos not to upload for 5 rows,
@@ -3241,17 +3241,17 @@ mvn -q install -DskipTests
 ```
 
 ```bash
-java --enable-native-access=ALL-UNNAMED -jar stfu-app/target/release/stfu-ok.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
+java --enable-native-access=ALL-UNNAMED -jar stfu-ok-app/target/release/stfu-ok.jar --stfu.database.file=/tmp/stfu-try/stfu.db --logging.file.path=/tmp/stfu-try/logs
 ```
 
-Since CS7a1 the runnable JAR has the classifier "exec" (`stfu-app-0.0.1-SNAPSHOT-exec.jar`, the plain JAR stays the
-module's artifact) and is copied as `stfu-app/target/release/stfu-ok.jar` (as the playlist service programs, PS10).
+Since CS7a1 the runnable JAR has the classifier "exec" (`stfu-ok-app-0.0.1-SNAPSHOT-exec.jar`, the plain JAR stays the
+module's artifact) and is copied as `stfu-ok-app/target/release/stfu-ok.jar` (as the playlist service programs, PS10).
 
 ### The mock JAR (step CS7a1)
 
 `mvn package` also builds `stfu-ok-mock/target/release/stfu-ok-mock.jar` (DEC Q376, Q389 a, Q391): stfu-ok with fakes
 instead of Google, for checks by hand without a YouTube sign-in. It is never part of a release (phase G packages only
-stfu-app; `MockArchitectureTest` and stfu-app's `ReleaseJarIT` keep it and the testkit out).
+stfu-ok-app; `MockArchitectureTest` and stfu-ok-app's `ReleaseJarIT` keep it and the testkit out).
 
 ```bash
 java --enable-native-access=ALL-UNNAMED -jar stfu-ok-mock/target/release/stfu-ok-mock.jar
@@ -3298,7 +3298,7 @@ For checks by hand on Windows, built on Linux (DEC Q390 a, docs/test-lists/CS7a2
 ./scripts/windows-test-jars.sh
 ```
 
-It writes `stfu-app/target/release/stfu-ok-windows-test.jar`, `stfu-ok-mock/target/release/stfu-ok-mock-windows-test.jar`
+It writes `stfu-ok-app/target/release/stfu-ok-windows-test.jar`, `stfu-ok-mock/target/release/stfu-ok-mock-windows-test.jar`
 and `stfu-ok-playlistservice-control/target/release/stfu-ok-playlistservice-control-windows-test.jar`, with JavaFX for
 Windows (profile `windows-test`, which only renames the release copies; the normal ones are never overwritten). Copy
 them to the Windows machine and start each with `java --enable-native-access=ALL-UNNAMED -jar <file>`; Java 25 is all it
@@ -3308,7 +3308,7 @@ tests; only `WindowsTestJarIT` runs, inside Maven's JVM (`-DforkCount=0`: with t
 test JVM through `cmd.exe`), and looks into each JAR (JavaFX's `-win` JARs, none for Linux or macOS, the start class).
 The Linux CI job runs the script too.
 
-`StfuOkMockApplication` scans stfu-ok as stfu-app does, without `GoogleConfiguration` and `CredentialConfiguration`,
+`StfuOkMockApplication` scans stfu-ok as stfu-ok-app does, without `GoogleConfiguration` and `CredentialConfiguration`,
 and adds `MockGoogleConfiguration` (`InstantAuthorization`, `TimedUploadPort`, `MockPlaylistSource`, `LoggedMail`,
 `InMemoryCredentialStore`); `MockStart` signs in at the start, `MockData` chooses the data folder, `MockTitles` marks
 the windows. The account wiring moved from `GoogleConfiguration` to `AccountConfiguration` for it.
@@ -3323,7 +3323,7 @@ own process: "läuft", the test channel's playlists, a task done). On the Window
 smoke" (failsafe execution `windows-smoke`, real windows, not in the default `verify`): `MockWindowsSmokeIT` and
 `ControlWindowsSmokeIT` read each window's title and its focused control's name over UI Automation
 (`uia/focused-window.ps1`); `MockLegacyCSharpIT` runs a C# template in the mock with Roslyn 1.3.2 from NuGet
-(`HostFixture`, shared as stfu-adapter-legacy-csharp's test JAR). The smoke pass found that no list or table had a
+(`HostFixture`, shared as stfu-ok-adapter-legacy-csharp's test JAR). The smoke pass found that no list or table had a
 spoken name (DEC Q396 a): JavaFX on Windows takes a tied label as the name only of a text field or a combo box, so
 `AccessibleViews` gives a list or table its label's text, the others have their own a11y text, the audit
 (`AccessibilityAudit`) asks a name of every list and table, a table row is read by its cells' texts
@@ -3357,10 +3357,10 @@ fractional one. A JavaFX Stage scales by itself, fractional scales from
 
 ### Production scheduler and path rules (step F1b)
 
-- `CoreExecutorScheduler` (`stfu-adapter-system`, DEC L1) is the
+- `CoreExecutorScheduler` (`stfu-ok-adapter-system`, DEC L1) is the
   production `SchedulerPort`: one daemon timer thread `stfu-scheduler`
   waits for the delays and hands each due task to the core executor
-  (`stfu-core`, DEC Q31h). A task cancelled while it waits there does not
+  (`stfu-ok-core`, DEC Q31h). A task cancelled while it waits there does not
   run. On close (end of the app, before the core executor) waiting tasks
   are dropped and new ones ignored; a task due after the core executor
   stopped is dropped and logged once at WARNING.
