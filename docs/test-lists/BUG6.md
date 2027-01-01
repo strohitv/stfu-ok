@@ -1,4 +1,4 @@
-# BUG6 Does a focus change reach UI Automation on Windows? Test list (DEC Q403 a, owner 2027-01-01)
+# BUG6 Does a focus change reach UI Automation on Windows? Test list (DEC Q403 a, owner 2027-01-01; OK 2027-01-01)
 
 ## What the diagnostics showed (CI run 53162122571, Windows runner)
 Test-only output in `MockWindowsSmokeIT` (commit "log javafx's window focus beside ui automation") printed JavaFX's
@@ -23,8 +23,8 @@ focus next to UI Automation's, and pressed Tab once in every window of the big c
   playlists, sign-in). New:
   - "Neue Funktionen", from the Help menu and at start;
   - "Update verfügbar", at start;
-  - "Tastenkürzel" (the old app has none; the answer names every sub window);
-  - "Playlistservice", which today has no owner at all.
+  - "Tastenkürzel" (the old app has none; the answer names every sub window).
+  "Playlistservice" stays a window of its own (the playlist service program's window, Q272 a): not modal, no owner.
   At start the notes and the offer get the main window as owner: the start steps run once the main window shows
   (today they run while it is being built, with no window, so nothing owns them). A window opened from a sub window
   (the settings from "Playlistservice nicht eingerichtet") stays modal over that sub window, as today.
@@ -41,12 +41,11 @@ focus next to UI Automation's, and pressed Tab once in every window of the big c
    loads, and not again after a language switch).
 4. `HeadlessStartupIT` (P2): at start "Neue Funktionen" is owned by the main window and WINDOW_MODAL.
 5. `ShortcutsDialogsTest` (P2): "Tastenkürzel" is WINDOW_MODAL over its owner.
-6. `PlaylistServiceWindowsTest` (P2): "Playlistservice" is owned by the window that opened it and WINDOW_MODAL.
-7. `RowNamedCheckBoxCellTest` (stfu-ok-ui-keys, P3): the cell's check box gives its row's text as its name; an
+6. `RowNamedCheckBoxCellTest` (stfu-ok-ui-keys, P3): the cell's check box gives its row's text as its name; an
    empty row's check box gives none.
-8. `ProcessesDialogsTest` (P3): in "Prozesse wählen" every row's check box has a name.
-9. `MockWindowsSmokeIT` test 27 (P1): green on the Windows runner.
-10. `MockWindowsSmokeIT` (P4): in each of the 11 windows, after one Tab UI Automation's focused control has a name.
+7. `ProcessesDialogsTest` (P3): in "Prozesse wählen" every row's check box has a name.
+8. `MockWindowsSmokeIT` test 27 (P1): green on the Windows runner.
+9. `MockWindowsSmokeIT` (P4): in each of the 11 windows, after one Tab UI Automation's focused control has a name.
 
 Dropped: the earlier test "opening the notes while they show brings the same window to the front". With the window
 modal, the menu cannot be reached while it shows.

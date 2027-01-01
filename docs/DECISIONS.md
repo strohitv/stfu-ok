@@ -1795,7 +1795,8 @@
 ## Answers to the BUG6 questions (owner 2027-01-01, docs/test-lists/BUG6.md)
 - Q404 (neither a nor b): while a sub window is open, the main window cannot be used, as in the old app (its sub
   windows open with ShowDialog). So every window opened from the main window is modal over it; the Help menu cannot
-  open a second "Neue Funktionen".
+  open a second "Neue Funktionen". The one exception is "Playlistservice": it is the playlist service program's own
+  window (Q272 a), so it stays a window of its own, not modal and without an owner (owner 2027-01-01).
 - Q405 (a): the check box of a row in "Prozesse wählen" takes its row's name, as the cell has it.
 
 ## Answer to Q403 (owner 2027-01-01)
