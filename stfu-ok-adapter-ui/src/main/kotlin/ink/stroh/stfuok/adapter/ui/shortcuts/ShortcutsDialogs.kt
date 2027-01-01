@@ -5,6 +5,7 @@ import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.adapter.ui.playlistservice.PlaylistServiceTexts
 import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
+import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.Window
 import java.util.Locale
@@ -23,6 +24,7 @@ class ShortcutsDialogs(
             title = messages.text("shortcuts.title")
             scene = Scene(root)
             owner?.let(::initOwner)
+            initModality(Modality.WINDOW_MODAL)
         }
         controller.show(messages.locale, os, { serviceTexts(messages.locale, it) }, close = stage::hide)
         WindowKeys.install(stage.scene, messages.locale, os)

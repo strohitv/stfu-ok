@@ -43,6 +43,19 @@ class ShortcutsDialogsTest {
         assertTrue("Settings... | Ctrl+E" in english, "$english")
     }
 
+    /** BUG6 test 5 (DEC "Answers to the BUG6 questions", Q404): "Tastenkürzel" blocks the main window. */
+    @Test
+    fun theOverviewIsModalOverItsOwner() {
+        val (owner, shown) = FxThread.run {
+            val owner = Stage().apply { show() }
+            dialogs("de").open(owner)
+            val stage = stages.single()
+            (owner to listOf(stage.owner, stage.modality)).also { stage.hide(); owner.hide() }
+        }
+
+        assertEquals(listOf(owner, javafx.stage.Modality.WINDOW_MODAL), shown)
+    }
+
     /** Test 45: Enter and Esc "Schließen", Strg+PageDown / Strg+PageUp its tabs. */
     @Test
     fun theKeysOfTheOverview() {
