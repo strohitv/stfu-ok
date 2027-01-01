@@ -2333,7 +2333,7 @@ ADD 10, DEC Q61-Q66, Q224, W3, test list docs/test-lists/F11.md; old W12 and W13
   system browser by a click or by Enter with the caret inside it; "Im Browser
   öffnen" in both windows opens the notes' page on GitHub, where a screen
   reader can read them.
-- Start (desktop): once the main view is loaded, the release notes show when
+- Start (desktop): once the main window shows, the release notes show when
   the core has notes for this start, then the update check runs; no offer or
   a failed check shows nothing (Q66).
 - "Update verfügbar" (`UpdateModel`, `UpdateController`, `UpdateDialogs`,
@@ -3214,6 +3214,12 @@ gives UI Automation nothing to read, so "Neue Funktionen" still opens on "Schlie
 from "Schließen") opens the same file on GitHub in the system browser, where a screen reader reads it
 (`MockWindowsSmokeIT` checks that button's name on Windows). The mock shows sample notes with every element
 (`stfu-ok-mock/src/main/resources/mock-release-notes/`).
+BUG6 (docs/test-lists/BUG6.md, DEC "Answers to the BUG6 questions"): as in the old app, the main window cannot be used
+while a window opened from it is open. "Neue Funktionen", "Update verfügbar" and "Tastenkürzel" are window-modal now
+like the other dialogs; the start steps run once the main window shows, so the notes and the offer at start are modal
+over it. "Playlistservice" stays a window of its own (the playlist service program's window, Q272 a). The check box
+of a tick in "Prozesse wählen" is named by its row, as its cell (Q405 a). On Windows, `MockWindowsSmokeIT` closes the
+notes from the start first, then checks in every window that one Tab reaches a named control in UI Automation.
 
 ## Run modes
 
