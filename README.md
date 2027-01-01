@@ -3218,7 +3218,9 @@ BUG6 (docs/test-lists/BUG6.md, DEC "Answers to the BUG6 questions"): as in the o
 while a window opened from it is open. "Neue Funktionen", "Update verfügbar" and "Tastenkürzel" are window-modal now
 like the other dialogs; the start steps run once the main window shows, so the notes and the offer at start are modal
 over it. "Playlistservice" stays a window of its own (the playlist service program's window, Q272 a). The check box
-of a tick in "Prozesse wählen" is named by its row, as its cell (Q405 a). On Windows, `MockWindowsSmokeIT` closes the
+of a tick in "Prozesse wählen" is named by its row, as its cell (Q405 a). The notes area answers UI Automation as a read-only text area
+(role TEXT_AREA, its text, selection and caret), named by the heading tied to it (Q406 a); before, Windows got it as a
+nameless Pane. On Windows, `MockWindowsSmokeIT` closes the
 notes from the start first, then checks in every window that one Tab reaches a named control in UI Automation.
 
 ## Run modes

@@ -56,6 +56,7 @@ Q406 (a), else (b) (the notes area is a nameless Pane in UI Automation, CI run 5
 11. `NotesAreaTest` (P5): the area's role is TEXT_AREA, it is not editable, and it gives its text, selection and
     caret.
 12. `MockWindowsSmokeIT` test 9 green on the runner; if not, (b): the Tab check leaves out the notes area.
+    Result: green in CI run 53186083220 (every job); (b) was not needed.
 
 Dropped: the earlier test "opening the notes while they show brings the same window to the front". With the window
 modal, the menu cannot be reached while it shows.
