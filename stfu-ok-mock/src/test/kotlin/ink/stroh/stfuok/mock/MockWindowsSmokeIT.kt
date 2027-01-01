@@ -6,6 +6,8 @@ import ink.stroh.stfuok.testkit.FakeReleaseSource
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import javafx.stage.Stage
 import javafx.stage.Window
 import org.junit.jupiter.api.condition.EnabledOnOs
@@ -23,13 +25,19 @@ import kotlin.test.assertEquals
 
 /**
  * CS7b test 5 (P3, DEC Q393 c): on real Windows, each window of the big check, opened in the mock from its menu entry,
- * reaches UI Automation (and so a screen reader) with its title, and the control with the focus has a name. Runs in
+ * reaches UI Automation (and so a screen reader) with its title, and the control with the focus has a name; after one
+ * Tab, the control that then has the focus has a name too (BUG6 P4). Runs in
  * its own failsafe run with real windows (not JavaFX's headless platform): the Windows CI step "windows smoke".
  */
 @EnabledOnOs(OS.WINDOWS)
 @SpringBootTest(classes = [StfuOkMockApplication::class], properties = ["stfu.ui.enabled=true"])
 @Import(MockWindowsSmokeIT.NoNetwork::class)
 class MockWindowsSmokeIT {
+    companion object {
+        /** BUG6 P1: the notes from the start are closed once, by the first test that runs. */
+        private var startNotesClosed = false
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     class NoNetwork {
         @Bean
@@ -67,28 +75,30 @@ class MockWindowsSmokeIT {
         return output.lines().filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=').trim() }
     }
 
-    /** The main window's menu bar, once the test channel is signed in. */
+    /** The main window's menu bar, once the test channel is signed in and the notes from the start are closed. */
     private fun menuBar(): MenuBar {
         val bar = waitFor("main window") {
             Window.getWindows().filterIsInstance<Stage>().firstNotNullOfOrNull { it.scene?.lookup("#menuBar") as? MenuBar }
         }
+        closeStartNotes()
         return waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
     }
 
-    private val started = System.nanoTime()
+    /**
+     * BUG6 P1: the mock shows "Neue Funktionen" at start, modal over the main window; as a user must, the test closes
+     * it first (once), so that a window opened from the menu is the only one with its title.
+     */
+    private fun closeStartNotes() {
+        if (startNotesClosed) return
+        val title = messages.text("releaseNotes.window.title") + MockTitles.SUFFIX
+        val notes = waitFor("notes at start") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
+        FxThread.run { notes.hide() }
+        startNotesClosed = true
+    }
 
-    /** BUG6 diagnostics: JavaFX's focus changes of each opened window, as "<ms since the test class started> <value>". */
-    private val focusLog = mutableMapOf<String, MutableList<String>>()
-
-    private fun ms() = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-
-    /** BUG6 diagnostics, JavaFX thread only: every showing window and whether JavaFX sees it focused. */
-    private fun fxWindows(): String = Window.getWindows().filter { it.isShowing }
-        .joinToString { "${(it as? Stage)?.title ?: it.javaClass.simpleName}:focused=${it.isFocused}" }
-
-    /** BUG6 diagnostics, JavaFX thread only: the focus owner of [stage]. */
+    /** JavaFX thread only: the focus owner of [stage], for a failure message. */
     private fun owner(stage: Stage): String? =
-        stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text ?: it.id})" }
+        stage.scene.focusOwner?.let { "${it.javaClass.simpleName}#${it.id}(${it.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT)})" }
 
     /** Opens the window of [item] titled by [key] and brings it to the front. */
     private fun open(item: MenuItem, key: String): Stage {
@@ -96,9 +106,6 @@ class MockWindowsSmokeIT {
         FxThread.run { item.fire() }
         val stage = waitFor("window \"$title\"") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
         FxThread.run {
-            val log = focusLog.getOrPut(title) { mutableListOf() }
-            log += "${ms()} found focused=${stage.isFocused}"
-            stage.focusedProperty().addListener { _, _, now -> log += "${ms()} $now" }
             stage.toFront()
             stage.requestFocus()
         }
@@ -106,20 +113,25 @@ class MockWindowsSmokeIT {
     }
 
     /**
-     * BUG6 diagnostics: presses Tab in [stage] and prints JavaFX's focus owner and what UI Automation then reports
-     * (no assertion).
+     * BUG6 P4: one Tab in [stage] moves JavaFX's focus, and UI Automation then reports a named control other than
+     * [before] (asked again for up to 10 s, it hears of the change a little later); null, or what is missing.
      */
-    private fun tabDiagnosis(stage: Stage, title: String) {
-        val (before, after) = FxThread.run {
-            val before = owner(stage)
-            stage.scene.focusOwner?.let {
-                javafx.event.Event.fireEvent(it, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, false, false, false, false))
-            }
-            before to owner(stage)
+    private fun tabGap(stage: Stage, title: String, before: String?): String? {
+        val (from, to) = FxThread.run {
+            val from = stage.scene.focusOwner
+            from?.let { javafx.event.Event.fireEvent(it, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false)) }
+            from to stage.scene.focusOwner
         }
-        val seen = focused(title)
-        println("BUG6 $title: Tab in JavaFX $before -> $after; UI Automation then ${seen["focused"]} (${seen["type"]}); " +
-            FxThread.run { "windows [${fxWindows()}]; focus log ${focusLog[title]}" })
+        if (from == null || from === to) return "$title: Tab did not move JavaFX's focus (${FxThread.run { owner(stage) }})"
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        var seen = focused(title)
+        while (seen["focused"] == before && System.nanoTime() < deadline) seen = focused(title)
+        val fxFocus = FxThread.run { owner(stage) }
+        return when {
+            seen["focused"] == before -> "$title: after Tab UI Automation still reports \"$before\"; JavaFX focus $fxFocus"
+            seen["focused"].isNullOrBlank() -> "$title: after Tab the focused control (${seen["type"]}) has no name; JavaFX focus $fxFocus"
+            else -> null
+        }
     }
 
     @Test
@@ -145,17 +157,17 @@ class MockWindowsSmokeIT {
             val title = messages.text(key) + MockTitles.SUFFIX
             val stage = open(item, key)
             val seen = focused(title)
-            val fxFocus = FxThread.run { stage.scene.focusOwner?.let { "${it.javaClass.simpleName}#${it.id}" } }
+            val fxFocus = FxThread.run { owner(stage) }
             println("CS7b smoke $title: $seen")
-            tabDiagnosis(stage, title)
-            FxThread.run { stage.hide() }
-            when {
+            val gap = when {
                 seen["window"] != title -> "$title: the window in front is \"${seen["window"]}\""
                 seen["focused"].isNullOrBlank() ->
                     "$title: the focused control (${seen["type"]}) has no name; parent ${seen["parent"]}, children " +
                         "[${seen["children"]}], JavaFX focus $fxFocus"
-                else -> null
+                else -> tabGap(stage, title, seen["focused"])
             }
+            FxThread.run { stage.hide() }
+            gap
         }
 
         assertEquals(emptyList(), gaps)
@@ -171,19 +183,16 @@ class MockWindowsSmokeIT {
         val key = "releaseNotes.window.title"
         val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
         fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
-        fun owner() = owner(stage)
         val title = messages.text(key) + MockTitles.SUFFIX
-        // As the other test: UI Automation says when the window is in front (waiting for JavaFX's isFocused timed
-        // out on the runner, CI runs 53019081540 and 53021275906).
+        // UI Automation says when the window is in front.
         val front = focused(title)
         check(front["window"] == title) { "the window in front is \"${front["window"]}\"" }
         val browser = FxThread.run { button("releaseNotes.openInBrowser") }
-        // From "Schließen" itself (the window's first focus may still be settling when it is in front).
         val (before, after) = FxThread.run {
             val close = button("releaseNotes.close")
             close.requestFocus()
-            val before = owner()
-            javafx.event.Event.fireEvent(close, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, true, false, false, false))
+            val before = owner(stage)
+            javafx.event.Event.fireEvent(close, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, true, false, false, false))
             before to stage.scene.focusOwner
         }
         check(after === browser) { "Shift+Tab from $before went to $after" }
@@ -192,10 +201,8 @@ class MockWindowsSmokeIT {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         var seen = focused(title)
         while (seen["focused"] != expected && System.nanoTime() < deadline) seen = focused(title)
-        println("BUG6 test 27 $title: UI Automation ${seen["focused"]}; JavaFX owner ${FxThread.run { owner() }}, " +
-            FxThread.run { "windows [${fxWindows()}]; focus log ${focusLog[title]}" })
         FxThread.run { stage.hide() }
 
-        assertEquals(expected, seen["focused"], "$seen; JavaFX focus from $before")
+        assertEquals(expected, seen["focused"], "$seen; Shift+Tab from $before")
     }
 }
