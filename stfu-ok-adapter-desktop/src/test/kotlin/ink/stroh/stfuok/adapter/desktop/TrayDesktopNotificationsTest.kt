@@ -52,7 +52,7 @@ class TrayDesktopNotificationsTest {
         assertEquals(0, callsBeforeDispatch)
         assertEquals(
             listOf(
-                "add stfu-ok",
+                "add STFU-OK",
                 "display Upload wurde gestartet | Das Video 'Folge 1' wird nun hochgeladen.",
                 "display Upload abgeschlossen! | Das Video 'Folge 1' wurde erfolgreich hochgeladen.",
             ),
@@ -75,6 +75,6 @@ class TrayDesktopNotificationsTest {
             listOf("WARNING Desktop notification VIDEO_FOUND for /videos/folge1.mp4 failed: IllegalStateException: the system tray is gone"),
             log.entries,
         )
-        assertEquals(listOf("add stfu-ok", "display Upload wurde gestartet | Das Video 'Folge 1' wird nun hochgeladen."), tray.calls)
+        assertEquals(listOf("add STFU-OK", "display Upload wurde gestartet | Das Video 'Folge 1' wird nun hochgeladen."), tray.calls)
     }
 }

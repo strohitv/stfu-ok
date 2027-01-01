@@ -28,7 +28,7 @@ class SystemDesktopNotificationsTest {
 
         port.show(notification())
 
-        assertEquals(listOf("add stfu-ok", "display Upload abgeschlossen! | Das Video 'Folge 1' wurde erfolgreich hochgeladen."), tray.calls)
+        assertEquals(listOf("add STFU-OK", "display Upload abgeschlossen! | Das Video 'Folge 1' wurde erfolgreich hochgeladen."), tray.calls)
     }
 
     @Test
