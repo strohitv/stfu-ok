@@ -93,6 +93,17 @@ class I18nQualityTest {
         assertEquals(emptyList(), texts().filter { (_, text) -> alone.containsMatchIn(text) }.map { it.first })
     }
 
+    /**
+     * RN3 test 19 (Q400 a): plain "STFU" is the old app: it appears only as the old installation ("alte
+     * STFU-Installation", "old STFU installation") and its files (STFU.AutoUploader.exe, STFU.Lib...dll).
+     */
+    @Test
+    fun plainStfuNamesOnlyTheOldApp() {
+        val plain = Regex("""\bSTFU\b(?!-OK|-Installation| installation|\.AutoUploader|\.Lib)""")
+
+        assertEquals(emptyList(), texts().filter { (_, text) -> plain.containsMatchIn(text) }.map { it.first })
+    }
+
     /** CS6 test 10 (DEC "Answers to the CS1 questions"): the feature is called "Legacy C# Support"; no text says "veraltet". */
     @Test
     fun noTextCallsLegacyCSharpSupportVeraltet() {

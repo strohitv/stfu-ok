@@ -8,7 +8,7 @@ import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** "Neue Funktionen des STFU" (old W12, SC14, DEC Q65, W3). Port calls on the core executor, properties on the JavaFX one. */
+/** "Neue Funktionen von STFU-OK" (old W12, SC14, DEC Q65, W3). Port calls on the core executor, properties on the JavaFX one. */
 class ReleaseNotesModelTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private var where = "test"

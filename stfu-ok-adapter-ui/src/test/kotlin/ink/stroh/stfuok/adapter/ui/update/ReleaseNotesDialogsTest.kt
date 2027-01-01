@@ -10,7 +10,7 @@ import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** "Neue Funktionen des STFU" (old W12, DEC W3): the notes, "Beim nächsten Start anzeigen", "Schließen". */
+/** "Neue Funktionen von STFU-OK" (old W12, DEC W3): the notes, "Beim nächsten Start anzeigen", "Schließen". */
 class ReleaseNotesDialogsTest {
     private val messages = UiMessages.load(UiLanguage("de"), UiMessages.BASE_NAME)
     private val now = Executor { it.run() }
@@ -41,7 +41,7 @@ class ReleaseNotesDialogsTest {
             shown + "${stage.isShowing}"
         }
 
-        assertEquals(listOf("Neue Funktionen des STFU", "Neue Funktionen dieser Version:", "Beim nächsten Start anzeigen", "true", "false"), states)
+        assertEquals(listOf("Neue Funktionen von STFU-OK", "Neue Funktionen dieser Version:", "Beim nächsten Start anzeigen", "true", "false"), states)
         assertEquals("changeOptions false false", updates.calls.last())
     }
 
