@@ -55,8 +55,8 @@ class ClientTrustIT {
         PlaylistService.application(FullAppTestConfiguration::class.java).run(
             "--stfu.playlistservice.folder=$folder",
             "--stfu.playlistservice.server.port=$port",
-            "--STFU_GOOGLE_CLIENT_ID=id-it",
-            "--STFU_GOOGLE_CLIENT_SECRET=secret-it",
+            "--STFUOK_GOOGLE_CLIENT_ID=id-it",
+            "--STFUOK_GOOGLE_CLIENT_SECRET=secret-it",
             *extra,
         ).also { contexts += it }
 

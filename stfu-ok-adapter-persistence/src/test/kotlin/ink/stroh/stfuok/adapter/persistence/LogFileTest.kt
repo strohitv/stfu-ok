@@ -16,7 +16,7 @@ class LogFileTest {
 
     @Test
     fun theLogFileIsInTheFolderLogsBesideTheDatabase() {
-        val environment = environment("stfu.database.file" to Path.of("data", "stfu.db").toString())
+        val environment = environment("stfuok.database.file" to Path.of("data", "stfu.db").toString())
 
         LogFile().postProcessEnvironment(environment, SpringApplication())
 

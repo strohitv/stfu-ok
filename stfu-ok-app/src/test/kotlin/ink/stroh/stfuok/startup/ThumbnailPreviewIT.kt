@@ -26,7 +26,7 @@ class ThumbnailPreviewIT {
 
         val preview = SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfu.database.file=${directory.resolve("stfu.db")}")
+            .run("--stfuok.database.file=${directory.resolve("stfu.db")}")
             .use { context -> context.getBean(ThumbnailPreviewPort::class.java).preview(file.toString(), 192, 108) }
 
         val image = ImageIO.read(ByteArrayInputStream(assertNotNull(preview)))

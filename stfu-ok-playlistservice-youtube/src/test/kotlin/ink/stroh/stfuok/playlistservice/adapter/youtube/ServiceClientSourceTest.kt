@@ -100,7 +100,7 @@ class ServiceClientSourceTest {
     }
 
     private companion object {
-        const val ID = "STFU_GOOGLE_CLIENT_ID"
-        const val SECRET = "STFU_GOOGLE_CLIENT_SECRET"
+        const val ID = "STFUOK_GOOGLE_CLIENT_ID"
+        const val SECRET = "STFUOK_GOOGLE_CLIENT_SECRET"
     }
 }

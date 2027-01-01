@@ -302,7 +302,7 @@ class HeadlessStartupIT {
     @Test
     fun theUpdaterInstallsANewerReleaseInTheContext() {
         val port = assertNotNull(updates.ifAvailable, "no UpdatePort in the application context")
-        val installedVersion = environment.getProperty("stfu.version")
+        val installedVersion = environment.getProperty("stfuok.version")
         val installed = assertNotNull(installedVersion?.let(Version::parse), "the build version is no version: $installedVersion")
         val newer = "v${installed.major + 1}.0.0"
         (releaseSource as FakeReleaseSource).releases += FakeReleaseSource.release(newer)

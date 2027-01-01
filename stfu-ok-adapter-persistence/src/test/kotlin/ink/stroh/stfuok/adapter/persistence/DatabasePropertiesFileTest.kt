@@ -18,7 +18,7 @@ class DatabasePropertiesFileTest {
     /** An environment whose command line names the database file in [directory]. */
     private fun environment(vararg commandLine: Pair<String, String>) = StandardEnvironment().apply {
         propertySources.addFirst(
-            MapPropertySource("commandLine", mapOf("stfu.database.file" to directory.resolve("stfu.db").toString()) + commandLine),
+            MapPropertySource("commandLine", mapOf("stfuok.database.file" to directory.resolve("stfu.db").toString()) + commandLine),
         )
     }
 
@@ -28,14 +28,14 @@ class DatabasePropertiesFileTest {
 
     @Test
     fun theKeysOfTheFileBesideTheDatabaseBecomeProperties() {
-        writeFile("stfu.database.vendor=postgresql", "stfu.database.postgresql.host=db.local")
+        writeFile("stfuok.database.vendor=postgresql", "stfuok.database.postgresql.host=db.local")
         val environment = environment()
 
         DatabasePropertiesFile().postProcessEnvironment(environment, SpringApplication())
 
         assertEquals(
             listOf("postgresql", "db.local"),
-            listOf(environment.getProperty("stfu.database.vendor"), environment.getProperty("stfu.database.postgresql.host")),
+            listOf(environment.getProperty("stfuok.database.vendor"), environment.getProperty("stfuok.database.postgresql.host")),
         )
     }
 
@@ -53,11 +53,11 @@ class DatabasePropertiesFileTest {
     /** DEC Q75: the same keys on the command line or in the environment override the file. */
     @Test
     fun theCommandLineWinsOverTheFile() {
-        writeFile("stfu.database.vendor=postgresql")
-        val environment = environment("stfu.database.vendor" to "sqlite")
+        writeFile("stfuok.database.vendor=postgresql")
+        val environment = environment("stfuok.database.vendor" to "sqlite")
 
         DatabasePropertiesFile().postProcessEnvironment(environment, SpringApplication())
 
-        assertEquals("sqlite", environment.getProperty("stfu.database.vendor"))
+        assertEquals("sqlite", environment.getProperty("stfuok.database.vendor"))
     }
 }

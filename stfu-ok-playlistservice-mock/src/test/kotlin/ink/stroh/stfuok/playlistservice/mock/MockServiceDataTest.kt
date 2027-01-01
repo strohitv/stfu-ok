@@ -30,11 +30,11 @@ class MockServiceDataTest {
     @Test
     fun madeUpClientDataOnlyWhereNoneAreGiven() {
         val none = prepared(emptyArray(), "Linux", "/home/u")
-        val given = prepared(emptyArray(), "Linux", "/home/u", env + ("STFU_GOOGLE_CLIENT_ID" to "real") + ("STFU_GOOGLE_CLIENT_SECRET" to "real"))
+        val given = prepared(emptyArray(), "Linux", "/home/u", env + ("STFUOK_GOOGLE_CLIENT_ID" to "real") + ("STFUOK_GOOGLE_CLIENT_SECRET" to "real"))
         val file = prepared(arrayOf("--stfu.playlistservice.google.client-file=/tmp/client.json"), "Linux", "/home/u")
 
-        assertEquals(listOf("stfu-ok-mock-client", "stfu-ok-mock-secret"), listOf(none.getProperty("STFU_GOOGLE_CLIENT_ID"), none.getProperty("STFU_GOOGLE_CLIENT_SECRET")))
-        assertEquals(listOf(null, null), listOf(given.getProperty("STFU_GOOGLE_CLIENT_ID"), given.getProperty("STFU_GOOGLE_CLIENT_SECRET")))
-        assertEquals(null, file.getProperty("STFU_GOOGLE_CLIENT_ID"))
+        assertEquals(listOf("stfu-ok-mock-client", "stfu-ok-mock-secret"), listOf(none.getProperty("STFUOK_GOOGLE_CLIENT_ID"), none.getProperty("STFUOK_GOOGLE_CLIENT_SECRET")))
+        assertEquals(listOf(null, null), listOf(given.getProperty("STFUOK_GOOGLE_CLIENT_ID"), given.getProperty("STFUOK_GOOGLE_CLIENT_SECRET")))
+        assertEquals(null, file.getProperty("STFUOK_GOOGLE_CLIENT_ID"))
     }
 }

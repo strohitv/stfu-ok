@@ -32,7 +32,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
-/** The desktop UI wiring (spec/04, DEC Q134-Q137); the window stays closed in tests (stfu.ui.enabled=false). */
+/** The desktop UI wiring (spec/04, DEC Q134-Q137); the window stays closed in tests (stfuok.ui.enabled=false). */
 @SpringBootTest
 @Import(FakeOutboundAdapters::class)
 class DesktopUiIT {

@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * DEC Q74, Q92: the PostgreSQL password comes from STFU_DATABASE_PASSWORD, a password file or the credential store,
+ * DEC Q74, Q92: the PostgreSQL password comes from STFUOK_DATABASE_PASSWORD, a password file or the credential store,
  * never the config file.
  */
 class PostgresPasswordTest {
@@ -24,7 +24,7 @@ class PostgresPasswordTest {
     fun theEnvironmentVariableWinsOverThePasswordFile() {
         val file = Files.writeString(directory.resolve("password"), "from-file")
 
-        assertEquals("from-env", PostgresPassword.resolve(mapOf("STFU_DATABASE_PASSWORD" to "from-env"), file, credentials))
+        assertEquals("from-env", PostgresPassword.resolve(mapOf("STFUOK_DATABASE_PASSWORD" to "from-env"), file, credentials))
     }
 
     /** Like a Docker secret: the whole file without the line break an editor adds at the end. */

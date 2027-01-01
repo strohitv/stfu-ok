@@ -9,7 +9,7 @@ import java.util.Properties
 
 /**
  * spec/11 "small configuration file", DEC Q75: the database choice in [FILE_NAME] beside the SQLite file (the folder
- * of stfu.database.file, else the stfu-ok application data folder), read once at startup. It never holds the password.
+ * of stfuok.database.file, else the stfu-ok application data folder), read once at startup. It never holds the password.
  */
 class DatabasePropertiesFile : EnvironmentPostProcessor {
     override fun postProcessEnvironment(environment: ConfigurableEnvironment, application: SpringApplication) {

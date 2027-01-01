@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
  * window of the big Windows check opens from its menu entry with its title. CS7's first run had no signed-in channel,
  * so most of these windows could not be opened.
  */
-@SpringBootTest(classes = [StfuOkMockApplication::class], properties = ["stfu.ui.enabled=true"])
+@SpringBootTest(classes = [StfuOkMockApplication::class], properties = ["stfuok.ui.enabled=true"])
 @Import(MockWindowsIT.NoNetwork::class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class MockWindowsIT {

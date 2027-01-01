@@ -14,12 +14,12 @@ import java.util.Properties
 object MockData {
     const val FOLDER = "stfu-ok-mock"
     const val FILE = "stfu-ok-mock.db"
-    private const val DATABASE = "stfu.database.file"
+    private const val DATABASE = "stfuok.database.file"
     private const val LOG_PATH = "logging.file.path"
 
     fun prepare(args: Array<String>, properties: Properties, env: Map<String, String>, osName: String, home: String) {
         val given = argument(args, DATABASE) ?: properties.getProperty(DATABASE)?.takeIf { it.isNotBlank() }
-            ?: env["STFU_DATABASE_FILE"]?.takeIf { it.isNotBlank() }
+            ?: env["STFUOK_DATABASE_FILE"]?.takeIf { it.isNotBlank() }
         val database = given?.let(Path::of) ?: ApplicationDataDirectory.of(osName, home, env).resolve(FOLDER).resolve(FILE)
         if (given == null) properties.setProperty(DATABASE, database.toString())
         val logGiven = listOf(LOG_PATH, "logging.file.name").any { argument(args, it) != null || properties.getProperty(it) != null }

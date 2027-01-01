@@ -14,6 +14,6 @@ class ScriptConfiguration {
 
     /** Relative extra JAR paths are resolved against the app data folder, beside stfu.db (DEC Q87). */
     @Bean
-    fun scriptPort(database: DatabaseSettings, @Value("\${stfu.scripts.timeout}") timeout: Duration): ScriptPort =
+    fun scriptPort(database: DatabaseSettings, @Value("\${stfuok.scripts.timeout}") timeout: Duration): ScriptPort =
         KotlinScriptPort(database.sqliteFile.toAbsolutePath().parent, timeout)
 }

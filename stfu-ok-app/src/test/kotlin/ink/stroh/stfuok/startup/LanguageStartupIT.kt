@@ -35,7 +35,7 @@ class LanguageStartupIT {
     private fun start(): ConfigurableApplicationContext =
         SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfu.database.file=${directory.resolve("stfu.db")}")
+            .run("--stfuok.database.file=${directory.resolve("stfu.db")}")
 
     @Test
     fun aStoredEnglishStartsTheAppInEnglish() {

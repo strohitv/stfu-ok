@@ -33,11 +33,11 @@ class GoogleSignInIT {
     private fun app(vararg arguments: String): ConfigurableApplicationContext =
         SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfu.database.file=${directory.resolve("stfu.db")}", *arguments)
+            .run("--stfuok.database.file=${directory.resolve("stfu.db")}", *arguments)
 
     @Test
     fun withoutAClientTheSignInIsNotConfigured() {
-        app("--STFU_GOOGLE_CLIENT_ID=", "--STFU_GOOGLE_CLIENT_SECRET=").use { context ->
+        app("--STFUOK_GOOGLE_CLIENT_ID=", "--STFUOK_GOOGLE_CLIENT_SECRET=").use { context ->
             assertEquals(
                 UseCaseResult.Failure(UseCaseError(ErrorCode.GOOGLE_CLIENT_NOT_CONFIGURED)),
                 context.getBean(AccountPort::class.java).startSignIn(caller, SignInKind.CHANNEL),
@@ -47,7 +47,7 @@ class GoogleSignInIT {
 
     @Test
     fun withATestClientTheSignInStartsOnTheLoopbackAddressAndCanBeCancelled() {
-        app("--STFU_GOOGLE_CLIENT_ID=test-id.apps.googleusercontent.com", "--STFU_GOOGLE_CLIENT_SECRET=test-secret").use { context ->
+        app("--STFUOK_GOOGLE_CLIENT_ID=test-id.apps.googleusercontent.com", "--STFUOK_GOOGLE_CLIENT_SECRET=test-secret").use { context ->
             val accounts = context.getBean(AccountPort::class.java)
 
             val address = assertIs<UseCaseResult.Success<String>>(accounts.startSignIn(caller, SignInKind.CHANNEL)).value
@@ -60,10 +60,10 @@ class GoogleSignInIT {
     }
 
 
-    /** E4a: the context uploads with the YouTube adapter, in chunks of stfu.youtube.chunk-size (default 10 MiB). */
+    /** E4a: the context uploads with the YouTube adapter, in chunks of stfuok.youtube.chunk-size (default 10 MiB). */
     @Test
     fun theContextHasTheYouTubeUploadPortWithTheConfiguredChunkSize() {
-        val sizes = listOf(emptyArray(), arrayOf("--stfu.youtube.chunk-size=1MB")).map { arguments ->
+        val sizes = listOf(emptyArray(), arrayOf("--stfuok.youtube.chunk-size=1MB")).map { arguments ->
             app(*arguments).use { context -> context.getBean("youTubeUploadPort", GoogleUploadPort::class.java).chunkSize }
         }
 

@@ -23,7 +23,7 @@ sealed interface ClientLookup {
 
 /**
  * Finds the app's Google desktop client outside the repository (DEC Q95): the
- * environment variables STFU_GOOGLE_CLIENT_ID and STFU_GOOGLE_CLIENT_SECRET,
+ * environment variables STFUOK_GOOGLE_CLIENT_ID and STFUOK_GOOGLE_CLIENT_SECRET,
  * or the client JSON downloaded from the Google Cloud console.
  */
 class GoogleClientSource(private val environment: Map<String, String>, private val clientFile: Path?) {
@@ -55,8 +55,8 @@ class GoogleClientSource(private val environment: Map<String, String>, private v
     private fun noDesktopClient() = ClientLookup.NotConfigured("the client file $clientFile holds no desktop client")
 
     companion object {
-        const val CLIENT_ID = "STFU_GOOGLE_CLIENT_ID"
-        const val CLIENT_SECRET = "STFU_GOOGLE_CLIENT_SECRET"
-        const val CLIENT_FILE_PROPERTY = "stfu.google.client-file"
+        const val CLIENT_ID = "STFUOK_GOOGLE_CLIENT_ID"
+        const val CLIENT_SECRET = "STFUOK_GOOGLE_CLIENT_SECRET"
+        const val CLIENT_FILE_PROPERTY = "stfuok.google.client-file"
     }
 }

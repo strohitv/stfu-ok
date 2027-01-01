@@ -11,7 +11,7 @@ import java.nio.file.Path
  * password file named in the settings, then the credential store ([CREDENTIAL]). Never the config file.
  */
 object PostgresPassword {
-    const val VARIABLE = "STFU_DATABASE_PASSWORD"
+    const val VARIABLE = "STFUOK_DATABASE_PASSWORD"
 
     /** DEC Q92: the global entry in the credential store; the first-run UI (F) writes it. */
     val CREDENTIAL = CredentialKey(null, "postgresql-password")

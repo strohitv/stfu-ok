@@ -38,8 +38,8 @@ class PlaylistServiceMockIT {
         val started = PlaylistServiceMock.application().run(
             "--stfu.playlistservice.folder=$folder",
             "--stfu.playlistservice.server.port=$port",
-            "--STFU_GOOGLE_CLIENT_ID=stfu-ok-mock-client",
-            "--STFU_GOOGLE_CLIENT_SECRET=stfu-ok-mock-secret",
+            "--STFUOK_GOOGLE_CLIENT_ID=stfu-ok-mock-client",
+            "--STFUOK_GOOGLE_CLIENT_SECRET=stfu-ok-mock-secret",
         ).also { context = it }
         val channels = started.getBean(ChannelPort::class.java)
         val tasks = started.getBean(TaskPort::class.java)

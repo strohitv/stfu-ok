@@ -582,7 +582,7 @@ class UiConfiguration {
     @Bean
     fun desktopUiStart(
         runMode: RunMode,
-        @Value("\${stfu.ui.enabled:true}") enabled: Boolean,
+        @Value("\${stfuok.ui.enabled:true}") enabled: Boolean,
         window: ObjectProvider<MainWindow>,
         shell: ObjectProvider<MainShell>,
         settings: SettingsPort,

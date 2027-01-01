@@ -36,7 +36,7 @@ class CredentialStoreIT {
 
         SpringApplicationBuilder(StfuOkApplication::class.java, FakeOutboundAdapters::class.java)
             .web(WebApplicationType.NONE)
-            .run("--stfu.database.file=${directory.resolve("stfu.db")}")
+            .run("--stfuok.database.file=${directory.resolve("stfu.db")}")
             .use { context ->
                 val result = context.getBean(CredentialStorePort::class.java).credentialStore(CallerContext.LOCAL_DESKTOP)
 

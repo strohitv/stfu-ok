@@ -221,7 +221,7 @@ class UseCaseConfiguration {
     /** The Updater (ADD 10, DEC Q61-Q66) checks against the version of this build. */
     @Bean
     fun updatePort(
-        @Value("\${stfu.version}") installedVersion: String,
+        @Value("\${stfuok.version}") installedVersion: String,
         source: ReleaseSource,
         settings: UpdaterSettingsRepository,
         downloader: UpdateDownloader,
@@ -288,7 +288,7 @@ class UseCaseConfiguration {
         templateSettings: TemplateSettingsRepository,
         uiSettings: UiSettingsRepository,
         clock: Clock,
-        @Value("\${stfu.version}") appVersion: String,
+        @Value("\${stfuok.version}") appVersion: String,
     ): ExportPort = PermissionEnforcement.protect(
         ExportPort::class.java,
         ExportService(

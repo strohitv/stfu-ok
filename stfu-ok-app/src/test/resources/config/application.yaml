@@ -1,5 +1,5 @@
 # Test only: every application context gets a fresh SQLite file under target/, never the user's data directory.
-stfu:
+stfuok:
   database:
     file: target/it-db/${random.uuid}/stfu.db
   # The main window stays closed in tests (DEC Q134); SwingHostIT covers the real window.
