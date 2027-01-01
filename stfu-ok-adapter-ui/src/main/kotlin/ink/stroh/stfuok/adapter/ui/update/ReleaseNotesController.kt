@@ -17,8 +17,8 @@ class ReleaseNotesController {
     /** Shows the notes in [notes]; "Im Browser öffnen" gives their page to [browser] (DEC Q397); "Schließen" calls [close]. */
     fun show(model: ReleaseNotesModel, notes: NotesView, close: () -> Unit, browser: (String) -> Unit) {
         notesBox.children.setAll(notes)
-        // DEC Q396 a: a screen reader names the notes by the heading.
-        notes.area.accessibleTextProperty().bind(heading.textProperty())
+        // DEC Q396 a: a screen reader names the notes by the heading; Windows names a text area by its label (Q406 a).
+        heading.labelFor = notes.area
         notes.show(model.notes.get())
         showAtStart.selectedProperty().bindBidirectional(model.showAtStart)
         browserButton.visibleProperty().bind(model.page.isNotNull)

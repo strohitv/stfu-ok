@@ -45,13 +45,17 @@ class ReleaseNotesDialogsTest {
         assertEquals("changeOptions false false", updates.calls.last())
     }
 
-    /** DEC Q397: the notes' Markdown in the notes area; DEC Q396 a: it is named by the heading's text. */
+    /**
+     * DEC Q397: the notes' Markdown in the notes area; DEC Q396 a: it is named by the heading's text. BUG6 test 10 (DEC
+     * Q406 a): through the heading tied to it, as Windows names a text area by its label.
+     */
     @Test
     fun theNotesShowInTheAreaNamedByTheHeading() {
         val shown = FxThread.run {
             dialogs.atStart(null)
             val area = (controllers.single().notesBox.children.single() as NotesView).area
-            listOf(area.text, area.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT)).also { stages.single().close() }
+            val label = area.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.LABELED_BY) as? javafx.scene.Node
+            listOf(area.text, label?.queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT)).also { stages.single().close() }
         }
 
         assertEquals(listOf("Neu", "Neue Funktionen dieser Version:"), shown)
