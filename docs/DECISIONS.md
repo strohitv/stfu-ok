@@ -1798,6 +1798,9 @@
   open a second "Neue Funktionen". The one exception is "Playlistservice": it is the playlist service program's own
   window (Q272 a), so it stays a window of its own, not modal and without an owner (owner 2027-01-01).
 - Q405 (a): the check box of a row in "Prozesse wählen" takes its row's name, as the cell has it.
+- Q406 (a), else (b): the notes area answers UI Automation as a read-only text area (JavaFX role TEXT_AREA, its
+  text, selection and caret; named by the heading tied to it), checked on the Windows runner. If UI Automation still
+  gets no name there, the smoke test's Tab check leaves the notes area out (Q397).
 
 ## Answer to Q403 (owner 2027-01-01)
 - Q403 (a): RN2 is merged although AC7 test 27 (`MockWindowsSmokeIT`) is red on the Windows runner; a bug step BUG6

@@ -47,6 +47,16 @@ focus next to UI Automation's, and pressed Tab once in every window of the big c
 8. `MockWindowsSmokeIT` test 27 (P1): green on the Windows runner.
 9. `MockWindowsSmokeIT` (P4): in each of the 11 windows, after one Tab UI Automation's focused control has a name.
 
+Q406 (a), else (b) (the notes area is a nameless Pane in UI Automation, CI run 53182714776):
+- P5 The notes area (`NotesArea`, both notes windows) answers as a read-only text area: role TEXT_AREA, not
+  editable, its plain text, selection and caret. Windows names a text area by the label tied to it, so in "Neue
+  Funktionen" the heading is tied to the area (labelFor) instead of naming it by accessibleText.
+10. `ReleaseNotesDialogsTest` (P5): the area is labelled by the heading, whose text is "Neue Funktionen dieser
+    Version:".
+11. `NotesAreaTest` (P5): the area's role is TEXT_AREA, it is not editable, and it gives its text, selection and
+    caret.
+12. `MockWindowsSmokeIT` test 9 green on the runner; if not, (b): the Tab check leaves out the notes area.
+
 Dropped: the earlier test "opening the notes while they show brings the same window to the front". With the window
 modal, the menu cannot be reached while it shows.
 

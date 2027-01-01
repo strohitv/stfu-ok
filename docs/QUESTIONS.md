@@ -3080,7 +3080,7 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
   - (b) the check box cannot get the focus by Tab; Space in the row ticks it;
   - (c) as now.
   Recommendation: (a): the same name as the cell, and Tab keeps working as today.
-- [ ] Q406 (BUG6) "Neue Funktionen": Tab from "Schließen" goes round to the notes area, and UI Automation gets it as
+- [x] Q406 (BUG6, answered: DEC "Answers to the BUG6 questions": (a), else (b)) "Neue Funktionen": Tab from "Schließen" goes round to the notes area, and UI Automation gets it as
   a Pane without a name (CI run 53182714776). JavaFX names it by the heading ("Neue Funktionen dieser Version:", Q396
   a), but that name does not reach Windows. DEC Q397 says a screen reader cannot read the area; whether a nameless
   stop in the Tab order is accepted it does not say. Every other window passes BUG6's Tab check. Options:
