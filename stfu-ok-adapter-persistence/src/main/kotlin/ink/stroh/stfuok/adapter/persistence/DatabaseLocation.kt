@@ -5,12 +5,12 @@ import ink.stroh.stfuok.folders.ApplicationDataDirectory
 import java.nio.file.Path
 
 /**
- * Where the SQLite file lives by default (spec/11, DEC Q72): "stfu-ok/stfu.db" in the user's application data
+ * Where the SQLite file lives by default (spec/11, DEC Q72): "stfu-ok/stfu-ok.db" in the user's application data
  * directory, never next to the executable or in a temp folder. The property stfu.database.file overrides it.
  */
 object DatabaseLocation {
     const val FOLDER = "stfu-ok"
-    const val FILE = "stfu.db"
+    const val FILE = "stfu-ok.db"
 
     fun defaultFile(osName: String, home: String, env: Map<String, String>): Path =
         ApplicationDataDirectory.of(osName, home, env).resolve(FOLDER).resolve(FILE)

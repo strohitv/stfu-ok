@@ -11,10 +11,10 @@ class DatabaseLocationTest {
     fun theFileLivesInTheApplicationDataDirectoryOfEachOperatingSystem() {
         assertEquals(
             listOf(
-                Path.of("C:/Users/me/AppData/Roaming", "stfu-ok", "stfu.db"),
-                Path.of("/home/me/.data", "stfu-ok", "stfu.db"),
-                Path.of("/home/me/.local/share", "stfu-ok", "stfu.db"),
-                Path.of("/Users/me/Library/Application Support", "stfu-ok", "stfu.db"),
+                Path.of("C:/Users/me/AppData/Roaming", "stfu-ok", "stfu-ok.db"),
+                Path.of("/home/me/.data", "stfu-ok", "stfu-ok.db"),
+                Path.of("/home/me/.local/share", "stfu-ok", "stfu-ok.db"),
+                Path.of("/Users/me/Library/Application Support", "stfu-ok", "stfu-ok.db"),
             ),
             listOf(
                 DatabaseLocation.defaultFile("Windows 11", "C:/Users/me", mapOf("APPDATA" to "C:/Users/me/AppData/Roaming")),
@@ -29,7 +29,7 @@ class DatabaseLocationTest {
     @Test
     fun windowsWithoutAppDataFallsBackToTheRoamingFolderOfTheHomeDirectory() {
         assertEquals(
-            Path.of("C:/Users/me", "AppData", "Roaming", "stfu-ok", "stfu.db"),
+            Path.of("C:/Users/me", "AppData", "Roaming", "stfu-ok", "stfu-ok.db"),
             DatabaseLocation.defaultFile("Windows 10", "C:/Users/me", emptyMap()),
         )
     }
