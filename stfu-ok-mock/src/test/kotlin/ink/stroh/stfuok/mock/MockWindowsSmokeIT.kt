@@ -112,23 +112,30 @@ class MockWindowsSmokeIT {
         return stage
     }
 
+    /** JavaFX thread only: whether [node] shows (it and every parent visible) and can be reached by Tab. */
+    private fun tabStop(node: javafx.scene.Node): Boolean =
+        node.isFocusTraversable && !node.isDisabled && generateSequence(node) { it.parent }.all { it.isVisible }
+
     /**
-     * BUG6 P4: one Tab in [stage] moves JavaFX's focus, and UI Automation then reports a named control other than
-     * [before] (asked again for up to 10 s, it hears of the change a little later); null, or what is missing.
+     * BUG6 P4: one Tab in [stage] moves JavaFX's focus (where it has more than one Tab stop), and UI Automation then
+     * reports a named control other than [before] (name and type: a tick's check box has its row's name; asked again
+     * for up to 10 s, it hears of the change a little later); null, or what is missing.
      */
-    private fun tabGap(stage: Stage, title: String, before: String?): String? {
-        val (from, to) = FxThread.run {
+    private fun tabGap(stage: Stage, title: String, before: Map<String, String>): String? {
+        val (from, to, stops) = FxThread.run {
             val from = stage.scene.focusOwner
             from?.let { javafx.event.Event.fireEvent(it, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false)) }
-            from to stage.scene.focusOwner
+            Triple(from, stage.scene.focusOwner, stage.scene.root.lookupAll("*").count(::tabStop))
         }
+        if (stops < 2) return null
         if (from == null || from === to) return "$title: Tab did not move JavaFX's focus (${FxThread.run { owner(stage) }})"
+        fun same(seen: Map<String, String>) = seen["focused"] == before["focused"] && seen["type"] == before["type"]
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         var seen = focused(title)
-        while (seen["focused"] == before && System.nanoTime() < deadline) seen = focused(title)
+        while (same(seen) && System.nanoTime() < deadline) seen = focused(title)
         val fxFocus = FxThread.run { owner(stage) }
         return when {
-            seen["focused"] == before -> "$title: after Tab UI Automation still reports \"$before\"; JavaFX focus $fxFocus"
+            same(seen) -> "$title: after Tab UI Automation still reports \"${before["focused"]}\" (${before["type"]}); JavaFX focus $fxFocus"
             seen["focused"].isNullOrBlank() -> "$title: after Tab the focused control (${seen["type"]}) has no name; JavaFX focus $fxFocus"
             else -> null
         }
@@ -164,7 +171,7 @@ class MockWindowsSmokeIT {
                 seen["focused"].isNullOrBlank() ->
                     "$title: the focused control (${seen["type"]}) has no name; parent ${seen["parent"]}, children " +
                         "[${seen["children"]}], JavaFX focus $fxFocus"
-                else -> tabGap(stage, title, seen["focused"])
+                else -> tabGap(stage, title, seen)
             }
             FxThread.run { stage.hide() }
             gap
