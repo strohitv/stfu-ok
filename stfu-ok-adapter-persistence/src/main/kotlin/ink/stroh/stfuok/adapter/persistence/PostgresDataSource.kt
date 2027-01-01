@@ -13,7 +13,7 @@ object PostgresDataSource {
         username = settings.user
         this.password = password
         maximumPoolSize = POOL_SIZE
-        poolName = "stfu-postgresql"
+        poolName = "stfu-ok-postgresql"
     }
 
     /** Opens the pool with one connection; a failure ends the start with the kind of problem (DEC Q76). */

@@ -39,7 +39,7 @@ class UpdaterConfiguration {
         HttpClient.newBuilder().connectTimeout(connectTimeout).proxy(ProxySelector.getDefault()).followRedirects(HttpClient.Redirect.NORMAL).build()
 
     @Bean(destroyMethod = "shutdownNow")
-    fun updaterWorker(): ExecutorService = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("stfu-updater").daemon(true).factory())
+    fun updaterWorker(): ExecutorService = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("stfu-ok-updater").daemon(true).factory())
 
     @Bean
     fun updatePlatform(): UpdatePlatform = UpdatePlatform.current()

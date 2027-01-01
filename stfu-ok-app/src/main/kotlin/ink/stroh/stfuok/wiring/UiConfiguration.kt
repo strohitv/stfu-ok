@@ -356,8 +356,8 @@ class UiConfiguration {
         views = views,
         core = core,
         fx = FxExecutor(),
-        worker = { Thread.ofVirtual().name("stfu-playlistservice").start(it) },
-        waiter = { Thread.ofVirtual().name("stfu-playlistservice-sign-in").start(it) },
+        worker = { Thread.ofVirtual().name("stfu-ok-playlistservice").start(it) },
+        waiter = { Thread.ofVirtual().name("stfu-ok-playlistservice-sign-in").start(it) },
         zone = clock.zone,
         ticker = SchedulerTicker(scheduler),
         browser = WindowBrowser()::open,
@@ -609,7 +609,7 @@ class UiConfiguration {
             Platform.runLater { main.start(noTray) }
         },
         exit::exit,
-        Thread.ofPlatform().name("stfu-exit").factory(),
+        Thread.ofPlatform().name("stfu-ok-exit").factory(),
     )
 
     /** The main window; closing it is decided by the shell (KB4 P4); the shown window carries the taskbar progress on Windows (DEC G2). */

@@ -44,7 +44,7 @@ class WatchServiceDirectoryChangeSource internal constructor(
 
     constructor(executor: Executor, fileTree: Boolean, expectedService: String) : this(
         executor, fileTree, expectedService, { FileSystems.getDefault().newWatchService() }, ::registerDirectory,
-        ThreadFactory { task -> Thread(task, "stfu-watch").apply { isDaemon = true } },
+        ThreadFactory { task -> Thread(task, "stfu-ok-watch").apply { isDaemon = true } },
     )
 
     private enum class Role { TREE, PARENT }

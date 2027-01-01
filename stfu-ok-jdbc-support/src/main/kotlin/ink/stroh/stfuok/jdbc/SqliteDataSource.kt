@@ -10,7 +10,7 @@ object SqliteDataSource {
     const val POOL_SIZE = 4
     const val BUSY_TIMEOUT_MILLIS = 5000
 
-    fun create(file: Path, poolName: String = "stfu-sqlite"): HikariDataSource {
+    fun create(file: Path, poolName: String = "stfu-ok-sqlite"): HikariDataSource {
         file.toAbsolutePath().parent?.let { Files.createDirectories(it) }
         val config = HikariConfig().apply {
             jdbcUrl = "jdbc:sqlite:${file.toAbsolutePath()}"

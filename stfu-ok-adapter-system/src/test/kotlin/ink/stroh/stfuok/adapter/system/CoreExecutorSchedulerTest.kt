@@ -92,7 +92,7 @@ class CoreExecutorSchedulerTest {
             probe.schedule(Duration.ZERO) { }
 
             val thread = timerThread.get(10, TimeUnit.SECONDS)
-            assertEquals("stfu-scheduler", thread.name)
+            assertEquals("stfu-ok-scheduler", thread.name)
             assertTrue(thread.isDaemon)
         } finally {
             probe.close()

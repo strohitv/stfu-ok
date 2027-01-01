@@ -48,7 +48,7 @@ class ControlConfiguration {
 
     @Bean(destroyMethod = "shutdownNow")
     fun controlScheduler(): ScheduledExecutorService =
-        Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("stfu-control-timer").daemon(true).factory())
+        Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("stfu-ok-control-timer").daemon(true).factory())
 
     @Bean
     fun controlTicker(scheduler: ScheduledExecutorService): Ticker = ExecutorTicker(scheduler)

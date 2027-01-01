@@ -13,6 +13,6 @@ fun interface ServiceStop {
  */
 class ContextStop(private val context: ConfigurableApplicationContext) : ServiceStop {
     override fun stop() {
-        Thread.ofPlatform().name("stfu-playlistservice-stop").start { context.close() }
+        Thread.ofPlatform().name("stfu-ok-playlistservice-stop").start { context.close() }
     }
 }

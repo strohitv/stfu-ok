@@ -10,7 +10,7 @@ import java.util.concurrent.Executor
  */
 class SystemBrowser(
     private val browse: (URI) -> Unit = { Desktop.getDesktop().browse(it) },
-    private val worker: Executor = Executor { Thread.ofVirtual().name("stfu-browser").start(it) },
+    private val worker: Executor = Executor { Thread.ofVirtual().name("stfu-ok-browser").start(it) },
     private val log: System.Logger = System.getLogger(SystemBrowser::class.java.name),
 ) : Browser {
     override fun open(address: String, failed: () -> Unit) = worker.execute {
