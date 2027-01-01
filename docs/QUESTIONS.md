@@ -3044,7 +3044,7 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
   changed); (b) both keep 19. Recommendation: (a).
 
 ## Open question from RN2 (the Windows CI runner)
-- [ ] Q403 (RN2, AC7 test 27) `MockWindowsSmokeIT.shiftTabInTheReleaseNotesReachesTheNamedBrowserButton` fails on
+- [x] Q403 (RN2, AC7 test 27, answered: DEC "Answer to Q403": (a), BUG6) `MockWindowsSmokeIT.shiftTabInTheReleaseNotesReachesTheNamedBrowserButton` fails on
   the Windows runner in 4 of 5 runs. RN2 does not touch it; the first AC7 run failed too. The runs:
   - AC7 52871852177: UI Automation said "Close" after Shift+Tab;
   - AC7 52874193780: green;

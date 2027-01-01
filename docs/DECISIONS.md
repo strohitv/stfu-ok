@@ -1792,6 +1792,10 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answer to Q403 (owner 2027-01-01)
+- Q403 (a): RN2 is merged although AC7 test 27 (`MockWindowsSmokeIT`) is red on the Windows runner; a bug step BUG6
+  looks into it (before RN3): whether a focus change reaches UI Automation on Windows.
+
 ## Answers to the RN1 questions (owner 2026-12-31, docs/analysis/19-naming.md)
 - Q398 (b): the config keys become `stfuok.*` (`stfuok.database.file`, `stfuok.playlistservice.folder`,
   `stfuok.control.hidden`, ...) and the environment variables `STFUOK_*` (`STFUOK_DATABASE_PASSWORD`,
