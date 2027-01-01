@@ -3063,3 +3063,20 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
   - (c) remove test 27; you check Shift+Tab to "Im Browser öffnen" with the screen reader in CS7 (W12).
   Recommendation: (a): RN2 is a rename and does not touch this test, and a screen reader that does not hear Tab is
   worth a step of its own. CS7's hand check then shows whether a real desktop has it too.
+
+## Open questions from BUG6 (docs/test-lists/BUG6.md)
+- [ ] Q404 (BUG6) "Neue Funktionen" from the Help menu while the window is already open (for example the one that
+  opened at start) opens a second window with the same title. The two stand one behind the other. Found by the BUG6
+  diagnostics on the Windows runner: test 27 pressed Shift+Tab in the older window behind, while UI Automation
+  reported the new one in front. Options:
+  - (a) one window: the menu brings the open window to the front (focus on "Schließen", as when it opens) instead of
+    opening a second;
+  - (b) as now: each click opens a window; only the test picks the new one.
+  Recommendation: (a): two identical windows confuse, a screen reader user most of all.
+- [ ] Q405 (BUG6) "Prozesse wählen": Tab from the table lands on the check box of a row. UI Automation gets it
+  without a name (ControlType.CheckBox, name ""), so a screen reader says only "check box, not checked". Q396 named
+  the tick cell by its row, but the check box inside the cell can get the focus itself. Options:
+  - (a) the check box takes its row's name (the texts of the row's cells, as the cell has it);
+  - (b) the check box cannot get the focus by Tab; Space in the row ticks it;
+  - (c) as now.
+  Recommendation: (a): the same name as the cell, and Tab keeps working as today.

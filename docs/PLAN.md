@@ -771,10 +771,10 @@ owner's call.
         README; all tests green, CI green on every job
 - [ ] **BUG6 Does a focus change reach UI Automation on Windows?** (DEC Q403 a, owner 2027-01-01; before RN3)
       Depends: RN2 | Read: docs/test-lists/AC7.md (test 27), QUESTIONS Q403 | Gate: test list
-  - [ ] seen on the Windows CI runner (Q403): after Shift+Tab in "Neue Funktionen" JavaFX's focus is on "Im Browser
+  - [x] seen on the Windows CI runner (Q403): after Shift+Tab in "Neue Funktionen" JavaFX's focus is on "Im Browser
         öffnen", UI Automation still reports "Schließen"; the window never counts as focused in JavaFX
-  - [ ] the cause, found with diagnostic runs on the Windows runner (throw-away spikes, never committed), and
-        whether a real desktop has it too (a check for the owner's CS7 if CI cannot tell)
+  - [x] the cause, found with diagnostic output of the smoke test on the Windows runner (run 53162122571): a second
+        "Neue Funktionen" window (Q404); focus changes do reach UI Automation; a nameless check box (Q405)
   - [ ] docs/test-lists/BUG6.md: the fix and its tests; test 27 green on the runner
 - [ ] **RN3 Rename the names users see** Depends: RN2 | Read: docs/analysis/19-naming.md, DEC "Answers to the RN1
       questions" | Gate: test list
