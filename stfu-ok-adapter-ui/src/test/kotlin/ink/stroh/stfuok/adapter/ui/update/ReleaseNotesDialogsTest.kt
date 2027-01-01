@@ -98,6 +98,19 @@ class ReleaseNotesDialogsTest {
         assertEquals(listOf("https://example.org/notes-de.md"), opened)
     }
 
+    /** BUG6 test 1 (DEC "Answers to the BUG6 questions", Q404): the notes from the Help menu block the main window. */
+    @Test
+    fun theNotesOnDemandAreModalOverTheirOwner() {
+        val (owner, shown) = FxThread.run {
+            val owner = Stage().apply { show() }
+            dialogs.onDemand(owner)
+            val stage = stages.single()
+            (owner to listOf(stage.owner, stage.modality)).also { stage.hide(); owner.hide() }
+        }
+
+        assertEquals(listOf(owner, javafx.stage.Modality.WINDOW_MODAL), shown)
+    }
+
     /** DEC X5, Q247: a language switch closes the open notes; "Hilfe" opens them again in the new language. */
     @Test
     fun aLanguageSwitchClosesTheNotes() {

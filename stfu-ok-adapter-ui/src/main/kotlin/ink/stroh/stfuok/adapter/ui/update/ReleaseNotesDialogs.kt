@@ -4,6 +4,7 @@ import ink.stroh.stfuok.adapter.ui.fx.FxmlViews
 import ink.stroh.stfuok.adapter.ui.i18n.UiMessages
 import ink.stroh.stfuok.keys.WindowKeys
 import javafx.scene.Scene
+import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.Window
 
@@ -37,6 +38,7 @@ class ReleaseNotesDialogs(
                 title = messages.text("releaseNotes.window.title")
                 scene = Scene(root)
                 owner?.let(::initOwner)
+                initModality(Modality.WINDOW_MODAL)
             }
             controller.show(model, NotesView(browser), close = stage::hide, browser = browser)
             WindowKeys.install(stage.scene, messages.locale)
