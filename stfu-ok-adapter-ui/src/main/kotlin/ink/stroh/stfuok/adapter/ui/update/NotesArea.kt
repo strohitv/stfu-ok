@@ -1,5 +1,7 @@
 package ink.stroh.stfuok.adapter.ui.update
 
+import javafx.scene.AccessibleAttribute
+import javafx.scene.AccessibleRole
 import javafx.scene.Cursor
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCombination
@@ -40,6 +42,23 @@ class NotesArea(private val openLink: (String) -> Unit) : StyleClassedTextArea()
                 InputMap.ignore(EventPattern.keyPressed(KeyCode.TAB, KeyCombination.SHIFT_ANY)),
             ),
         )
+    }
+
+    init {
+        accessibleRole = AccessibleRole.TEXT_AREA
+    }
+
+    /**
+     * DEC Q406 a: a read-only text area for UI Automation, which names it by its label (Windows got JavaFX's default
+     * role as a nameless Pane); its text, selection and caret.
+     */
+    override fun queryAccessibleAttribute(attribute: AccessibleAttribute, vararg parameters: Any?): Any? = when (attribute) {
+        AccessibleAttribute.EDITABLE -> false
+        AccessibleAttribute.TEXT -> text
+        AccessibleAttribute.SELECTION_START -> selection.start
+        AccessibleAttribute.SELECTION_END -> selection.end
+        AccessibleAttribute.CARET_OFFSET -> caretPosition
+        else -> super.queryAccessibleAttribute(attribute, *parameters)
     }
 
     private fun linkAt(index: Int): String? = links.firstOrNull { index in it.first }?.second

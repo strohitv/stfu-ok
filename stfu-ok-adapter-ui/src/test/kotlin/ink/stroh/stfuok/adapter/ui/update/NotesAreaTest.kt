@@ -46,6 +46,25 @@ class NotesAreaTest {
         MouseEvent(type, at.x, at.y, 0.0, 0.0, MouseButton.PRIMARY, 1, false, false, false, false, false, false, false, true, false, true, null),
     )
 
+    /**
+     * BUG6 test 11 (DEC Q406 a): UI Automation got the area as a nameless Pane (JavaFX's default role); as a read-only
+     * text area Windows names it by its label and asks for its text, selection and caret.
+     */
+    @Test
+    fun theAreaAnswersAsAReadOnlyTextArea() {
+        val answers = FxThread.run {
+            val area = shown("# Neu\n\nText")
+            area.selectRange(5, 9)
+            listOf(
+                javafx.scene.AccessibleAttribute.ROLE, javafx.scene.AccessibleAttribute.EDITABLE, javafx.scene.AccessibleAttribute.TEXT,
+                javafx.scene.AccessibleAttribute.SELECTION_START, javafx.scene.AccessibleAttribute.SELECTION_END,
+                javafx.scene.AccessibleAttribute.CARET_OFFSET,
+            ).map { area.queryAccessibleAttribute(it) }.also { area.scene.window.hide() }
+        }
+
+        assertEquals(listOf(javafx.scene.AccessibleRole.TEXT_AREA, false, "Neu\n\nText", 5, 9, 9), answers)
+    }
+
     /** AC7 test 16. */
     @Test
     fun theAreaShowsTheStyledTextAndCannotBeEdited() {
