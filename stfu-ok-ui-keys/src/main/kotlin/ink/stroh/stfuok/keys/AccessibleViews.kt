@@ -28,9 +28,9 @@ import javafx.stage.WindowEvent
  * the view around it neither ties its labels again nor finds its ids. JavaFX thread only.
  */
 object AccessibleViews {
-    private const val PREPARED = "stfu.a11y.prepared"
-    private const val WATCHED = "stfu.a11y.popupWatched"
-    private const val INPUT_WATCHED = "stfu.a11y.inputWatched"
+    private const val PREPARED = "stfuok.a11y.prepared"
+    private const val WATCHED = "stfuok.a11y.popupWatched"
+    private const val INPUT_WATCHED = "stfuok.a11y.inputWatched"
     private const val LEAD_IN_MILLIS = 150.0
     private val ENTRIES = setOf(AccessibleRole.MENU_ITEM, AccessibleRole.MENU, AccessibleRole.CHECK_MENU_ITEM, AccessibleRole.RADIO_MENU_ITEM)
 
