@@ -18,7 +18,7 @@ class MockDataTest {
 
     private fun expected(os: String, home: String): List<String> {
         val folder = ApplicationDataDirectory.of(os, home, env).resolve("stfu-ok-mock")
-        return listOf(folder.resolve("stfu-mock.db").toString(), folder.resolve("logs").toString())
+        return listOf(folder.resolve("stfu-ok-mock.db").toString(), folder.resolve("logs").toString())
     }
 
     @Test
