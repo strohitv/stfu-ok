@@ -46,7 +46,7 @@ class MainController(
     /** KB3 part E: the overview "Tastenkürzel". */
     private val shortcuts: (Window?) -> Unit = {},
     /** The start steps that need the UI (DEC W3: release notes at start, then the update check). */
-    private val started: () -> Unit = {},
+    private val started: (Window?) -> Unit = {},
     /** Asks before "Beenden" while uploads run (DEC Q226); null ends at once. */
     private val quitting: QuitModel? = null,
     private val confirm: ((String, String) -> Boolean)? = null,
@@ -122,8 +122,17 @@ class MainController(
             scene?.let(EscapeLeavesTextFields::install)
             if (scene == null) account.stop()
         }
-        started()
+        // BUG6 (DEC "Answers to the BUG6 questions"): the start steps' windows are modal over the shown main window.
+        mainWindowShowing.addListener(object : javafx.beans.value.ChangeListener<Boolean?> {
+            override fun changed(value: javafx.beans.value.ObservableValue<out Boolean?>, was: Boolean?, now: Boolean?) {
+                if (now != true) return
+                mainWindowShowing.removeListener(this)
+                started(menuBar.scene.window)
+            }
+        })
     }
+
+    private val mainWindowShowing by lazy { menuBar.sceneProperty().flatMap { it.windowProperty() }.flatMap { it.showingProperty() } }
 
     /**
      * DEC Q262 a: F10 opens the first menu on every system (JavaFX itself only marks it, and not on macOS), with the

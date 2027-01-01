@@ -1792,6 +1792,16 @@
   the owner gets it.
 - Order (owner 2026-12-29): bug fixes first. BUG3, BUG4 and BUG5 come before CS7a.
 
+## Answers to the BUG6 questions (owner 2027-01-01, docs/test-lists/BUG6.md)
+- Q404 (neither a nor b): while a sub window is open, the main window cannot be used, as in the old app (its sub
+  windows open with ShowDialog). So every window opened from the main window is modal over it; the Help menu cannot
+  open a second "Neue Funktionen". The one exception is "Playlistservice": it is the playlist service program's own
+  window (Q272 a), so it stays a window of its own, not modal and without an owner (owner 2027-01-01).
+- Q405 (a): the check box of a row in "Prozesse wählen" takes its row's name, as the cell has it.
+- Q406 (a), else (b): the notes area answers UI Automation as a read-only text area (JavaFX role TEXT_AREA, its
+  text, selection and caret; named by the heading tied to it), checked on the Windows runner. If UI Automation still
+  gets no name there, the smoke test's Tab check leaves the notes area out (Q397).
+
 ## Answer to Q403 (owner 2027-01-01)
 - Q403 (a): RN2 is merged although AC7 test 27 (`MockWindowsSmokeIT`) is red on the Windows runner; a bug step BUG6
   looks into it (before RN3): whether a focus change reaches UI Automation on Windows.

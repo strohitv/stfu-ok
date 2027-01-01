@@ -10,8 +10,8 @@ class StartStepsTest {
         var runs = 0
         val steps = StartSteps { runs++ }
 
-        steps.run()
-        steps.run()
+        steps.run(null)
+        steps.run(null)
 
         assertEquals(1, runs)
     }
