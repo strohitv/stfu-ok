@@ -75,16 +75,51 @@ class MockWindowsSmokeIT {
         return waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
     }
 
+    private val started = System.nanoTime()
+
+    /** BUG6 diagnostics: JavaFX's focus changes of each opened window, as "<ms since the test class started> <value>". */
+    private val focusLog = mutableMapOf<String, MutableList<String>>()
+
+    private fun ms() = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+
+    /** BUG6 diagnostics, JavaFX thread only: every showing window and whether JavaFX sees it focused. */
+    private fun fxWindows(): String = Window.getWindows().filter { it.isShowing }
+        .joinToString { "${(it as? Stage)?.title ?: it.javaClass.simpleName}:focused=${it.isFocused}" }
+
+    /** BUG6 diagnostics, JavaFX thread only: the focus owner of [stage]. */
+    private fun owner(stage: Stage): String? =
+        stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text ?: it.id})" }
+
     /** Opens the window of [item] titled by [key] and brings it to the front. */
     private fun open(item: MenuItem, key: String): Stage {
         val title = messages.text(key) + MockTitles.SUFFIX
         FxThread.run { item.fire() }
         val stage = waitFor("window \"$title\"") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
         FxThread.run {
+            val log = focusLog.getOrPut(title) { mutableListOf() }
+            log += "${ms()} found focused=${stage.isFocused}"
+            stage.focusedProperty().addListener { _, _, now -> log += "${ms()} $now" }
             stage.toFront()
             stage.requestFocus()
         }
         return stage
+    }
+
+    /**
+     * BUG6 diagnostics: presses Tab in [stage] and prints JavaFX's focus owner and what UI Automation then reports
+     * (no assertion).
+     */
+    private fun tabDiagnosis(stage: Stage, title: String) {
+        val (before, after) = FxThread.run {
+            val before = owner(stage)
+            stage.scene.focusOwner?.let {
+                javafx.event.Event.fireEvent(it, javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", javafx.scene.input.KeyCode.TAB, false, false, false, false))
+            }
+            before to owner(stage)
+        }
+        val seen = focused(title)
+        println("BUG6 $title: Tab in JavaFX $before -> $after; UI Automation then ${seen["focused"]} (${seen["type"]}); " +
+            FxThread.run { "windows [${fxWindows()}]; focus log ${focusLog[title]}" })
     }
 
     @Test
@@ -112,6 +147,7 @@ class MockWindowsSmokeIT {
             val seen = focused(title)
             val fxFocus = FxThread.run { stage.scene.focusOwner?.let { "${it.javaClass.simpleName}#${it.id}" } }
             println("CS7b smoke $title: $seen")
+            tabDiagnosis(stage, title)
             FxThread.run { stage.hide() }
             when {
                 seen["window"] != title -> "$title: the window in front is \"${seen["window"]}\""
@@ -135,7 +171,7 @@ class MockWindowsSmokeIT {
         val key = "releaseNotes.window.title"
         val stage = open(FxThread.run { bar.itemNamed("menu.help.releaseNotes") }, key)
         fun button(text: String) = stage.scene.root.lookupAll(".button").filterIsInstance<javafx.scene.control.Button>().single { it.text == messages.text(text) }
-        fun owner() = stage.scene.focusOwner?.let { "${it.javaClass.simpleName}(${(it as? javafx.scene.control.Labeled)?.text})" }
+        fun owner() = owner(stage)
         val title = messages.text(key) + MockTitles.SUFFIX
         // As the other test: UI Automation says when the window is in front (waiting for JavaFX's isFocused timed
         // out on the runner, CI runs 53019081540 and 53021275906).
@@ -156,6 +192,8 @@ class MockWindowsSmokeIT {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         var seen = focused(title)
         while (seen["focused"] != expected && System.nanoTime() < deadline) seen = focused(title)
+        println("BUG6 test 27 $title: UI Automation ${seen["focused"]}; JavaFX owner ${FxThread.run { owner() }}, " +
+            FxThread.run { "windows [${fxWindows()}]; focus log ${focusLog[title]}" })
         FxThread.run { stage.hide() }
 
         assertEquals(expected, seen["focused"], "$seen; JavaFX focus from $before")
