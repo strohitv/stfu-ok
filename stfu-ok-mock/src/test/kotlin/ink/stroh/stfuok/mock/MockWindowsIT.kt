@@ -6,8 +6,12 @@ import ink.stroh.stfuok.testkit.FakeReleaseSource
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
+import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.Window
+import org.junit.jupiter.api.MethodOrderer
+import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.TestMethodOrder
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
@@ -25,6 +29,7 @@ import kotlin.test.assertEquals
  */
 @SpringBootTest(classes = [StfuOkMockApplication::class], properties = ["stfu.ui.enabled=true"])
 @Import(MockWindowsIT.NoNetwork::class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class MockWindowsIT {
     /** No update check against GitHub in a test. */
     @TestConfiguration(proxyBeanMethods = false)
@@ -63,6 +68,22 @@ class MockWindowsIT {
         val bar = menuBar()
         waitFor("signed-in test channel") { bar.takeIf { !it.item("templatesItem").isDisable } }
         return bar
+    }
+
+    /**
+     * BUG6 test 4 (DEC "Answers to the BUG6 questions"): the notes the mock shows at start are modal over the main
+     * window. First, while they still show.
+     */
+    @Test
+    @Order(1)
+    fun theNotesAtStartAreModalOverTheMainWindow() {
+        val bar = menuBar()
+        val title = messages.text("releaseNotes.window.title") + MockTitles.SUFFIX
+        val notes = waitFor("notes at start") { Window.getWindows().filterIsInstance<Stage>().firstOrNull { it.isShowing && it.title == title } }
+
+        val shown = FxThread.run { listOf(notes.owner === bar.scene.window, notes.modality) }
+
+        assertEquals(listOf(true, Modality.WINDOW_MODAL), shown)
     }
 
     /** CS7b test 1: the windows that need a signed-in channel can be opened. */

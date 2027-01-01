@@ -151,9 +151,9 @@ class UiConfiguration {
     /** DEC W3: release notes at start, then the update check; once, not again after a language switch (DEC X5). */
     @Bean
     fun startSteps(releaseNotesDialogs: ReleaseNotesDialogs, updateDialogs: UpdateDialogs): ink.stroh.stfuok.adapter.ui.StartSteps =
-        ink.stroh.stfuok.adapter.ui.StartSteps {
-            releaseNotesDialogs.atStart(null)
-            updateDialogs.start(null)
+        ink.stroh.stfuok.adapter.ui.StartSteps { owner ->
+            releaseNotesDialogs.atStart(owner)
+            updateDialogs.start(owner)
         }
 
     @Bean
@@ -190,7 +190,7 @@ class UiConfiguration {
         playlistService = playlistServiceWindows::open,
         releaseNotes = releaseNotesDialogs::onDemand,
         shortcuts = shortcutsDialogs::open,
-        started = { startSteps.run() },
+        started = startSteps::run,
         quitting = QuitModel(runs, core, FxExecutor()),
         logs = { failed -> SystemFolders().open(logsFolder(environment), failed) },
     )
