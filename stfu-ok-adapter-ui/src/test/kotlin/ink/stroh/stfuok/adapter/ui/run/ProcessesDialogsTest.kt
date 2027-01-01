@@ -65,6 +65,21 @@ class ProcessesDialogsTest {
         assertEquals(listOf("obs, OBS Studio", "vlc, VLC"), names)
     }
 
+    /** BUG6 test 7 (DEC "Answers to the BUG6 questions", Q405 a): Tab can reach a row's check box; it is named too. */
+    @Test
+    fun aTicksCheckBoxIsReadByItsProgram() {
+        val names = FxThread.run {
+            dialogs.open(null, emptySet()) {}
+            val root = stages.single().scene.root.apply { applyCss(); layout() }
+            root.lookupAll(".check-box-table-cell").filterIsInstance<javafx.scene.control.TableCell<*, *>>()
+                .filter { it.index in 0..1 }.sortedBy { it.index }
+                .map { (it.graphic as javafx.scene.control.CheckBox).queryAccessibleAttribute(javafx.scene.AccessibleAttribute.TEXT) }
+                .also { stages.single().close() }
+        }
+
+        assertEquals(listOf("obs, OBS Studio", "vlc, VLC"), names)
+    }
+
     /** KB3 tests 25 and 26: Strg+R and F5 "Aktualisieren", Enter and Strg+S "Bestätigen", Esc "Abbrechen". */
     @Test
     fun theKeysOfTheDialog() {
