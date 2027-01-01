@@ -49,6 +49,15 @@ class EncryptedFileCredentialStoreTest : CredentialStoreContract() {
         assertNull(second.load(CredentialKey(accountB, "mail")))
     }
 
+    /** RN3 test 15 (DEC "Answers to the RN1 questions", Q399 b): the file's mark is STFUOKC1. */
+    @Test
+    fun aNewFileStartsWithItsMarkAndReadsBack() {
+        createStore().save(oauthOfA, "token-of-a")
+
+        assertEquals("STFUOKC1", String(Files.readAllBytes(file).copyOf(8), Charsets.US_ASCII))
+        assertEquals("token-of-a", createStore().load(oauthOfA))
+    }
+
     @Test
     fun theFileHoldsNeitherTheSecretNorTheKeyInPlainText() {
         createStore().save(oauthOfA, "plain-token-of-a")
