@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter
 class BackupBeforeMigration(
     private val backups: Path,
     private val clock: Clock,
-    private val prefix: String = "stfu",
+    private val prefix: String = "stfu-ok",
     private val keep: Int = 10,
 ) {
 

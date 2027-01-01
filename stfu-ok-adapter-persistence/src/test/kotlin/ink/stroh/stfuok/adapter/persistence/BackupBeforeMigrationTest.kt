@@ -47,7 +47,7 @@ class BackupBeforeMigrationTest {
 
             assertEquals("1000", schemaVersion(JdbcClient.create(dataSource)))
         }
-        val copy = backups.resolve("stfu-20260101T100000Z-v$current.db")
+        val copy = backups.resolve("stfu-ok-20260101T100000Z-v$current.db")
         assertTrue(copy.exists(), "no backup at $copy")
         SqliteDataSource.create(copy).use { old ->
             val jdbc = JdbcClient.create(old)
@@ -74,12 +74,12 @@ class BackupBeforeMigrationTest {
     @Test
     fun onlyTheNewestTenCopiesAreKept() {
         Files.createDirectories(backups)
-        val older = (1..10).map { day -> Files.createFile(backups.resolve("stfu-202512%02dT100000Z-v$current.db".format(day))) }
+        val older = (1..10).map { day -> Files.createFile(backups.resolve("stfu-ok-202512%02dT100000Z-v$current.db".format(day))) }
         Files.createFile(backups.resolve("notes.txt"))
 
         TestDatabase.migrated(directory).use { dataSource -> backup.migrate(toTestVersion(dataSource)) }
 
         val names = Files.list(backups).use { files -> files.map { it.fileName.toString() }.sorted().toList() }
-        assertEquals((older.drop(1).map { it.fileName.toString() } + "notes.txt" + "stfu-20260101T100000Z-v$current.db").sorted(), names)
+        assertEquals((older.drop(1).map { it.fileName.toString() } + "notes.txt" + "stfu-ok-20260101T100000Z-v$current.db").sorted(), names)
     }
 }
