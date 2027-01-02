@@ -790,12 +790,13 @@ owner's call.
         data directory into `target/`, checked by a unit test and an integration test
 - [ ] **BUG8 The arrow key right after our F10 is flaky on Windows** (owner 2027-01-02) Depends: BUG3a | Read:
       docs/test-lists/BUG3a.md | Gate: test list
-  - [ ] seen on the Windows CI runner: `MenuNamesWindowsIT` test 10 red in the first attempt of runs 52952991479 and
+  - [x] seen on the Windows CI runner: `MenuNamesWindowsIT` test 10 red in the first attempt of runs 52952991479 and
         53287605221, green on rerun; UI Automation got only F10's `'Settings...' in 'File'`, then no focus event for
         2.5 s (a green run gets `'YouTube account' in 'Channel'` right after the key); runs 52789779164 and
         52871852177 were the smoke test before BUG6, not this test
-  - [ ] the cause, found with JavaFX's side of the test logged beside UI Automation's on a throw-away branch
-        (spike/BUG8-lead-in-timing, never merged): the key lost, or the 150 ms lead-in of BUG3a too early
+  - [x] the cause, found with JavaFX's side of the test logged beside UI Automation's on a throw-away branch
+        (spike/BUG8-lead-in-timing, never merged): the robot's first key goes to the terminal still in front
+        (Windows' foreground window), not the app (docs/test-lists/BUG8.md)
   - [ ] docs/test-lists/BUG8.md: the fix and its tests; test 10 green in several Windows runs in a row
 
 ## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
