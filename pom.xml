@@ -91,6 +91,8 @@
         <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
         <!-- CS7a2: added to the release names of the programs; "-windows-test" in the profile windows-test. -->
         <release.suffix></release.suffix>
+        <!-- BUG7: the application data directory of the test runs (Surefire and Failsafe). -->
+        <test.data.home>${project.build.directory}/test-data-home</test.data.home>
     </properties>
 
     <dependencyManagement>
@@ -417,6 +419,26 @@
                 -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <XDG_DATA_HOME>${test.data.home}</XDG_DATA_HOME>
+                        <APPDATA>${test.data.home}</APPDATA>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!--
+                    BUG7: a test that sets no folder of its own writes below target/, never into the user's real
+                    application data folder (Windows and Linux; macOS takes it from the home folder, which stays).
+                -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <XDG_DATA_HOME>${test.data.home}</XDG_DATA_HOME>
+                        <APPDATA>${test.data.home}</APPDATA>
+                    </environmentVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jetbrains.kotlin</groupId>
