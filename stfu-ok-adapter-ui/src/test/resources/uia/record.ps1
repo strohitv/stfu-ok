@@ -34,6 +34,16 @@ public static class Bug3aRecorder {
         try { return e != null && e.Current.ProcessId == pid; } catch (Exception) { return false; }
     }
 
+    // SPIKE BUG8: the process of a focus change outside ours.
+    static string Owner(AutomationElement e) {
+        try {
+            int id = e.Current.ProcessId;
+            return id + " " + System.Diagnostics.Process.GetProcessById(id).ProcessName;
+        } catch (Exception x) {
+            return "<" + x.GetType().Name + ">";
+        }
+    }
+
     static void Add(string text) {
         events.Enqueue(DateTime.Now.ToString("HH:mm:ss.fff") + " " + text);
     }
@@ -43,6 +53,7 @@ public static class Bug3aRecorder {
         Automation.AddAutomationFocusChangedEventHandler((s, a) => {
             AutomationElement e = s as AutomationElement;
             if (Ours(e)) Add("focus " + Describe(e) + " in " + Parent(e));
+            else Add("foreign-focus " + Describe(e) + " of " + Owner(e));
         });
         Automation.AddAutomationPropertyChangedEventHandler(AutomationElement.RootElement, TreeScope.Subtree, (s, a) => {
             AutomationElement e = s as AutomationElement;
