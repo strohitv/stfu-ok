@@ -199,6 +199,9 @@ templates the tests use. `HeadlessStartupIT` starts the full context with
 (spec/10 rule 2). There, `HeadlessTestClient` (testkit), a test-only inbound
 adapter without any UI, drives the use cases through the inbound ports
 (spec/09 rule 14) and follows the events through the event port.
+BUG7: Maven's test runs (Surefire and Failsafe, root pom) set `XDG_DATA_HOME` and `APPDATA` to the module's
+`target/test-data-home`, so a test that sets no folder of its own never reaches the real application data folder
+(`TestDataHomeTest`, `TestDataHomeIT`; on macOS the folder comes from the home folder, which the tests keep).
 
 Tests: unit and acceptance tests of the use cases live in
 `stfu-ok-testkit/src/test` (they need the fakes; core cannot depend on the
