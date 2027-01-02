@@ -789,7 +789,7 @@ owner's call.
         `~/.local/share/stfu-ok` and wrote a database and log lines there; Maven's test runs point the application
         data directory into `target/`, checked by a unit test and an integration test
 - [ ] **BUG8 The arrow key right after our F10 is flaky on Windows** (owner 2027-01-02) Depends: BUG3a | Read:
-      docs/test-lists/BUG3a.md | Gate: test list
+      docs/test-lists/BUG3a.md | Gate: test list (accepted 2027-01-02, P1-P3)
   - [x] seen on the Windows CI runner: `MenuNamesWindowsIT` test 10 red in the first attempt of runs 52952991479 and
         53287605221, green on rerun; UI Automation got only F10's `'Settings...' in 'File'`, then no focus event for
         2.5 s (a green run gets `'YouTube account' in 'Channel'` right after the key); runs 52789779164 and
