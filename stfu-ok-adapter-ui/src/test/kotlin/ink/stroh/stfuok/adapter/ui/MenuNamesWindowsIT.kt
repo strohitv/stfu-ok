@@ -224,7 +224,7 @@ class MenuNamesWindowsIT {
             while (change.next()) change.addedSubList.filterIsInstance<ContextMenu>().forEach { popup ->
                 if (popup.properties.put("spike", true) == null) {
                     fun name() = popup.items.firstOrNull()?.parentMenu?.text
-                    popup.addEventFilter(KeyEvent.KEY_PRESSED) { log("popup ${name()} key ${it.code}") }
+                    popup.addEventFilter(KeyEvent.KEY_PRESSED) { keysSeen.incrementAndGet(); log("popup ${name()} key ${it.code}") }
                     popup.addEventHandler(WindowEvent.WINDOW_SHOWING) { log("popup ${name()} showing") }
                     popup.addEventHandler(WindowEvent.WINDOW_SHOWN) { log("popup ${name()} shown") }
                     popup.addEventHandler(WindowEvent.WINDOW_HIDDEN) { log("popup ${name()} hidden") }
