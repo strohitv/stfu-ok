@@ -52,11 +52,12 @@ jobs:
         run: |
           fails=0
           for i in 1 2 3 4 5 6 7 8 9 10; do
-            if mvn -o -B --no-transfer-progress failsafe:integration-test failsafe:verify -pl stfu-ok-adapter-ui "-Dit.test=MenuNamesWindowsIT" > run-$i.log 2>&1; then
+            if mvn -B --no-transfer-progress failsafe:integration-test failsafe:verify -pl stfu-ok-adapter-ui "-Dit.test=MenuNamesWindowsIT" > run-$i.log 2>&1; then
               echo "iteration $i green"
             else
               fails=$((fails+1))
               echo "iteration $i RED"
+              grep -n "ERROR" run-$i.log | head -20
             fi
             sed -n "/Running ink.stroh.stfuok.adapter.ui.MenuNamesWindowsIT/,/Results:/p" run-$i.log
           done
