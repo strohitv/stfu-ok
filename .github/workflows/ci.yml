@@ -26,16 +26,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # SPIKE BUG8 (throw-away branch, never merged): the ui integration tests as in the real step (StageHostIT first), many times, two lead-in delays.
+  # SPIKE BUG8 (throw-away branch, never merged): the ui integration tests after the real windows job's earlier steps, many times.
   spike:
     name: spike bug8 (lead-in ${{ matrix.lead_in }} ms, shard ${{ matrix.shard }})
     strategy:
       fail-fast: false
       matrix:
-        lead_in: [150, 400]
-        shard: [1, 2, 3, 4]
+        lead_in: [150]
+        shard: [1, 2, 3, 4, 5, 6]
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       SPIKE_LEAD_IN: ${{ matrix.lead_in }}
     steps:
@@ -45,14 +45,26 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: build
-        run: mvn -B --no-transfer-progress install -DskipTests -DskipITs -pl stfu-ok-testkit,stfu-ok-adapter-ui -am
-      - name: all ui integration tests as in the real step, ten times
+      - name: unit tests
+        run: mvn -B --no-transfer-progress test
+      - name: credential and playlist service token store integration tests (Credential Manager, Keychain)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-ok-adapter-credentials,stfu-ok-playlistservice-credentials -am
+      - name: file system and directory monitoring integration tests (real temporary directories)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-filesystem -am
+      - name: updater integration tests (local test servers, helper scripts on fake installations)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-updater -am
+      - name: process watcher, end command and shutdown probe integration tests (real processes, nothing shuts down)
+        if: runner.os != 'Linux'
+        run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-system -am "-Dit.test=Process*IT,LogindSystemBusIT,EndCommandRunnerIT" "-Dfailsafe.failIfNoSpecifiedTests=false"
+      - name: all ui integration tests as in the real step, six times
         shell: bash
         run: |
           fails=0
-          for i in 1 2 3 4 5 6 7 8 9 10; do
-            if mvn -B --no-transfer-progress failsafe:integration-test failsafe:verify -pl stfu-ok-adapter-ui > run-$i.log 2>&1; then
+          for i in 1 2 3 4 5 6; do
+            if mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-ui -am > run-$i.log 2>&1; then
               echo "iteration $i green"
             else
               fails=$((fails+1))
@@ -61,4 +73,4 @@ jobs:
             fi
             sed -n "/Running ink.stroh.stfuok.adapter.ui/,/Results:/p" run-$i.log
           done
-          echo "SPIKE RESULT lead-in $SPIKE_LEAD_IN ms: $fails of 10 red"
+          echo "SPIKE RESULT lead-in $SPIKE_LEAD_IN ms: $fails of 6 red"
