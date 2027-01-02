@@ -783,6 +783,11 @@ owner's call.
       questions" | Gate: test list
   - [x] config keys, environment variables, files and folders, texts, as RN1 decided; tests first where a name is
         behaviour (for example the database file's default name); README (docs/test-lists/RN3.md)
+- [ ] **BUG7 Tests never use the real data folder** (owner 2027-01-02, after RN3) Depends: RN3 | Read:
+      docs/test-lists/BUG7.md
+  - [ ] a test run whose config missed a key (RN3, 2027-01-01 20:45) fell back to the real
+        `~/.local/share/stfu-ok` and wrote a database and log lines there; Maven's test runs point the application
+        data directory into `target/`, checked by a unit test and an integration test
 
 ## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
 
