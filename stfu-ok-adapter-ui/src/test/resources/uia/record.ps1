@@ -7,6 +7,7 @@ Add-Type -ReferencedAssemblies UIAutomationClient, UIAutomationTypes, WindowsBas
 using System;
 using System.Collections.Concurrent;
 using System.Windows.Automation;
+using System.Runtime.InteropServices;
 
 public static class Bug3aRecorder {
     static readonly ConcurrentQueue<string> events = new ConcurrentQueue<string>();
@@ -32,6 +33,19 @@ public static class Bug3aRecorder {
 
     static bool Ours(AutomationElement e) {
         try { return e != null && e.Current.ProcessId == pid; } catch (Exception) { return false; }
+    }
+
+    // SPIKE BUG8: the process of the foreground window.
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+
+    public static string Foreground() {
+        IntPtr w = GetForegroundWindow();
+        uint id;
+        GetWindowThreadProcessId(w, out id);
+        string name;
+        try { name = System.Diagnostics.Process.GetProcessById((int) id).ProcessName; } catch (Exception) { name = "?"; }
+        return "foreground window " + w + " of " + id + " " + name + (id == pid ? " (ours)" : " (NOT OURS)");
     }
 
     // SPIKE BUG8: the process of a focus change outside ours.
@@ -70,6 +84,7 @@ public static class Bug3aRecorder {
     }
 
     public static string[] Stop() {
+        Add("at stop: " + Foreground());
         Automation.RemoveAllEventHandlers();
         return events.ToArray();
     }
@@ -77,6 +92,7 @@ public static class Bug3aRecorder {
 '@
 
 [Bug3aRecorder]::Start($ProcId)
+Write-Output ("start: " + [Bug3aRecorder]::Foreground())
 Write-Output "ready"
 [Console]::Out.Flush()
 [void][Console]::In.ReadLine()

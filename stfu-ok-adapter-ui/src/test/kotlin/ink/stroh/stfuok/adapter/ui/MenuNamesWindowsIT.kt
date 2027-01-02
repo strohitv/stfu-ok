@@ -137,10 +137,24 @@ class MenuNamesWindowsIT {
         waitUntil { stage.isFocused }
         check(FxThread.run { stage.isFocused }) { "the test window has no focus, so the robot's $key would go elsewhere" }
         log("robot $key, stage focused ${FxThread.run { stage.isFocused }}")
-        FxThread.run {
-            val robot = Robot()
-            robot.keyPress(key)
-            robot.keyRelease(key)
+        val retry = System.getenv("SPIKE_RETRY") == "1"
+        for (attempt in 1..3) {
+            val seen = keysSeen.get()
+            FxThread.run {
+                val robot = Robot()
+                robot.keyPress(key)
+                robot.keyRelease(key)
+            }
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+            while (keysSeen.get() == seen && System.nanoTime() < deadline) Thread.onSpinWait()
+            val arrived = keysSeen.get() != seen
+            log("robot $key attempt $attempt arrived $arrived")
+            if (arrived || !retry) break
+            FxThread.run {
+                stage.toFront()
+                stage.requestFocus()
+            }
+            waitUntil { stage.isFocused }
         }
         settle()
     }
@@ -154,7 +168,8 @@ class MenuNamesWindowsIT {
         ).redirectErrorStream(true).start()
         val out = process.inputStream.bufferedReader()
         val before = generateSequence { out.readLine() }.takeWhile { it != "ready" }.toList()
-        check(before.none { it.isNotBlank() }) { "the recorder did not start: $before" }
+        before.filter { it.startsWith("start: ") }.forEach { log("recorder $it") }
+        check(before.none { it.isNotBlank() && !it.startsWith("start: ") }) { "the recorder did not start: $before" }
         settle()
         actions()
         process.outputStream.bufferedWriter().use { it.write("stop\n") }
@@ -201,7 +216,7 @@ class MenuNamesWindowsIT {
             }.play()
         }
         root.sceneProperty().addListener { _, _, scene ->
-            scene?.addEventFilter(KeyEvent.KEY_PRESSED) { log("stage key ${it.code}") }
+            scene?.addEventFilter(KeyEvent.KEY_PRESSED) { keysSeen.incrementAndGet(); log("stage key ${it.code}") }
             scene?.focusOwnerProperty()?.addListener { _, _, n -> log("stage focus owner ${describe(n)}") }
             scene?.windowProperty()?.addListener { _, _, w -> w?.focusedProperty()?.addListener { _, _, f -> log("stage focused $f") } }
         }
@@ -225,6 +240,7 @@ class MenuNamesWindowsIT {
         const val MENU_ITEM = "ControlType.MenuItem"
         const val SETTLE_MILLIS = 1000L
         val timeline = ConcurrentLinkedQueue<String>()
+        val keysSeen = java.util.concurrent.atomic.AtomicInteger()
         val FOCUS = Regex("""^event=\S+ focus '(.*)' \((ControlType\.\w+), class [^)]*\) in '(.*)' \((ControlType\.\w+), class [^)]*\)$""")
     }
 }
