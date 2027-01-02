@@ -61,6 +61,11 @@ jobs:
       - name: desktop ui integration tests (real JavaFX windows)
         if: runner.os != 'Linux'
         run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-ui -am
+      # BUG8 (docs/test-lists/BUG8.md): right after the first run the runner's terminal is still Windows' foreground
+      # window when the menu test's window opens, so the robot's first key is lost; the test must press it again.
+      - name: desktop ui integration tests again (the terminal in front, BUG8)
+        if: runner.os == 'Windows'
+        run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-ui -am
       - name: taskbar integration tests (Windows taskbar interface on real native windows)
         if: runner.os == 'Windows'
         run: mvn -B --no-transfer-progress verify -pl stfu-ok-testkit,stfu-ok-adapter-desktop -am "-Dit.test=Windows*IT" "-Dfailsafe.failIfNoSpecifiedTests=false"
