@@ -51,3 +51,8 @@ in some real runs is not known; a second run of the step right after the first m
 3. P3: the events printed by tests 9-12 start and end with the foreground window's process (seen in the log of the
    run of test 2).
 4. Reliable: the branch's CI green on every job in three runs in a row (the Windows job run again twice).
+
+## Result of test 1 (2027-01-02)
+- CI run 53317205897 (P2 as a step of its own): every job green; in the second run of the step test 10 got
+  `'YouTube account' in 'Channel'`, the key arrived. The spike lost the key only from the second `mvn verify` inside
+  the same step. Q407; P1 is written but not committed.

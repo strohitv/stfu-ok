@@ -788,7 +788,7 @@ owner's call.
   - [x] a test run whose config missed a key (RN3, 2027-01-01 20:45) fell back to the real
         `~/.local/share/stfu-ok` and wrote a database and log lines there; Maven's test runs point the application
         data directory into `target/`, checked by a unit test and an integration test
-- [ ] **BUG8 The arrow key right after our F10 is flaky on Windows** (owner 2027-01-02) Depends: BUG3a | Read:
+- [!] **BUG8 The arrow key right after our F10 is flaky on Windows** (owner 2027-01-02) Depends: BUG3a | Read:
       docs/test-lists/BUG3a.md | Gate: test list (accepted 2027-01-02, P1-P3)
   - [x] seen on the Windows CI runner: `MenuNamesWindowsIT` test 10 red in the first attempt of runs 52952991479 and
         53287605221, green on rerun; UI Automation got only F10's `'Settings...' in 'File'`, then no focus event for
@@ -797,7 +797,8 @@ owner's call.
   - [x] the cause, found with JavaFX's side of the test logged beside UI Automation's on a throw-away branch
         (spike/BUG8-lead-in-timing, never merged): the robot's first key goes to the terminal still in front
         (Windows' foreground window), not the app (docs/test-lists/BUG8.md)
-  - [ ] docs/test-lists/BUG8.md: the fix and its tests; test 10 green in several Windows runs in a row
+  - [ ] docs/test-lists/BUG8.md: the fix and its tests; test 10 green in several Windows runs in a row (stopped by
+        Q407: P2 as a step of its own does not lose the key, CI run 53317205897)
 
 ## Phase TI: Import of the old templates (owner 2026-12-28, DEC "Answers to the CS1 questions", Q360)
 

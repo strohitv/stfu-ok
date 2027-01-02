@@ -3090,3 +3090,18 @@ CI runner can already drive a real JavaFX window with the robot and read what Wi
     on "Schließen" and Shift+Tab reaches "Im Browser öffnen";
   - (c) on Windows the notes area is not a Tab stop (keyboard users then lose Enter on a link in it).
   Recommendation: (a), else (b): a named stop tells a screen reader user where they are; (c) costs keyboard users.
+
+## Open question from BUG8 (docs/test-lists/BUG8.md)
+- [ ] Q407 (BUG8) The accepted P2 (the desktop UI step run again as a step of its own) does not bring the case of P1:
+  in CI run 53317205897 the second step's first robot key arrived, every job green, so test 1 (RED) did not happen.
+  In the spike the lost key came only from the second and later `mvn verify` inside the same job step (run
+  53294437923: six jobs, in each the first command green, the five after it red in test 10, 30 of 30); a new step
+  starts with the test window in front. P1 (press a lost key again) is written but not committed, since it has no red
+  test yet. Options:
+  - (a) P2 as one step that runs `mvn verify -pl stfu-ok-testkit,stfu-ok-adapter-ui -am` twice in a row (the real
+    first run, then the second in the same shell, as in the spike); the step of its own is removed. The second
+    command is then red without P1, as in the spike, and P1's case is tested in every Windows run;
+  - (b) no P2: the step of its own is removed, P1 comes without a red test on the runner (the spike runs are its
+    evidence), and P1's case is only exercised when a real run happens to have the terminal in front.
+  Recommendation: (a): the RED the test list asks for, and the lost key keeps being tested; the cost stays about
+  1.5 minutes per Windows run.
